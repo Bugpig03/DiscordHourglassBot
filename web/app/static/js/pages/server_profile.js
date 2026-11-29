@@ -122,3 +122,9 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 
+
+// Members tab filters (period, sort, bots): a change reloads the list in place, like on the Members page
+document.addEventListener('change', function (e) {
+    const form = e.target.closest('form[data-autosubmit]');
+    if (form && e.target.matches('select, input[type="checkbox"]')) form.requestSubmit();
+});

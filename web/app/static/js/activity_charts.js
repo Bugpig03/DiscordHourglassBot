@@ -75,6 +75,23 @@
     /* hourly: {voice_hours[24], messages_count[24]}; punchcard: {days: [{day_name, day_index, hours: [{hour, voice_hours, messages}]}]} */
     HG.peakCard = function (root, hourly, punchcard) {
         if (!root || !hourly) return;
+        // Demo: one plain view (sentence, 24 bars, cleaned grid) when the card has a [data-rhythm] holder
+        const rhythm = root.querySelector('[data-rhythm]');
+        if (rhythm) {
+            const desc = root.querySelector('[data-peak-desc]');
+            const badge = root.querySelector('[data-peak-badge]');
+            if (badge) badge.hidden = true;
+            let metric = 'hours';
+            const draw = () => {
+                const text = HG.rhythmView(rhythm, metric === 'hours' ? hourly.voice_hours : hourly.messages_count, punchcard && punchcard.days, metric);
+                if (desc) desc.textContent = text;
+                // the voice sentence also goes to the "Right now" line of the overview
+                if (metric === 'hours') document.querySelectorAll('[data-peak-summary]').forEach(el => { el.textContent = text; });
+            };
+            bindToggle(root, 'data-peak', v => { metric = v; draw(); });
+            draw();
+            return;
+        }
         const box = HG.chartBox(root.querySelector('[data-peak-canvas]'));
         const badge = root.querySelector('[data-peak-badge]');
         const desc = root.querySelector('[data-peak-desc]');
@@ -109,6 +126,61 @@
 
         bindToggle(root, 'data-peak', v => { metric = v; render(); });
         render();
+    };
+
+    /* ----------------------------------------------------------------------
+       Rhythm of the day (demo): replaces the hourly chart and the day x hour heat map with plain HTML.
+       - a sentence with the answer ("Busiest: 18:00 – 19:00, mostly on Sunday");
+       - 24 thin bars without axis, the peak hour coloured, the detail on hover;
+       - the day x hour grid: empty slots almost invisible, only the slots with activity take the colour.
+       holder: element filled; values: 24 numbers (average per hour); days: punchcard days; metric: 'hours' | 'messages'.
+       Returns the sentence, for the card's description.
+       ---------------------------------------------------------------------- */
+    HG.rhythmView = function (holder, values, days, metric) {
+        if (!holder) return '';
+        const isVoice = metric === 'hours';
+        const esc = HG.esc;
+        values = (values || []).map(v => Number(v) || 0);
+        const max = Math.max(0, ...values);
+        const peak = max > 0 ? values.indexOf(max) : -1;
+        const span = h => `${hourLabel(h)} – ${hourLabel((h + 1) % 24)}`;
+
+        // day names: short in the grid, full in the sentence and the tooltips
+        const dayName = (r, width) => (HG.lang === 'fr' && width !== 'short' ? r.day_name : HG.weekday(r.day_index, width));
+        const val = c => (isVoice ? c.voice_hours : c.messages) || 0;
+        let hi = 0, bestDay = null, bestTotal = 0;
+        (days || []).forEach(r => {
+            const total = (r.hours || []).reduce((sum, c) => sum + val(c), 0);
+            if (total > bestTotal) { bestTotal = total; bestDay = r; }
+            (r.hours || []).forEach(c => { hi = Math.max(hi, val(c)); });
+        });
+
+        const barTip = (h, v) => `${span(h)} : ` + (isVoice
+            ? T('{n} membre(s) en vocal en moyenne', '{n} member(s) in voice on average', { n: HG.fmt(v, 1) })
+            : T('{n} message(s) en moyenne', '{n} message(s) on average', { n: HG.fmt(v, 1) }));
+        const bars = values.map((v, h) => `<span class="hg-rb${h === peak ? ' is-peak' : ''}" style="--h:${max ? Math.max(v > 0 ? 6 : 2, v / max * 100) : 2}%" data-tip="${esc(barTip(h, v))}"></span>`).join('');
+        const axis = [0, 6, 12, 18, 24].map(h => `<span>${hourLabel(h % 24 === 0 && h ? 24 : h)}</span>`).join('');
+
+        let grid = '';
+        if (days && days.length) {
+            const head = Array.from({ length: 24 }, (_, h) => `<span>${h % 3 === 0 ? hourLabel(h) : ''}</span>`).join('');
+            grid = `<div class="hg-rg"><span></span>${head}` + days.map(r => {
+                const cells = Array.from({ length: 24 }, (_, h) => {
+                    const c = (r.hours || []).find(x => x.hour === h);
+                    const v = c ? val(c) : 0;
+                    const tip = `${dayName(r)} · ${span(h)} : ` + (isVoice ? `${HG.fmt(v, 1)} h ${T('de vocal au total', 'of voice in total')}` : `${HG.fmt(v)} ${T('messages au total', 'messages in total')}`);
+                    const a = v > 0 && hi ? (0.1 + 0.9 * Math.pow(v / hi, 1.6)).toFixed(2) : 0;  // curved: the busy slots stand out
+                    return `<i${v > 0 ? ` class="on" style="--a:${a}"` : ''} data-tip="${esc(tip)}"></i>`;
+                }).join('');
+                return `<span class="hg-rg-day">${esc(dayName(r, 'short'))}</span>${cells}`;
+            }).join('') + '</div>';
+        }
+        holder.innerHTML = `<div class="hg-rhythm${isVoice ? '' : ' is-msg'}"><div class="hg-rb-bars">${bars}</div><div class="hg-rb-axis">${axis}</div>${grid}</div>`;
+
+        if (peak < 0) return T('Pas encore assez d’activité pour trouver les heures de pointe.', 'Not enough activity yet to find the peak hours.');
+        return bestDay
+            ? T('Le plus actif : {hour}, surtout le {day}.', 'Busiest: {hour}, mostly on {day}.', { hour: span(peak), day: HG.lang === 'fr' ? dayName(bestDay).toLowerCase() : dayName(bestDay) })
+            : T('Le plus actif : {hour}.', 'Busiest: {hour}.', { hour: span(peak) });
     };
 
     /* sets: {key: {labels, values, metric: 'hours' | 'messages', desc}} switched by [data-split="key"]

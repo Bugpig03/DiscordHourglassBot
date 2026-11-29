@@ -32,7 +32,7 @@
         grid: 'rgba(255, 255, 255, 0.06)',
         axis: 'rgba(255, 255, 255, 0.12)',
         gold: '#fbbf3c',
-        panel: '#22242b',
+        panel: '#14161f',
     };
     HG.chartColors = C;
     const DISPLAY = "'Chakra Petch', sans-serif";
@@ -289,15 +289,18 @@
         if (count < (opts.min || 40)) return { dataZoom: [], bottom: 8 };
         const fmt = opts.label || (v => (typeof v === 'number' ? new Date(v).toLocaleString(HG.locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : v));
         return {
-            bottom: 44,
+            bottom: 58,
             dataZoom: [
-                { type: 'slider', filterMode: 'filter', height: 20, bottom: 6, borderColor: 'transparent', backgroundColor: C.panel,
+                // Néo Arène: a taller bar and wide handles, easy to grab (with the mouse or a finger)
+                { type: 'slider', filterMode: 'filter', height: 30, bottom: 8, borderColor: 'transparent', backgroundColor: 'rgba(255, 255, 255, 0.04)',
                     fillerColor: 'rgba(113, 124, 248, 0.18)', showDetail: !opts.compact,
                     dataBackground: { lineStyle: { color: '#8b80ea', opacity: 0.5 }, areaStyle: { color: 'rgba(139, 128, 234, 0.15)' } },
                     selectedDataBackground: { lineStyle: { color: '#8b80ea' }, areaStyle: { color: 'rgba(139, 128, 234, 0.3)' } },
-                    handleIcon: 'path://M3,0 L10,0 L7,24 L0,24 Z', handleSize: '100%',
-                    handleStyle: { color: '#717cf8', borderColor: '#717cf8' }, moveHandleStyle: { color: '#717cf8' },
-                    emphasis: { handleStyle: { color: '#b1a8f5' } },
+                    handleIcon: 'path://M4,0 L14,0 L10,30 L0,30 Z', handleSize: '110%',
+                    handleStyle: { color: '#717cf8', borderColor: '#717cf8' },
+                    // the grip above the bar moves the whole window: thicker, so it is a real target
+                    moveHandleSize: 10, moveHandleStyle: { color: 'rgba(113, 124, 248, 0.55)' },
+                    emphasis: { handleStyle: { color: '#b1a8f5' }, moveHandleStyle: { color: '#8b93ff' } },
                     textStyle: { color: C.muted, fontSize: 11 }, labelFormatter: v => fmt(v), brushSelect: false,
                     minValueSpan: opts.minSpan },
             ],
@@ -313,7 +316,7 @@
             confine: true,
             enterable: false,
             transitionDuration: 0.15,
-            backgroundColor: 'rgba(20, 21, 26, 0.97)',
+            backgroundColor: 'rgba(10, 11, 19, 0.97)',
             borderColor: 'rgba(255, 255, 255, 0.1)',
             borderWidth: 1,
             padding: [10, 12],
@@ -410,8 +413,11 @@
             return Object.assign(base, {
                 tooltip: HG.tooltip({ formatter: ps => HG.tipHtml(ps[0].name, [{ color, name: T('au total', 'in total'), value: metricText(metric, ps[0].value) }]) }),
                 series: [{
-                    type: 'line', name: T('Total cumulé', 'Running total'), data: values, smooth: 0.3, showSymbol: false, symbolSize: 7,
-                    lineStyle: { width: 2.5, color }, itemStyle: { color }, areaStyle: { color: HG.areaFill(color, 0.35) },
+                    // One point per month / day, straight segments (hidden past 40 points, shown on hover)
+                    type: 'line', name: T('Total cumulé', 'Running total'), data: values, smooth: false,
+                    symbol: 'circle', symbolSize: 6, showSymbol: labels.length <= 40,
+                    lineStyle: { width: 2, color }, itemStyle: { color, borderColor: '#0b0b13', borderWidth: 2 },
+                    areaStyle: { color: HG.areaFill(color, 0.35) },
                 }],
             });
         }
@@ -438,7 +444,7 @@
                     silent: true, symbol: 'none',
                     lineStyle: { color: '#fbbf24', type: 'dashed', width: 1.5 },
                     label: { position: 'insideStartTop', color: '#fbbf24', fontFamily: DISPLAY, fontWeight: 700,
-                        backgroundColor: 'rgba(20, 21, 26, 0.85)', padding: [2, 6],
+                        backgroundColor: 'rgba(10, 11, 19, 0.85)', padding: [2, 6],
                         formatter: () => `${T('Moyenne', 'Average')} ${metricText(metric, avg)}${perLabel ? ' / ' + perLabel : ''}` },
                     data: [{ yAxis: Math.round(avg * 10) / 10 }],
                 } : undefined,
@@ -498,68 +504,14 @@
                 center: legend && legend.orient === 'vertical' ? ['32%', '50%'] : ['50%', legend ? '45%' : '50%'],
                 avoidLabelOverlap: true,
                 padAngle: 1.5,
-                itemStyle: { borderColor: '#1b1c21', borderWidth: 2 },
+                itemStyle: { borderColor: '#0e0f16', borderWidth: 2 },
                 label: { show: false },
                 labelLine: { show: false },
-                emphasis: {
-                    scale: true, scaleSize: 8,
-                    label: { show: true, position: 'center', color: '#fff', fontFamily: DISPLAY, fontWeight: 700, fontSize: 15, lineHeight: 20,
-                        formatter: p => `${HG.fmt(total ? p.value / total * 100 : 0, 1)} %\n{n|${String(p.name).slice(0, 18)}}`,
-                        rich: { n: { color: C.muted, fontSize: 11, fontFamily: bodyFont(), fontWeight: 400 } } },
-                },
+                // the slice grows on hover; name, value and share are in the tooltip only (no text in the middle)
+                emphasis: { scale: true, scaleSize: 8, label: { show: false } },
                 data: labels.map((l, i) => ({ name: l, value: values[i], itemStyle: { color: colors[i % colors.length] } })),
             }],
         };
-    };
-
-    /* ----------------------------------------------------------------------
-       Charts over the same timeline move together: hovering one shows the same moment on the others, and
-       zooming one zooms the others. Each chart must draw [time, value] points on a time axis.
-       ---------------------------------------------------------------------- */
-    function nearestIndex(chart, t) {
-        const data = ((chart.getOption().series || [])[0] || {}).data || [];
-        if (!data.length || !Array.isArray(data[0])) return -1;
-        let lo = 0, hi = data.length - 1;
-        if (t < data[0][0] - 3600e3 || t > data[hi][0] + 3600e3) return -1;
-        while (hi - lo > 1) {
-            const mid = (lo + hi) >> 1;
-            if (data[mid][0] <= t) lo = mid; else hi = mid;
-        }
-        return Math.abs(data[lo][0] - t) <= Math.abs(data[hi][0] - t) ? lo : hi;
-    }
-
-    HG.syncTime = function (list) {
-        const charts = list.filter(c => c && !c.isDisposed());
-        if (charts.length < 2) return;
-        let busy = false;
-        charts.forEach(src => {
-            src.off('updateAxisPointer');
-            src.off('globalout');
-            src.off('datazoom');
-            src.on('updateAxisPointer', e => {
-                const info = e.axesInfo && e.axesInfo[0];
-                if (busy || !info || typeof info.value !== 'number') return;
-                busy = true;
-                charts.forEach(dst => {
-                    if (dst === src) return;
-                    const i = nearestIndex(dst, info.value);
-                    dst.dispatchAction(i >= 0 ? { type: 'showTip', seriesIndex: 0, dataIndex: i } : { type: 'hideTip' });
-                });
-                busy = false;
-            });
-            src.on('globalout', () => {
-                if (busy) return;
-                charts.forEach(dst => dst !== src && dst.dispatchAction({ type: 'hideTip' }));
-            });
-            src.on('datazoom', () => {
-                if (busy) return;
-                const axis = src.getModel().getComponent('xAxis', 0).axis;
-                const [startValue, endValue] = axis.scale.getExtent();
-                busy = true;
-                charts.forEach(dst => dst !== src && dst.dispatchAction({ type: 'dataZoom', startValue, endValue }));
-                busy = false;
-            });
-        });
     };
 
     /* ----------------------------------------------------------------------
@@ -608,7 +560,7 @@
             },
             series: [{
                 type: 'heatmap', data,
-                itemStyle: { borderColor: '#1b1c21', borderWidth: 3 },
+                itemStyle: { borderColor: '#0e0f16', borderWidth: 3 },
                 emphasis: { itemStyle: { borderColor: '#ffffff', borderWidth: 1.5 } },
             }],
         };

@@ -1,5 +1,24 @@
 # Hourglass - WEB APP - CHANGELOG
 
+## Version 3.53.0 - Nouveau Thème Néo Arène - 29/11/2026
+- **Ajout** : thème Néo Arène sur tout le site, plus sombre et plus calme.
+- **Ajout** : page web de chaque rapport automatique (jour, semaine, mois) avec top 10, graphique interactif et navigation entre les périodes.
+- **Ajout** : liens « Résumés : Jour · Semaine · Mois » dans l'en-tête de la page d'un serveur.
+- **Ajout** : couronne à côté du propriétaire dans les listes de membres d'un serveur.
+- **Ajout** : panneau « En direct » sur l'accueil (en vocal, en ligne, record de membres en vocal en même temps).
+- **Ajout** : Analyse, ligne « Depuis toujours » avec le temps vocal exact au survol.
+- **Ajout** : Analyse, graphiques « Membres actifs par jour » et « Durée des sessions vocales ».
+- **Ajout** : Analyse, période de 30 jours sur « Présence des membres » et « Membres en vocal ».
+- **Ajout** : filtres de la liste des membres sur la page d'un serveur.
+- **Ajout** : échelle en heures sur le graphique de la carte des rapports.
+- **Modification** : accueil, profils, page serveur, Analyse et Versus en Néo Arène, avec des en-têtes compacts et les détails au survol.
+- **Modification** : une couleur par type de donnée sur tout le site (vocal, messages, membres, serveurs).
+- **Modification** : cartes Discord (stats, top, versus, serveur, niveau, rapport, aide) redessinées en Néo Arène.
+- **Modification** : évolution de la communauté en membres ou en serveurs, avec le total cumulé.
+- **Modification** : points sur les courbes cumulées, sélecteur de zoom plus grand.
+- **Modification** : « Présence des membres » et « Membres en vocal » ne défilent plus ensemble.
+- **Correctif** : barre d'XP de la carte de passage de niveau qui ne repartait pas de zéro.
+
 ## Version 3.52.1 - Remarques des Paliers en Icônes - 23/11/2026
 - **Rôles automatiques** : la ligne « Aucune condition » ne s'affiche plus dans tous les paliers, seulement dans ceux qui n'ont vraiment aucune condition.
 - Les remarques d'un palier deviennent des icônes à côté du rôle, avec le détail au survol : droits de modération (orange), rôle au-dessus du bot (rouge), « Sans condition » (vert).

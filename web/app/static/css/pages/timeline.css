@@ -40,7 +40,7 @@
 .tl-presets { display: flex; flex-wrap: wrap; gap: 6px; }
 .tl-preset {
   padding: 4px 10px;
-  border: 1px solid var(--ar-line, #2e3138);
+  border: 1px solid var(--ar-line, #242631);
   background: transparent;
   color: var(--ar-muted, #a3a6b0);
   font: 600 0.74rem/1.2 var(--ar-body, sans-serif);
@@ -59,8 +59,8 @@
   align-items: center;
   gap: 8px;
   padding: 0 10px;
-  background: var(--ar-panel, #212329);
-  border: 1px solid var(--ar-line, #2e3138);
+  background: var(--ar-panel, #14151e);
+  border: 1px solid var(--ar-line, #242631);
   color: var(--ar-dim, #72767d);
 }
 .tl-search:focus-within { border-color: var(--ar-accent, #717cf8); }
@@ -85,8 +85,8 @@
   margin: 0;
   padding: 4px;
   list-style: none;
-  background: #1b1c21;
-  border: 1px solid var(--ar-line, #2e3138);
+  background: #0e0f16;
+  border: 1px solid var(--ar-line, #242631);
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
   max-height: 300px;
   overflow-y: auto;
@@ -103,7 +103,7 @@
 .tl-suggest li img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; flex: none; }
 .tl-suggest li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tl-suggest li.is-active,
-.tl-suggest li:hover { background: var(--ar-panel-2, #292c33); color: #fff; }
+.tl-suggest li:hover { background: var(--ar-panel-2, #191a24); color: #fff; }
 .tl-suggest .tl-suggest-empty { color: var(--ar-dim, #72767d); cursor: default; }
 .tl-me { white-space: nowrap; }
 
@@ -137,7 +137,7 @@
 .tl-chip.is-missing { opacity: 0.55; box-shadow: inset 3px 0 0 #6b6f78; }
 .tl-hint { margin: 0; color: var(--ar-dim, #72767d); font-size: 0.78rem; line-height: 1.4; }
 
-.tl-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 4px; border-top: 1px solid var(--ar-line, #2e3138); padding-top: 16px; }
+.tl-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 4px; border-top: 1px solid var(--ar-line, #242631); padding-top: 16px; }
 .tl-share { display: inline-flex; align-items: center; gap: 7px; }
 .tl-share.is-done { background: rgba(63, 209, 160, 0.16); color: #3fd1a0; }
 .tl-reset { background: none; border: 0; padding: 4px 0; color: var(--ar-dim, #72767d); font: inherit; font-size: 0.82rem; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
@@ -174,7 +174,7 @@
   z-index: 5;
   display: grid;
   place-items: center;
-  background: rgba(22, 23, 28, 0.55);
+  background: rgba(11, 12, 20, 0.55);
 }
 .tl-stage:not(.is-loading) .tl-loading { display: none; }
 

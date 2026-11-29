@@ -10,7 +10,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    background: rgba(24, 25, 29, 0.78);
+    background: rgba(12, 13, 20, 0.78);
     backdrop-filter: blur(4px);
     -webkit-backdrop-filter: blur(4px);
     border-radius: 12px;
@@ -89,7 +89,7 @@
 }
 .granularity-btn.active {
     background: #717cf8;
-    color: #15161a;
+    color: #0b0b13;
     font-weight: 700;
     box-shadow: 0 2px 10px rgba(113, 124, 248, 0.35);
 }
@@ -500,3 +500,40 @@
 .an-rank-who .an-rank-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .an-rank-sub { color: #8a8d97; font-size: 0.72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .an-rank-value.is-up { color: #4ade80; }
+/* Calm header (like the member and server pages): one line of figures, the details in the hovers */
+.an-facts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 0; margin: 4px 0 8px; padding-top: 16px; border-top: 1px solid #242631; }
+.an-facts .profile-fact { color: #9a9daa; font-size: 0.92rem; padding: 0 18px; border-left: 1px solid #242631; }
+.an-facts .profile-fact:first-child { padding-left: 0; border-left: 0; }
+/* white by default, the colour of the data type (t-voice, t-msg...) wins: kept below the global .t-* utilities */
+.an-facts b { color: #fff; }
+.an-facts .profile-fact b { font-family: var(--ar-display, inherit); font-size: 1.2rem; font-weight: 700; margin-right: 4px; }
+.an-facts .an-fact[data-tip] { cursor: help; }
+/* two lines: all time on top, the last 30 days under it, one separator line above the pair */
+.an-facts-30 { border-top: 0; padding-top: 6px; }
+.an-facts .an-fact-lead { min-width: 150px; }
+.an-facts .an-fact-lead { text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.78rem; font-weight: 700; color: #6f7280; }
+.an-facts .an-delta { font-size: 0.76rem; margin-left: 4px; }
+.an-hero .profile-hero-tabs .graphs-tab-btn .tab-desc { display: none; }
+.an-hero .profile-hero-tabs .graphs-tab-btn { padding-top: 12px; padding-bottom: 12px; }
+
+/* Card explanations: a small "?" next to the title */
+.an-info { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-left: 6px; vertical-align: 3px;
+    border-radius: 50%; background: rgba(113, 124, 248, 0.14); color: #a3a6b0; font-size: 0.72rem; font-weight: 800; cursor: help; }
+.an-info:hover, .an-info:focus-visible { background: rgba(113, 124, 248, 0.3); color: #fff; outline: none; }
+
+@media (max-width: 640px) {
+    .an-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+    .an-facts .profile-fact { padding: 0; border-left: 0; }
+    .an-facts .an-fact-lead { grid-column: 1 / -1; }
+    .an-facts .profile-fact b { display: block; }
+}
+
+/* Trends of the header: grey figure, coloured arrow */
+.an-facts .an-delta, .an-facts .an-delta.up, .an-facts .an-delta.down { color: #6f7280; font-weight: 600; }
+.an-facts .an-arrow { font-style: normal; font-size: 0.7em; }
+.an-facts .an-delta.up .an-arrow { color: #4ade80; }
+.an-facts .an-delta.down .an-arrow { color: #f87171; }
+
+/* ---------- Active members, session length ---------- */
+.an-badge-member { background: rgba(176, 124, 255, 0.14); color: #c9a3ff; border: 1px solid rgba(176, 124, 255, 0.4); }
+.an-badge[data-tip] { cursor: help; }

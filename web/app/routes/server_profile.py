@@ -8,6 +8,7 @@ from app.database import Users, Stats, VoiceSessions, Servers, UserPresence
 from app.gamification import calculate_user_xp_and_level
 from app.topgg_votes import vote_totals
 from app.functions import (
+    get_bot_user_ids,
     get_user_timezone,
     get_servername_by_server_id,
     get_server_avatar_url,
@@ -80,17 +81,28 @@ def server(server_id: str):
     search_query = request.args.get("q", "").strip()
     has_server_access = can_view_server_private_data(server_id)
 
-    stats = load_server_profile_stats(server_id, search_query=search_query, lang=lang, has_server_access=has_server_access)
-    # The doughnut needs the unfiltered ranking: reuse the member list when no search is active
-    all_members = stats["users"] if not search_query else None
+    stats = load_server_profile_stats(server_id, lang=lang, has_server_access=has_server_access)
+    # Members tab: its own list, with the search and the filters (period, sort, bots) of the request
+    filters = member_filters()
+    members = load_users_from_server(server_id, search_query, lang=lang, has_server_access=has_server_access, **filters)
+    # The doughnut needs the unfiltered ranking: the all-time list of the overview
+    all_members = stats["users"]
     charts = load_server_charts_data(server_id, lang=lang, has_server_access=has_server_access, all_members=all_members)
     punchcard = cache.get_or_set(
         ("punchcard", int(server_id), lang, get_user_timezone()), SERVER_CACHE_SECONDS, lambda: get_hourly_punchcard_data(server_id)
     )
 
+    from app.reports import latest_starts, server_timezone
+    report_links = {kind: url_for("server_profile.report", server_id=int(server_id), kind=kind, period=start.isoformat())
+                    for kind, start in latest_starts(int(server_id), server_timezone(int(server_id))).items()}
+
     response = make_response(render_template(
         "server_profile.html",
+        report_links=report_links,
+        server_owner_id=_owner_id(server_id),
         stats=stats,
+        members=members,
+        member_filter=filters,
         charts=charts,
         punchcard=punchcard,
         can_view_sessions=has_server_access,
@@ -108,6 +120,72 @@ def server(server_id: str):
     return response
 
 
+REPORT_PAGE_CACHE_SECONDS = 600
+
+
+def _owner_id(server_id) -> int:
+    """Owner of the server as Discord reports it to the bot (0 when the bot never copied the server)."""
+    from app.server_admin import guild_meta
+    meta = guild_meta(int(server_id))
+    return meta["owner_id"] if meta else 0
+
+
+@server_profile_bp.route("/server/<server_id>/report/<kind>/<period>", methods=["GET"])
+def report(server_id: str, kind: str, period: str):
+    """Web page of an automatic report: the same period as the card the bot posted (its title links here), with the
+    top 10 and an interactive chart. A private server follows the rules of its server page."""
+    from datetime import date as _date, timedelta
+    from zoneinfo import ZoneInfo
+    from app.cards.builders import _period_text
+    from app.reports import KINDS, compute_report, period_bounds, previous_start, server_timezone
+
+    if kind not in KINDS:
+        abort(404)
+    try:
+        start = _date.fromisoformat(period)
+        sid = int(server_id)
+    except ValueError:
+        abort(404)
+    servername = get_servername_by_server_id(sid)
+    if servername is None:
+        abort(404)
+    if kind == "monthly" and start.day != 1:
+        return redirect(url_for("server_profile.report", server_id=sid, kind=kind, period=start.replace(day=1).isoformat()))
+    tz = server_timezone(sid)
+    today = datetime.now(ZoneInfo(tz)).date()
+    if start > today or start < _date(2024, 1, 1):
+        abort(404)
+    if is_private(sid) and not can_see_server(sid):
+        return redirect(url_for("server_profile.server", server_id=sid))
+
+    lang = current_lang()
+    r = cache.get_or_set(("report_page", sid, kind, start.isoformat(), tz), REPORT_PAGE_CACHE_SECONDS,
+                         lambda: compute_report(sid, kind, start, tz, top_size=10))
+    first, end = period_bounds(kind, start)
+    nxt = end
+    if kind == "daily":
+        labels = [f"{h}h" if lang == "fr" else f"{h}:00" for h in range(24)]
+    else:
+        labels = [day_month(k["key"].day, k["key"].month, lang) for k in r["series"]]
+    page = {
+        "server_id": str(sid),
+        "servername": servername,
+        "avatar_url": get_server_avatar_url(sid),
+        "kind": kind,
+        "period": _period_text(kind, r["first"], r["last"], lang),
+        "running": end > today,  # the period is not over yet: its figures still grow
+        "prev": url_for("server_profile.report", server_id=sid, kind=kind, period=previous_start(kind, first).isoformat()),
+        "next": url_for("server_profile.report", server_id=sid, kind=kind, period=nxt.isoformat()) if nxt <= today else None,
+        "chart": {"labels": labels, "hours": [round(x["hours"], 2) for x in r["series"]], "messages": [x["messages"] for x in r["series"]]},
+    }
+    response = make_response(render_template("report.html", r=r, page=page))
+    # One page per server and period: kept out of search engines
+    response.headers["X-Robots-Tag"] = "noindex"
+    if is_private(sid):
+        response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
 @server_profile_bp.route("/server/<server_id>/members", methods=["GET"])
 def server_members_page(server_id: str):
     """Return the next slice of the ranked member list as HTML rows (used by the "Voir plus" button)."""
@@ -118,11 +196,11 @@ def server_members_page(server_id: str):
     search_query = request.args.get("q", "").strip()
     lang = current_lang()
     members = load_users_from_server(
-        server_id, search_query, lang=lang, has_server_access=can_view_server_private_data(server_id)
+        server_id, search_query, lang=lang, has_server_access=can_view_server_private_data(server_id), **member_filters()
     )
     page = members[offset:offset + MEMBERS_PAGE_SIZE]
 
-    response = make_response(render_template("partials/server_member_rows.html", users=page))
+    response = make_response(render_template("partials/server_member_rows.html", users=page, server_owner_id=_owner_id(server_id)))
     response.headers["X-Remaining"] = str(max(0, len(members) - offset - len(page)))
     response.headers["Cache-Control"] = "private, no-store"
     return response
@@ -131,7 +209,8 @@ def server_members_page(server_id: str):
 def load_server_profile_stats(server_id: str | int, search_query: str = "", lang: str = "fr", has_server_access: bool = True) -> dict:
     """Compile aggregated metrics and member leaderboard for a given server."""
     int_server_id = int(server_id)
-    users = load_users_from_server(server_id, search_query, lang=lang, has_server_access=has_server_access)
+    # Overview and charts: all-time ranking without the Discord bots and apps
+    users = load_users_from_server(server_id, search_query, lang=lang, has_server_access=has_server_access, show_bots=False)
 
     # Aggregate presence breakdown across the server (public for all viewers)
     live_status = get_server_live_status(int_server_id)
@@ -212,8 +291,26 @@ def load_server_profile_stats(server_id: str | int, search_query: str = "", lang
     }
 
 
-def load_users_from_server(server_id: str | int, search_query: str = "", lang: str = "fr", has_server_access: bool = False) -> list[dict]:
-    """Retrieve members with activity on a server, ranked by voice time descending."""
+MEMBER_SORTS = ("hours", "messages", "level", "name")
+
+
+def member_filters() -> dict:
+    """Filters of the members tab, read from the request: period (same choices as the Members page), sort, bots."""
+    from app.routes.top import PERIOD_MAP
+    period = request.args.get("period", "all")
+    sort_by = request.args.get("sort_by", "hours")
+    return {
+        "period": period if period in PERIOD_MAP else "all",
+        "sort_by": sort_by if sort_by in MEMBER_SORTS else "hours",
+        "show_bots": request.args.get("bots") == "1",
+    }
+
+
+def load_users_from_server(server_id: str | int, search_query: str = "", lang: str = "fr", has_server_access: bool = False,
+                           period: str = "all", sort_by: str = "hours", show_bots: bool = True) -> list[dict]:
+    """Members with activity on a server, ranked by voice time descending (or by the sort asked for).
+    period: voice time and messages over the last days only (same figures as the Members page filtered on the server);
+    the level on the server stays the all-time one. show_bots=False leaves the Discord bots and apps out."""
     query = (
         Stats
         .select(
@@ -233,6 +330,38 @@ def load_users_from_server(server_id: str | int, search_query: str = "", lang: s
     )
 
     all_members = list(query)
+    # Level on the server: always from the all-time figures, whatever the period shown
+    alltime = {row["user_id"]: (row["seconds"] or 0, row["messages"] or 0) for row in all_members}
+    if period != "all":
+        from app.routes.top import RANKING_CACHE_SECONDS, _compute_user_ranking
+        ranking = cache.get_or_set(("members", period, str(int(server_id))), RANKING_CACHE_SECONDS,
+                                   lambda: _compute_user_ranking(period, str(int(server_id))))
+        # the ranking rows carry the ids as text, the stats rows as numbers
+        by_id = {int(row["user_id"]): row for row in all_members}
+        all_members = [
+            {**by_id[int(r["user_id"])], "seconds": r["seconds"] or 0, "messages": r["messages"] or 0}
+            for r in ranking
+            if int(r["user_id"]) in by_id and ((r["seconds"] or 0) or (r["messages"] or 0))
+        ]
+    if not show_bots:
+        bots = get_bot_user_ids()
+        if bots:
+            all_members = [row for row in all_members if int(row["user_id"]) not in bots]
+
+    def level_of(row):
+        sec, msg = alltime.get(row["user_id"], (0, 0))
+        return (sec // 60 + msg, row["seconds"] or 0)
+
+    order = {
+        "messages": lambda r: (r["messages"] or 0, r["seconds"] or 0),
+        "level": level_of,
+    }.get(sort_by, lambda r: (r["seconds"] or 0, r["messages"] or 0))
+    # Ranks follow the chosen figure; A-Z keeps the voice ranks and only changes the order
+    all_members.sort(key=order if sort_by != "name" else (lambda r: (r["seconds"] or 0, r["messages"] or 0)), reverse=True)
+    for i, row in enumerate(all_members, start=1):
+        row["_rank"] = i
+    if sort_by == "name":
+        all_members.sort(key=lambda r: (r["username"] or "").lower())
     if search_query:
         query_lower = search_query.lower()
         filtered = [
@@ -276,7 +405,8 @@ def load_users_from_server(server_id: str | int, search_query: str = "", lang: s
 
     votes = vote_totals()  # for the prestige (global), shown on hover
     result = []
-    for rank, row in enumerate(filtered, start=1):
+    for row in filtered:
+        rank = row["_rank"]
         default_username = tr("Membre {id}", "Member {id}", lang, id=row['user_id'])
         username = row["username"] if row["username"] else default_username
         seconds = row["seconds"] or 0
@@ -284,7 +414,7 @@ def load_users_from_server(server_id: str | int, search_query: str = "", lang: s
         g_sec, g_msg = global_map.get(row["user_id"], (seconds, messages))
         xp_info = calculate_user_xp_and_level(g_sec, g_msg, votes.get(int(row["user_id"]), 0))
         # The level shown on a server is the level ON this server (its voice and messages here, no votes)
-        server_xp = calculate_user_xp_and_level(seconds, messages, 0)
+        server_xp = calculate_user_xp_and_level(*alltime.get(row["user_id"], (seconds, messages)), 0)
 
         result.append({
             "rank": rank,

@@ -279,8 +279,10 @@ document.addEventListener('DOMContentLoaded', () => {
         yAxis: HG.valueAxis({ min: HG.fitMin, axisLabel: { formatter: v => `${HG.fmt(v)} ${hoursUnit}` } }),
         dataZoom: zoom.dataZoom,
         series: sides.map(s => ({
-            name: s.name, type: 'line', data: s.data, smooth: 0.32, showSymbol: false, symbolSize: 8,
-            lineStyle: { width: 2.8, color: s.color }, itemStyle: { color: s.color, borderColor: '#fff', borderWidth: 2 },
+            // Same look as the cumulative charts: one point per month, straight segments (points hidden past 40)
+            name: s.name, type: 'line', data: s.data, smooth: false,
+            symbol: 'circle', symbolSize: 6, showSymbol: s.data.length <= 40,
+            lineStyle: { width: 2, color: s.color }, itemStyle: { color: s.color, borderColor: '#0b0b13', borderWidth: 2 },
             areaStyle: { color: HG.areaFill(s.color, 0.22) },
             emphasis: { focus: 'series', lineStyle: { width: 3.4 } },
             blur: { lineStyle: { opacity: 0.25 }, areaStyle: { opacity: 0.05 } },

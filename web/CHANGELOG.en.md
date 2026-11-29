@@ -3,6 +3,25 @@
 English version of the changelog, posted with the French one in the patch notes of the official Discord server.
 Older versions only exist in French (CHANGELOG.md).
 
+## Version 3.53.0 - New Néo Arène Theme - 29/11/2026
+- **Added**: Néo Arène theme across the whole site, darker and calmer.
+- **Added**: web page for each automatic report (day, week, month) with a top 10, an interactive chart and navigation between periods.
+- **Added**: "Summaries: Day · Week · Month" links in the header of a server page.
+- **Added**: crown next to the owner in the member lists of a server.
+- **Added**: "Live" panel on the home page (in voice, online, record of members in voice at once).
+- **Added**: Analytics, "All time" line with the exact voice time on hover.
+- **Added**: Analytics, "Active members per day" and "Voice session length" charts.
+- **Added**: Analytics, 30-day period on "Member presence" and "Members in voice".
+- **Added**: member list filters on a server page.
+- **Added**: hour scale on the chart of the report cards.
+- **Changed**: home page, profiles, server page, Analytics and Versus in Néo Arène, with compact headers and details on hover.
+- **Changed**: one colour per data type across the site (voice, messages, members, servers).
+- **Changed**: Discord cards (stats, top, versus, server, level-up, report, help) redrawn in Néo Arène.
+- **Changed**: community growth in members or servers, with the running total.
+- **Changed**: dots on cumulative curves, bigger zoom slider.
+- **Changed**: "Member presence" and "Members in voice" no longer scroll together.
+- **Fixed**: XP bar of the level-up card that did not start again from zero.
+
 ## Version 3.52.1 - Tier Remarks as Icons - 23/11/2026
 - **Automatic roles**: the "No condition" line no longer shows in every tier, only in tiers that really have no condition.
 - The remarks of a tier are now icons next to the role, with the details on hover: moderation rights (orange), role above the bot (red), "No condition" (green).

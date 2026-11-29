@@ -37,7 +37,7 @@ def _podium(kind: str, limit: int) -> list[dict]:
     for r in rows:
         if len(podium) == limit or not (r["seconds"] or r["messages"]):
             break
-        entry = {"avatar": r["avatar_url"], "hours": round((r["seconds"] or 0) / 3600.0, 1), "messages": int(r["messages"] or 0)}
+        entry = {"avatar": r["avatar_url"], "hours": round((r["seconds"] or 0) / 3600.0, 1), "seconds": int(r["seconds"] or 0), "messages": int(r["messages"] or 0)}
         if kind == "members":
             entry.update(user_id=r["user_id"], username=r["username"] or tr("Membre {id}", "Member {id}", id=r["user_id"]))
         else:
@@ -86,13 +86,40 @@ def _voice_now_podium(limit: int = 3) -> list[dict]:
              "avatar": names[sid].avatar if sid in names else None, "in_voice": n} for sid, n in live]
 
 
+def _hero_live() -> dict:
+    """The "Live" panel of the header: people in voice now and on how many servers, people online (latest bot
+    snapshot, under an hour old) and the all-time record of people in voice at once (cached 10 minutes)."""
+    from app.functions import get_voice_record
+    from app.routes.graphs import live_voice_count
+    from app.routes.top import voice_now_by_server
+
+    online = None
+    try:
+        row = db.execute_sql(
+            "SELECT unique_online FROM bot_member_snapshots WHERE recorded_at >= NOW() - INTERVAL '1 hour' "
+            "ORDER BY recorded_at DESC LIMIT 1").fetchone()
+        online = int(row[0]) if row else None
+    except Exception:
+        db.rollback()
+    record = cache.get_or_set(("home_voice_record",), 600, get_voice_record)
+    record_date = None
+    if record:
+        at = datetime.strptime(record["at"], "%Y-%m-%dT%H:%M")
+        from app.i18n import day_month_year
+        record_date = day_month_year(at.day, at.month, at.year)
+    servers = sum(1 for n in voice_now_by_server().values() if n > 0)
+    return {"voice": live_voice_count(), "servers": servers, "online": online,
+            "record": record["count"] if record else None, "record_date": record_date}
+
+
 @home_bp.route("/", methods=["GET"])
 def home():
     """Render the main dashboard with global application metrics, 30-day activity, and database statistics."""
     from app.topgg_votes import VOTE_URL
     stats = load_dashboard_stats()
     # Votes move every few minutes: read apart from the dashboard figures, with their own short cache
-    return render_template("home.html", stats=stats, top_voters=_top_voters(3), voice_now=_voice_now_podium(3), vote_url=VOTE_URL)
+    return render_template("home.html", stats=stats, top_voters=_top_voters(3), voice_now=_voice_now_podium(3), vote_url=VOTE_URL,
+                           live=_hero_live())
 
 
 @home_bp.route("/supports", methods=["GET"])

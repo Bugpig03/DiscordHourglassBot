@@ -39,28 +39,14 @@
             <img src="{{ stats.avatar_url or url_for('static', filename='images/base_avatar_big.png') }}"
                  class="big-pp border-server" alt="icon">
             <div style="flex: 1; min-width: 220px;">
-                <h1 class="giant-bold-text" data-ghost="{{ '#' ~ stats.rank if stats.rank else '' }}" style="font-size: clamp(1.8rem, 3.5vw, 2.5rem);">{{ stats.servername }}</h1>
-                <div style="display: flex; gap: 10px; margin-top: 8px; flex-wrap: wrap; align-items: center;">
+                <h1 class="giant-bold-text" style="font-size: clamp(1.8rem, 3.5vw, 2.5rem);">{{ stats.servername }}</h1>
+                <div class="server-hero-meta">
                     {% if is_private %}<span class="sp-locked-tag" data-tip="{{ tr('Mode privé : tu vois ces stats parce que tu es membre du serveur. Les autres visiteurs ne voient que le total d’heures et de messages.', 'Private mode: you see these stats because you are a member of the server. Other visitors only see the total hours and messages.') }}" tabindex="0">{{ pixel_icon('lock', 13) }}{{ tr('Privé', 'Private') }}</span>{% endif %}
-                    {% if stats.is_bot_present %}
-                    <span style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 2px; padding: 4px 12px; font-weight: 700; font-size: 0.88rem; display: inline-flex; align-items: center; gap: 6px;">
-                        <span style="width: 7px; height: 7px; border-radius: 50%; background: #10b981; display: inline-block;"></span>
-                        {{ t('servers.bot_active') }}
-                    </span>
-                    {% else %}
-                    <span style="background: rgba(163, 166, 176, 0.12); color: #a3a6b0; border: 1px solid rgba(163, 166, 176, 0.25); border-radius: 2px; padding: 4px 12px; font-weight: 600; font-size: 0.88rem; display: inline-flex; align-items: center; gap: 6px;" data-tip="{{ t('servers.bot_inactive_tooltip') }}">
-                        <span style="width: 7px; height: 7px; border-radius: 50%; background: #72767d; display: inline-block;"></span>
-                        {{ t('servers.bot_inactive') }}
-                    </span>
-                    {% endif %}
-                    <span style="background: rgba(139, 92, 246, 0.2); color: #a78bfa; border: 1px solid rgba(139, 92, 246, 0.4); border-radius: 2px; padding: 4px 12px; font-weight: 700; font-size: 0.88rem;">
-                        {{ t('server_profile.server_rank', rank=stats.rank, total=stats.total_server) if stats.rank else tr('Serveur non classé', 'Unranked server') }}
-                    </span>
-                    {% if stats.join_date and stats.join_date.strip() %}
-                    <span style="background: rgba(255, 255, 255, 0.05); color: #a3a6b0; border-radius: 2px; padding: 4px 12px; font-size: 0.88rem;">
-                        {{ t('server_profile.active_since') }} {{ stats.join_date }}
-                    </span>
-                    {% endif %}
+                    {% set since = stats.join_date and stats.join_date.strip() %}
+                    {% if stats.is_bot_present %}<span class="server-hero-bot is-on"><i></i>{% if since %}{{ t('server_profile.active_since') }} {{ stats.join_date }}{% else %}{{ t('servers.bot_active') }}{% endif %}</span>
+                    {% else %}<span class="server-hero-bot" data-tip="{{ t('servers.bot_inactive_tooltip') }}"><i></i>{{ t('servers.bot_inactive') }}</span>{% endif %}
+                    <span class="sp-reports" data-tip="{{ tr('Le résumé de la dernière journée, semaine ou mois terminé', 'The summary of the last finished day, week or month') }}">{{ pixel_icon('calendar', 13) }}{{ tr('Résumés', 'Summaries') }}
+                        <a href="{{ report_links.daily }}">{{ tr('Jour', 'Day') }}</a><i aria-hidden="true">·</i><a href="{{ report_links.weekly }}">{{ tr('Semaine', 'Week') }}</a><i aria-hidden="true">·</i><a href="{{ report_links.monthly }}">{{ tr('Mois', 'Month') }}</a></span>
                 </div>
             </div>
         </div>
@@ -78,47 +64,12 @@
             </a>
         </div>
     </div>
-    <!-- Key figures, part of the card -->
-    <div class="home-stats-container stats-4 profile-hero-stats">
-        <div class="home-stats-box tone-rank">
-            <div class="home-stats-icon">
-                {{ pixel_icon('trophy', 22) }}
-            </div>
-            <div class="home-stats-content">
-                <span class="home-stats-label">{{ t('server_profile.server_rank_label') }}</span>
-                <span class="home-stats-value">{% if stats.rank %}#{{ stats.rank }} <span style="font-size: 0.85rem; color: #9a9da7;">/ {{ stats.total_server }}</span>{% else %}{{ t('user_profile.unranked') }}{% endif %}</span>
-            </div>
-        </div>
-
-        <div class="home-stats-box tone-voice">
-            <div class="home-stats-icon">
-                {{ pixel_icon('calendar', 22) }}
-            </div>
-            <div class="home-stats-content">
-                <span class="home-stats-label">{{ t('server_profile.activity_30d') }}</span>
-                <span class="home-stats-value">{{ (stats.total_time_last_30d.seconds / 3600) | num(1) }} {{ t('top.hours_unit') }}</span>
-            </div>
-        </div>
-
-        <div class="home-stats-box tone-voice">
-            <div class="home-stats-icon">
-                {{ pixel_icon('hourglass', 22) }}
-            </div>
-            <div class="home-stats-content">
-                <span class="home-stats-label">{{ t('server_profile.total_voice') }}</span>
-                <span class="home-stats-value">{{ stats.total_time_hours | num(1) }} {{ t('top.hours_unit') }}</span>
-            </div>
-        </div>
-
-        <div class="home-stats-box tone-msg">
-            <div class="home-stats-icon">
-                {{ pixel_icon('chat', 22) }}
-            </div>
-            <div class="home-stats-content">
-                <span class="home-stats-label">{{ t('server_profile.total_messages') }}</span>
-                <span class="home-stats-value">{{ stats.total_message | num }}</span>
-            </div>
-        </div>
+    <!-- Key figures: one line of plain text, the voice times to the second on hover -->
+    <div class="profile-facts">
+        <span class="profile-fact t-rank">{% if stats.rank %}<b>#{{ stats.rank }}</b> {{ tr('sur {n} serveurs', 'of {n} servers', n=stats.total_server | num) }}{% else %}<b>{{ t('user_profile.unranked') }}</b>{% endif %}</span>
+        <span class="profile-fact t-voice" data-tip="{{ stats.total_time }}"><b>{{ stats.total_time_hours | num(1) }} h</b> {{ tr('en vocal', 'in voice') }}</span>
+        <span class="profile-fact t-msg"><b>{{ stats.total_message | num }}</b> {{ tr('messages', 'messages') }}</span>
+        <span class="profile-fact t-voice" data-tip="{{ stats.total_time_last_30d.seconds | exact_time }}"><b>{{ (stats.total_time_last_30d.seconds / 3600) | num(1) }} h</b> {{ tr('ces 30 derniers jours', 'in the last 30 days') }}</span>
     </div>
     </div>
     <nav class="profile-hero-tabs" aria-label="{{tr('Sections du serveur', 'Server sections')}}">
@@ -127,16 +78,16 @@
         <div class="graphs-tabs" role="tablist">
             <button class="graphs-tab-btn active" data-tab="tab-activity" data-call="switchServerProfileTab" data-arg="tab-activity">
                 <svg width="15" height="15" aria-hidden="true" viewBox="0.5 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="flame"><path d="M4 0h1v1h-1zM3 1h2v1h-2zM3 2h3v1h-3zM7 2h1v1h-1zM2 3h4v1h-4zM7 3h1v1h-1zM1 4h8v1h-8zM1 5h3v1h-3zM5 5h4v1h-4zM1 6h2v1h-2zM6 6h3v1h-3zM1 7h2v1h-2zM6 7h2v1h-2zM2 8h5v1h-5z"/></svg>
-                <span class="tab-text"><span class="tab-title">{{ t('server_profile.tab_activity') }}</span><small class="tab-desc">{{tr('Salons et sessions vocales', 'Channels and voice sessions')}}</small></span>
-            </button>
-            <button class="graphs-tab-btn" data-tab="tab-charts" data-call="switchServerProfileTab" data-arg="tab-charts">
-                <svg width="15" height="15" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="chart"><path d="M7 0h2v1h-2zM7 1h2v1h-2zM4 2h2v1h-2zM7 2h2v1h-2zM4 3h2v1h-2zM7 3h2v1h-2zM1 4h2v1h-2zM4 4h2v1h-2zM7 4h2v1h-2zM1 5h2v1h-2zM4 5h2v1h-2zM7 5h2v1h-2zM1 6h2v1h-2zM4 6h2v1h-2zM7 6h2v1h-2zM1 7h2v1h-2zM4 7h2v1h-2zM7 7h2v1h-2zM0 8h9v1h-9z"/></svg>
-                <span class="tab-text"><span class="tab-title">{{ t('server_profile.tab_graphs') }}</span><small class="tab-desc">{{tr('Évolution, heures de pointe, top', 'Trends, peak hours, top')}}</small></span>
+                <span class="tab-text"><span class="tab-title">{{ tr('Vue d’ensemble', 'Overview') }}</span><small class="tab-desc">{{tr('Salons et sessions vocales', 'Channels and voice sessions')}}</small></span>
             </button>
             <button class="graphs-tab-btn" data-tab="tab-members" data-call="switchServerProfileTab" data-arg="tab-members">
                 <svg width="15" height="15" aria-hidden="true" viewBox="0 -0.5 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="users"><path d="M1 0h2v1h-2zM6 0h2v1h-2zM0 1h4v1h-4zM5 1h4v1h-4zM0 2h4v1h-4zM5 2h4v1h-4zM1 3h2v1h-2zM6 3h2v1h-2zM0 5h4v1h-4zM5 5h4v1h-4zM0 6h4v1h-4zM5 6h4v1h-4zM0 7h4v1h-4zM5 7h4v1h-4z"/></svg>
                 <span class="tab-text"><span class="tab-title">{{ t('server_profile.tab_members') }}</span><small class="tab-desc">{{tr('Classement et présence', 'Ranking and presence')}}</small></span>
                 {% if stats.users %}<span class="tab-badge">{{ stats.users | length }}</span>{% endif %}
+            </button>
+            <button class="graphs-tab-btn" data-tab="tab-charts" data-call="switchServerProfileTab" data-arg="tab-charts">
+                <svg width="15" height="15" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="chart"><path d="M7 0h2v1h-2zM7 1h2v1h-2zM4 2h2v1h-2zM7 2h2v1h-2zM4 3h2v1h-2zM7 3h2v1h-2zM1 4h2v1h-2zM4 4h2v1h-2zM7 4h2v1h-2zM1 5h2v1h-2zM4 5h2v1h-2zM7 5h2v1h-2zM1 6h2v1h-2zM4 6h2v1h-2zM7 6h2v1h-2zM1 7h2v1h-2zM4 7h2v1h-2zM7 7h2v1h-2zM0 8h9v1h-9z"/></svg>
+                <span class="tab-text"><span class="tab-title">{{ tr('Détails', 'Details') }}</span><small class="tab-desc">{{tr('Évolution, heures de pointe, top', 'Trends, peak hours, top')}}</small></span>
             </button>
         </div>
     </div>
@@ -146,100 +97,46 @@
 
 
 <!-- =================================================================== -->
-<!-- ONGLET 3 : Membres du serveur (Classés par temps en vocal)           -->
+<!-- ONGLET 1 : Vue d'ensemble (en ce moment, membres les plus actifs, évolution, heures de pointe) -->
 <!-- =================================================================== -->
-<div id="tab-members" class="graphs-tab-pane">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 12px;">
-        <div class="big-bold-text nomargin" style="font-size: 1.25rem;" data-live-region="members-count">
-            {{ t('server_profile.active_members_heading', count=stats.users|length) }}
-        </div>
-        <span class="small-text gray">{{ t('server_profile.sorted_by_voice') }}</span>
-    </div>
-
-    <!-- Presence Breakdown Bar for this server (Aggregated counts visible to all visitors) -->
+<div id="tab-activity" class="graphs-tab-pane active">
+    {% set in_voice = stats.users | selectattr('is_in_voice') | list %}
     {% if stats.presence_counts %}
-    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;">
-        <!-- En ligne -->
-        <div style="display: inline-flex; align-items: center; gap: 6px; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 2px; padding: 4px 12px; font-size: 0.82rem; font-weight: 600; color: #34d399;">
-            <span style="width: 8px; height: 8px; border-radius: 50%; background: #10b981; display: inline-block;"></span>
-            <span><strong>{{ stats.presence_counts.online }}</strong> {{tr('En ligne', 'Online')}}</span>
-        </div>
-        <!-- Absent -->
-        <div style="display: inline-flex; align-items: center; gap: 6px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 2px; padding: 4px 12px; font-size: 0.82rem; font-weight: 600; color: #fbbf24;">
-            <span style="width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; display: inline-block;"></span>
-            <span><strong>{{ stats.presence_counts.idle }}</strong> {{ tr('Absent', 'Idle') if stats.presence_counts.idle <= 1 else tr('Absents', 'Idle') }}</span>
-        </div>
-        <!-- Ne pas déranger -->
-        <div style="display: inline-flex; align-items: center; gap: 6px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 2px; padding: 4px 12px; font-size: 0.82rem; font-weight: 600; color: #f87171;">
-            <span style="width: 8px; height: 8px; border-radius: 50%; background: #ef4444; display: inline-block;"></span>
-            <span><strong>{{ stats.presence_counts.dnd }}</strong> {{tr('Ne pas déranger', 'Do Not Disturb')}}</span>
-        </div>
-        <!-- Hors ligne / Invisible -->
-        <div style="display: inline-flex; align-items: center; gap: 6px; background: rgba(100, 116, 139, 0.12); border: 1px solid rgba(100, 116, 139, 0.25); border-radius: 2px; padding: 4px 12px; font-size: 0.82rem; font-weight: 600; color: #a3a6b0;">
-            <span style="width: 8px; height: 8px; border-radius: 50%; background: #72767d; display: inline-block;"></span>
-            <span><strong>{{ stats.presence_counts.offline }}</strong> {{tr('Hors ligne / Invisible', 'Offline / Invisible')}}</span>
-        </div>
-        <!-- En vocal (si > 0) -->
-        {% if stats.presence_counts.voice > 0 %}
-        <div style="display: inline-flex; align-items: center; gap: 6px; background: rgba(35, 165, 90, 0.14); border: 1px solid rgba(35, 165, 90, 0.4); border-radius: 2px; padding: 4px 12px; font-size: 0.82rem; font-weight: 600; color: #4ade80;">
-            <svg width="13" height="13" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="mic"><path d="M3 0h3v1h-3zM2 1h5v1h-5zM2 2h5v1h-5zM2 3h5v1h-5zM0 4h1v1h-1zM2 4h5v1h-5zM8 4h1v1h-1zM0 5h1v1h-1zM3 5h3v1h-3zM8 5h1v1h-1zM1 6h2v1h-2zM6 6h2v1h-2zM3 7h3v1h-3zM2 8h5v1h-5z"/></svg>
-            <span><strong>{{ stats.presence_counts.voice }}</strong> {{tr('en vocal', 'in voice')}}</span>
-        </div>
+    <section class="gray-box small-border-radius sp-now">
+        <span class="sp-now-title"><i></i>{{ tr('En ce moment', 'Right now') }}</span>
+        <span class="sp-now-figures"><b class="t-voice">{{ stats.presence_counts.voice }}</b> {{ tr('en vocal', 'in voice') }} <span class="profile-hero-sep">•</span> <b class="t-member">{{ stats.presence_counts.online }}</b> {{ tr('en ligne', 'online') }}</span>
+        <span class="sp-now-peak" data-peak-summary></span>
+        {% if in_voice %}
+        <span class="sp-now-avatars">
+            {% for u in in_voice[:8] %}<a href="{{ url_for('user_profile.profile', username=u.user_id) }}" data-hover="user:{{ u.user_id }}"><img src="{{ u.avatar or url_for('static', filename='images/base_avatar_big.png') }}" alt="{{ u.username }}" data-tip="{{ u.username }}"></a>{% endfor %}
+            {% if in_voice | length > 8 %}<span class="sp-now-more">+{{ in_voice | length - 8 }}</span>{% endif %}
+        </span>
         {% endif %}
-    </div>
+    </section>
     {% endif %}
 
-    <form method="GET" action="" class="page-search-form{% if request.args.get('q') %} has-value{% endif %}" data-live-form>
-        <div class="page-search-bar">
-            <svg class="page-search-icon" width="18" height="18" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="search"><path d="M2 0h3v1h-3zM1 1h1v1h-1zM5 1h1v1h-1zM0 2h1v1h-1zM6 2h1v1h-1zM0 3h1v1h-1zM6 3h1v1h-1zM0 4h1v1h-1zM6 4h1v1h-1zM1 5h1v1h-1zM5 5h1v1h-1zM2 6h3v1h-3zM6 6h1v1h-1zM6 7h2v1h-2zM7 8h2v1h-2z"/><path d="M2 1h3v1h-3zM1 2h5v1h-5zM1 3h5v1h-5zM1 4h5v1h-5zM2 5h3v1h-3z" opacity="0.3"/></svg>
-            <input type="text" id="serverMembersSearchInput" name="q" data-live-search placeholder="{{ t('server_profile.search_members_placeholder') }}"
-                   value="{{ request.args.get('q', '') }}" class="page-search-input" autocomplete="off" spellcheck="false">
-            
-                <a href="{{ url_for('server_profile.server', server_id=stats.server_id) }}" class="page-search-clear" title="{{ tr('Effacer la recherche', 'Clear search') }}">
-                    <svg width="13" height="13" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="close"><path d="M0 0h1v1h-1zM8 0h1v1h-1zM0 1h2v1h-2zM7 1h2v1h-2zM1 2h2v1h-2zM6 2h2v1h-2zM2 3h2v1h-2zM5 3h2v1h-2zM3 4h3v1h-3zM2 5h2v1h-2zM5 5h2v1h-2zM1 6h2v1h-2zM6 6h2v1h-2zM0 7h2v1h-2zM7 7h2v1h-2zM0 8h1v1h-1zM8 8h1v1h-1z"/></svg>
-                </a>
-            <button type="submit" class="page-search-enter-kbd" title="{{ tr('Rechercher (Entrée)', 'Search (Enter)') }}">
-                <span>↵</span>
-            </button>
-        </div>
-    </form>
-
-    <div data-live-region="members-list">
     {% if stats.users %}
-        <div id="serverMembersList" style="display: flex; flex-direction: column; gap: 10px;">
-            {% with users = stats.users if show_all_members else stats.users[:members_page_size] %}
-            {% include "partials/server_member_rows.html" %}
-            {% endwith %}
+    <section class="gray-box small-border-radius hg-card sp-top">
+        <div class="hg-card-head">
+            <div><h2 class="hg-card-title">{{ tr('Les membres les plus actifs', 'The most active members') }}</h2></div>
+            <button type="button" class="granularity-btn" data-call="switchServerProfileTab" data-arg="tab-members">{{ tr('Voir tout le classement', 'See the full ranking') }} ›</button>
         </div>
-        {% if not show_all_members and stats.users|length > members_page_size %}
-        <div style="display: flex; justify-content: center; margin-top: 16px;">
-            <a id="loadMoreMembers" class="top-tab-btn" style="border-color: rgba(113, 124, 248, 0.3);"
-               href="{{ url_for('server_profile.server', server_id=stats.server_id, q=request.args.get('q') or None, all=1) }}#tab-members"
-               data-url="{{ url_for('server_profile.server_members_page', server_id=stats.server_id, q=request.args.get('q') or None) }}"
-               data-offset="{{ members_page_size }}">
-                {{tr('Voir plus', 'Show more')}}
-                <span class="small-text gray">(<span id="loadMoreMembersCount">{{ stats.users|length - members_page_size }}</span> {{tr('restants', 'remaining')}})</span>
-            </a>
-        </div>
-        {% endif %}
-    {% else %}
-        <div class="gray-box small-border-radius center" style="padding: 35px 20px;">
-            <p class="medium-text gray">
-                {% if request.args.get('q') %}
-                    {{ t('server_profile.no_members_match', query=request.args.get('q')) }}
-                {% else %}
-                    {{ t('server_profile.no_members') }}
-                {% endif %}
-            </p>
-        </div>
+        <ol class="sp-top-list">
+            {% for u in stats.users[:5] %}
+            <li>
+                <span class="sp-top-rank rank-{{ u.rank }}">{{ u.rank }}</span>
+                <a class="sp-top-user" href="{{ url_for('user_profile.profile', username=u.user_id) }}" data-hover="user:{{ u.user_id }}">
+                    <img src="{{ u.avatar or url_for('static', filename='images/base_avatar_big.png') }}" alt="">
+                    <span>{{ u.username }}</span>{{ owner_tag(u.user_id, server_owner_id) }}
+                </a>
+                <span class="sp-top-hours t-voice" data-tip="{{ u.formatted_time }}"><b>{{ u.time_spent | num(1) }} h</b> {{ tr('en vocal', 'in voice') }}</span>
+                <span class="sp-top-msgs t-msg"><b>{{ u.messages_count | num }}</b> {{ tr('messages', 'messages') }}</span>
+            </li>
+            {% endfor %}
+        </ol>
+    </section>
     {% endif %}
-    </div>
-</div>
 
-<!-- =================================================================== -->
-<!-- ONGLET 2 : Graphiques & Statistiques du serveur                     -->
-<!-- =================================================================== -->
-<div id="tab-charts" class="graphs-tab-pane">
     <section class="gray-box small-border-radius hg-card" id="serverTrendCard">
         <div class="hg-card-head">
             <div>
@@ -264,73 +161,113 @@
         <div class="hg-chart"><canvas data-trend-canvas></canvas></div>
     </section>
 
-    <section class="gray-box small-border-radius hg-card" id="serverPeakCard">
-        <div class="hg-card-head">
-            <div>
-                <h2 class="hg-card-title">{{tr('Heures de pointe', 'Peak hours')}}</h2>
-                <p class="hg-card-desc" data-peak-desc>&nbsp;</p>
-            </div>
-            {% if charts.has_hourly_data %}
-            <div class="hg-controls">
-                <span class="hg-badge" data-peak-badge>{{tr('Pic', 'Peak')}} : --</span>
-                <div class="granularity-toggle-group" role="group" aria-label="{{tr('Mesure', 'Metric')}}">
-                    <button type="button" class="granularity-btn active" data-peak="hours">{{tr('Vocal', 'Voice')}}</button>
-                    <button type="button" class="granularity-btn" data-peak="messages">{{ tr('Messages', 'Messages') }}</button>
-                </div>
-            </div>
-            {% endif %}
-        </div>
-        {% if charts.has_hourly_data %}
-        <div class="hg-chart hg-chart-sm"><canvas data-peak-canvas></canvas></div>
-        {% if punchcard.days %}
-        <div class="hg-punch-head">
-            <span class="hg-subtitle" data-punch-title>&nbsp;</span>
-        </div>
-        <div class="hg-punch" data-punch></div>
-        {% endif %}
-        {% else %}
-        {% include "partials/chart_empty_state.html" %}
-        {% endif %}
-    </section>
-
-    <!-- Graphique 5 : Répartition des membres (Top 10 Donut) -->
-    <div style="margin: 30px 0 20px; display: flex; align-items: center; gap: 14px;">
-        <div style="width: 4px; height: 24px; background: #8b5cf6; border-radius: 4px;"></div>
-        <h2 style="color: #ffffff; font-size: 1.35rem; font-weight: 700; margin: 0; letter-spacing: -0.01em;">
-            {{ t('server_profile.top_members_section_title') }}
-        </h2>
-        <div style="flex: 1; height: 1px; background: rgba(255, 255, 255, 0.08);"></div>
-    </div>
-
-    <div class="gray-box small-border-radius" style="padding: 20px 25px; margin-bottom: 30px;">
-        <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
-            <div>
-                <div class="medium-bold-text" style="color: #ffffff; font-size: 1.2rem;">{{ t('server_profile.top_members_title') }}</div>
-                <div class="small-text gray" style="margin-top: 4px;">{{ t('server_profile.top_members_desc') }}</div>
-            </div>
-            <span style="background: rgba(139, 92, 246, 0.2); color: #a78bfa; border: 1px solid rgba(139, 92, 246, 0.4); padding: 4px 12px; border-radius: 2px; font-size: 0.85rem; font-weight: bold;">
-                {{ t('server_profile.top_10_others') }}
-            </span>
-        </div>
-        <div style="position: relative; height: 380px; width: 100%;">
-            <canvas id="serverTopMembersChart"></canvas>
-        </div>
-    </div>
-
-    <a class="gray-box small-border-radius hg-timeline-cta" href="{{ url_for('timeline.timeline', srv=stats.server_id) }}">
-        <span class="hg-timeline-cta-icon"><svg width="22" height="22" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="race"><path d="M0 0h1v9h-1zM1 1h6v2h-6zM1 4h4v2h-4zM1 7h7v2h-7z"/></svg></span>
-        <span class="hg-timeline-cta-text">
-            <strong>{{tr('Course au classement', 'Leaderboard race')}}</strong>
-            <small>{{tr('Rejoue le classement de ce serveur mois après mois, en vocal ou en messages, avec les membres de ton choix.', 'Replay this server’s ranking month by month, in voice or messages, with the members of your choice.')}}</small>
-        </span>
-        <span class="granularity-btn hg-timeline-cta-btn">{{tr('Voir la timeline de ce serveur', 'See this server’s timeline')}} ›</span>
-    </a>
 </div>
 
 <!-- =================================================================== -->
-<!-- ONGLET 1 : Activité (heures de pointe, salons, sessions)           -->
+<!-- ONGLET 2 : Membres du serveur (Classés par temps en vocal)           -->
 <!-- =================================================================== -->
-<div id="tab-activity" class="graphs-tab-pane active">
+<div id="tab-members" class="graphs-tab-pane">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 12px;">
+        <div class="big-bold-text nomargin" style="font-size: 1.25rem;" data-live-region="members-count">
+            {{ t('server_profile.active_members_heading', count=members|length) }}
+        </div>
+    </div>
+
+    <!-- Presence Breakdown Bar for this server (Aggregated counts visible to all visitors) -->
+    {% if stats.presence_counts %}
+    <div class="sp-presence">
+        <span><i style="background: #10b981;"></i><b>{{ stats.presence_counts.online }}</b> {{tr('En ligne', 'Online')}}</span>
+        <span><i style="background: #f59e0b;"></i><b>{{ stats.presence_counts.idle }}</b> {{ tr('Absent', 'Idle') if stats.presence_counts.idle <= 1 else tr('Absents', 'Idle') }}</span>
+        <span><i style="background: #ef4444;"></i><b>{{ stats.presence_counts.dnd }}</b> {{tr('Ne pas déranger', 'Do Not Disturb')}}</span>
+        <span><i style="background: #72767d;"></i><b>{{ stats.presence_counts.offline }}</b> {{tr('Hors ligne / Invisible', 'Offline / Invisible')}}</span>
+        {% if stats.presence_counts.voice > 0 %}<span class="is-voice">{{ pixel_icon('mic', 13) }}<b>{{ stats.presence_counts.voice }}</b> {{tr('en vocal', 'in voice')}}</span>{% endif %}
+    </div>
+    {% endif %}
+
+    <form method="GET" action="" class="sp-member-filters{% if request.args.get('q') %} has-value{% endif %}" data-live-form data-autosubmit>
+        <div class="sp-filter sp-filter-search">
+        <div class="page-search-bar">
+            <svg class="page-search-icon" width="18" height="18" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="search"><path d="M2 0h3v1h-3zM1 1h1v1h-1zM5 1h1v1h-1zM0 2h1v1h-1zM6 2h1v1h-1zM0 3h1v1h-1zM6 3h1v1h-1zM0 4h1v1h-1zM6 4h1v1h-1zM1 5h1v1h-1zM5 5h1v1h-1zM2 6h3v1h-3zM6 6h1v1h-1zM6 7h2v1h-2zM7 8h2v1h-2z"/><path d="M2 1h3v1h-3zM1 2h5v1h-5zM1 3h5v1h-5zM1 4h5v1h-5zM2 5h3v1h-3z" opacity="0.3"/></svg>
+            <input type="text" id="serverMembersSearchInput" name="q" data-live-search placeholder="{{ t('server_profile.search_members_placeholder') }}"
+                   value="{{ request.args.get('q', '') }}" class="page-search-input" autocomplete="off" spellcheck="false">
+            
+                <a href="{{ url_for('server_profile.server', server_id=stats.server_id) }}" class="page-search-clear" title="{{ tr('Effacer la recherche', 'Clear search') }}">
+                    <svg width="13" height="13" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="close"><path d="M0 0h1v1h-1zM8 0h1v1h-1zM0 1h2v1h-2zM7 1h2v1h-2zM1 2h2v1h-2zM6 2h2v1h-2zM2 3h2v1h-2zM5 3h2v1h-2zM3 4h3v1h-3zM2 5h2v1h-2zM5 5h2v1h-2zM1 6h2v1h-2zM6 6h2v1h-2zM0 7h2v1h-2zM7 7h2v1h-2zM0 8h1v1h-1zM8 8h1v1h-1z"/></svg>
+                </a>
+            <button type="submit" class="page-search-enter-kbd" title="{{ tr('Rechercher (Entrée)', 'Search (Enter)') }}">
+                <span>↵</span>
+            </button>
+        </div>
+        </div>
+        <div class="sp-filter">
+            <label for="spFilterPeriod" class="top-label">{{ t('top.period_label')|trim(' :：') }}</label>
+            <select name="period" id="spFilterPeriod" class="top-select">
+                <option value="24h"{% if member_filter.period == '24h' %} selected{% endif %}>{{ t('top.period_24h') }}</option>
+                <option value="7d"{% if member_filter.period == '7d' %} selected{% endif %}>{{ t('top.period_7d') }}</option>
+                <option value="15d"{% if member_filter.period == '15d' %} selected{% endif %}>{{ t('top.period_15d') }}</option>
+                <option value="1m"{% if member_filter.period == '1m' %} selected{% endif %}>{{ t('top.period_1m') }}</option>
+                <option value="6m"{% if member_filter.period == '6m' %} selected{% endif %}>{{ t('top.period_6m') }}</option>
+                <option value="1y"{% if member_filter.period == '1y' %} selected{% endif %}>{{ t('top.period_1y') }}</option>
+                <option value="all"{% if member_filter.period == 'all' %} selected{% endif %}>{{ t('top.period_all') }}</option>
+            </select>
+        </div>
+        <div class="sp-filter">
+            <label for="spFilterSort" class="top-label">{{ t('top.sort_label')|trim(' :：') }}</label>
+            <select name="sort_by" id="spFilterSort" class="top-select">
+                <option value="hours"{% if member_filter.sort_by == 'hours' %} selected{% endif %}>{{ t('top.sort_hours') }}</option>
+                <option value="messages"{% if member_filter.sort_by == 'messages' %} selected{% endif %}>{{ t('top.sort_messages') }}</option>
+                <option value="level"{% if member_filter.sort_by == 'level' %} selected{% endif %}>{{ tr('Niveau sur le serveur', 'Level on the server') }}</option>
+                <option value="name"{% if member_filter.sort_by == 'name' %} selected{% endif %}>{{ t('top.sort_name') }}</option>
+            </select>
+        </div>
+        <div class="sp-filter sp-filter-bots">
+            <label class="top-label" for="spFilterBots">{{ tr('Bots', 'Bots') }}</label>
+            <label class="top-switch" title="{{ tr('Afficher les bots et applications Discord dans le classement', 'Show Discord bots and apps in the ranking') }}">
+                <input type="checkbox" class="top-switch-input" id="spFilterBots" name="bots" value="1"{% if member_filter.show_bots %} checked{% endif %}>
+                <span class="top-switch-text">{{ tr('Afficher', 'Show') }}</span>
+            </label>
+        </div>
+    </form>
+
+    <div data-live-region="members-list">
+    {% if members %}
+        <div id="serverMembersList" style="display: flex; flex-direction: column; gap: 10px;">
+            {% with users = members if show_all_members else members[:members_page_size] %}
+            {% include "partials/server_member_rows.html" %}
+            {% endwith %}
+        </div>
+        {% if not show_all_members and members|length > members_page_size %}
+        <div style="display: flex; justify-content: center; margin-top: 16px;">
+            <a id="loadMoreMembers" class="top-tab-btn" style="border-color: rgba(113, 124, 248, 0.3);"
+               href="{{ url_for('server_profile.server', server_id=stats.server_id, q=request.args.get('q') or None, period=request.args.get('period') or None, sort_by=request.args.get('sort_by') or None, bots=request.args.get('bots') or None, all=1) }}#tab-members"
+               data-url="{{ url_for('server_profile.server_members_page', server_id=stats.server_id, q=request.args.get('q') or None, period=request.args.get('period') or None, sort_by=request.args.get('sort_by') or None, bots=request.args.get('bots') or None) }}"
+               data-offset="{{ members_page_size }}">
+                {{tr('Voir plus', 'Show more')}}
+                <span class="small-text gray">(<span id="loadMoreMembersCount">{{ members|length - members_page_size }}</span> {{tr('restants', 'remaining')}})</span>
+            </a>
+        </div>
+        {% endif %}
+    {% else %}
+        <div class="gray-box small-border-radius center" style="padding: 35px 20px;">
+            <p class="medium-text gray">
+                {% if request.args.get('q') %}
+                    {{ t('server_profile.no_members_match', query=request.args.get('q')) }}
+                {% else %}
+                    {{ t('server_profile.no_members') }}
+                {% endif %}
+            </p>
+        </div>
+    {% endif %}
+    </div>
+</div>
+
+<!-- =================================================================== -->
+<!-- ONGLET 3 : Détails (salons, sessions, répartition, course)          -->
+<!-- =================================================================== -->
+<div id="tab-charts" class="graphs-tab-pane">
+
+
+    <div class="sp-detail-grid">
     <section class="gray-box small-border-radius hg-card" id="serverChannelsCard">
         <div class="hg-card-head">
             <div>
@@ -351,14 +288,55 @@
         <p class="hg-empty" data-split-empty hidden>{{tr('Pas encore d’activité enregistrée dans les salons.', 'No channel activity recorded yet.')}}</p>
     </section>
 
-    <!-- Journal des Dernières Sessions Vocales -->
-    <div class="gray-box small-border-radius" style="padding: 20px 25px; margin-bottom: 25px;">
+    <div class="gray-box small-border-radius sp-donut-card">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
+            <div>
+                <h2 class="hg-card-title">{{ t('server_profile.top_members_title') }}</h2>
+                <div class="small-text gray" style="margin-top: 4px;">{{ t('server_profile.top_members_desc') }}</div>
+            </div>
+            <span style="background: rgba(139, 92, 246, 0.2); color: #a78bfa; border: 1px solid rgba(139, 92, 246, 0.4); padding: 4px 12px; border-radius: 2px; font-size: 0.85rem; font-weight: bold;">
+                {{ t('server_profile.top_10_others') }}
+            </span>
+        </div>
+        <div class="sp-donut-chart">
+            <canvas id="serverTopMembersChart"></canvas>
+        </div>
+    </div>
+
+    </div>
+
+    <section class="gray-box small-border-radius hg-card" id="serverPeakCard">
+        <div class="hg-card-head">
+            <div>
+                <h2 class="hg-card-title">{{tr('Heures de pointe', 'Peak hours')}}</h2>
+                <p class="hg-card-desc" data-peak-desc>&nbsp;</p>
+            </div>
+            {% if charts.has_hourly_data %}
+            <div class="hg-controls">
+                <span class="hg-badge" data-peak-badge>{{tr('Pic', 'Peak')}} : --</span>
+                <div class="granularity-toggle-group" role="group" aria-label="{{tr('Mesure', 'Metric')}}">
+                    <button type="button" class="granularity-btn active" data-peak="hours">{{tr('Vocal', 'Voice')}}</button>
+                    <button type="button" class="granularity-btn" data-peak="messages">{{ tr('Messages', 'Messages') }}</button>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        {% if charts.has_hourly_data %}
+        <div data-rhythm></div>
+        {% else %}
+        {% include "partials/chart_empty_state.html" %}
+        {% endif %}
+    </section>
+
+    <!-- Journal des Dernières Sessions Vocales: folded, opened on click -->
+    <details class="gray-box small-border-radius sp-journal">
+        <summary class="sp-journal-summary">
         <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
             <div>
-                <div class="medium-bold-text" style="color: #ffffff; font-size: 1.2rem; display: flex; align-items: center; gap: 8px;">
+                <h2 class="hg-card-title sp-journal-title">
                     <svg width="18" height="18" style="color: #717cf8;" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="clock"><path d="M2 0h5v1h-5zM1 1h1v1h-1zM7 1h1v1h-1zM0 2h1v1h-1zM4 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM4 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM4 4h3v1h-3zM8 4h1v1h-1zM0 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM1 7h1v1h-1zM7 7h1v1h-1zM2 8h5v1h-5z"/></svg>
                     <span>{{ t('channels.recent_sessions_title') }}</span>
-                </div>
+                </h2>
                 <div class="small-text gray" style="margin-top: 4px;">{{ t('channels.recent_sessions_desc') }}</div>
             </div>
             {% if can_view_sessions %}
@@ -367,6 +345,7 @@
             </span>
             {% endif %}
         </div>
+        </summary>
 
         {% if can_view_sessions %}
             {% if charts.recent_sessions %}
@@ -455,8 +434,17 @@
                 {% endif %}
             </div>
         {% endif %}
-    </div>
+    </details>
+    <a class="gray-box small-border-radius hg-timeline-cta" href="{{ url_for('timeline.timeline', srv=stats.server_id) }}">
+        <span class="hg-timeline-cta-icon"><svg width="22" height="22" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="race"><path d="M0 0h1v9h-1zM1 1h6v2h-6zM1 4h4v2h-4zM1 7h7v2h-7z"/></svg></span>
+        <span class="hg-timeline-cta-text">
+            <strong>{{tr('Course au classement', 'Leaderboard race')}}</strong>
+            <small>{{tr('Rejoue le classement de ce serveur mois après mois, en vocal ou en messages, avec les membres de ton choix.', 'Replay this server’s ranking month by month, in voice or messages, with the members of your choice.')}}</small>
+        </span>
+        <span class="granularity-btn hg-timeline-cta-btn">{{tr('Voir la timeline de ce serveur', 'See this server’s timeline')}} ›</span>
+    </a>
 </div>
+
 
 <!-- =================================================================== -->
 <!-- CHART INITIALIZATIONS & TAB CONTROLLER (JavaScript)                 -->

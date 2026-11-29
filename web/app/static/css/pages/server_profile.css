@@ -31,7 +31,7 @@
 }
 .granularity-btn.active {
     background: #717cf8;
-    color: #15161a;
+    color: #0b0b13;
     font-weight: 700;
     box-shadow: 0 2px 10px rgba(113, 124, 248, 0.35);
 }
@@ -107,3 +107,110 @@ html body .home-stats-container.stats-2 { display: grid; grid-template-columns: 
 .sp-locked-icon { display: grid; place-items: center; flex: none; width: 56px; height: 56px; background: rgba(245, 197, 66, 0.1); color: #f5c542; clip-path: var(--cut-s, none); }
 .sp-locked-login { margin-top: 14px; display: inline-flex; }
 @media (max-width: 640px) { html body .home-stats-container.stats-2 { grid-template-columns: minmax(0, 1fr); } }
+
+/* ===================================================================
+   Calmer server header (demo), like the member profile: plain meta line, figures as text, tabs on one line.
+   =================================================================== */
+.server-hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; color: var(--ar-muted, #9a9daa); font-size: 0.92rem; }
+.server-hero-bot { display: inline-flex; align-items: center; gap: 7px; }
+.server-hero-bot i { width: 8px; height: 8px; border-radius: 50%; background: #72767d; }
+.server-hero-bot.is-on { color: #34d399; }
+.server-hero-bot.is-on i { background: #10b981; box-shadow: 0 0 8px rgba(16, 185, 129, 0.6); }
+.profile-hero-sep { color: rgba(163, 166, 176, 0.5); }
+.profile-facts { display: flex; flex-wrap: wrap; gap: 6px 0; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--ar-line, #242631); }
+.profile-fact { color: var(--ar-muted, #9a9daa); font-size: 0.92rem; padding: 0 18px; border-left: 1px solid var(--ar-line, #242631); }
+.profile-fact:first-child { padding-left: 0; border-left: 0; }
+.profile-fact b { color: #fff; font-family: var(--ar-display, inherit); font-size: 1.2rem; font-weight: 700; margin-right: 4px; }
+.profile-fact[data-tip] { cursor: help; }
+html body .profile-hero-tabs .graphs-tab-btn .tab-desc { display: none; }
+html body .profile-hero-tabs .graphs-tab-btn { padding-top: 12px; padding-bottom: 12px; }
+@media (max-width: 600px) {
+    .profile-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+    .profile-fact { padding: 0; border-left: 0; }
+    .profile-fact b { display: block; }
+}
+/* presence of the members: plain text with coloured dots */
+.sp-presence { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-bottom: 16px; color: var(--ar-muted, #9a9daa); font-size: 0.88rem; }
+.sp-presence span { display: inline-flex; align-items: center; gap: 7px; }
+.sp-presence i { width: 8px; height: 8px; border-radius: 50%; }
+.sp-presence b { color: #fff; }
+.sp-presence .is-voice { color: #4ade80; }
+
+/* ===================================================================
+   Overview tab (demo): right now, the most active members, then the trend and peak hours.
+   =================================================================== */
+.sp-now { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; padding: 16px 22px !important; margin-bottom: 18px; }
+.sp-now-title { display: inline-flex; align-items: center; gap: 8px; color: #fff; font-family: var(--ar-display, inherit); font-weight: 700; font-size: 0.95rem; }
+.sp-now-title i { width: 8px; height: 8px; border-radius: 50%; background: #23a55a; box-shadow: 0 0 8px rgba(35, 165, 90, 0.7); animation: spNowPulse 2s ease-in-out infinite; }
+@keyframes spNowPulse { 50% { opacity: 0.4; } }
+.sp-now-figures { color: var(--ar-muted, #9a9daa); font-size: 0.92rem; }
+.sp-now-figures b { color: #fff; font-size: 1.05rem; }
+.sp-now-avatars { display: inline-flex; align-items: center; margin-left: auto; }
+.sp-now-avatars a { display: inline-flex; margin-left: -8px; }
+.sp-now-avatars a:first-child { margin-left: 0; }
+.sp-now-avatars img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 2px solid var(--ar-panel, #14151e); box-shadow: 0 0 0 1px #23a55a; }
+.sp-now-more { margin-left: 8px; color: var(--ar-muted, #9a9daa); font-size: 0.85rem; font-weight: 700; }
+
+.sp-top-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.sp-top-list li { display: grid; grid-template-columns: 28px minmax(0, 1fr) 150px 140px; align-items: center; gap: 14px; padding: 10px 0; border-top: 1px solid var(--ar-line, #242631); }
+.sp-top-list li:first-child { border-top: 0; padding-top: 2px; }
+.sp-top-rank { color: var(--ar-dim, #686c78); font-family: var(--ar-display, inherit); font-weight: 700; font-size: 1.05rem; text-align: center; }
+.sp-top-rank.rank-1 { color: var(--ar-gold, #f5c542); }
+.sp-top-rank.rank-2 { color: var(--ar-silver, #c9ced6); }
+.sp-top-rank.rank-3 { color: var(--ar-bronze, #d08a4f); }
+.sp-top-user { display: inline-flex; align-items: center; gap: 12px; min-width: 0; color: #fff; font-weight: 600; text-decoration: none; }
+.sp-top-user img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; flex: none; }
+.sp-top-user span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-top-user:hover { color: var(--ar-accent-hi, #a5acff); }
+.sp-top-hours, .sp-top-msgs { color: var(--ar-muted, #9a9daa); font-size: 0.88rem; text-align: right; white-space: nowrap; }
+.sp-top-hours b, .sp-top-msgs b { color: #fff; font-size: 1rem; margin-right: 3px; }
+.sp-top-hours[data-tip] { cursor: help; }
+@media (max-width: 640px) {
+    .sp-top-list li { grid-template-columns: 24px minmax(0, 1fr) auto; }
+    .sp-top-msgs { display: none; }
+    .sp-now-avatars { margin-left: 0; }
+}
+
+/* Peak sentence in "Right now", Details tab in two columns, sessions log folded (demo) */
+.sp-now-peak { color: var(--ar-muted, #9a9daa); font-size: 0.9rem; font-style: italic; }
+.sp-now-peak:empty { display: none; }
+.sp-now-peak::before { content: "·"; margin-right: 14px; color: var(--ar-dim, #686c78); font-style: normal; }
+.sp-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; margin-bottom: 18px; }
+.sp-detail-grid > * { margin: 0 !important; min-width: 0; }
+.sp-detail-grid .hg-split { grid-template-columns: 150px minmax(0, 1fr); gap: 16px; }
+.sp-detail-grid .hg-split .hg-chart { height: 170px; }
+.sp-detail-grid .sp-donut-chart { height: 250px; }
+.sp-donut-card { padding: 20px 24px !important; }
+.sp-donut-chart { position: relative; height: 300px; width: 100%; }
+.sp-journal { padding: 0 !important; margin-bottom: 18px; }
+.sp-journal-summary { list-style: none; cursor: pointer; padding: 18px 24px; position: relative; }
+.sp-journal-summary::-webkit-details-marker { display: none; }
+.sp-journal-summary > div { margin-bottom: 0 !important; padding-right: 30px; }
+.sp-journal-summary::after { content: ""; position: absolute; right: 24px; top: 50%; width: 9px; height: 9px; border-right: 2px solid var(--ar-muted, #9a9daa); border-bottom: 2px solid var(--ar-muted, #9a9daa); transform: translateY(-70%) rotate(45deg); transition: transform .15s; }
+.sp-journal[open] .sp-journal-summary::after { transform: translateY(-30%) rotate(-135deg); }
+.sp-journal-summary:hover .medium-bold-text { color: var(--ar-accent-hi, #a5acff) !important; }
+.sp-journal > :not(summary) { margin-left: 24px; margin-right: 24px; }
+.sp-journal[open] { padding-bottom: 20px !important; }
+@media (max-width: 900px) { .sp-detail-grid { grid-template-columns: 1fr; } }
+.sp-journal-title { display: flex; align-items: center; gap: 8px; margin: 0; }
+.sp-journal-title svg { width: 16px; height: 16px; }
+.sp-journal-summary:hover .sp-journal-title { color: var(--ar-accent-hi, #a5acff); }
+
+/* Members tab: search and filters on one line, like the Members page (demo) */
+.sp-member-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 16px; }
+.sp-filter { display: flex; flex-direction: column; gap: 6px; }
+.sp-filter-search { flex: 1 1 260px; min-width: 0; }
+.sp-filter-search .page-search-bar { margin: 0; }
+.sp-filter .top-select { min-width: 160px; }
+.sp-filter-bots .top-switch { height: 42px; display: inline-flex; align-items: center; }
+@media (max-width: 640px) {
+    .sp-filter:not(.sp-filter-search) { flex: 1 1 calc(50% - 6px); }
+    .sp-filter .top-select { min-width: 0; width: 100%; }
+}
+
+/* Links to the report pages of the last day, week and month: one quiet line next to the bot status */
+.sp-reports { display: inline-flex; align-items: center; gap: 6px; padding-left: 10px; margin-left: 2px; border-left: 1px solid var(--ar-line, #242631); color: #72767d; }
+.sp-reports svg { opacity: 0.8; }
+.sp-reports a { color: #a3a6b0; font-weight: 600; text-decoration: none; }
+.sp-reports a:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.sp-reports i { font-style: normal; color: #4a4d57; }

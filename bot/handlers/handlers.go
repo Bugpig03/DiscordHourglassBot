@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"strconv"
+	"sync"
 	"time"
 
 	"hourglass-bot/database"
@@ -12,6 +13,9 @@ import (
 
 	"github.com/bwmarrin/discordgo"
 )
+
+// heartbeatOnce: the heartbeat and presence snapshot loop runs once per process
+var heartbeatOnce sync.Once
 
 type BotHandler struct {
 	DB *database.DB
@@ -46,10 +50,9 @@ func (h *BotHandler) OnReady(s *discordgo.Session, r *discordgo.Ready) {
 		}
 	}()
 
-	// Demander le cache complet des membres et présences pour chaque serveur
-	for _, g := range s.State.Guilds {
-		_ = s.RequestGuildMembers(g.ID, "", 0, "", true)
-	}
+	// Les serveurs, puis leurs membres et leurs statuts, arrivent de nouveau : pas de relevé de présence pendant ce
+	// rechargement (la liste complète est demandée par OnGuildCreate, une fois chaque serveur disponible)
+	presenceGate.onReady()
 
 	// Lancer la réconciliation des sessions avec un délai de 5s pour laisser le temps aux GUILD_CREATE d'arriver
 	go func() {
@@ -68,8 +71,9 @@ func (h *BotHandler) OnReady(s *discordgo.Session, r *discordgo.Ready) {
 		}
 	}()
 
-	// Lancer la boucle de Heartbeat & actualisation présences (toutes les 30s)
-	go h.startHeartbeatLoop(s)
+	// Lancer la boucle de Heartbeat & actualisation présences (toutes les 30s), une seule fois quelles que soient
+	// les reconnexions (chaque READY en relançait une de plus, qui prenait un relevé avant le retour des serveurs)
+	heartbeatOnce.Do(func() { go h.startHeartbeatLoop(s) })
 
 	// Copie des serveurs pour le site (page de gestion), reprise toutes les 15 minutes
 	syncer.mu.Lock()
@@ -331,6 +335,10 @@ func knownAccounts(members, extra map[string]struct{}, statusByUser map[string]d
 
 // recordPresenceSnapshot enregistre un point d'historique 48h pour chaque serveur et pour le global
 func (h *BotHandler) recordPresenceSnapshot(s *discordgo.Session) {
+	if busy, why := presenceGate.reloading(s); busy {
+		log.Printf("⏸️ [PRESENCE] Instantané reporté : %s", why)
+		return
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
@@ -420,7 +428,9 @@ func (h *BotHandler) recordPresenceSnapshot(s *discordgo.Session) {
 	// came online after the start only arrive through their presence), so they are not required to be listed.
 	people := knownAccounts(members, nil, statusByUser, botIDs)
 
-	if len(s.State.Guilds) > 0 {
+	if len(s.State.Guilds) > 0 && !presenceGate.accept(totalOnline+totalIdle+totalDnd) {
+		log.Printf("⚠️ [PRESENCE] Instantané écarté : chute brutale des connectés (%d), probablement des statuts pas encore revenus", totalOnline+totalIdle+totalDnd)
+	} else if len(s.State.Guilds) > 0 {
 		_ = h.DB.RecordPresenceHistory(ctx, nil, totalOnline, totalIdle, totalDnd, totalOffline)
 		_ = h.DB.CleanOldPresenceHistory(ctx)
 		_ = h.DB.CleanOldCommandEvents(ctx)
@@ -466,7 +476,8 @@ func (h *BotHandler) OnGuildCreate(s *discordgo.Session, g *discordgo.GuildCreat
 	log.Printf("📥 [GUILD] Bot présent sur le serveur %d (%s) avec %d membre(s) en vocal", serverID, g.Name, len(g.VoiceStates))
 
 	// Copie du serveur pour le site (propriétaire, salons, rôles), puis ses membres une fois la liste complète.
-	// Au démarrage la liste est demandée par OnReady ; pour un serveur rejoint ensuite, elle est demandée ici.
+	// Discord n'envoie qu'une partie des membres d'un gros serveur : la liste complète (avec les statuts) est
+	// demandée ici, au démarrage, après une reconnexion ou quand le bot rejoint un serveur.
 	h.scheduleGuildSync(s, g.ID)
 	syncer.mu.Lock()
 	joinedLater := !syncer.readyAt.IsZero() && time.Since(syncer.readyAt) > time.Minute
@@ -475,8 +486,11 @@ func (h *BotHandler) OnGuildCreate(s *discordgo.Session, g *discordgo.GuildCreat
 		// Journal de la page de gestion du serveur
 		_ = h.DB.LogFeature(ctx, database.FeatureLog{ServerID: serverID, Feature: "general", Action: "bot_added", OK: true})
 	}
-	if joinedLater && len(g.Members) < g.MemberCount {
-		_ = s.RequestGuildMembers(g.ID, "", 0, "", true)
+	if len(g.Members) < g.MemberCount {
+		presenceGate.requested(g.ID)
+		if err := s.RequestGuildMembers(g.ID, "", 0, "", true); err != nil {
+			presenceGate.loaded(g.ID)
+		}
 	} else {
 		h.scheduleMemberSync(s, g.ID)
 	}

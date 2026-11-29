@@ -2,9 +2,9 @@
    Tier colors come from the rarity-* classes of arene.css (--rarity as "r, g, b", --holo for Mythic). */
 
 .bg-page {
-  --bg-panel: var(--ar-panel, #212329);
-  --bg-panel-2: var(--ar-panel-2, #292c33);
-  --bg-line: var(--ar-line, #2e3138);
+  --bg-panel: var(--ar-panel, #14151e);
+  --bg-panel-2: var(--ar-panel-2, #191a24);
+  --bg-line: var(--ar-line, #242631);
   --bg-muted: var(--ar-muted, #a3a6b0);
   --bg-dim: var(--ar-dim, #72767d);
   --bg-display: var(--ar-display, "Segoe UI", system-ui, sans-serif);
@@ -107,7 +107,7 @@
   background: rgba(var(--rarity), 0.16);
   clip-path: var(--cut-s, none);
 }
-.bg-hero.rarity-mythic .bg-hero-icon { background: var(--holo); color: #15161a; }
+.bg-hero.rarity-mythic .bg-hero-icon { background: var(--holo); color: #0b0b13; }
 .bg-hero-text { flex: 1 1 260px; min-width: 0; }
 .bg-hero-kicker {
   font: 700 0.74rem/1 var(--bg-display);
@@ -240,7 +240,7 @@
   background: rgba(var(--rarity), 0.16);
   clip-path: var(--slant, none);
 }
-.bg-chip.rarity-mythic { background: var(--holo); color: #15161a; }
+.bg-chip.rarity-mythic { background: var(--holo); color: #0b0b13; }
 
 /* Day of each tier, unfolded under the row */
 .bg-timeline {

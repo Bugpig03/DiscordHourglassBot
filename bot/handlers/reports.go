@@ -167,7 +167,7 @@ func (h *BotHandler) sendReport(s *discordgo.Session, r database.ReportSettings,
 	}
 	send := &discordgo.MessageSend{
 		Embeds: []*discordgo.MessageEmbed{{
-			Title: title, URL: "https://hourglassbot.net/server/" + guildID, Color: 0x717cf8,
+			Title: title, URL: card.ReportPageURL(r.ServerID, r.Kind, periodText), Color: 0x717cf8,
 			Image: &discordgo.MessageEmbedImage{URL: image},
 		}},
 		// Only the chosen role may be pinged (never @everyone or @here)

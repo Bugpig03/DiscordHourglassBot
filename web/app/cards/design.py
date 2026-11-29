@@ -43,12 +43,12 @@ _FILES = {
     ("inter", 700, False): "Inter-Bold.ttf",
 }
 
-# Website palette (static/css/arene.css)
-BG = "#15161a"
-BG_2 = "#1a1c21"
-PANEL = "#212329"
-PANEL_2 = "#292c33"
-LINE = "#2e3138"
+# Website palette (Néo Arène: static/css/arene.css + neo-arene.css): near-black background, quiet panels
+BG = "#0b0b13"
+BG_2 = "#0e0f16"
+PANEL = "#16171f"
+PANEL_2 = "#1d1e28"
+LINE = "#242631"
 TEXT = "#f2f3f5"
 SOFT = "#c9ccd3"
 MUTED = "#a3a6b0"
@@ -67,8 +67,13 @@ DANGER = "#ed4245"
 SITE = "hourglassbot.net"
 HOLO = "url(#holo)"   # Mythic badge tier: the rainbow gradient defined by document()
 
-CUT = 24       # corner cut of the panels (12 px on the website, the canvas is 2x)
+CUT = 24       # corner size of the panels (12 px on the website, the canvas is 2x): rounded in Néo Arène
 CUT_S = 12     # small elements (6 px on the website)
+
+
+def _radius(cut: float) -> float:
+    """Néo Arène: boxes keep square corners (no cut, no rounding)."""
+    return 0
 
 
 # ---------------------------------------------------------------------------
@@ -158,81 +163,35 @@ def caption_width(value: str, size: float) -> float:
     return text_width(value.upper(), size, 600) + size * 0.08 * len(value)
 
 
-def ghost(x: float, y: float, value: str, size: float, anchor: str = "end", opacity: float = 0.08) -> str:
-    """Huge outlined figure in the background (rank, level), like the website's titles."""
-    family = DISPLAY
-    return (f'<text x="{x:.1f}" y="{y:.1f}" font-family="{family}" font-size="{size:.1f}" font-weight="700" font-style="italic" '
-            f'fill="none" stroke="{TEXT}" stroke-opacity="{opacity}" stroke-width="3" text-anchor="{anchor}">{esc(clean(value))}</text>')
-
-
 # ---------------------------------------------------------------------------
-# Shapes: cut corners (top left and bottom right), slanted tags
+# Shapes: rounded boxes and bars (Néo Arène)
 # ---------------------------------------------------------------------------
-def cut_points(x: float, y: float, w: float, h: float, c: float) -> str:
-    c = min(c, w / 2, h / 2)
-    pts = [(x + c, y), (x + w, y), (x + w, y + h - c), (x + w - c, y + h), (x, y + h), (x, y + c)]
-    return " ".join(f"{px:.1f},{py:.1f}" for px, py in pts)
-
-
 def shape(x: float, y: float, w: float, h: float, fill: str, opacity: float = 1, cut: float = CUT,
           stroke: str | None = None, stroke_opacity: float = 1, stroke_width: float = 2) -> str:
-    """Cut-corner box; the outline runs along the diagonals too, as on the website."""
-    out = f'<polygon points="{cut_points(x, y, max(0, w), max(0, h), cut)}" fill="{fill}"'
+    """Square box (Néo Arène). A colored outline stays, softened; the neutral grey one is dropped (no visible borders)."""
+    w, h = max(0, w), max(0, h)
+    r = min(_radius(cut), w / 2, h / 2)
+    out = f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="{r:.1f}" fill="{fill}"'
     if opacity != 1:
         out += f' fill-opacity="{opacity}"'
-    if stroke:
-        out += f' stroke="{stroke}" stroke-opacity="{stroke_opacity}" stroke-width="{stroke_width}" stroke-linejoin="miter"'
+    if stroke and stroke != LINE:
+        out += f' stroke="{stroke}" stroke-opacity="{stroke_opacity * 0.5:.2f}" stroke-width="{stroke_width}"'
     return out + "/>"
 
 
 def panel(x: float, y: float, w: float, h: float, cut: float = CUT, fill: str = PANEL, stroke: str = LINE) -> str:
-    """Card surface of the website (an-card): solid panel, thin line around, cut corners."""
+    """Card surface of the website (an-card): solid quiet panel, square corners, no outline."""
     return shape(x, y, w, h, fill, 1, cut, stroke, 1, 2)
 
 
-def top_line(x: float, y: float, w: float, cut: float, color: str, width: float = 5) -> str:
-    """Colored top edge of a tile that carries on into the cut corner (the website's key figure tiles)."""
-    half = width / 2
-    return (f'<polyline points="{x + half:.1f},{y + cut:.1f} {x + cut:.1f},{y + half:.1f} {x + w - half:.1f},{y + half:.1f}" '
-            f'fill="none" stroke="{color}" stroke-width="{width}" stroke-linejoin="miter"/>')
-
-
-def slant(x: float, y: float, w: float, h: float, fill: str, opacity: float = 1, s: float = CUT_S,
-          stroke: str | None = None, stroke_opacity: float = 1) -> str:
-    pts = f"{x + s:.1f},{y:.1f} {x + w:.1f},{y:.1f} {x + w - s:.1f},{y + h:.1f} {x:.1f},{y + h:.1f}"
-    out = f'<polygon points="{pts}" fill="{fill}"'
-    if opacity != 1:
-        out += f' fill-opacity="{opacity}"'
-    if stroke:
-        out += f' stroke="{stroke}" stroke-opacity="{stroke_opacity}" stroke-width="2"'
-    return out + "/>"
-
-
-def tag(x: float, y: float, value: str, color: str, size: float = 24, h: float = 46, anchor: str = "start",
-        max_width: float | None = None, solid: bool = False) -> tuple[str, float]:
-    """Slanted label (level, scope, period): tinted, or solid with dark text. Returns (svg, width)."""
-    pad = h * 0.5
-    spacing = size * 0.06
-    value = value.upper()
-    if max_width:
-        value, size = fit_text(value, max_width - 2 * pad, size, 700, size * 0.8, spacing=spacing)
-    w = text_width(value, size, 700) + spacing * len(value) + 2 * pad
-    left = x - w if anchor == "end" else x - w / 2 if anchor == "middle" else x
-    if solid:
-        svg = slant(left, y, w, h, color) + text(left + w / 2, y + h / 2 + size * 0.36, value, size, 700, BG, "middle", spacing=spacing)
-    else:
-        svg = (slant(left, y, w, h, color, 0.14, stroke=color, stroke_opacity=0.55)
-               + text(left + w / 2, y + h / 2 + size * 0.36, value, size, 700, color, "middle", spacing=spacing))
-    return svg, w
-
-
 def progress(x: float, y: float, w: float, h: float, ratio: float, color: str) -> str:
-    """Straight bar on a dark track (no rounded ends in the Arène style)."""
+    """Bar on a dark track, rounded ends (Néo Arène)."""
     ratio = max(0.0, min(1.0, ratio))
     fill_w = w * ratio
-    out = f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" fill="{PANEL_2}"/>'
+    r = h / 2
+    out = f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="{r:.1f}" fill="{PANEL_2}"/>'
     if fill_w > 0:
-        out += f'<rect x="{x:.1f}" y="{y:.1f}" width="{fill_w:.1f}" height="{h:.1f}" fill="{color}"/>'
+        out += f'<rect x="{x:.1f}" y="{y:.1f}" width="{max(fill_w, h):.1f}" height="{h:.1f}" rx="{r:.1f}" fill="{color}"/>'
     return out
 
 
@@ -242,12 +201,6 @@ def pixel(name: str, x: float, y: float, size: float, color: str) -> str:
     view = PIXEL_VIEWBOXES.get(name) or "0 0 9 9"
     return (f'<svg x="{x:.1f}" y="{y:.1f}" width="{size:.1f}" height="{size:.1f}" viewBox="{view}" shape-rendering="crispEdges">'
             f'<g fill="{color}">{inner}</g></svg>')
-
-
-def icon_block(x: float, y: float, size: float, name: str, color: str) -> str:
-    """Icon on a solid square of its color (the website's tile icons)."""
-    pad = size * 0.2
-    return shape(x, y, size, size, color, 1, CUT_S * 0.75) + pixel(name, x + pad, y + pad, size - 2 * pad, BG)
 
 
 # ---------------------------------------------------------------------------
@@ -364,11 +317,13 @@ def avatar(cx: float, cy: float, r: float, image_uri: str | None, name: str, rin
 
 
 def server_icon(x: float, y: float, size: float, image_uri: str | None, name: str, ring: str, uid: str, ring_width: float = 6) -> str:
-    """Square server icon with cut corners and a colored frame (the website's server pages)."""
-    out = shape(x - ring_width, y - ring_width, size + 2 * ring_width, size + 2 * ring_width, ring, 1, CUT)
-    out += shape(x, y, size, size, PANEL_2, 1, CUT - ring_width * 0.6)
+    """Square server icon, rounded, with a colored frame (the website's server pages)."""
+    r_in = size * 0.22
+    out = (f'<rect x="{x - ring_width:.1f}" y="{y - ring_width:.1f}" width="{size + 2 * ring_width:.1f}" '
+           f'height="{size + 2 * ring_width:.1f}" rx="{r_in + ring_width:.1f}" fill="{ring}"/>')
+    out += f'<rect x="{x:.1f}" y="{y:.1f}" width="{size:.1f}" height="{size:.1f}" rx="{r_in:.1f}" fill="{PANEL_2}"/>'
     if image_uri:
-        out += (f'<clipPath id="{uid}"><polygon points="{cut_points(x, y, size, size, CUT - ring_width * 0.6)}"/></clipPath>'
+        out += (f'<clipPath id="{uid}"><rect x="{x:.1f}" y="{y:.1f}" width="{size:.1f}" height="{size:.1f}" rx="{r_in:.1f}"/></clipPath>'
                 f'<image href="{image_uri}" x="{x}" y="{y}" width="{size}" height="{size}" '
                 f'clip-path="url(#{uid})" preserveAspectRatio="xMidYMid slice"/>')
     else:
@@ -380,14 +335,13 @@ def server_icon(x: float, y: float, size: float, image_uri: str | None, name: st
 # Document and export
 # ---------------------------------------------------------------------------
 def document(w: int, h: int, body: str, accent: str = ACCENT, bg: str = BG, halo: str | None = None) -> str:
-    """Full SVG card: cut-corner frame, the website's dark background with two soft halos, colored top edge.
-    Displayed at half size: the canvas is 2x."""
+    """Full SVG card (Néo Arène): square frame, the website's near-black background with two soft halos, no colored
+    edge. Displayed at half size: the canvas is 2x."""
     halo = halo or MEMBER
-    frame = cut_points(0, 0, w, h, 32)
-    defs = (f'<defs><clipPath id="frame"><polygon points="{frame}"/></clipPath>'
-            f'<radialGradient id="halo1" cx="0.08" cy="0" r="0.75"><stop offset="0" stop-color="{accent}" stop-opacity="0.20"/>'
+    defs = (f'<defs><clipPath id="frame"><rect width="{w}" height="{h}"/></clipPath>'
+            f'<radialGradient id="halo1" cx="0.08" cy="0" r="0.75"><stop offset="0" stop-color="{accent}" stop-opacity="0.14"/>'
             f'<stop offset="1" stop-color="{accent}" stop-opacity="0"/></radialGradient>'
-            f'<radialGradient id="halo2" cx="1" cy="1" r="0.6"><stop offset="0" stop-color="{halo}" stop-opacity="0.10"/>'
+            f'<radialGradient id="halo2" cx="1" cy="1" r="0.6"><stop offset="0" stop-color="{halo}" stop-opacity="0.07"/>'
             f'<stop offset="1" stop-color="{halo}" stop-opacity="0"/></radialGradient>'
             f'<linearGradient id="holo" x1="0" y1="0" x2="1" y2="0.3">'
             f'<stop offset="0" stop-color="#ff7bd5"/><stop offset="0.25" stop-color="#ffd36e"/><stop offset="0.5" stop-color="#5ff0b0"/>'
@@ -395,8 +349,7 @@ def document(w: int, h: int, body: str, accent: str = ACCENT, bg: str = BG, halo
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w // 2}" height="{h // 2}" viewBox="0 0 {w} {h}">{defs}'
             f'<g clip-path="url(#frame)"><rect width="{w}" height="{h}" fill="{bg}"/>'
             f'<rect width="{w}" height="{h}" fill="url(#halo1)"/><rect width="{w}" height="{h}" fill="url(#halo2)"/>{body}</g>'
-            f'<polygon points="{cut_points(1, 1, w - 2, h - 2, 31)}" fill="none" stroke="{LINE}" stroke-width="2"/>'
-            f'<polyline points="1,33 33,1 {w * 0.42:.0f},1" fill="none" stroke="{accent}" stroke-width="4"/>'
+            f'<rect x="1" y="1" width="{w - 2}" height="{h - 2}" fill="none" stroke="{LINE}" stroke-width="2"/>'
             f'</svg>')
 
 

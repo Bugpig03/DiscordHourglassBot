@@ -160,9 +160,9 @@ func (db *DB) PurgePerServerPresenceHistory(ctx context.Context) (int64, error) 
 	}
 }
 
-// CleanOldPresenceHistory supprime les instantanés de présence datant de plus de 7 jours
+// CleanOldPresenceHistory supprime les instantanés de présence datant de plus de 30 jours
 func (db *DB) CleanOldPresenceHistory(ctx context.Context) error {
-	query := `DELETE FROM presence_history WHERE recorded_at < NOW() - INTERVAL '7 days'`
+	query := `DELETE FROM presence_history WHERE recorded_at < NOW() - INTERVAL '30 days'`
 	_, err := db.Pool.Exec(ctx, query)
 	return err
 }

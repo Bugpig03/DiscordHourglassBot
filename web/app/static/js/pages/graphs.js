@@ -34,25 +34,81 @@ function fmtValue(metric, v) {
 // ---------------------------------------------------------------------------
 function renderKpis(summary) {
     const cur = summary.current, prev = summary.previous;
-    const values = {
-        hours: `${HG.fmt(cur.hours, 1)} h`,
-        messages: HG.fmt(cur.messages),
-        members: HG.fmt(cur.members),
-        servers: HG.fmt(cur.servers),
+    const text = {
+        hours: v => `${HG.fmt(v, 1)} h`,
+        messages: v => HG.fmt(v),
+        members: v => HG.fmt(v),
+        servers: v => HG.fmt(v),
     };
-    Object.entries(values).forEach(([key, text]) => {
-        document.getElementById('kpi-' + key).textContent = text;
+    // All time: whole hours on the line, the exact time in the hover
+    const all = summary.alltime;
+    if (all) {
+        document.getElementById('kpi-all-hours').textContent = `${HG.fmt(Math.floor(all.hours))} h`;
+        document.getElementById('fact-all-hours').dataset.tip = `${HG.fmt(Math.floor(all.seconds / 3600))} h ${Math.floor(all.seconds % 3600 / 60)} min ${all.seconds % 60} s`;
+        ['messages', 'members', 'servers'].forEach(k => { document.getElementById('kpi-all-' + k).textContent = HG.fmt(all[k] || 0); });
+    }
+    Object.keys(text).forEach(key => {
+        document.getElementById('kpi-' + key).textContent = text[key](cur[key] || 0);
         const delta = document.getElementById('delta-' + key);
+        const fact = document.getElementById('fact-' + key);
         const before = prev[key] || 0;
+        // The line only shows the trend; the figure of the 30 days before is in the hover
+        fact.dataset.tip = `${T('30 jours précédents', 'Previous 30 days')} : ${text[key](before)}`;
         if (!before) {
-            delta.textContent = T('Pas de comparaison', 'No comparison');
+            delta.textContent = '';
             delta.className = 'an-delta';
             return;
         }
         const pct = ((cur[key] - before) / before) * 100;
-        const sign = pct > 0 ? '+' : '';
-        delta.textContent = `${sign}${HG.fmt(pct, Math.abs(pct) < 10 ? 1 : 0)} % ${T('vs 30 j précédents', 'vs previous 30 d')}`;
+        // Grey figure, only the arrow in colour (so it never mixes with the colours of the figures)
+        delta.innerHTML = `<i class="an-arrow">${pct >= 0 ? '▲' : '▼'}</i> ${HG.fmt(Math.abs(pct), Math.abs(pct) < 10 ? 1 : 0)} %`;
         delta.className = 'an-delta ' + (pct >= 0 ? 'up' : 'down');
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Active members per day (90 days): bars, 7-day average, stickiness (daily actives / actives over 30 days)
+// ---------------------------------------------------------------------------
+const MEMBER = '#b07cff';
+
+function renderActive() {
+    const a = apiData.active_daily;
+    if (!a) return;
+    const vals = a.members;
+    const avg7 = vals.map((_, i) => {
+        const win = vals.slice(Math.max(0, i - 6), i + 1);
+        return Math.round(win.reduce((s, v) => s + v, 0) / win.length * 10) / 10;
+    });
+    const last30 = vals.slice(-30);
+    const mean30 = last30.reduce((s, v) => s + v, 0) / Math.max(1, last30.length);
+    document.getElementById('badgeActiveAvg').textContent = `${T('Moyenne', 'Average')} : ${HG.fmt(mean30, 0)} / ${T('jour', 'day')}`;
+    document.getElementById('badgeStickiness').textContent = `${T('Fidélité', 'Stickiness')} : ${a.monthly ? HG.fmt(mean30 / a.monthly * 100, 0) + ' %' : '--'}`;
+    const zoom = HG.zoom(vals.length, { min: 30 });
+    charts.active = HG.draw('activeChart', {
+        grid: HG.grid({ top: 30, bottom: zoom.bottom }),
+        tooltip: HG.tooltip({
+            axisPointer: HG.barPointer,
+            formatter: ps => {
+                const i = ps[0].dataIndex;
+                return HG.tipHtml(a.labels[i], [
+                    { color: MEMBER, name: T('membres actifs', 'active members'), value: HG.fmt(vals[i]) },
+                    { color: '#e3e5e8', name: T('moyenne 7 jours', '7-day average'), value: HG.fmt(avg7[i], 1) },
+                ]);
+            },
+        }),
+        xAxis: HG.categoryAxis(a.labels),
+        yAxis: HG.valueAxis({ minInterval: 1 }),
+        dataZoom: zoom.dataZoom,
+        series: [{
+            type: 'bar', name: T('Membres actifs', 'Active members'), data: vals, barMaxWidth: 14,
+            itemStyle: { color: HG.rgba(MEMBER, 0.75) },
+            emphasis: { itemStyle: { color: MEMBER } },
+        }, {
+            type: 'line', name: T('Moyenne 7 jours', '7-day average'), data: avg7, smooth: 0.3,
+            showSymbol: false, symbol: 'circle', symbolSize: 6,
+            lineStyle: { width: 2, color: '#e3e5e8' }, itemStyle: { color: '#e3e5e8', borderColor: '#0b0b13', borderWidth: 2 },
+            z: 3,
+        }],
     });
 }
 
@@ -108,14 +164,8 @@ function renderHourly() {
     const values = (isVoice ? d.voice_hours : d.messages_count) || [];
     const max = Math.max(0, ...values);
     const peak = max > 0 ? values.indexOf(max) : -1;
-    document.getElementById('badgePeak').textContent = peak >= 0
-        ? `${T('Pic', 'Peak')} : ${hourLabel(peak)} – ${hourLabel((peak + 1) % 24)}`
-        : `${T('Pic', 'Peak')} : --`;
-    document.getElementById('peakDesc').textContent = isVoice
-        ? T('Nombre moyen de membres en vocal à chaque heure de la journée.', 'Average number of members in voice at each hour of the day.')
-        : T('Nombre moyen de messages envoyés à chaque heure de la journée.', 'Average number of messages sent at each hour of the day.');
-    charts.hourly = HG.draw('hourlyChart', HG.hourlyOption(values, peakMetric));
-    renderPunchcard(apiData.punchcard);
+    // Demo: one plain view (sentence, 24 bars, cleaned grid) instead of the hourly chart and the heat map
+    document.getElementById('peakDesc').textContent = HG.rhythmView(document.getElementById('rhythmView'), values, apiData.punchcard && apiData.punchcard.days, peakMetric);
 }
 
 function renderPunchcard(data) {
@@ -139,7 +189,73 @@ function bindPeakControls() {
     });
 }
 
+// Voice session length (last 30 days): number of sessions or hours per length bucket
+let sessionsMetric = 'counts';
+
+function fmtDuration(sec) {
+    const h = Math.floor(sec / 3600), m = Math.round(sec % 3600 / 60);
+    return h ? `${h} h${m ? ' ' + String(m).padStart(2, '0') : ''}` : `${m} min`;
+}
+
+function sessionLabels(edges) {
+    const f = m => (m >= 60 ? `${m / 60} h` : `${m} min`);
+    const labels = [`1–${f(edges[0])}`];
+    for (let i = 1; i < edges.length; i++) {
+        const lo = edges[i - 1], hi = edges[i];
+        labels.push(hi < 60 || lo >= 60 ? `${lo >= 60 ? lo / 60 : lo}–${f(hi)}` : `${f(lo)} – ${f(hi)}`);
+    }
+    labels.push(`${f(edges[edges.length - 1])} +`);
+    return labels;
+}
+
+function renderSessions() {
+    const s = apiData.sessions;
+    if (!s) return;
+    const total = s.counts.reduce((a, b) => a + b, 0);
+    const totalHours = s.hours.reduce((a, b) => a + b, 0);
+    const empty = !total;
+    document.getElementById('sessionsEmpty').hidden = !empty;
+    document.getElementById('sessionsChart').hidden = empty;
+    document.getElementById('badgeSessionMedian').textContent = `${T('Session médiane', 'Median session')} : ${empty ? '--' : fmtDuration(s.median_seconds)}`;
+    if (empty) { if (charts.sessions) charts.sessions.clear(); return; }
+    const labels = sessionLabels(s.edges);
+    const isCount = sessionsMetric === 'counts';
+    const values = isCount ? s.counts : s.hours;
+    charts.sessions = HG.draw('sessionsChart', {
+        grid: HG.grid({ top: 24, bottom: 10 }),
+        tooltip: HG.tooltip({
+            axisPointer: HG.barPointer,
+            formatter: ps => {
+                const i = ps[0].dataIndex;
+                return HG.tipHtml(labels[i], [
+                    { color: COLORS.hours, name: T('sessions', 'sessions'), value: `${HG.fmt(s.counts[i])} · ${HG.fmt(s.counts[i] / total * 100, 0)} %` },
+                    { color: '#e3e5e8', name: T('de vocal', 'of voice'), value: `${HG.fmt(s.hours[i], 1)} h · ${HG.fmt(totalHours ? s.hours[i] / totalHours * 100 : 0, 0)} %` },
+                ]);
+            },
+        }),
+        xAxis: HG.categoryAxis(labels),
+        yAxis: HG.valueAxis({ minInterval: 1 }),
+        series: [{
+            type: 'bar', data: values, barMaxWidth: 48,
+            itemStyle: { color: HG.rgba(COLORS.hours, 0.8) },
+            emphasis: { itemStyle: { color: COLORS.hours } },
+        }],
+    });
+}
+
+document.addEventListener('click', e => {
+    const btn = e.target.closest('[data-sessions]');
+    if (!btn || !apiData) return;
+    sessionsMetric = btn.dataset.sessions;
+    document.querySelectorAll('[data-sessions]').forEach(b => b.classList.toggle('active', b === btn));
+    renderSessions();
+});
+
 let presenceRange = '7d';
+
+function rangeLabel(range) {
+    return { '48h': T('sur 48 h', 'over 48 h'), '7d': T('sur 7 jours', 'over 7 days'), '30d': T('sur 30 jours', 'over 30 days') }[range];
+}
 
 // Points of a time series: [local time, value] on a time axis (zoom keeps sensible ticks), or the labels sent by
 // the server when the data was computed before the times were added
@@ -152,7 +268,7 @@ function timeX(p) {
 
 function renderPresence() {
     const p = apiData.presence[presenceRange];
-    const label = presenceRange === '7d' ? T('sur 7 jours', 'over 7 days') : T('sur 48 h', 'over 48 h');
+    const label = rangeLabel(presenceRange);
     document.getElementById('badgePresence').textContent = `${T('Connectés en moyenne', 'Online on average')} ${label} : ${HG.fmt(p.avg_ratio || 0, 1)} %`;
     const empty = !p.labels || !p.labels.length;
     document.getElementById('presenceEmpty').hidden = !empty;
@@ -194,13 +310,6 @@ function renderPresence() {
             blur: { lineStyle: { opacity: 0.2 }, areaStyle: { opacity: 0.05 } },
         })),
     });
-    syncRhythm();
-}
-
-// Presence and members in voice share their timeline: hovering or zooming one moves the other
-function syncRhythm() {
-    const p = apiData.presence[presenceRange], v = apiData.voice_live && apiData.voice_live[voiceLiveRange];
-    if (p && p.times && v && v.times) HG.syncTime([charts.presence, charts.voiceLive]);
 }
 
 function bindPresenceControls() {
@@ -215,14 +324,14 @@ function bindPresenceControls() {
 
 let voiceLiveRange = '7d';
 
-// Members in voice every 15 min (rebuilt from the voice sessions), over 48 h or 7 days
+// Members in voice every 15 min (rebuilt from the voice sessions), over 48 h, 7 or 30 days
 function renderVoiceLive() {
     const p = apiData.voice_live && apiData.voice_live[voiceLiveRange];
     const badge = document.getElementById('badgeVoiceLive');
     const empty = !p || !p.has_data;
     document.getElementById('voiceLiveEmpty').hidden = !empty;
     document.getElementById('voiceLiveChart').hidden = empty;
-    const label = voiceLiveRange === '7d' ? T('sur 7 jours', 'over 7 days') : T('sur 48 h', 'over 48 h');
+    const label = rangeLabel(voiceLiveRange);
     badge.textContent = `${T('Pic', 'Peak')} ${label} : ${empty ? '--' : HG.fmt(Math.max(...p.voice))}`;
     const rec = apiData.voice_live && apiData.voice_live.record;
     const recBadge = document.getElementById('badgeVoiceRecord');
@@ -271,7 +380,6 @@ function renderVoiceLive() {
         }],
     });
     paintLive();
-    syncRhythm();
     startLive();
 }
 
@@ -331,10 +439,20 @@ function bindVoiceLiveControls() {
 // ---------------------------------------------------------------------------
 // Communauté: growth + compact rankings with links to the full pages
 // ---------------------------------------------------------------------------
+// Members or servers (one at a time): newcomers per month as bars, running total as a line on its own axis
+let growthKind = 'users';
 function renderGrowth() {
     const g = apiData.growth;
-    const servers = g.new_servers || [];
+    const isUsers = growthKind === 'users';
+    const monthly = (isUsers ? g.new_users : g.new_servers) || [];
+    let running = 0;
+    const total = monthly.map(v => (running += v || 0));
+    const color = isUsers ? '#b07cff' : '#ff6b5e';
+    const hover = isUsers ? '#c9a3ff' : '#ff9289';
+    const newName = isUsers ? T('Nouveaux membres', 'New members') : T('Nouveaux serveurs', 'New servers');
+    const totalName = isUsers ? T('Membres au total', 'Members in total') : T('Serveurs au total', 'Servers in total');
     const zoom = HG.zoom(g.labels.length, { min: 40, compact: true, label: v => v });
+    if (charts.growth) charts.growth.clear();
     charts.growth = HG.draw('growthChart', {
         grid: HG.grid({ top: 40, bottom: zoom.bottom }),
         legend: HG.legend({ left: 'center' }),
@@ -343,29 +461,41 @@ function renderGrowth() {
             formatter: ps => {
                 const i = ps[0].dataIndex;
                 return HG.tipHtml(ps[0].axisValueLabel || ps[0].name, [
-                    { color: '#b07cff', name: T('nouveaux membres', 'new members'), value: HG.fmt(g.new_users[i]) },
-                    { color: '#ff6b5e', name: T('nouveaux serveurs', 'new servers'), value: HG.fmt(servers[i] || 0) },
+                    { color, name: newName.toLowerCase(), value: HG.fmt(monthly[i] || 0) },
+                    { color: '#e3e5e8', name: totalName.toLowerCase(), value: HG.fmt(total[i] || 0) },
                 ]);
             },
         }),
         xAxis: HG.categoryAxis(g.labels),
         yAxis: [
-            HG.valueAxis({ minInterval: 1, axisLabel: { color: '#b07cff' } }),
-            HG.valueAxis({ minInterval: 1, splitLine: { show: false }, axisLabel: { color: '#ff6b5e' } }),
+            HG.valueAxis({ minInterval: 1, axisLabel: { color } }),
+            // Same grid lines as the left axis, so both scales read together
+            HG.valueAxis({ minInterval: 1, alignTicks: true, splitLine: { show: false }, axisLabel: { color: '#a3a6b0' } }),
         ],
         dataZoom: zoom.dataZoom,
         series: [{
-            type: 'bar', name: T('Nouveaux membres', 'New members'), data: g.new_users, barMaxWidth: 34, yAxisIndex: 0, barGap: '12%',
-            itemStyle: { color: '#b07cff' },
-            emphasis: { itemStyle: { color: '#c9a3ff' } },
+            type: 'bar', name: newName, data: monthly, barMaxWidth: 34, yAxisIndex: 0,
+            itemStyle: { color },
+            emphasis: { itemStyle: { color: hover } },
         }, {
-            // Second column of each month, on its own axis (a few servers a month against dozens of members)
-            type: 'bar', name: T('Nouveaux serveurs', 'New servers'), data: servers, barMaxWidth: 34, yAxisIndex: 1,
-            itemStyle: { color: '#ff6b5e' },
-            emphasis: { itemStyle: { color: '#ff9289' } },
+            // Running total on the right axis: one point on top of each column, straight segments between months
+            type: 'line', name: totalName, data: total, yAxisIndex: 1, smooth: false,
+            symbol: 'circle', symbolSize: 6, showSymbol: g.labels.length <= 40,
+            lineStyle: { width: 2, color: '#e3e5e8' },
+            itemStyle: { color: '#e3e5e8', borderColor: '#0b0b13', borderWidth: 2 },
+            areaStyle: { color: HG.areaFill('#e3e5e8', 0.08) },
+            z: 3,
         }],
     });
 }
+
+document.addEventListener('click', e => {
+    const btn = e.target.closest('[data-growth]');
+    if (!btn || !apiData) return;
+    growthKind = btn.dataset.growth;
+    document.querySelectorAll('[data-growth]').forEach(b => b.classList.toggle('active', b === btn));
+    renderGrowth();
+});
 
 // What moved lately: biggest rises in voice (30 days against the 30 before) and newcomers of the last 30 days
 function renderMovers(card, kind) {
@@ -417,8 +547,8 @@ function bindMovers() {
 function initTab(tabId) {
     if (!apiData || initializedTabs.has(tabId)) return;
     initializedTabs.add(tabId);
-    if (tabId === 'tab-trends') renderTrends();
-    else if (tabId === 'tab-rhythm') { renderPresence(); renderVoiceLive(); renderHourly(); }
+    if (tabId === 'tab-trends') { renderTrends(); renderActive(); }
+    else if (tabId === 'tab-rhythm') { renderPresence(); renderVoiceLive(); renderHourly(); renderSessions(); }
     else if (tabId === 'tab-community') { renderGrowth(); document.querySelectorAll('[data-movers]').forEach(c => renderMovers(c, 'members')); }
 }
 

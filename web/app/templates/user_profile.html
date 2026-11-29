@@ -68,7 +68,7 @@
                     <span class="profile-hero-sep" aria-hidden="true">•</span>
                     <span>{{ t('user_profile.member_since') }} {{ stats.join_date }}</span>
                     <span class="profile-hero-sep" aria-hidden="true">•</span>
-                    <span class="profile-hero-id" data-tip="{{tr('Identifiant Discord', 'Discord ID')}}">ID {{ stats.user_id }}</span>
+                    <button type="button" class="profile-hero-id" data-copy-id="{{ stats.user_id }}" data-tip="{{ tr('Copier l’identifiant Discord ({id})', 'Copy the Discord ID ({id})', id=stats.user_id) }}" data-done="{{ tr('Identifiant copié', 'ID copied') }}">ID</button>
                     {% if votes.total %}
                     <span class="profile-hero-sep" aria-hidden="true">•</span>
                     <span class="profile-votes{% if votes.active %} is-active{% endif %}" data-tip="{{ tr('A voté pour Hourglass sur top.gg dans les 12 dernières heures', 'Voted for Hourglass on top.gg in the last 12 hours') if votes.active else tr('Votes pour Hourglass sur top.gg', 'Votes for Hourglass on top.gg') }}">{{ pixel_icon('heart', 12) }}{{ tr('{n} vote(s)', '{n} vote(s)', n=votes.total | num) }}{% if votes.active %} · {{ tr('A voté', 'Voted') }}{% endif %}</span>
@@ -117,53 +117,12 @@
                 </div>
             </div>
         </div>
-        <!-- Key figures, part of the card -->
-        <div class="home-stats-container stats-4 profile-hero-stats">
-            <div class="home-stats-box">
-                <div class="home-stats-icon">
-                    {{ pixel_icon('trophy', 22) }}
-                </div>
-                <div class="home-stats-content">
-                    <span class="home-stats-label">{{ t('user_profile.global_rank_label') }}</span>
-                    <span class="home-stats-value">
-                        {% if stats.rank and stats.rank is number %}
-                            #{{ stats.rank }} <span style="font-size: 0.85rem; color: #9a9da7;">/ {{ stats.total_user }}</span>
-                        {% else %}
-                            {{ t('user_profile.unranked') }}
-                        {% endif %}
-                    </span>
-                </div>
-            </div>
-
-            <div class="home-stats-box">
-                <div class="home-stats-icon">
-                    {{ pixel_icon('calendar', 22) }}
-                </div>
-                <div class="home-stats-content">
-                    <span class="home-stats-label">{{ t('user_profile.activity_30d') }}</span>
-                    <span class="home-stats-value">{{ (stats.total_time_last_30d / 3600) | num(1) }} {{ t('top.hours_unit') }}</span>
-                </div>
-            </div>
-
-            <div class="home-stats-box">
-                <div class="home-stats-icon">
-                    {{ pixel_icon('hourglass', 22) }}
-                </div>
-                <div class="home-stats-content">
-                    <span class="home-stats-label">{{ t('user_profile.total_voice') }}</span>
-                    <span class="home-stats-value">{{ stats.total_time_hours | num(1) }} {{ t('top.hours_unit') }}</span>
-                </div>
-            </div>
-
-            <div class="home-stats-box">
-                <div class="home-stats-icon">
-                    {{ pixel_icon('chat', 22) }}
-                </div>
-                <div class="home-stats-content">
-                    <span class="home-stats-label">{{ t('user_profile.total_messages') }}</span>
-                    <span class="home-stats-value">{{ stats.total_message | num }}</span>
-                </div>
-            </div>
+        <!-- Key figures: one line of plain text -->
+        <div class="profile-facts">
+            <span class="profile-fact t-rank">{% if stats.rank and stats.rank is number %}<b>#{{ stats.rank }}</b> {{ tr('sur {n} membres', 'of {n} members', n=stats.total_user | num) }}{% else %}<b>{{ t('user_profile.unranked') }}</b>{% endif %}</span>
+            <span class="profile-fact t-voice" data-tip="{{ stats.total_seconds | exact_time }}"><b>{{ stats.total_time_hours | num(1) }} h</b> {{ tr('en vocal', 'in voice') }}</span>
+            <span class="profile-fact t-msg"><b>{{ stats.total_message | num }}</b> {{ tr('messages', 'messages') }}</span>
+            <span class="profile-fact t-voice" data-tip="{{ stats.total_time_last_30d | exact_time }}"><b>{{ (stats.total_time_last_30d / 3600) | num(1) }} h</b> {{ tr('ces 30 derniers jours', 'in the last 30 days') }}</span>
         </div>
     </div>
     {% if not layout.private_view %}
@@ -204,12 +163,32 @@
 
 
 
+{# Streaks and consistency, as record tiles: the current streak, then the figures the pinned records do not show
+   already (no "longest streak" twice). Shown with the records when the Vitrine has them, alone otherwise. #}
+{% set streak_tiles = [] %}
+{% if heatmap_annual is defined and heatmap_annual %}
+{% set streak = heatmap_annual.current_streak %}
+{% set pinned_keys = (records or []) | map(attribute='key') | list %}
+{% set _ = streak_tiles.append({'icon': 'flame', 'label': tr('Série actuelle', 'Current streak'), 'value': streak | num, 'unit': tr('jour', 'day') if streak <= 1 else tr('jours', 'days'), 'sub': tr('Série en cours', 'Active streak') if streak > 0 else tr('Inactif aujourd’hui', 'Inactive today')}) %}
+{% if 'max_streak' not in pinned_keys %}{% set _ = streak_tiles.append({'icon': 'zap', 'label': tr('Record de série', 'Best streak'), 'value': heatmap_annual.max_streak | num, 'unit': tr('jour', 'day') if heatmap_annual.max_streak <= 1 else tr('jours', 'days'), 'sub': tr('Record historique', 'All-time best')}) %}{% endif %}
+{% if 'active_days' not in pinned_keys %}{% set _ = streak_tiles.append({'icon': 'calendar_check', 'label': tr('Jours actifs (1 an)', 'Active days (1 yr)'), 'value': heatmap_annual.total_active_days | num, 'unit': '/ 365', 'sub': (heatmap_annual.total_active_days / 365 * 100) | num(1) ~ ' % ' ~ tr('d’assiduité', 'active rate')}) %}{% endif %}
+{% if 'best_day' not in pinned_keys and heatmap_annual.best_day %}{% set _ = streak_tiles.append({'icon': 'star', 'label': tr('Journée record', 'Peak day'), 'value': heatmap_annual.best_day.hours | num(1), 'unit': 'h', 'sub': heatmap_annual.best_day.label}) %}{% endif %}
+{% endif %}
+{% macro streak_line() %}<p class="profile-streak-line">{% for t in streak_tiles %}<span><span class="profile-streak-line-label">{{ t.label }}</span> <b>{{ t.value }} {{ t.unit }}</b></span>{% endfor %}</p>{% endmacro %}
+{% macro streak_tile(t) %}<div class="profile-record is-streak t-{{ 'voice' if t.icon == 'star' else 'streak' }}">
+    <span class="profile-record-icon">{{ pixel_icon(t.icon, 18) }}</span>
+    <span class="profile-record-label">{{ t.label }}</span>
+    <span class="profile-record-value">{{ t.value }} <small>{{ t.unit }}</small></span>
+    <span class="profile-record-sub">{{ t.sub }}</span>
+</div>{% endmacro %}
+
+{% set show_showcase = showcase and layout.visible.showcase %}
+{% set show_records = records and layout.visible.records %}
+{% set merge_streaks = show_records and layout.visible.streaks %}
 {% set vitrine_html %}
 {# ===================================================================
    Vitrine: everything the member picked themselves (badges, favorite server, records), grouped in one card.
    =================================================================== #}
-{% set show_showcase = showcase and layout.visible.showcase %}
-{% set show_records = records and layout.visible.records %}
 {% if favorite_server or show_showcase or show_records %}
 <section class="profile-vitrine" aria-labelledby="profileVitrineTitle">
     <div class="profile-vitrine-head">
@@ -258,10 +237,14 @@
 
     {% if show_records %}
     <div class="profile-vitrine-part">
-        <div class="profile-vitrine-label">{{ tr('Records', 'Records') }} {{ hidden_tag('records') }}</div>
+        <div class="profile-vitrine-label">{{ tr('Records', 'Records') }} {{ hidden_tag('records') }}{% if merge_streaks %} {{ hidden_tag('streaks') }}{% endif %}</div>
         <div class="profile-records-grid">
+            {# Colour code of the site on the value: voice, messages, server, companion, streak #}
+            {% set record_tones = {'longest_session': 'voice', 'best_day': 'voice', 'best_month_voice': 'voice', 'peak_hour': 'voice',
+                                   'best_month_messages': 'msg', 'top_server': 'server', 'top_companion': 'member',
+                                   'max_streak': 'streak', 'active_days': 'streak'} %}
             {% for record in records %}
-            <div class="profile-record">
+            <div class="profile-record t-{{ record_tones.get(record.key, 'none') }}">
                 <span class="profile-record-icon">{{ record.icon | safe }}</span>
                 <span class="profile-record-label">{{ record.label }}</span>
                 <span class="profile-record-value">{% if record.value is number %}{{ record.value | num(record.decimals) }}{% else %}{{ record.value }}{% endif %}{% if record.unit %} <small>{{ record.unit }}</small>{% endif %}</span>
@@ -269,6 +252,7 @@
             </div>
             {% endfor %}
         </div>
+        {% if merge_streaks %}{{ streak_line() }}{% endif %}
     </div>
     {% endif %}
 </section>
@@ -295,50 +279,10 @@
 {{ vitrine_html }}
 
     {% set block_streaks %}
-    <!-- Streaks & consistency: one compact strip instead of four large cards -->
-    {% set streak = heatmap_annual.current_streak %}
-    <div class="gray-box small-border-radius profile-streaks">
-        <div class="profile-streak">
-            <span class="profile-streak-icon" style="color: #fb923c; background: rgba(251, 146, 60, 0.12);">
-                <svg width="18" height="18" aria-hidden="true" viewBox="0.5 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="flame"><path d="M4 0h1v1h-1zM3 1h2v1h-2zM3 2h3v1h-3zM7 2h1v1h-1zM2 3h4v1h-4zM7 3h1v1h-1zM1 4h8v1h-8zM1 5h3v1h-3zM5 5h4v1h-4zM1 6h2v1h-2zM6 6h3v1h-3zM1 7h2v1h-2zM6 7h2v1h-2zM2 8h5v1h-5z"/></svg>
-            </span>
-            <span class="profile-streak-text">
-                <span class="profile-streak-label">{{tr('Série actuelle', 'Current streak')}}</span>
-                <span class="profile-streak-value">{{ streak }} <small>{{ tr('jour', 'day') if streak <= 1 else tr('jours', 'days') }}</small></span>
-                <span class="profile-streak-sub">{{ tr('Série en cours', 'Active streak') if streak > 0 else tr('Inactif aujourd’hui', 'Inactive today') }}</span>
-            </span>
-        </div>
-        <div class="profile-streak">
-            <span class="profile-streak-icon" style="color: #facc15; background: rgba(250, 204, 21, 0.12);">
-                <svg width="18" height="18" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="zap"><path d="M4 0h3v1h-3zM3 1h3v1h-3zM2 2h3v1h-3zM1 3h7v1h-7zM4 4h3v1h-3zM3 5h3v1h-3zM2 6h2v1h-2zM1 7h2v1h-2zM1 8h1v1h-1z"/></svg>
-            </span>
-            <span class="profile-streak-text">
-                <span class="profile-streak-label">{{tr('Record de série', 'Best streak')}}</span>
-                <span class="profile-streak-value">{{ heatmap_annual.max_streak }} <small>{{ tr('jour', 'day') if heatmap_annual.max_streak <= 1 else tr('jours', 'days') }}</small></span>
-                <span class="profile-streak-sub">{{tr('Record historique', 'All-time best')}}</span>
-            </span>
-        </div>
-        <div class="profile-streak">
-            <span class="profile-streak-icon" style="color: #4ade80; background: rgba(74, 222, 128, 0.12);">
-                <svg width="18" height="18" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="calendar"><path d="M1 0h1v1h-1zM7 0h1v1h-1zM0 1h9v1h-9zM0 2h1v1h-1zM8 2h1v1h-1zM0 3h9v1h-9zM0 4h1v1h-1zM2 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM0 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM2 6h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM0 7h1v1h-1zM8 7h1v1h-1zM0 8h9v1h-9z"/></svg>
-            </span>
-            <span class="profile-streak-text">
-                <span class="profile-streak-label">{{tr('Jours actifs (1 an)', 'Active days (1 yr)')}}</span>
-                <span class="profile-streak-value">{{ heatmap_annual.total_active_days }} <small>/ 365</small></span>
-                <span class="profile-streak-sub">{{ (heatmap_annual.total_active_days / 365 * 100) | num(1) }} % {{tr('d’assiduité', 'active rate')}}</span>
-            </span>
-        </div>
-        <div class="profile-streak">
-            <span class="profile-streak-icon" style="color: var(--accent); background: rgba(var(--accent-rgb), 0.12);">
-                <svg width="18" height="18" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="star"><path d="M4 0h1v1h-1zM4 1h1v1h-1zM3 2h3v1h-3zM0 3h9v1h-9zM1 4h7v1h-7zM2 5h5v1h-5zM2 6h2v1h-2zM5 6h2v1h-2zM1 7h2v1h-2zM6 7h2v1h-2zM1 8h1v1h-1zM7 8h1v1h-1z"/></svg>
-            </span>
-            <span class="profile-streak-text">
-                <span class="profile-streak-label">{{tr('Journée record', 'Peak day')}}</span>
-                <span class="profile-streak-value">{% if heatmap_annual.best_day %}{{ heatmap_annual.best_day.hours | num(1) }} <small>h</small>{% else %}-{% endif %}</span>
-                <span class="profile-streak-sub">{% if heatmap_annual.best_day %}{{ heatmap_annual.best_day.label }}{% else %}{{tr('Aucune donnée', 'No data')}}{% endif %}</span>
-            </span>
-        </div>
-    </div>
+    {# Streaks alone when the Vitrine shows no record (merged with the records otherwise, see streak_tiles) #}
+    {% if not merge_streaks %}
+    <div class="gray-box small-border-radius profile-streaks-card">{{ streak_line() }}</div>
+    {% endif %}
     {% endset %}
     {% set block_heatmap %}
     <!-- GitHub-Style Heatmap Box -->
@@ -685,7 +629,7 @@
                             <span style="background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 2px; padding: 4px 12px; font-weight: 700; font-size: 0.85rem;">
                                 {{ t('user_profile.server_rank', rank=server.rank, total=server.nb_user) }}
                             </span>
-                            <span class="hours-fixed" style="font-size: 0.85rem; padding: 4px 12px;">
+                            <span class="hours-fixed" style="font-size: 0.85rem; padding: 4px 12px;" data-tip="{{ server.seconds | exact_time }}">
                                 <svg width="13" height="13" style="vertical-align: -2px; margin-right: 4px;" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="clock"><path d="M2 0h5v1h-5zM1 1h1v1h-1zM7 1h1v1h-1zM0 2h1v1h-1zM4 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM4 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM4 4h3v1h-3zM8 4h1v1h-1zM0 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM1 7h1v1h-1zM7 7h1v1h-1zM2 8h5v1h-5z"/></svg>{{ server.time_spent | num(1) }} {{ t('top.hours_unit') }}
                             </span>
                             <span class="messages-fixed" style="font-size: 0.85rem; padding: 4px 12px;">

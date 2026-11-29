@@ -264,6 +264,7 @@ func (h *BotHandler) syncGuildMembers(s *discordgo.Session, guildID string) {
 // OnGuildMembersChunk: the member list of a server arrives in pieces; written once the last one is in.
 func (h *BotHandler) OnGuildMembersChunk(s *discordgo.Session, c *discordgo.GuildMembersChunk) {
 	if c.ChunkIndex == c.ChunkCount-1 {
+		presenceGate.loaded(c.GuildID)
 		h.scheduleMemberSync(s, c.GuildID)
 	}
 }

@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}{{ tr('Rapport · {server}', 'Report · {server}', server=page.servername) }}{% endblock %}
+{% block meta_description %}{{ tr('{server} : {hours} en vocal et {messages} messages sur la période {period}.', '{server}: {hours} in voice and {messages} messages over {period}.', server=page.servername, hours=(r.seconds / 3600) | num(1) ~ ' h', messages=r.messages | num, period=page.period) }}{% endblock %}
+
+{% macro delta(value) %}{% if value is not none %}<span class="an-delta {{ 'up' if value >= 0 else 'down' }}"><i class="an-arrow">{{ '▲' if value >= 0 else '▼' }}</i> {{ value | abs | num(0) }} %</span>{% endif %}{% endmacro %}
+{% macro hours(seconds) %}{% if seconds < 3600 %}{{ (seconds // 60) | int }} min{% else %}{{ (seconds / 3600) | num(1 if seconds < 360000 else 0) }} h{% endif %}{% endmacro %}
+
+{% block content %}
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js" defer></script>
+<script src="{{ url_for('static', filename='js/charts.js', v=asset_version('js/charts.js')) }}" defer></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/report.css', v=asset_version('css/pages/report.css')) }}">
+<script type="application/json" id="reportData">{{ {"kind": page.kind, "chart": page.chart, "peak_hour": r.peak_hour}|tojson }}</script>
+
+{% set kind_title = {'daily': tr('Rapport du jour', 'Daily report'), 'weekly': tr('Rapport de la semaine', 'Weekly report'), 'monthly': tr('Rapport du mois', 'Monthly report')}[page.kind] %}
+{% set since = {'daily': tr('la veille', 'the day before'), 'weekly': tr('la semaine d’avant', 'the week before'), 'monthly': tr('le mois d’avant', 'the month before')}[page.kind] %}
+{% set prev_label = {'daily': tr('Jour précédent', 'Previous day'), 'weekly': tr('Semaine précédente', 'Previous week'), 'monthly': tr('Mois précédent', 'Previous month')}[page.kind] %}
+{% set next_label = {'daily': tr('Jour suivant', 'Next day'), 'weekly': tr('Semaine suivante', 'Next week'), 'monthly': tr('Mois suivant', 'Next month')}[page.kind] %}
+
+<section class="gray-box small-border-radius hg-hero rp-hero">
+    <div class="hg-hero-body">
+        <div class="rp-head">
+            <a class="rp-server" href="{{ url_for('server_profile.server', server_id=page.server_id) }}">
+                <img class="rp-icon" src="{{ page.avatar_url or url_for('static', filename='icons/server.png') }}" alt="" width="64" height="64">
+                <span>
+                    <span class="rp-kind">{{ kind_title }}</span>
+                    <h1 class="rp-title">{{ page.servername }}</h1>
+                </span>
+            </a>
+            <nav class="rp-nav" aria-label="{{ tr('Période', 'Period') }}">
+                <a class="rp-nav-btn" href="{{ page.prev }}" title="{{ prev_label }}" aria-label="{{ prev_label }}">‹</a>
+                <span class="rp-period">{{ page.period }}{% if page.running %} <small>· {{ tr('en cours', 'in progress') }}</small>{% endif %}</span>
+                {% if page.next %}<a class="rp-nav-btn" href="{{ page.next }}" title="{{ next_label }}" aria-label="{{ next_label }}">›</a>{% else %}<span class="rp-nav-btn is-off" aria-hidden="true">›</span>{% endif %}
+            </nav>
+        </div>
+
+        <div class="profile-facts rp-facts">
+            <span class="profile-fact t-voice" data-tip="{{ tr('Par rapport à {p}', 'Compared with {p}', p=since) }}"><b>{{ hours(r.seconds) }}</b> {{ tr('en vocal', 'in voice') }} {{ delta(r.delta_seconds) }}</span>
+            <span class="profile-fact t-msg" data-tip="{{ tr('Par rapport à {p}', 'Compared with {p}', p=since) }}"><b>{{ r.messages | num }}</b> {{ tr('messages', 'messages') }} {{ delta(r.delta_messages) }}</span>
+            <span class="profile-fact t-member" data-tip="{{ tr('Membres passés en vocal ou ayant écrit sur la période. Par rapport à {p}.', 'Members who joined voice or wrote during the period. Compared with {p}.', p=since) }}"><b>{{ r.active | num }}</b> {{ tr('membres actifs', 'active members') }} {{ delta(r.delta_active) }}</span>
+            <span class="profile-fact t-xp" data-tip="{{ tr('Première activité sur le serveur pendant la période', 'First activity on the server during the period') }}"><b>{{ r.new_members | num }}</b> {{ tr('nouveaux', 'new') }}</span>
+            {% if r.peak_hour is not none %}<span class="profile-fact t-rank" data-tip="{{ tr('L’heure la plus active de la période (vocal et messages)', 'The busiest hour of the period (voice and messages)') }}">{{ tr('Heure de pointe', 'Peak hour') }} <b>{{ r.peak_hour }}{{ 'h' if current_lang == 'fr' else ':00' }}</b></span>{% endif %}
+        </div>
+    </div>
+</section>
+
+<div class="rp-grid">
+    <section class="gray-box small-border-radius rp-card">
+        <h2 class="rp-card-title">{{ tr('Top 10 · vocal', 'Top 10 · voice') }}</h2>
+        {% if r.top %}
+        <ol class="rp-top">
+            {% for m in r.top %}
+            <li class="rp-top-row">
+                <span class="rp-rank rank-{{ loop.index }}">{{ loop.index }}</span>
+                <a class="rp-who" href="{{ url_for('user_profile.profile', username=m.id) }}">
+                    <img src="{{ m.avatar or url_for('static', filename='images/base_avatar_big.png') }}" alt="" width="34" height="34" loading="lazy">
+                    <span>{{ m.name }}</span>
+                </a>
+                <span class="rp-val"><b class="rp-hours">{{ hours(m.seconds) }}</b><small>{{ tr('{n} messages', '{n} messages', n=m.messages | num) }}</small></span>
+            </li>
+            {% endfor %}
+        </ol>
+        {% else %}
+        <p class="rp-empty">{{ tr('Aucune activité sur cette période.', 'No activity over this period.') }}</p>
+        {% endif %}
+    </section>
+
+    <section class="gray-box small-border-radius rp-card">
+        <div class="rp-card-head">
+            <h2 class="rp-card-title">{{ tr('Activité par heure', 'Activity per hour') if page.kind == 'daily' else tr('Activité par jour', 'Activity per day') }}</h2>
+            <div class="granularity-toggle-group" role="group" aria-label="{{ tr('Mesure', 'Metric') }}">
+                <button type="button" class="granularity-btn active" data-rp-metric="hours">{{ tr('Vocal', 'Voice') }}</button>
+                <button type="button" class="granularity-btn" data-rp-metric="messages">{{ tr('Messages', 'Messages') }}</button>
+            </div>
+        </div>
+        <div class="rp-chart"><canvas id="reportChart"></canvas></div>
+    </section>
+</div>
+
+<p class="rp-foot"><a href="{{ url_for('server_profile.server', server_id=page.server_id) }}">{{ tr('Toutes les statistiques du serveur', 'All the server statistics') }} ›</a></p>
+
+<script src="{{ url_for('static', filename='js/pages/report.js', v=asset_version('js/pages/report.js')) }}" defer></script>
+{% endblock %}

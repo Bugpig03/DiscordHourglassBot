@@ -178,6 +178,18 @@ def create_app():
 
     app.jinja_env.globals['bot_tag'] = bot_tag
 
+    def owner_tag(user_id, owner_id) -> Markup:
+        """{{ owner_tag(user.user_id, server_owner_id) }} after a member name: a small crown on the owner of the server."""
+        try:
+            if not owner_id or int(user_id) != int(owner_id):
+                return Markup("")
+        except (TypeError, ValueError):
+            return Markup("")
+        label = tr("Propriétaire du serveur", "Server owner")
+        return Markup('<span class="owner-tag" data-tip="{}" aria-label="{}">{}</span>').format(label, label, pixel_svg("crown", 14))
+
+    app.jinja_env.globals['owner_tag'] = owner_tag
+
     def short_date(dt) -> str:
         """{{ short_date(date) }}: '28 avr. 2024' in the visitor's language."""
         from app.i18n import day_month_year
@@ -256,6 +268,12 @@ def create_app():
         for char, escaped in (("<", r"\u003c"), (">", r"\u003e"), ("&", r"\u0026"), ("\u2028", "\\u2028"), ("\u2029", "\\u2029")):
             text = text.replace(char, escaped)
         return Markup(text)
+
+    @app.template_filter("exact_time")
+    def exact_time(seconds):
+        """Voice time to the second ("1 564 h 47 min 12 s"), shown on hover of the rounded hours."""
+        from app.functions import ConvertSecondsToTime
+        return ConvertSecondsToTime(seconds or 0)
 
     @app.template_filter("num")
     def format_number(value, decimals: int = 0):

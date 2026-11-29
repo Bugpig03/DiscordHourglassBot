@@ -1,5 +1,11 @@
 # Hourglass - Discord BOT - CHANGELOG
 
+## Version 3.14.1 - Relevés de Présence Fiables - 29/11/2026
+
+- **Ajout** : historique de présence conservé 30 jours au lieu de 7.
+- **Modification** : le titre des rapports automatiques mène à la page web du rapport.
+- **Correctif** : chute artificielle des membres connectés après une reconnexion du bot à Discord.
+
 ## Version 3.14.0 - Paliers de Rôles sans Condition - 23/11/2026
 
 - **Rôles automatiques** : un palier sans condition donne son rôle à tous les membres du serveur.

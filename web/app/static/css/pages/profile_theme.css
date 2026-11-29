@@ -18,7 +18,7 @@
     background:
         radial-gradient(circle at 18% 120%, rgba(var(--accent-rgb), 0.55), transparent 55%),
         radial-gradient(circle at 85% -20%, rgba(var(--accent-rgb), 0.35), transparent 50%),
-        linear-gradient(135deg, rgba(var(--accent-rgb), 0.28) 0%, rgba(33, 35, 41, 0.6) 70%, #212329 100%);
+        linear-gradient(135deg, rgba(var(--accent-rgb), 0.28) 0%, rgba(20, 21, 30, 0.6) 70%, #14151e 100%);
 }
 .profile-banner img {
     width: 100%;
@@ -30,7 +30,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, transparent 45%, rgba(33, 35, 41, 0.9) 100%);
+    background: linear-gradient(180deg, transparent 45%, rgba(20, 21, 30, 0.9) 100%);
     pointer-events: none;
 }
 .profile-hero-body {
@@ -168,7 +168,7 @@
     width: 116px;
     height: 116px;
     min-width: 116px;
-    box-shadow: 0 0 0 5px #212329, 0 10px 28px rgba(0, 0, 0, 0.55);
+    box-shadow: 0 0 0 5px #14151e, 0 10px 28px rgba(0, 0, 0, 0.55);
 }
 
 /* Favorite server pill */
@@ -263,9 +263,9 @@
 }
 
 /* Activity calendar in the member's color (the default look keeps the familiar green scale) */
-.profile-themed.accent-custom .heatmap-level-1 { background: color-mix(in srgb, var(--accent) 26%, #212329); }
-.profile-themed.accent-custom .heatmap-level-2 { background: color-mix(in srgb, var(--accent) 48%, #212329); }
-.profile-themed.accent-custom .heatmap-level-3 { background: color-mix(in srgb, var(--accent) 74%, #212329); }
+.profile-themed.accent-custom .heatmap-level-1 { background: color-mix(in srgb, var(--accent) 26%, #14151e); }
+.profile-themed.accent-custom .heatmap-level-2 { background: color-mix(in srgb, var(--accent) 48%, #14151e); }
+.profile-themed.accent-custom .heatmap-level-3 { background: color-mix(in srgb, var(--accent) 74%, #14151e); }
 .profile-themed.accent-custom .heatmap-level-4 { background: var(--accent); box-shadow: 0 0 6px rgba(var(--accent-rgb), 0.5); }
 
 @media (max-width: 600px) {
@@ -371,7 +371,7 @@
     gap: 4px;
     padding: 16px 18px;
     border-radius: 16px;
-    background: #212329;
+    background: #14151e;
     border: 1px solid rgba(255, 255, 255, 0.07);
     border-top: 3px solid rgba(var(--accent-rgb), 0.85);
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
@@ -645,8 +645,8 @@
     border-radius: 20px;
     background:
         radial-gradient(circle at 0% 0%, rgba(var(--accent-rgb), 0.16), transparent 45%),
-        linear-gradient(180deg, rgba(var(--accent-rgb), 0.06), rgba(33, 35, 41, 0.9) 60%),
-        #212329;
+        linear-gradient(180deg, rgba(var(--accent-rgb), 0.06), rgba(20, 21, 30, 0.9) 60%),
+        #14151e;
     border: 1px solid rgba(var(--accent-rgb), 0.45);
     box-shadow: 0 0 0 4px rgba(var(--accent-rgb), 0.06), 0 10px 30px rgba(0, 0, 0, 0.35);
 }
@@ -750,7 +750,7 @@
     font-size: 0.82rem;
 }
 .profile-vitrine .profile-record {
-    background: rgba(24, 25, 29, 0.55);
+    background: rgba(12, 13, 20, 0.55);
     box-shadow: none;
 }
 @media (max-width: 600px) {
@@ -965,8 +965,8 @@
     align-items: center;
     justify-content: center;
     background: rgb(var(--rarity));
-    color: #15161a;
-    box-shadow: 0 0 0 2px #212329;
+    color: #0b0b13;
+    box-shadow: 0 0 0 2px #14151e;
 }
 .bd-tier-name {
     color: #e3e5e8;
@@ -1051,3 +1051,105 @@ a.profile-showcase-item:hover { filter: brightness(1.12); }
 .bd-tier-link { position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
 .bd-tier:has(.bd-tier-link) { cursor: pointer; }
 .bd-tier:has(.bd-tier-link:focus-visible) { outline: 2px solid rgb(var(--rarity)); outline-offset: 2px; }
+
+/* Tidier profile (demo): one grid for records and streaks, the Discord ID behind a small button */
+.profile-records-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 900px) { .profile-records-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.profile-record { border-top-width: 2px; box-shadow: none; }
+.profile-streaks-card { padding: 22px 24px; margin-bottom: 25px; }
+.profile-hero-id {
+    padding: 1px 7px;
+    border: 0;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.06);
+    color: #8a8d98;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+}
+.profile-hero-id:hover,
+.profile-hero-id:focus-visible { background: rgba(var(--accent-rgb), 0.18); color: #fff; outline: none; }
+.profile-hero-id.is-copied { background: rgba(63, 209, 160, 0.18); color: #3fd1a0; }
+/* section titles: the Vitrine title the same size as the others */
+.profile-vitrine-title { font-size: 1.25rem; }
+
+/* ===================================================================
+   Calmer profile (demo): fewer frames, plain-text figures, one level of boxes.
+   =================================================================== */
+/* header: no ghost number behind the name */
+html body .profile-hero-name[data-ghost]::before { content: none; }
+/* prestige: a simple line and bar, no card around it */
+html body .profile-themed .profile-level {
+    clip-path: none;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+    margin-top: 18px;
+}
+/* the four totals as one line of text */
+.profile-facts { display: flex; flex-wrap: wrap; gap: 6px 0; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--ar-line, #242631); }
+.profile-fact { color: var(--ar-muted, #9a9daa); font-size: 0.92rem; padding: 0 18px; border-left: 1px solid var(--ar-line, #242631); }
+.profile-fact:first-child { padding-left: 0; border-left: 0; }
+.profile-fact b { color: #fff; font-family: var(--ar-display, inherit); font-size: 1.2rem; font-weight: 700; margin-right: 4px; }
+
+/* tabs: just the name, on one line */
+html body .profile-hero-tabs .graphs-tab-btn .tab-desc { display: none; }
+html body .profile-hero-tabs .graphs-tab-btn { padding-top: 12px; padding-bottom: 12px; }
+
+/* Vitrine: like the other cards, without frames inside */
+html body .profile-themed .profile-vitrine {
+    background: var(--ar-panel);
+    border: 0;
+    box-shadow: none;
+}
+html body .profile-themed .profile-vitrine-label {
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--ar-muted, #9a9daa);
+}
+html body .profile-themed .profile-showcase-item { background: rgba(255, 255, 255, 0.03); border-color: transparent; box-shadow: none; }
+html body .profile-themed .profile-vitrine-server { background: none; border: 0; box-shadow: none; padding-left: 0; }
+
+/* records: figures in columns separated by thin lines, no tile, no icon */
+html body .profile-themed .profile-records-grid { gap: 0; }
+html body .profile-themed .profile-record {
+    clip-path: none;
+    background: none;
+    border: 0;
+    border-left: 1px solid var(--ar-line, #242631);
+    border-radius: 0;
+    box-shadow: none;
+    padding: 4px 18px;
+}
+html body .profile-themed .profile-record:nth-child(4n + 1) { border-left: 0; padding-left: 0; }
+html body .profile-themed .profile-record-icon { display: none; }
+html body .profile-themed .profile-record-label {
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--ar-muted, #9a9daa);
+}
+html body .profile-themed .profile-record-value { font-size: 1.3rem; }
+@media (max-width: 900px) {
+    html body .profile-themed .profile-record:nth-child(4n + 1) { border-left: 1px solid var(--ar-line, #242631); padding-left: 18px; }
+    html body .profile-themed .profile-record:nth-child(2n + 1) { border-left: 0; padding-left: 0; }
+    html body .profile-themed .profile-records-grid { row-gap: 14px; }
+}
+
+/* streaks: one line of text under the records */
+.profile-streak-line { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--ar-line, #242631); font-size: 0.9rem; }
+.profile-streak-line-label { color: var(--ar-muted, #9a9daa); }
+.profile-streak-line b { color: #fff; font-weight: 700; }
+.profile-streaks-card .profile-streak-line { margin: 0; padding-top: 0; border-top: 0; }
+@media (max-width: 600px) {
+    .profile-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+    .profile-fact { padding: 0; border-left: 0; }
+    .profile-fact b { display: block; }
+}
+.profile-fact[data-tip], .hours-fixed[data-tip], .podium-value[data-tip] { cursor: help; }

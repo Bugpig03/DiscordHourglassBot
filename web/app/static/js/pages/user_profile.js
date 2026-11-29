@@ -120,3 +120,15 @@ function toggleHeatmapView(mode) {
         if (empty) empty.hidden = visibleFamilies > 0;
     }));
 })();
+
+// Discord ID: copied on click, the tooltip says so for a moment
+document.addEventListener('click', function (e) {
+    const btn = e.target.closest('[data-copy-id]');
+    if (!btn || !navigator.clipboard) return;
+    navigator.clipboard.writeText(btn.dataset.copyId).then(function () {
+        const tip = btn.dataset.tip;
+        btn.classList.add('is-copied');
+        btn.dataset.tip = btn.dataset.done;
+        setTimeout(function () { btn.classList.remove('is-copied'); btn.dataset.tip = tip; }, 1600);
+    });
+});

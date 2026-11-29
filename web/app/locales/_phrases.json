@@ -403,22 +403,6 @@
   "L’activité de toute la communauté Hourglass, tous serveurs confondus.",
   "Activity of the whole Hourglass community, across all servers."
  ],
- "p0130": [
-  "Vocal · 30 jours",
-  "Voice · 30 days"
- ],
- "p0131": [
-  "Messages · 30 jours",
-  "Messages · 30 days"
- ],
- "p0132": [
-  "Membres actifs · 30 jours",
-  "Active members · 30 days"
- ],
- "p0133": [
-  "Serveurs actifs · 30 jours",
-  "Active servers · 30 days"
- ],
  "p0134": [
   "Évolution",
   "Over time"
@@ -518,10 +502,6 @@
  "p0160": [
   "Serveurs les plus actifs",
   "Most active servers"
- ],
- "p0164": [
-  "sur 30j",
-  "in 30d"
  ],
  "p0165": [
   "profils enregistrés",
@@ -635,10 +615,6 @@
   "Masqué aux visiteurs",
   "Hidden from visitors"
  ],
- "p0198": [
-  "Identifiant Discord",
-  "Discord ID"
- ],
  "p0199": [
   "En vocal",
   "In voice"
@@ -706,10 +682,6 @@
  "p0217": [
   "Journée record",
   "Peak day"
- ],
- "p0218": [
-  "Aucune donnée",
-  "No data"
  ],
  "p0219": [
   "Calendrier d’activité",
@@ -1247,14 +1219,6 @@
   "msgs",
   "msgs"
  ],
- "p0367": [
-  "Pas de comparaison",
-  "No comparison"
- ],
- "p0368": [
-  "vs 30 j précédents",
-  "vs previous 30 d"
- ],
  "p0369": [
   "sur 7 jours",
   "over 7 days"
@@ -1278,10 +1242,6 @@
  "p0375": [
   "Nouveaux membres",
   "New members"
- ],
- "p0376": [
-  "nouveaux membres",
-  "new members"
  ],
  "p0377": [
   "Heures",
@@ -1385,7 +1345,7 @@
  ],
  "p0410": [
   "Fidélité",
-  "Loyalty"
+  "Stickiness"
  ],
  "p0411": [
   "Ancienneté depuis la première activité",
@@ -1798,10 +1758,6 @@
  "p0520": [
   "{day} : {hours} h · {messages} messages",
   "{day}: {hours} h · {messages} messages"
- ],
- "p0521": [
-  "Serveur non classé",
-  "Unranked server"
  ],
  "p0522": [
   "Non classé",
@@ -2795,14 +2751,6 @@
   "Envois refusés car trop lourds (au-delà de la taille permise) : souvent un robot ou une tentative d’abus.",
   "Uploads refused for being too large (over the allowed size): often a bot or an abuse attempt."
  ],
- "p0788": [
-  "{n} personnes actuellement",
-  "{n} people right now"
- ],
- "p0789": [
-  "Serveurs enregistrés",
-  "Registered servers"
- ],
  "p0790": [
   "avant oct. 2024",
   "before Oct 2024"
@@ -3095,10 +3043,6 @@
   "Sections des analyses",
   "Analytics sections"
  ],
- "p0878": [
-  "Nouveaux membres et serveurs par mois",
-  "New members and servers per month"
- ],
  "p0880": [
   "En forte progression",
   "On the rise"
@@ -3114,10 +3058,6 @@
  "p0883": [
   "Arrivés ces 30 derniers jours, classés par heures de vocal depuis leur arrivée.",
   "Arrived in the last 30 days, ranked by voice hours since they arrived."
- ],
- "p0884": [
-  "nouveaux serveurs",
-  "new servers"
  ],
  "p0885": [
   "Nouveaux serveurs",
@@ -3146,10 +3086,6 @@
  "p0891": [
   "Aucune arrivée ces 30 derniers jours.",
   "No arrival in the last 30 days."
- ],
- "p0892": [
-  "Membres et serveurs vus pour la première fois par le bot, côte à côte pour chaque mois. Les serveurs ont leur propre axe, à droite.",
-  "Members and servers seen by the bot for the first time, side by side for each month. Servers have their own axis, on the right."
  ],
  "p0893": [
   "Profil du duel : la part de chaque catégorie prise par chacun",
@@ -5250,5 +5186,293 @@
  "p1453": [
   "Sans condition",
   "No condition"
+ ],
+ "p1454": [
+  "Copier l’identifiant Discord ({id})",
+  "Copy the Discord ID ({id})"
+ ],
+ "p1455": [
+  "Identifiant copié",
+  "ID copied"
+ ],
+ "p1456": [
+  "sur {n} membres",
+  "of {n} members"
+ ],
+ "p1457": [
+  "ces 30 derniers jours",
+  "in the last 30 days"
+ ],
+ "p1458": [
+  "sur {n} serveurs",
+  "on {n} servers"
+ ],
+ "p1459": [
+  "Détails",
+  "Details"
+ ],
+ "p1460": [
+  "En ce moment",
+  "Right now"
+ ],
+ "p1461": [
+  "en ligne",
+  "online"
+ ],
+ "p1462": [
+  "Les membres les plus actifs",
+  "The most active members"
+ ],
+ "p1463": [
+  "Voir tout le classement",
+  "See the full ranking"
+ ],
+ "p1464": [
+  "{n} membre(s) en vocal en moyenne",
+  "{n} member(s) in voice on average"
+ ],
+ "p1465": [
+  "{n} message(s) en moyenne",
+  "{n} message(s) on average"
+ ],
+ "p1466": [
+  "Pas encore assez d’activité pour trouver les heures de pointe.",
+  "Not enough activity yet to find the peak hours."
+ ],
+ "p1467": [
+  "Le plus actif : {hour}, surtout le {day}.",
+  "Busiest: {hour}, mostly on {day}."
+ ],
+ "p1468": [
+  "Le plus actif : {hour}.",
+  "Busiest: {hour}."
+ ],
+ "p1469": [
+  "Évolution de la communauté",
+  "Community growth"
+ ],
+ "p1470": [
+  "Nouveaux venus chaque mois (barres) et total cumulé (courbe, axe de droite).",
+  "Newcomers each month (bars) and running total (line, right axis)."
+ ],
+ "p1471": [
+  "Membres au total",
+  "Members in total"
+ ],
+ "p1472": [
+  "Serveurs au total",
+  "Servers in total"
+ ],
+ "p1473": [
+  "membres actifs",
+  "active members"
+ ],
+ "p1474": [
+  "serveurs actifs",
+  "active servers"
+ ],
+ "p1475": [
+  "30 jours précédents",
+  "Previous 30 days"
+ ],
+ "p1476": [
+  "Depuis toujours",
+  "All time"
+ ],
+ "p1477": [
+  "membres",
+  "members"
+ ],
+ "p1478": [
+  "Membres actifs par jour",
+  "Active members per day"
+ ],
+ "p1479": [
+  "Membres passés en vocal ou ayant écrit au moins un message ce jour-là, tous serveurs confondus. La courbe claire est la moyenne sur 7 jours.",
+  "Members who joined voice or wrote at least one message that day, across all servers. The light line is the 7-day average."
+ ],
+ "p1480": [
+  "Part des membres actifs sur 30 jours qui passent un jour donné (moyenne des actifs par jour ÷ actifs sur 30 jours).",
+  "Share of the members active over 30 days who show up on a given day (average daily actives ÷ actives over 30 days)."
+ ],
+ "p1481": [
+  "Durée des sessions vocales",
+  "Voice session length"
+ ],
+ "p1483": [
+  "La moitié des sessions dure moins longtemps, l’autre moitié plus longtemps.",
+  "Half of the sessions are shorter, the other half longer."
+ ],
+ "p1484": [
+  "Session médiane",
+  "Median session"
+ ],
+ "p1485": [
+  "Sessions",
+  "Sessions"
+ ],
+ "p1486": [
+  "Aucune session vocale terminée sur les 30 derniers jours.",
+  "No voice session ended over the last 30 days."
+ ],
+ "p1489": [
+  "moyenne 7 jours",
+  "7-day average"
+ ],
+ "p1490": [
+  "Membres actifs",
+  "Active members"
+ ],
+ "p1491": [
+  "Moyenne 7 jours",
+  "7-day average"
+ ],
+ "p1492": [
+  "de vocal",
+  "of voice"
+ ],
+ "p1493": [
+  "Sessions vocales terminées ces 30 derniers jours, classées par durée (celles de moins d’une minute ne comptent pas).",
+  "Voice sessions ended over the last 30 days, grouped by length (those under a minute are left out)."
+ ],
+ "p1494": [
+  "Le temps passé ensemble sur Discord, mesuré.",
+  "Time spent together on Discord, measured."
+ ],
+ "p1495": [
+  "Rapport · {server}",
+  "Report · {server}"
+ ],
+ "p1496": [
+  "{server} : {hours} en vocal et {messages} messages sur la période {period}.",
+  "{server}: {hours} in voice and {messages} messages over {period}."
+ ],
+ "p1497": [
+  "la veille",
+  "the day before"
+ ],
+ "p1498": [
+  "la semaine d’avant",
+  "the week before"
+ ],
+ "p1499": [
+  "le mois d’avant",
+  "the month before"
+ ],
+ "p1500": [
+  "Jour précédent",
+  "Previous day"
+ ],
+ "p1501": [
+  "Semaine précédente",
+  "Previous week"
+ ],
+ "p1502": [
+  "Mois précédent",
+  "Previous month"
+ ],
+ "p1503": [
+  "Jour suivant",
+  "Next day"
+ ],
+ "p1504": [
+  "Semaine suivante",
+  "Next week"
+ ],
+ "p1505": [
+  "Mois suivant",
+  "Next month"
+ ],
+ "p1506": [
+  "en cours",
+  "in progress"
+ ],
+ "p1507": [
+  "Par rapport à {p}",
+  "Compared with {p}"
+ ],
+ "p1508": [
+  "Membres passés en vocal ou ayant écrit sur la période. Par rapport à {p}.",
+  "Members who joined voice or wrote during the period. Compared with {p}."
+ ],
+ "p1509": [
+  "Première activité sur le serveur pendant la période",
+  "First activity on the server during the period"
+ ],
+ "p1510": [
+  "nouveaux",
+  "new"
+ ],
+ "p1511": [
+  "L’heure la plus active de la période (vocal et messages)",
+  "The busiest hour of the period (voice and messages)"
+ ],
+ "p1512": [
+  "Top 10 · vocal",
+  "Top 10 · voice"
+ ],
+ "p1513": [
+  "Aucune activité sur cette période.",
+  "No activity over this period."
+ ],
+ "p1514": [
+  "Activité par heure",
+  "Activity per hour"
+ ],
+ "p1515": [
+  "Activité par jour",
+  "Activity per day"
+ ],
+ "p1516": [
+  "Toutes les statistiques du serveur",
+  "All the server statistics"
+ ],
+ "p1517": [
+  "Le résumé de la dernière journée, semaine ou mois terminé",
+  "The summary of the last finished day, week or month"
+ ],
+ "p1518": [
+  "Résumés",
+  "Summaries"
+ ],
+ "p1519": [
+  "Semaine",
+  "Week"
+ ],
+ "p1520": [
+  "Mois",
+  "Month"
+ ],
+ "p1521": [
+  "Propriétaire du serveur",
+  "Server owner"
+ ],
+ "p1522": [
+  "sur 1 serveur",
+  "on 1 server"
+ ],
+ "p1523": [
+  "Le plus de membres en vocal en même temps, tous serveurs confondus",
+  "Most members in voice at the same time, across all servers"
+ ],
+ "p1524": [
+  "Record",
+  "Record"
+ ],
+ "p1525": [
+  "en même temps",
+  "at once"
+ ],
+ "p1526": [
+  "+{n} h sur 30 jours",
+  "+{n} h in 30 days"
+ ],
+ "p1527": [
+  "+{n} sur 30 jours",
+  "+{n} in 30 days"
+ ],
+ "p1528": [
+  "{n} personnes actuellement sur les serveurs du bot",
+  "{n} people on the bot’s servers right now"
  ]
 }

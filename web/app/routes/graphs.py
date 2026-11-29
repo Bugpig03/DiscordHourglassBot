@@ -10,7 +10,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from flask import Blueprint, current_app, jsonify, render_template, request
 from peewee import fn, JOIN
-from app.database import db, Stats, Servers
+from app.database import db, Stats, Servers, Users
 from app.functions import (
     get_first_of_month_hours_sum,
     get_first_of_month_messages_sum,
@@ -29,6 +29,7 @@ from app.functions import (
     get_hourly_punchcard_data,
     get_user_timezone,
     shared_month_totals,
+    sql_timezone,
 )
 from app.i18n import current_lang, tr, day_month, month_year, day_month_year
 
@@ -279,6 +280,99 @@ def _window_activity(since: datetime, until: datetime | None = None) -> dict:
     }
 
 
+def _alltime_activity() -> dict:
+    """All-time totals, the same figures as the home page: voice (open sessions included), messages, members, servers."""
+    open_secs = db.execute_sql(
+        "SELECT COALESCE(SUM(GREATEST(0, EXTRACT(EPOCH FROM (NOW() - joined_at))::INT)), 0) FROM voice_sessions WHERE left_at IS NULL"
+    ).fetchone()[0]
+    seconds = int(Stats.select(fn.SUM(Stats.seconds)).scalar() or 0) + int(open_secs or 0)
+    return {
+        "hours": round(seconds / 3600, 1),
+        "seconds": seconds,
+        "messages": int(Stats.select(fn.SUM(Stats.messages)).scalar() or 0),
+        "members": Users.select().count(),
+        "servers": Servers.select().count(),
+    }
+
+
+HOURGLASS_BOT_ID = 1210665993328926750
+ACTIVE_DAYS = 90            # days shown on the "Active members per day" chart
+SESSION_DAYS = 30           # voice sessions measured by the "Voice session length" chart
+SESSION_BUCKETS = (5, 15, 30, 60, 120, 240)  # upper bounds in minutes; the last bucket is "4 h and more"
+SESSION_MIN_SECONDS = 60    # shorter sessions (a quick pass, a channel switch) are left out
+
+
+def _daily_active(lang: str) -> dict:
+    """Distinct members with a voice session or a message, per local day over the last ACTIVE_DAYS days.
+
+    The old bot's archive rows (is_legacy) are one row per member and day, enough to know who was active that day.
+    Also returns the members active over the last 30 days, the base of the "stickiness" ratio.
+    """
+    tz = sql_timezone(get_user_timezone())
+    today = datetime.now(timezone.utc).astimezone(_tzinfo(get_user_timezone())).date()
+    start = today - timedelta(days=ACTIVE_DAYS - 1)
+    cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=ACTIVE_DAYS + 1)
+    rows = db.execute_sql(
+        "WITH ev AS ("
+        f" SELECT user_id, (joined_at AT TIME ZONE 'UTC' AT TIME ZONE '{tz}')::date AS d FROM voice_sessions WHERE joined_at >= %s"
+        f" UNION SELECT user_id, (created_at AT TIME ZONE 'UTC' AT TIME ZONE '{tz}')::date FROM message_events WHERE created_at >= %s"
+        ") SELECT d, COUNT(DISTINCT user_id) FROM ev WHERE user_id <> %s AND d >= %s GROUP BY d",
+        (cutoff, cutoff, HOURGLASS_BOT_ID, start),
+    ).fetchall()
+    month_start = today - timedelta(days=29)
+    monthly = db.execute_sql(
+        "SELECT COUNT(DISTINCT user_id) FROM ("
+        f" SELECT user_id FROM voice_sessions WHERE (joined_at AT TIME ZONE 'UTC' AT TIME ZONE '{tz}')::date >= %s AND joined_at >= %s"
+        f" UNION SELECT user_id FROM message_events WHERE (created_at AT TIME ZONE 'UTC' AT TIME ZONE '{tz}')::date >= %s AND created_at >= %s"
+        ") t WHERE user_id <> %s",
+        (month_start, cutoff, month_start, cutoff, HOURGLASS_BOT_ID),
+    ).fetchone()[0]
+    by_day = {d: int(n) for d, n in rows}
+    days = [start + timedelta(days=i) for i in range(ACTIVE_DAYS)]
+    return {
+        "labels": [_day_label(d.isoformat(), lang) for d in days],
+        "dates": [d.isoformat() for d in days],
+        "members": [by_day.get(d, 0) for d in days],
+        "monthly": int(monthly or 0),
+    }
+
+
+def _tzinfo(name: str):
+    try:
+        from zoneinfo import ZoneInfo
+        return ZoneInfo(name)
+    except Exception:
+        return timezone.utc
+
+
+def _session_lengths() -> dict:
+    """Voice sessions closed over the last SESSION_DAYS days, grouped by length (count and hours per bucket).
+
+    Archive rows (one per member and day) are not sessions and are left out, like the sessions still open and the
+    ones shorter than SESSION_MIN_SECONDS.
+    """
+    edges = [m * 60 for m in SESSION_BUCKETS]
+    case = " ".join(f"WHEN duration_seconds < {e} THEN {i}" for i, e in enumerate(edges))
+    since = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=SESSION_DAYS)
+    filters = (f"joined_at >= %s AND left_at IS NOT NULL AND duration_seconds >= {SESSION_MIN_SECONDS} "
+               "AND NOT COALESCE(is_legacy, FALSE) AND user_id <> %s")
+    rows = db.execute_sql(
+        f"SELECT CASE {case} ELSE {len(edges)} END AS b, COUNT(*), COALESCE(SUM(duration_seconds), 0) "
+        f"FROM voice_sessions WHERE {filters} GROUP BY b",
+        (since, HOURGLASS_BOT_ID),
+    ).fetchall()
+    median = db.execute_sql(
+        f"SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY duration_seconds) FROM voice_sessions WHERE {filters}",
+        (since, HOURGLASS_BOT_ID),
+    ).fetchone()[0]
+    counts = [0] * (len(edges) + 1)
+    hours = [0.0] * (len(edges) + 1)
+    for b, n, secs in rows:
+        counts[int(b)] = int(n)
+        hours[int(b)] = round(int(secs) / 3600, 1)
+    return {"edges": list(SESSION_BUCKETS), "counts": counts, "hours": hours, "median_seconds": int(median or 0)}
+
+
 MOVERS_DAYS = 30
 MOVERS_LIMIT = 10
 
@@ -418,26 +512,34 @@ def compute_graphs_data(lang: str = "fr") -> dict:
     growth = _growth(lang)
 
     return {
-        "summary": {"current": current, "previous": previous},
+        "summary": {"current": current, "previous": previous, "alltime": _alltime_activity()},
         # Race of the most active members across every server, month by month (Communauté tab)
         "trends": trends,
         "hourly": get_hourly_activity_distribution(server_id=None, user_id=None, lang=lang),
         "punchcard": get_hourly_punchcard_data(),
-        # Presence over 48 h and 7 days (the bot keeps 7 days of 15-minute snapshots)
-        "presence": {"48h": get_presence_history_48h(lang=lang), "7d": get_presence_history_48h(lang=lang, hours=24 * 7)},
-        # Members in voice every 15 min, rebuilt from the voice sessions (one query for 7 days, 48 h sliced from it)
+        # Presence over 48 h, 7 and 30 days (the bot keeps 30 days of snapshots)
+        "presence": {"48h": get_presence_history_48h(lang=lang), "7d": get_presence_history_48h(lang=lang, hours=24 * 7), "30d": get_presence_history_48h(lang=lang, hours=24 * 30)},
+        # Members in voice every 15 min, rebuilt from the voice sessions (one query for 30 days, 7 days and 48 h sliced from it)
         "voice_live": _voice_live(lang),
         # New members and new servers per month (Communauté tab)
         "growth": growth,
         # What moved lately (the all-time race lives on the Timeline page): the biggest rises in voice
         # over the last 30 days, and the members and servers that arrived in the last 30 days
         "movers": _movers(lang),
+        # Members active each day (Évolution) and voice session lengths (Horaires)
+        "active_daily": _daily_active(lang),
+        "sessions": _session_lengths(),
     }
 
 
 def _voice_live(lang: str) -> dict:
-    week = get_voice_history(lang=lang, hours=24 * 7)
-    return {"48h": slice_voice_history(week, 48 * 4 + 1), "7d": week, "record": get_voice_record()}
+    month = get_voice_history(lang=lang, hours=24 * 30)
+    return {
+        "48h": slice_voice_history(month, 48 * 4 + 1),
+        "7d": slice_voice_history(month, 7 * 24 * 4 + 1),
+        "30d": month,
+        "record": get_voice_record(),
+    }
 
 
 def _visitor_lang() -> str:
@@ -454,12 +556,8 @@ def graphs():
 LIVE_VOICE_CACHE_SECONDS = 20
 
 
-@graphs_bp.route("/api/live/voice", methods=["GET"])
-def api_live_voice():
-    """Members in voice right now, seen by the bot (the live point of the "Members in voice" chart, polled every minute).
-
-    Same rule as the chart: an open session counts while the bot keeps its heartbeat (every 30 s).
-    """
+def live_voice_count() -> int | None:
+    """Members in voice right now (an open session counts while the bot keeps its heartbeat), cached 20 seconds."""
     from app.cache import cache
 
     def count():
@@ -472,8 +570,16 @@ def api_live_voice():
             db.rollback()
             return None
 
-    value = cache.get_or_set(("live_voice",), LIVE_VOICE_CACHE_SECONDS, count)
-    response = jsonify({"in_voice": value})
+    return cache.get_or_set(("live_voice",), LIVE_VOICE_CACHE_SECONDS, count)
+
+
+@graphs_bp.route("/api/live/voice", methods=["GET"])
+def api_live_voice():
+    """Members in voice right now, seen by the bot (the live point of the "Members in voice" chart, polled every minute).
+
+    Same rule as the chart: an open session counts while the bot keeps its heartbeat (every 30 s).
+    """
+    response = jsonify({"in_voice": live_voice_count()})
     response.headers["Cache-Control"] = f"public, max-age={LIVE_VOICE_CACHE_SECONDS}"
     return response
 

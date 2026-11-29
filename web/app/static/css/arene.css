@@ -26,11 +26,11 @@
 @font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 700; font-display: swap; src: url("../fonts/ibm-plex-sans-var-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 
 :root {
-  --ar-bg: #15161a;
-  --ar-bg-2: #1a1c21;
-  --ar-panel: #212329;
-  --ar-panel-2: #292c33;
-  --ar-line: #2e3138;
+  --ar-bg: #0b0b13;
+  --ar-bg-2: #0e0f16;
+  --ar-panel: #14151e;
+  --ar-panel-2: #191a24;
+  --ar-line: #242631;
   --ar-fg: #f2f3f5;
   --ar-muted: #a3a6b0;
   --ar-dim: #72767d;
@@ -182,7 +182,7 @@ html body .app-header::before {
   bottom: 0;
   left: -100vmax;
   right: -100vmax;
-  background: rgba(21, 22, 26, 0.94);
+  background: rgba(11, 11, 19, 0.94);
   border-bottom: 1px solid var(--ar-line);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
@@ -327,7 +327,7 @@ html body .page-search-dropdown,
 html body .top-server-dropdown,
 html body .hg-tooltip {
   border-radius: 2px;
-  background: #1e1f24;
+  background: #101018;
   border: 1px solid var(--ar-line);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
 }
@@ -339,7 +339,7 @@ html body .nav-dropdown-item:hover { background: var(--ar-panel-2); }
 @media (max-width: 1024px) {
   html body .app-nav-menu {
     border-radius: 0;
-    background: #1b1c21;
+    background: #0e0f16;
     border: 1px solid var(--ar-line);
     box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
   }
@@ -540,6 +540,9 @@ html body .bot-tag {
   vertical-align: middle;
   white-space: nowrap;
 }
+/* Crown after the name of the server owner (owner_tag() in app/__init__.py, server page lists) */
+html body .owner-tag { display: inline-flex; align-items: center; flex-shrink: 0; margin-left: 0.4em; color: #f5c542; vertical-align: middle; cursor: help; }
+html body .owner-tag svg { display: block; filter: drop-shadow(0 0 4px rgba(245, 197, 66, 0.35)); }
 html body .profile-hero-name .bot-tag { font-size: 0.8rem; padding: 3px 8px; vertical-align: 0.35em; }
 
 /* "Show bots" switch of the Members filters, in the look of the selects next to it */
@@ -735,7 +738,7 @@ html body .continous-container {
   border-radius: 0;
 }
 html body .podium-item { background: var(--ar-panel-2); clip-path: var(--cut-s); border: 0; }
-html body .podium-item:hover { background: #30333b; transform: none; }
+html body .podium-item:hover { background: #252833; transform: none; }
 
 html body .rank-badge,
 html body .podium-rank {
@@ -840,7 +843,7 @@ html body .user-level-circle {
 }
 
 /* Customization page */
-html body .cz-savebar { border-radius: 0; clip-path: var(--cut-s); background: #101115; }
+html body .cz-savebar { border-radius: 0; clip-path: var(--cut-s); background: #080910; }
 /* Switches: a slanted track and a slanted square knob, the angle of the site's chips and buttons */
 html body :is(.cz-switch, .top-switch-input) {
   border-radius: 0;
@@ -906,7 +909,7 @@ html body .adm-table th {
 }
 
 /* --------------------------------------------------------------- footer */
-html body footer { border-top: 1px solid var(--ar-line); background: #121316; }
+html body footer { border-top: 1px solid var(--ar-line); background: #090a10; }
 html body .footer-link { font-family: var(--ar-display); text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.78rem; }
 
 /* --------------------------------------------------------------- big outline figures behind the podium */
@@ -932,7 +935,7 @@ html body .ar-loader {
   place-items: center;
   align-content: center;
   gap: 14px;
-  background: rgba(21, 22, 26, 0.86);
+  background: rgba(11, 11, 19, 0.86);
 }
 html body .ar-loader.show { display: grid; }
 html body .ar-loader-glass {
@@ -1093,7 +1096,7 @@ html body .hovercard {
   padding: 14px;
   display: grid;
   gap: 12px;
-  background: #1b1c21;
+  background: #0e0f16;
   border-top: 3px solid var(--hc-accent);
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
   clip-path: var(--cut-m);
@@ -1414,7 +1417,8 @@ html body .dashboard-kpi-card.accent-emerald { --tone: var(--c-msg); }
 html body .dashboard-kpi-card.accent-violet { --tone: var(--c-member); }
 html body .dashboard-kpi-card.accent-amber { --tone: var(--c-server); }
 html body .dashboard-kpi-card.accent-orange { --tone: var(--c-streak); }
-html body .dashboard-kpi-card .dashboard-kpi-icon { background: var(--tone); color: #15161a; border-color: transparent; }
+html body .dashboard-kpi-card[class*="accent-"] .dashboard-kpi-val { color: var(--tone); }
+html body .dashboard-kpi-card .dashboard-kpi-icon { background: var(--tone); color: #0b0b13; border-color: transparent; }
 html body .dashboard-kpi-card .dashboard-kpi-pill {
   color: var(--tone);
   background: color-mix(in srgb, var(--tone) 15%, transparent);
@@ -1425,16 +1429,32 @@ html body .home-stats-box.tone-voice { --tone: var(--c-voice); }
 html body .home-stats-box.tone-msg { --tone: var(--c-msg); }
 html body .home-stats-box.tone-rank { --tone: var(--c-rank); }
 html body .home-stats-box[class*="tone-"] { box-shadow: inset 0 3px 0 var(--tone); }
-html body .home-stats-box[class*="tone-"] .home-stats-icon { background: var(--tone); color: #15161a; border-color: transparent; }
+html body .home-stats-box[class*="tone-"] .home-stats-icon { background: var(--tone); color: #0b0b13; border-color: transparent; }
 /* On a profile everything keeps the member color, the icons just get a solid fill */
-html body .profile-themed .home-stats-icon { background: var(--accent); color: #15161a; border-color: transparent; }
+html body .profile-themed .home-stats-icon { background: var(--accent); color: #0b0b13; border-color: transparent; }
+
+/* Figures in lines of text: the number takes the colour of its kind of data, everywhere on the site */
+html body .t-voice b, html body b.t-voice { color: var(--c-voice); }
+html body .t-msg b, html body b.t-msg { color: var(--c-msg); }
+html body .t-member b, html body b.t-member { color: var(--c-member); }
+html body .t-server b, html body b.t-server { color: var(--c-server); }
+html body .t-rank b, html body b.t-rank { color: var(--c-rank); }
+html body .t-xp b, html body b.t-xp { color: var(--c-xp); }
+html body .t-streak b, html body b.t-streak { color: var(--c-streak); }
+/* Records of a profile: the value takes the colour of its kind */
+html body .profile-record.t-voice .profile-record-value { color: var(--c-voice); }
+html body .profile-record.t-msg .profile-record-value { color: var(--c-msg); }
+html body .profile-record.t-server .profile-record-value { color: var(--c-server); }
+html body .profile-record.t-member .profile-record-value { color: var(--c-member); }
+html body .profile-record.t-streak .profile-record-value { color: var(--c-streak); }
+html body .profile-record[class*=" t-"] .profile-record-value small { color: inherit; opacity: 0.7; }
 
 html body .messages-fixed { background: rgba(63, 209, 160, 0.14); color: var(--c-msg); }
 html body .xp-fixed { background: rgba(245, 176, 59, 0.15); color: var(--c-xp); }
 html body .user-level-tag[class*="tier-"] { background: rgba(245, 176, 59, 0.16); color: var(--c-xp); }
 html body .dashboard-podium-card:has(.icon-servers) .podium-value { color: var(--c-server); }
-html body .dashboard-podium-card:has(.icon-servers) .podium-card-icon { background: var(--c-server); color: #15161a; }
-html body .dashboard-podium-card:has(.icon-users) .podium-card-icon { background: var(--c-voice); color: #15161a; }
+html body .dashboard-podium-card:has(.icon-servers) .podium-card-icon { background: var(--c-server); color: #0b0b13; }
+html body .dashboard-podium-card:has(.icon-users) .podium-card-icon { background: var(--c-voice); color: #0b0b13; }
 
 /* ---------- 2. arcade buttons: hard offset shadow, the button sinks into it when pressed.
    The cut-corner face is drawn by ::before, so the drop shadow follows the cut corners. */
@@ -1445,7 +1465,7 @@ html body :is(.btn-hero-discord, .top-button, .versus-submit-btn, .btn-discord, 
 }
 html body :is(.btn-hero-secondary, .btn-versus-action, .btn-export-card, .btn-copy-snippet, .btn-customize-profile, .dashboard-section-link, .podium-card-more, .an-more, .btn-clear-server-filter) {
   --face: var(--ar-panel-2);
-  --face-hover: #30333b;
+  --face-hover: #252833;
   --edge: #0b0c0f;
 }
 html body :is(.btn-hero-discord, .top-button, .versus-submit-btn, .btn-discord, .btn-download-svg, .btn-customize-save, .btn-discord-login,
@@ -1607,7 +1627,7 @@ html body .bd-family-tier {
 }
 
 /* Legend: solid violet, glowing frame */
-html body .bd-family-tier.rarity-legend { background: #b07cff; color: #15161a; }
+html body .bd-family-tier.rarity-legend { background: #b07cff; color: #0b0b13; }
 html body .profile-showcase-item.rarity-legend,
 html body .cz-chip.rarity-legend,
 html body .bd-family:has(.bd-family-tier.rarity-legend) {
@@ -1615,7 +1635,7 @@ html body .bd-family:has(.bd-family-tier.rarity-legend) {
 }
 
 /* Mythic: holographic name, frame and icon */
-html body .bd-family-tier.rarity-mythic { background: var(--holo); background-size: 300% 100%; color: #15161a; }
+html body .bd-family-tier.rarity-mythic { background: var(--holo); background-size: 300% 100%; color: #0b0b13; }
 html body .rarity-mythic .profile-showcase-rarity,
 html body .cz-chip.rarity-mythic .cz-chip-name,
 html body .bd-tier.rarity-mythic.is-unlocked .bd-tier-name {
@@ -1636,7 +1656,7 @@ html body .cz-chip.rarity-mythic .cz-chip-icon,
 html body .bd-tier.rarity-mythic.is-unlocked .bd-tier-icon {
   background: var(--holo);
   background-size: 300% 100%;
-  color: #15161a;
+  color: #0b0b13;
   border-color: transparent;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -2002,14 +2022,14 @@ html body .hg-select-opt-text { min-width: 0; overflow: hidden; text-overflow: e
    White on the member color is below 4.5:1 for every palette color (1.5:1 on yellow or silver): anything
    drawn on a solid accent fill uses the dark ink of the site instead (v3.27.0). */
 html body .profile-themed {
-  --accent-ink: #15161a;
+  --accent-ink: #0b0b13;
 }
 html body .profile-themed :is(.graphs-tab-btn.active, .top-tab-btn.active, .granularity-btn.active,
   .granularity-btn[aria-pressed="true"], .chart-toggle-btn.active, .pager-btn.is-current, .page-link-selected,
   .user-level-circle, .user-level-circle *, .btn-customize-save, .top-button) {
   color: var(--accent-ink);
 }
-html body .profile-themed .graphs-tab-btn.active .tab-desc { color: rgba(21, 22, 26, 0.72); }
+html body .profile-themed .graphs-tab-btn.active .tab-desc { color: rgba(11, 11, 19, 0.72); }
 html body .profile-themed :is(.graphs-tab-btn.active, .top-tab-btn.active) svg { color: var(--accent-ink); }
 /* Solid fill: the dark end of the old gradient made dark figures unreadable */
 html body .profile-themed .user-level-circle { background: var(--accent); }
@@ -2112,10 +2132,10 @@ html body .hg-timeline-cta-btn { clip-path: var(--slant); }
 /* --------------------------------------------------------------- home podiums carousel */
 html body .podium-carousel .podium-track { display: flex; }
 html body .podium-vote-btn { clip-path: var(--slant); text-transform: uppercase; letter-spacing: 0.06em; font-family: var(--ar-display); }
-html body .dashboard-podium-card:has(.icon-live) .podium-card-icon { background: #3fd1a0; color: #15161a; }
+html body .dashboard-podium-card:has(.icon-live) .podium-card-icon { background: #3fd1a0; color: #0b0b13; }
 html body .podium-carousel .podium-card-header { flex-wrap: nowrap; }
 html body .podium-carousel .podium-card-title-wrap { flex-wrap: nowrap; }
-html body .dashboard-podium-card:has(.icon-votes) .podium-card-icon { background: #ff6b8a; color: #15161a; }
+html body .dashboard-podium-card:has(.icon-votes) .podium-card-icon { background: #ff6b8a; color: #0b0b13; }
 @media (max-width: 560px) { html body .podium-carousel .podium-card-header { flex-wrap: wrap; } }
 html body .voice-now-tag:not(.is-live) { color: var(--ar-dim); }
 html body .voice-now-tag.is-live { color: #3fd1a0; background: rgba(63, 209, 160, 0.12); }

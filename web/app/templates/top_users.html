@@ -120,7 +120,7 @@
                     <span class="user-level-tag {% if user.level >= 40 %}tier-master{% elif user.level >= 20 %}tier-veteran{% elif user.level >= 10 %}tier-adept{% else %}tier-novice{% endif %}">{{ tr('Prestige {n}', 'Prestige {n}', n=user.level) }}</span>
                 </span>
                 {% if user.arrival is defined %}<span class="arrival-tag" data-tip="{{ tr('Suivi par Hourglass depuis le {date}', 'Tracked by Hourglass since {date}', date=short_date(user.arrival)) if user.arrival else tr('Aucune activité enregistrée', 'No recorded activity') }}">{{ pixel_icon('calendar', 12) }}{{ short_date(user.arrival) if user.arrival else '—' }}</span>{% endif %}
-                <span class="hours-fixed">
+                <span class="hours-fixed" data-tip="{{ user.seconds | exact_time }}">
                     <svg width="13" height="13" style="vertical-align: -2px; margin-right: 4px;" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="clock"><path d="M2 0h5v1h-5zM1 1h1v1h-1zM7 1h1v1h-1zM0 2h1v1h-1zM4 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM4 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM4 4h3v1h-3zM8 4h1v1h-1zM0 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM1 7h1v1h-1zM7 7h1v1h-1zM2 8h5v1h-5z"/></svg>{{ (user.seconds / 3600) | round(1) | thousands_fr }} {{ t('top.hours_unit') }}
                 </span>
                 <span class="messages-fixed">

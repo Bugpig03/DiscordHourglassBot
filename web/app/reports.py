@@ -117,8 +117,8 @@ def _delta(cur: float, prev: float) -> float | None:
     return round((cur - prev) / prev * 100) if prev else None
 
 
-def compute_report(server_id: int, kind: str, start: date, tz_name: str) -> dict:
-    """Everything the report card shows (see the module docstring)."""
+def compute_report(server_id: int, kind: str, start: date, tz_name: str, top_size: int = 5) -> dict:
+    """Everything the report card (top 5) and the report page (top 10) show (see the module docstring)."""
     from app.functions import get_bot_user_ids
     from app.timeline import hidden_user_ids
 
@@ -137,10 +137,10 @@ def compute_report(server_id: int, kind: str, start: date, tz_name: str) -> dict
         "SELECT COUNT(*) FROM stats WHERE server_id = %s AND date_creation >= %s AND date_creation < %s AND NOT (user_id = ANY(%s))",
         (server_id, s_utc, e_utc, bots)) or [(0,)])[0][0] or 0)
 
-    # Top 5 by voice time, messages breaking ties; private profiles stay out of a public channel
+    # Top by voice time, messages breaking ties; private profiles stay out of a public channel
     hidden = hidden_user_ids()
     ranked = sorted(((uid, v) for uid, v in cur["per_user"].items() if uid not in hidden and (v[0] >= 60 or v[1] > 0)),
-                    key=lambda item: (-item[1][0], -item[1][1]))[:5]
+                    key=lambda item: (-item[1][0], -item[1][1]))[:top_size]
     names = {}
     if ranked:
         for uid, name, avatar in _rows("SELECT user_id, username, avatar FROM users WHERE user_id = ANY(%s)", ([u for u, _ in ranked],)):
@@ -189,6 +189,20 @@ def server_timezone(server_id: int) -> str:
         return name
     except Exception:
         return "Europe/Paris"
+
+
+def latest_starts(server_id: int, tz_name: str, today: date | None = None) -> dict[str, date]:
+    """First day of the last finished day, week and month of a server (links of its page to the report pages).
+
+    The week ends where the server's weekly report ends: the day before its report day (Sunday by default, so the
+    7 days from Sunday to Saturday), like the bot's reportDue.
+    """
+    today = today or datetime.now(ZoneInfo(tz_name)).date()
+    rows = _rows("SELECT weekday FROM server_reports WHERE server_id = %s AND kind = 'weekly'", (int(server_id),))
+    weekday = int(rows[0][0]) if rows and rows[0][0] is not None else 6  # 0 = Monday, as date.weekday()
+    report_day = today - timedelta(days=(today.weekday() - weekday) % 7)
+    return {"daily": today - timedelta(days=1), "weekly": report_day - timedelta(days=7),
+            "monthly": last_period_start("monthly", tz_name, today)}
 
 
 def last_period_start(kind: str, tz_name: str, today: date | None = None) -> date:

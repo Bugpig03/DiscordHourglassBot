@@ -3,6 +3,12 @@
 English version of the changelog, posted with the French one in the patch notes of the official Discord server.
 Older versions only exist in French (CHANGELOG.md).
 
+## Version 3.14.1 - Reliable Presence Snapshots - 29/11/2026
+
+- **Added**: presence history kept for 30 days instead of 7.
+- **Changed**: the title of automatic reports links to the report's web page.
+- **Fixed**: false drop of online members after the bot reconnected to Discord.
+
 ## Version 3.14.0 - Role Tiers Without Condition - 23/11/2026
 
 - **Automatic roles**: a tier without condition gives its role to every member of the server.

@@ -318,6 +318,7 @@ def get_user_servers_stats(user_id: int) -> list[dict]:
             "avatar": stat.servers.avatar if (hasattr(stat, 'servers') and stat.servers) else None,
             "nb_user": get_user_count_by_server_id(stat.server_id),
             "time_spent": round((stat.seconds or 0) / 3600, 1),
+            "seconds": int(stat.seconds or 0),
             "messages_count": stat.messages,
             "rank": get_user_rank_in_server(user_id, stat.server_id),
             # Level on this server: same formula as the prestige, on this server's activity only (no votes)
@@ -1691,7 +1692,7 @@ def get_user_favorite_voice_channels(user_id: int, limit: int = 6, lang: str = "
 
 
 def get_presence_history_48h(server_id: int | str | None = None, lang: str = "fr", hours: int = 48) -> dict:
-    """Retrieve presence history points (last 48 h by default, up to the 7 days kept by the bot), one per hour."""
+    """Retrieve presence history points (last 48 h by default, up to the 30 days kept by the bot), one per hour."""
     cutoff = datetime.now() - timedelta(hours=hours)
     from app.database import db
     clean_tz = sql_timezone(get_user_timezone())
@@ -1865,7 +1866,7 @@ def _unique_presence_window() -> tuple[datetime | None, datetime | None]:
     The bot otherwise adds up every server's members: the total (online + idle + dnd + offline) drops by about a
     third when the per-person count starts (977 to 684) and climbs back when the sums return. Returns (first
     snapshot of the low period, first snapshot after it), the end None while the sums have not returned, and
-    (None, None) when the history holds no such drop (the bot purges snapshots after 7 days).
+    (None, None) when the history holds no such drop (the bot purges snapshots after 30 days).
     """
     from app.cache import cache
     from app.database import db

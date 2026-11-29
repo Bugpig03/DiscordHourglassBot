@@ -198,3 +198,17 @@ document.addEventListener('DOMContentLoaded', function () {
     place(false);
     restart();
 });
+
+// Header "Live" panel: people in voice right now, refreshed every minute while the page is visible
+document.addEventListener('DOMContentLoaded', () => {
+    const el = document.getElementById('heroVoiceNow');
+    if (!el) return;
+    const tick = () => {
+        if (document.hidden) return;
+        fetch('/api/live/voice').then(r => (r.ok ? r.json() : null)).then(d => {
+            if (d && typeof d.in_voice === 'number') el.textContent = d.in_voice.toLocaleString(document.documentElement.lang || 'fr');
+        }).catch(() => {});
+    };
+    setInterval(tick, 60000);
+    document.addEventListener('visibilitychange', tick);
+});
