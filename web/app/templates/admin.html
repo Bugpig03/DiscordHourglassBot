@@ -9,6 +9,7 @@
     <title>Admin · Hourglass</title>
     <link rel="icon" href="{{ url_for('static', filename='icons/favicon.svg', v=asset_version('icons/favicon.svg')) }}" type="image/svg+xml">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/admin.css', v=asset_version('css/pages/admin.css')) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/charts.css', v=asset_version('css/charts.css')) }}">
     {% if js_i18n %}<script type="application/json" id="hgI18n">{{ js_i18n | tojson }}</script>{% endif %}
     <script src="{{ url_for('static', filename='js/ui.js', v=asset_version('js/ui.js')) }}" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js" defer></script>
@@ -174,7 +175,7 @@
                 </section>
                 <section class="an-card">
                     {% set servers_sort %}<div class="adm-arr-controls"><div class="adm-seg" role="group"><button type="button" class="active" data-arr-filter="all">{{ tr('Tous', 'All') }}</button><button type="button" data-arr-filter="present">{{ tr('Présents', 'Present') }}</button><button type="button" data-arr-filter="left">{{ tr('Partis', 'Left') }}</button></div><div class="adm-seg" role="group"><button type="button" class="active" data-arr-sort="servers" data-value="desc">{{ tr('Récents', 'Newest') }}</button><button type="button" data-arr-sort="servers" data-value="asc">{{ tr('Anciens', 'Oldest') }}</button></div></div>{% endset %}
-                    {{ card(tr('50 derniers serveurs arrivés', 'Last 50 servers to arrive'), tr('Date d’ajout du bot (ou de son retour), et départ éventuel.', 'When the bot was added (or came back), and left if it did.'), extra=servers_sort) }}
+                    {{ card(tr('Derniers serveurs arrivés et partis', 'Latest servers in and out'), tr('Le plus récent en premier : arrivée ou départ dans « Tous », date de départ dans « Partis ».', 'Most recent first: arrival or departure in “All”, departure date in “Left”.'), extra=servers_sort) }}
                     <div class="adm-table-wrap"><table class="adm-table" id="recentServers"><tbody><tr><td>…</td></tr></tbody></table></div>
                 </section>
             </div>

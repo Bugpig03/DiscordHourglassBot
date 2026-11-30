@@ -428,11 +428,14 @@ def compute_admin_data(lang: str = "fr", days: int = DEFAULT_PERIOD) -> dict:
         " WHERE date_creation IS NOT NULL ORDER BY user_id, date_creation) f"
         " LEFT JOIN users u ON u.user_id = f.user_id LEFT JOIN servers sv ON sv.server_id = f.server_id"
         f" ORDER BY f.first_seen DESC LIMIT {ARRIVALS_LIMIT}")
-    # Latest arrival of a server: its first one, or its last return when the bot was invited again
+    # Latest servers: the 50 latest arrivals (the first one, or the last return when the bot was invited again) and
+    # the 50 latest departures, so a server that leaves after a long stay is listed too
+    server_cols = ("SELECT server_id, servername, avatar, GREATEST(arrived, last_join) AS at, left_at,"
+                   " (last_join IS NOT NULL AND arrived IS NOT NULL AND last_join > arrived + INTERVAL '1 hour') AS came_back"
+                   f" FROM ({arrived_sql}) a")
     server_rows = _rows(
-        "SELECT server_id, servername, avatar, GREATEST(arrived, last_join) AS at, left_at,"
-        " (last_join IS NOT NULL AND arrived IS NOT NULL AND last_join > arrived + INTERVAL '1 hour') AS came_back"
-        f" FROM ({arrived_sql}) a WHERE COALESCE(arrived, last_join) IS NOT NULL ORDER BY 4 DESC LIMIT {ARRIVALS_LIMIT}")
+        f"SELECT * FROM (({server_cols} WHERE COALESCE(arrived, last_join) IS NOT NULL ORDER BY 4 DESC LIMIT {ARRIVALS_LIMIT})"
+        f" UNION ({server_cols} WHERE left_at IS NOT NULL ORDER BY 5 DESC LIMIT {ARRIVALS_LIMIT})) x")
     # Voice sessions still open after 24 h (the bot missed a leave): who, where, since when, last sign of life
     orphan_rows = _rows(
         "SELECT v.user_id, u.username, u.avatar, v.server_id, s.servername, c.name, v.joined_at, v.last_heartbeat"
@@ -448,7 +451,7 @@ def compute_admin_data(lang: str = "fr", days: int = DEFAULT_PERIOD) -> dict:
         } for uid, first, name, avatar, srv_id, srv_name in member_rows],
         "servers": [{
             "name": name or str(sid), "avatar": avatar, "url": url_for("server_profile.server", server_id=sid),
-            "at": at.isoformat(timespec="minutes"), "left": left.isoformat(timespec="minutes") if left else None,
+            "at": at.isoformat(timespec="minutes") if at else None, "left": left.isoformat(timespec="minutes") if left else None,
             "came_back": bool(came_back),
         } for sid, name, avatar, at, left, came_back in server_rows],
     }

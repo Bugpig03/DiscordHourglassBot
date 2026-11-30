@@ -560,7 +560,13 @@ function renderArrivals() {
     const avatar = r => (r.avatar ? `<img src="${HG.esc(r.avatar)}" alt="">` : '');
     const byDate = (rows, order) => rows.slice().sort((x, y) => (order === 'asc' ? 1 : -1) * (x.at < y.at ? -1 : x.at > y.at ? 1 : 0));
     const members = byDate(b.arrivals.members, arrivalView.members);
-    const servers = byDate(b.arrivals.servers.filter(r => arrivalView.filter === 'all' || (arrivalView.filter === 'left' ? r.left : !r.left)), arrivalView.servers);
+    // Servers by their latest event: the departure in "Left", the arrival in "Present", the more recent of both in "All"
+    const event = r => (arrivalView.filter === 'left' ? r.left : arrivalView.filter === 'present' ? r.at : [r.at, r.left].filter(Boolean).sort().pop()) || '';
+    const servers = b.arrivals.servers
+        .filter(r => arrivalView.filter === 'all' || (arrivalView.filter === 'left' ? r.left : !r.left))
+        .map(r => ({ ...r, event: event(r) }))
+        .sort((x, y) => (arrivalView.servers === 'asc' ? 1 : -1) * (x.event < y.event ? -1 : x.event > y.event ? 1 : 0))
+        .slice(0, 50);
     const membersBody = document.querySelector('#recentMembers tbody');
     const serversBody = document.querySelector('#recentServers tbody');
     membersBody.innerHTML = members.map(r => `<tr>
@@ -569,8 +575,8 @@ function renderArrivals() {
             <td>${dateText(r.at)}</td></tr>`).join('') || `<tr><td>${T('Aucun membre', 'No member')}</td></tr>`;
     serversBody.innerHTML = servers.map(r => `<tr>
             <td><a href="${HG.esc(r.url)}" class="adm-user">${avatar(r)}${HG.esc(r.name)}</a></td>
-            <td${r.came_back ? tipAttr(T('Le bot est revenu sur ce serveur à cette date', 'The bot came back to this server on that date')) : ''}>${dateText(r.at)}${r.came_back ? ` <span class="adm-muted">${T('(retour)', '(back)')}</span>` : ''}</td>
-            <td class="${r.left ? 'adm-bad' : 'adm-muted'}">${r.left ? `${T('parti le', 'left on')} ${dateText(r.left)}` : T('présent', 'present')}</td></tr>`).join('')
+            <td class="${r.event === r.at ? '' : 'adm-muted'}"${r.came_back ? tipAttr(T('Le bot est revenu sur ce serveur à cette date', 'The bot came back to this server on that date')) : ''}>${r.at ? `${r.came_back ? T('revenu', 'back') : T('arrivé', 'joined')} ${dateText(r.at)}` : '—'}</td>
+            <td class="${r.left ? (r.event === r.left ? 'adm-bad' : 'adm-bad adm-faded') : 'adm-muted'}">${r.left ? `${T('parti', 'left')} ${dateText(r.left)}` : T('présent', 'present')}</td></tr>`).join('')
             || `<tr><td>${T('Aucun serveur', 'No server')}</td></tr>`;
     // The search field of each list filters the new rows too
     [membersBody, serversBody].forEach(body => {

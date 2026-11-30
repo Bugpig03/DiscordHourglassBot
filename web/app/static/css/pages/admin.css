@@ -620,3 +620,6 @@ a.an-rank-name:hover { color: var(--accent-hi); }
 .adm-chip[aria-pressed="true"] { background: rgba(113, 124, 248, 0.16); border-color: rgba(113, 124, 248, 0.45); color: var(--text); }
 .adm-chip[aria-pressed="false"] { text-decoration: line-through; opacity: 0.7; }
 .adm-chip:hover { color: var(--text); }
+
+/* Latest servers: the older of the two dates is dimmed, the row is sorted by the other */
+.adm-faded { opacity: 0.55; }

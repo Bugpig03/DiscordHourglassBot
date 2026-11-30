@@ -1,5 +1,8 @@
 # Hourglass - WEB APP - CHANGELOG
 
+## Version 3.54.1 - Correctif des Graphiques en Grand - 30/11/2026
+- **Correctif** : graphiques en grand qui ne s'affichaient pas sur certaines pages.
+
 ## Version 3.54.0 - Graphiques en Grand et Gestion Repensée - 30/11/2026
 - **Ajout** : un clic sur la boîte d'un graphique l'ouvre en grand, avec ses options toujours utilisables.
 - **Ajout** : filtre « Avancé » sur les pages Membres et Serveurs, avec les bots et les non suivis.

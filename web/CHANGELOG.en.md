@@ -3,6 +3,9 @@
 English version of the changelog, posted with the French one in the patch notes of the official Discord server.
 Older versions only exist in French (CHANGELOG.md).
 
+## Version 3.54.1 - Bigger Charts Fix - 30/11/2026
+- **Fixed**: bigger charts that did not show on some pages.
+
 ## Version 3.54.0 - Bigger Charts and Reworked Management - 30/11/2026
 - **Added**: a click on the box of a chart opens it big, with its options still usable.
 - **Added**: "Advanced" filter on the Members and Servers pages, with bots and not tracked.

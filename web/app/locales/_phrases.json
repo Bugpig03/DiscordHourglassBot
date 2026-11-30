@@ -1123,10 +1123,6 @@
   "Aucun membre",
   "No member"
  ],
- "p0346": [
-  "parti le",
-  "left on"
- ],
  "p0347": [
   "présent",
   "present"
@@ -5303,14 +5299,6 @@
   "Partis",
   "Left"
  ],
- "p1534": [
-  "50 derniers serveurs arrivés",
-  "Last 50 servers to arrive"
- ],
- "p1535": [
-  "Date d’ajout du bot (ou de son retour), et départ éventuel.",
-  "When the bot was added (or came back), and left if it did."
- ],
  "p1536": [
   "Ouvertes depuis plus de 24 h : le bot a sans doute manqué le départ. Le dernier signal est le dernier passage du bot sur la session.",
   "Open for more than 24 h: the bot probably missed the leave. The last sign is the last time the bot checked the session."
@@ -5334,10 +5322,6 @@
  "p1541": [
   "Le bot est revenu sur ce serveur à cette date",
   "The bot came back to this server on that date"
- ],
- "p1542": [
-  "(retour)",
-  "(back)"
  ],
  "p1543": [
   "Une seule connexion",
@@ -5734,5 +5718,25 @@
  "p1644": [
   "Avancé",
   "Advanced"
+ ],
+ "p1645": [
+  "Derniers serveurs arrivés et partis",
+  "Latest servers in and out"
+ ],
+ "p1646": [
+  "Le plus récent en premier : arrivée ou départ dans « Tous », date de départ dans « Partis ».",
+  "Most recent first: arrival or departure in “All”, departure date in “Left”."
+ ],
+ "p1647": [
+  "revenu",
+  "back"
+ ],
+ "p1648": [
+  "arrivé",
+  "joined"
+ ],
+ "p1649": [
+  "parti",
+  "left"
  ]
 }
