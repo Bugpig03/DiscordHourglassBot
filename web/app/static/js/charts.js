@@ -109,9 +109,136 @@
                 }).observe(el);
             }
             HG.allCharts.push(chart);
+            expandable(chart, el);
         }
         return chart;
     };
+
+    /* ----------------------------------------------------------------------
+       Bigger view: a click anywhere on the box of a chart (or its ⤢ button) opens that whole box in a large
+       window: the box itself is moved there, so its own buttons (Vocal / Messages, period…), its HTML legends
+       and lists keep working, and its charts are drawn taller. Esc, the ✕ or a click beside it puts it back.
+       Clicks the box uses itself (buttons, links, a legend entry, the zoom slider, a drag) open nothing; on a
+       touch screen a tap on the chart shows its tooltip, the rest of the box and the ⤢ button (touch only) open it.
+       A chart opts out with data-no-expand on itself or a parent.
+       ---------------------------------------------------------------------- */
+    const EXPAND_ICON = '<svg width="14" height="14" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h4v1h-3v3h-1zM5 0h4v4h-1v-3h-3zM0 5h1v3h3v1h-4zM8 5h1v4h-4v-1h3z"/></svg>';
+    const CARD = '.gray-box, .hg-card, section';
+    const OWN_CLICK = 'a, button, input, select, textarea, label, summary, details, [role="button"], [role="tab"], [role="slider"], [data-tip], [contenteditable]';
+    const fineHover = () => window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    let big = null; // { overlay, card, placeholder, sized: [[element, savedStyle]], back }
+    let lastUse = 0; // time of the last click a chart used itself (legend, zoom)
+
+    const cardOf = el => el.closest(CARD);
+
+    function closeBig() {
+        if (!big) return;
+        const { overlay, card, placeholder, sized, back } = big;
+        big = null;
+        sized.forEach(([node, style]) => node.setAttribute('style', style));
+        card.classList.remove('hg-chart-big-card');
+        placeholder.replaceWith(card);
+        overlay.remove();
+        document.documentElement.classList.remove('hg-chart-big-open');
+        document.removeEventListener('keydown', onBigKey);
+        resizeCharts(card);
+        if (back && back.isConnected) back.focus({ preventScroll: true });
+    }
+    function onBigKey(e) {
+        if (e.key === 'Escape' && !document.querySelector('.hg-select-list')) closeBig();
+    }
+    function resizeCharts(card) {
+        requestAnimationFrame(() => card.querySelectorAll('.hg-chart-expandable').forEach(el => {
+            const c = echarts.getInstanceByDom(el);
+            if (c && !c.isDisposed()) c.resize();
+        }));
+    }
+
+    HG.openBigChart = function (card) {
+        if (big || !card) return;
+        const back = document.activeElement;
+        // The box leaves a place of its size behind: nothing moves on the page
+        const placeholder = document.createElement('div');
+        const cs = getComputedStyle(card);
+        placeholder.className = 'hg-chart-big-placeholder';
+        placeholder.style.cssText = `height:${card.offsetHeight}px;margin:${cs.margin};grid-column:${cs.gridColumn};grid-row:${cs.gridRow}`;
+        card.replaceWith(placeholder);
+
+        const overlay = document.createElement('div');
+        overlay.className = 'hg-chart-big';
+        overlay.innerHTML = `<div class="hg-chart-big-sheet" role="dialog" aria-modal="true">
+            <div class="hg-chart-big-bar"><button type="button" class="hg-chart-big-close"><span>${esc(T('Fermer', 'Close'))}</span><kbd>Esc</kbd></button></div></div>`;
+        const sheet = overlay.querySelector('.hg-chart-big-sheet');
+        const title = card.querySelector('h2, h3, .hg-card-title');
+        if (title) sheet.setAttribute('aria-label', title.textContent.trim().replace(/\s*\?\s*$/, ''));
+        card.classList.add('hg-chart-big-card');
+        sheet.appendChild(card);
+        document.body.appendChild(overlay);
+        document.documentElement.classList.add('hg-chart-big-open');
+
+        // Taller charts: each chart gets a share of the window, the boxes between it and the card follow it
+        const charts = Array.from(card.querySelectorAll('.hg-chart-expandable')).filter(el => el.offsetParent !== null || !el.closest('[hidden]'));
+        const sized = [];
+        const keep = node => sized.push([node, node.getAttribute('style') || '']);
+        const height = Math.max(320, Math.floor((window.innerHeight * 0.66) / Math.max(1, charts.length)));
+        charts.forEach(el => {
+            for (let node = el.parentElement; node && node !== card; node = node.parentElement) {
+                keep(node);
+                node.style.height = 'auto';
+                node.style.maxHeight = 'none';
+                node.style.minHeight = '0';
+            }
+            keep(el);
+            el.style.height = `${height}px`;
+            el.style.maxHeight = 'none';
+        });
+        big = { overlay, card, placeholder, sized, back };
+        resizeCharts(card);
+        // Anywhere outside the box closes it, as the button does
+        overlay.addEventListener('click', e => { if (!e.target.closest('.hg-chart-big-card') || e.target.closest('.hg-chart-big-close')) closeBig(); });
+        document.addEventListener('keydown', onBigKey);
+        overlay.querySelector('.hg-chart-big-close').focus({ preventScroll: true });
+    };
+
+    function expandable(chart, el) {
+        if (el.closest('[data-no-expand]')) return;
+        const card = cardOf(el);
+        if (!card) return;
+        el.classList.add('hg-chart-expandable');
+        card.classList.add('hg-chart-card');
+        if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+        if (fineHover()) return bindCard(chart, card);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'hg-chart-expand';
+        btn.innerHTML = EXPAND_ICON;
+        btn.setAttribute('aria-label', T('Agrandir le graphique', 'Enlarge the chart'));
+        btn.title = T('Agrandir', 'Enlarge');
+        btn.addEventListener('click', e => { e.stopPropagation(); HG.openBigChart(cardOf(el)); });
+        el.appendChild(btn);
+        bindCard(chart, card);
+    }
+
+    function bindCard(chart, card) {
+        // Clicks the chart uses itself: a legend entry, its pages, the zoom slider
+        const used = () => { lastUse = Date.now(); };
+        ['legendselectchanged', 'legendselected', 'legendunselected', 'legendscroll', 'datazoom'].forEach(ev => chart.on(ev, used));
+        if (!card.dataset.hgBig) {
+            card.dataset.hgBig = '1';
+            let down = null;
+            card.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+            card.addEventListener('click', e => {
+                if (big && big.card === card) return; // already open: the box works as usual
+                if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return; // a drag
+                if (e.target.closest(OWN_CLICK)) return;
+                if (!fineHover() && e.target.closest('.hg-chart-expandable')) return; // touch: the tap shows the tooltip
+                const sel = window.getSelection && String(window.getSelection());
+                if (sel) return; // selecting text
+                const at = Date.now();
+                setTimeout(() => { if (lastUse < at - 5) HG.openBigChart(card); }, 0);
+            });
+        }
+    }
 
     /* ----------------------------------------------------------------------
        Arène shapes (the site's style: square, corners cut on the slant)

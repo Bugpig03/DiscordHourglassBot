@@ -22,6 +22,8 @@ from app.i18n import current_lang, day_month, month_year
 
 admin_bp = Blueprint("admin", __name__)
 
+ARRIVALS_LIMIT = 50  # latest members and servers listed in the Community tab
+
 ADMIN_CACHE_SECONDS = 60
 # Period of the whole admin page (lists, charts, totals), chosen in its top bar: days
 ADMIN_PERIODS = (7, 30, 90)
@@ -33,8 +35,17 @@ PAGE_LABELS = {
     "privacy": ("Confidentialité", "Privacy"), "terms": ("Conditions", "Terms"), "other": ("Autres", "Other"),
 }
 SECURITY_ATTACK_KINDS = ("login_fail", "admin_denied", "csrf_fail", "rate_limited", "scan", "card_token_fail", "webhook_fail", "too_large")
-# Bot log lines shown in the "Logs du bot" section (bot v3.7.0 keeps the last 500 in bot_logs)
-BOT_LOG_LINES = 200
+# Bot log lines shown in the "Logs du bot" section (bot v3.14.2 keeps the last 20000 in bot_logs)
+BOT_LOG_LINES = 2000
+# Kinds of log lines the section can hide, found by their text (the bot's lines have no type field)
+BOT_LOG_KINDS = {
+    "heartbeat": ["%Heartbeat%"],
+    "messages": ["%[MESSAGE]%"],
+    "voice": ["%[VOCAL]%", "%[SYNC]%"],
+    "snapshots": ["%[PRESENCE]%", "%[MEMBRES]%", "%top.gg :%"],
+    "servers": ["%[GUILD]%", "%[GESTION]%", "%[BOTS]%"],
+    "features": ["%[NIVEAUX]%", "%[RÔLES]%", "%[RAPPORTS]%", "%[PATCH NOTES]%"],
+}
 # Tables above this size show PostgreSQL's estimate instead of an exact COUNT(*) (kept fast as the base grows)
 EXACT_COUNT_MAX_BYTES = 512 * 1024 * 1024
 
@@ -137,11 +148,14 @@ def admin_patchnotes_test():
 @admin_bp.route("/admin/logs", methods=["GET"])
 @admin_required
 def admin_logs():
-    """Last lines logged by the bot, oldest first as in Portainer. Never cached; ?after=<id> returns only newer lines."""
+    """Last lines logged by the bot, oldest first as in Portainer. Never cached; ?after=<id> returns only newer lines,
+    ?hide=heartbeat,messages leaves those kinds out before the limit (the 2000 lines are all useful ones)."""
     after = request.args.get("after", 0, type=int)
+    patterns = [pat for key in request.args.get("hide", "").split(",") for pat in BOT_LOG_KINDS.get(key.strip(), [])]
+    where = "id > %s" + "".join(" AND line NOT LIKE %s" for _ in patterns)
     try:
-        rows = db.execute_sql("SELECT id, created_at, line FROM bot_logs WHERE id > %s ORDER BY id DESC LIMIT %s",
-                              (after, BOT_LOG_LINES)).fetchall()
+        rows = db.execute_sql(f"SELECT id, created_at, line FROM bot_logs WHERE {where} ORDER BY id DESC LIMIT %s",
+                              (after, *patterns, BOT_LOG_LINES)).fetchall()
     except Exception:
         db.rollback()
         return jsonify({"available": False, "lines": []})
@@ -371,12 +385,32 @@ def compute_admin_data(lang: str = "fr", days: int = DEFAULT_PERIOD) -> dict:
 
     # ---------------- Bot & database ----------------
     month_start = (today.replace(day=1) - timedelta(days=330)).replace(day=1)
-    # Arrival of a server: first_tracked_at or its first stats row, whichever is older (the column was added in
-    # October 2026 with DEFAULT CURRENT_TIMESTAMP: servers known before carry that day)
-    arrived_sql = ("SELECT s.server_id, s.servername, s.avatar, LEAST(s.first_tracked_at, f.first) AS arrived, s.left_at FROM servers s"
-                   " LEFT JOIN (SELECT server_id, MIN(date_creation) AS first FROM stats GROUP BY server_id) f ON f.server_id = s.server_id")
-    joins = dict(_rows(f"SELECT DATE_TRUNC('month', arrived)::date, COUNT(*) FROM ({arrived_sql}) a WHERE arrived >= %s GROUP BY 1", (month_start,)))
-    leaves = dict(_rows("SELECT DATE_TRUNC('month', left_at)::date, COUNT(*) FROM servers WHERE left_at >= %s GROUP BY 1", (month_start,)))
+    # First arrival of a server: first_tracked_at or its first stats row, whichever is older. The column was added
+    # in October 2026 with DEFAULT CURRENT_TIMESTAMP: the servers known then all carry that moment, which is no
+    # arrival date (left out, their first stats row is used, or the arrival stays unknown).
+    backfill = "(SELECT MIN(first_tracked_at) + INTERVAL '2 minutes' FROM servers)"
+    arrived_sql = ("SELECT s.server_id, s.servername, s.avatar,"
+                   f" LEAST(CASE WHEN s.first_tracked_at > {backfill} THEN s.first_tracked_at END, f.first) AS arrived,"
+                   " s.left_at, j.last_join FROM servers s"
+                   " LEFT JOIN (SELECT server_id, MIN(date_creation) AS first FROM stats GROUP BY server_id) f ON f.server_id = s.server_id"
+                   " LEFT JOIN (SELECT server_id, MAX(created_at) AS last_join FROM server_feature_log WHERE action = 'bot_added' GROUP BY server_id) j"
+                   " ON j.server_id = s.server_id")
+    # Joins: the first arrival of each server, plus every later return of the bot (journal "bot_added"). Leaves:
+    # every "bot_removed" of the journal, plus the leave dates of servers the bot left while offline (no journal
+    # entry: marked when it reconnected). A server that came back keeps its earlier leave this way.
+    events_sql = (
+        f"SELECT arrived AS at, 'join' AS kind FROM ({arrived_sql}) a WHERE arrived IS NOT NULL"
+        " UNION ALL SELECT l.created_at, 'join' FROM server_feature_log l"
+        f" JOIN ({arrived_sql}) a ON a.server_id = l.server_id"
+        " WHERE l.action = 'bot_added' AND (a.arrived IS NULL OR l.created_at > a.arrived + INTERVAL '1 hour')"
+        " UNION ALL SELECT created_at, 'leave' FROM server_feature_log WHERE action = 'bot_removed'"
+        " UNION ALL SELECT s.left_at, 'leave' FROM servers s WHERE s.left_at IS NOT NULL AND NOT EXISTS ("
+        "  SELECT 1 FROM server_feature_log l WHERE l.server_id = s.server_id AND l.action = 'bot_removed'"
+        "  AND l.created_at BETWEEN s.left_at - INTERVAL '1 hour' AND s.left_at + INTERVAL '1 hour')")
+    joins, leaves = {}, {}
+    for month, kind, n in _rows(f"SELECT DATE_TRUNC('month', at)::date, kind, COUNT(*) FROM ({events_sql}) e"
+                                " WHERE at >= %s GROUP BY 1, 2", (month_start,)):
+        (joins if kind == "join" else leaves)[month] = int(n)
     months = []
     m = month_start
     while m <= today:
@@ -393,8 +427,18 @@ def compute_admin_data(lang: str = "fr", days: int = DEFAULT_PERIOD) -> dict:
         " SELECT DISTINCT ON (user_id) user_id, server_id, date_creation AS first_seen FROM stats"
         " WHERE date_creation IS NOT NULL ORDER BY user_id, date_creation) f"
         " LEFT JOIN users u ON u.user_id = f.user_id LEFT JOIN servers sv ON sv.server_id = f.server_id"
-        " ORDER BY f.first_seen DESC LIMIT 30")
-    server_rows = _rows(f"SELECT * FROM ({arrived_sql}) a WHERE arrived IS NOT NULL ORDER BY arrived DESC LIMIT 30")
+        f" ORDER BY f.first_seen DESC LIMIT {ARRIVALS_LIMIT}")
+    # Latest arrival of a server: its first one, or its last return when the bot was invited again
+    server_rows = _rows(
+        "SELECT server_id, servername, avatar, GREATEST(arrived, last_join) AS at, left_at,"
+        " (last_join IS NOT NULL AND arrived IS NOT NULL AND last_join > arrived + INTERVAL '1 hour') AS came_back"
+        f" FROM ({arrived_sql}) a WHERE COALESCE(arrived, last_join) IS NOT NULL ORDER BY 4 DESC LIMIT {ARRIVALS_LIMIT}")
+    # Voice sessions still open after 24 h (the bot missed a leave): who, where, since when, last sign of life
+    orphan_rows = _rows(
+        "SELECT v.user_id, u.username, u.avatar, v.server_id, s.servername, c.name, v.joined_at, v.last_heartbeat"
+        " FROM voice_sessions v LEFT JOIN users u ON u.user_id = v.user_id LEFT JOIN servers s ON s.server_id = v.server_id"
+        " LEFT JOIN channels c ON c.channel_id = v.channel_id"
+        " WHERE v.left_at IS NULL AND v.joined_at < %s ORDER BY v.joined_at LIMIT 100", (now_naive - timedelta(hours=24),))
     arrivals = {
         "members": [{
             "name": name or str(uid), "avatar": avatar, "url": url_for("user_profile.profile", username=uid),
@@ -404,9 +448,17 @@ def compute_admin_data(lang: str = "fr", days: int = DEFAULT_PERIOD) -> dict:
         } for uid, first, name, avatar, srv_id, srv_name in member_rows],
         "servers": [{
             "name": name or str(sid), "avatar": avatar, "url": url_for("server_profile.server", server_id=sid),
-            "at": first.isoformat(timespec="minutes"), "left": left.isoformat(timespec="minutes") if left else None,
-        } for sid, name, avatar, first, left in server_rows],
+            "at": at.isoformat(timespec="minutes"), "left": left.isoformat(timespec="minutes") if left else None,
+            "came_back": bool(came_back),
+        } for sid, name, avatar, at, left, came_back in server_rows],
     }
+    orphans = [{
+        "name": name or str(uid), "avatar": avatar, "url": url_for("user_profile.profile", username=uid),
+        "server": srv or str(sid), "server_url": url_for("server_profile.server", server_id=sid),
+        "channel": channel, "since": joined.isoformat(timespec="minutes"),
+        "heartbeat": hb.isoformat(timespec="minutes") if hb else None,
+        "hours": round((now_naive - joined).total_seconds() / 3600),
+    } for uid, name, avatar, sid, srv, channel, joined, hb in orphan_rows]
 
     # Unique people present on the servers right now (bot v3.3.0 snapshot, every 15 min), active or not
     snap = _rows("SELECT recorded_at, unique_members, unique_online, memberships, servers, known_members "
@@ -441,6 +493,7 @@ def compute_admin_data(lang: str = "fr", days: int = DEFAULT_PERIOD) -> dict:
         "voice_now": int(_one("SELECT COUNT(*) FROM voice_sessions WHERE left_at IS NULL")),
         "messages_24h": int(_one("SELECT COALESCE(SUM(count), 0) FROM message_events WHERE created_at >= %s", (now_naive - timedelta(hours=24),))),
         "orphans": int(_one("SELECT COUNT(*) FROM voice_sessions WHERE left_at IS NULL AND joined_at < %s", (now_naive - timedelta(hours=24),))),
+        "orphan_list": orphans,
         "last_presence": last_presence.isoformat(timespec="minutes") if last_presence else None,
         "presence_age_min": presence_age,
         "bot_online": presence_age is not None and presence_age <= 30,

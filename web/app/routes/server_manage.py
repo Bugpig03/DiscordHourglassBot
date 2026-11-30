@@ -78,7 +78,8 @@ def manage(server_id: int):
         max_role_tiers=sa.MAX_ROLE_TIERS,
         max_role_tiers_total=sa.MAX_ROLE_TIERS_TOTAL,
         bot_top_position=(sa.guild_meta(server_id) or {}).get("bot_top_role_position", 0),
-        report_history=sa.report_history(server_id),
+        report_history=sa.report_history(server_id, limit=30),
+        report_links=_report_links(server_id),
         roles=sa.roles(server_id),
         can_embed=any(c["key"] == "embed" and c["ok"] for c in sa.diagnostics(server_id, lang)["checks"]),
         invite_url=sa.invite_url(server_id),
@@ -88,6 +89,14 @@ def manage(server_id: int):
     response.headers["Cache-Control"] = "private, no-store"
     response.headers["X-Robots-Tag"] = "noindex, nofollow"
     return response
+
+
+def _report_links(server_id: int) -> dict:
+    """Web page of the last finished period of each report."""
+    from app.reports import latest_starts, server_timezone
+
+    return {kind: url_for("server_profile.report", server_id=int(server_id), kind=kind, period=start.isoformat())
+            for kind, start in latest_starts(int(server_id), server_timezone(int(server_id))).items()}
 
 
 @server_manage_bp.route("/server/<int:server_id>/manage/general", methods=["POST"])

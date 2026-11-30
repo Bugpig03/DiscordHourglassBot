@@ -123,7 +123,8 @@
                 </section>
             </div>
             <section class="an-card">
-                {{ card(tr('Dernières connexions', 'Latest logins')) }}
+                {% set logins_controls %}<div class="adm-arr-controls"><div class="adm-seg" role="group" aria-label="{{ tr('Comptes', 'Accounts') }}"><button type="button" class="active" data-login-filter="all">{{ tr('Tous', 'All') }}</button><button type="button" data-login-filter="once" title="{{ tr('Une seule connexion', 'A single login') }}">{{ tr('Une fois', 'Once') }}</button><button type="button" data-login-filter="regular" title="{{ tr('5 connexions ou plus', '5 logins or more') }}">{{ tr('Habitués', 'Regulars') }}</button></div><div class="adm-seg" role="group" aria-label="{{ tr('Trier', 'Sort') }}"><button type="button" class="active" data-login-sort="last">{{ tr('Récentes', 'Latest') }}</button><button type="button" data-login-sort="first" title="{{ tr('Première connexion la plus récente', 'Most recent first login') }}">{{ tr('Nouveaux', 'New') }}</button><button type="button" data-login-sort="count">{{ tr('Plus connectés', 'Most logins') }}</button><button type="button" data-login-sort="idle" title="{{ tr('Dernière connexion la plus ancienne', 'Oldest last login') }}">{{ tr('Inactifs', 'Idle') }}</button></div></div>{% endset %}
+                {{ card(tr('Dernières connexions', 'Latest logins'), tr('100 derniers comptes connectés au site.', 'The 100 accounts that logged in to the site last.'), extra=logins_controls) }}
                 <div class="adm-table-wrap"><table class="adm-table" id="recentLogins"><tbody><tr><td>…</td></tr></tbody></table></div>
             </section>
         </section>
@@ -167,11 +168,13 @@
                     <div class="an-chart an-chart-sm">{{ loading() }}<canvas id="serversChart"></canvas></div>
                 </section>
                 <section class="an-card">
-                    {{ card(tr('30 derniers membres arrivés', 'Last 30 members to arrive'), tr('Première activité vue par Hourglass, et le serveur où elle a eu lieu.', 'First activity seen by Hourglass, and the server where it happened.')) }}
+                    {% set members_sort %}<div class="adm-seg" role="group"><button type="button" class="active" data-arr-sort="members" data-value="desc">{{ tr('Récents', 'Newest') }}</button><button type="button" data-arr-sort="members" data-value="asc">{{ tr('Anciens', 'Oldest') }}</button></div>{% endset %}
+                    {{ card(tr('50 derniers membres arrivés', 'Last 50 members to arrive'), tr('Première activité vue par Hourglass, et le serveur où elle a eu lieu.', 'First activity seen by Hourglass, and the server where it happened.'), extra=members_sort) }}
                     <div class="adm-table-wrap"><table class="adm-table" id="recentMembers"><tbody><tr><td>…</td></tr></tbody></table></div>
                 </section>
                 <section class="an-card">
-                    {{ card(tr('30 derniers serveurs arrivés', 'Last 30 servers to arrive'), tr('Date d’ajout du bot, et départ éventuel.', 'When the bot was added, and left if it did.')) }}
+                    {% set servers_sort %}<div class="adm-arr-controls"><div class="adm-seg" role="group"><button type="button" class="active" data-arr-filter="all">{{ tr('Tous', 'All') }}</button><button type="button" data-arr-filter="present">{{ tr('Présents', 'Present') }}</button><button type="button" data-arr-filter="left">{{ tr('Partis', 'Left') }}</button></div><div class="adm-seg" role="group"><button type="button" class="active" data-arr-sort="servers" data-value="desc">{{ tr('Récents', 'Newest') }}</button><button type="button" data-arr-sort="servers" data-value="asc">{{ tr('Anciens', 'Oldest') }}</button></div></div>{% endset %}
+                    {{ card(tr('50 derniers serveurs arrivés', 'Last 50 servers to arrive'), tr('Date d’ajout du bot (ou de son retour), et départ éventuel.', 'When the bot was added (or came back), and left if it did.'), extra=servers_sort) }}
                     <div class="adm-table-wrap"><table class="adm-table" id="recentServers"><tbody><tr><td>…</td></tr></tbody></table></div>
                 </section>
             </div>
@@ -241,6 +244,10 @@
         <!-- ================================ Bot ================================ -->
         <section id="tab-bot" class="graphs-tab-pane">
             <div class="adm-stats" id="botStats"></div>
+            <section class="an-card" id="orphanCard" hidden>
+                {{ card(tr('Sessions vocales orphelines', 'Orphan voice sessions'), tr('Ouvertes depuis plus de 24 h : le bot a sans doute manqué le départ. Le dernier signal est le dernier passage du bot sur la session.', 'Open for more than 24 h: the bot probably missed the leave. The last sign is the last time the bot checked the session.')) }}
+                <div class="adm-table-wrap"><table class="adm-table" id="orphanTable"><tbody></tbody></table></div>
+            </section>
             <h2 class="adm-section-title">{{tr('Commandes', 'Commands')}}</h2>
             <p class="adm-notice" id="commandsNotice" hidden>{{tr("Aucune commande enregistrée pour l’instant : le suivi démarre avec la version 3.1.0 du bot.", "No command recorded yet: tracking starts with bot version 3.1.0.")}}</p>
             <div class="adm-stats" id="commandStats"></div>
@@ -291,6 +298,16 @@
                         <input type="search" class="adm-select" id="logsSearch" placeholder="{{tr('Filtrer…', 'Filter…')}}" aria-label="{{tr('Filtrer les lignes', 'Filter lines')}}">
                         <label class="adm-toggle"><input type="checkbox" id="logsLive" checked> {{tr('Direct', 'Live')}}</label>
                     </div>
+                </div>
+                <!-- Kinds of lines shown: a crossed-out kind is left out before the 2000-line limit -->
+                <div class="adm-log-kinds" id="logsKinds" role="group" aria-label="{{tr('Types de lignes', 'Kinds of lines')}}">
+                    <span class="adm-muted">{{tr('Afficher :', 'Show:')}}</span>
+                    <button type="button" class="adm-chip" data-kind="heartbeat" aria-pressed="false" title="{{tr('« Heartbeat actualisé », toutes les 30 secondes', '“Heartbeat updated”, every 30 seconds')}}">💓 {{tr('Heartbeat', 'Heartbeat')}}</button>
+                    <button type="button" class="adm-chip" data-kind="messages" aria-pressed="false" title="{{tr('Une ligne par message envoyé', 'One line per message sent')}}">💬 {{tr('Messages', 'Messages')}}</button>
+                    <button type="button" class="adm-chip" data-kind="voice" aria-pressed="true">🎙️ {{tr('Vocal', 'Voice')}}</button>
+                    <button type="button" class="adm-chip" data-kind="snapshots" aria-pressed="true" title="{{tr('Relevés de présence et de membres, top.gg', 'Presence and member snapshots, top.gg')}}">📊 {{tr('Relevés', 'Snapshots')}}</button>
+                    <button type="button" class="adm-chip" data-kind="servers" aria-pressed="true">📥 {{tr('Serveurs', 'Servers')}}</button>
+                    <button type="button" class="adm-chip" data-kind="features" aria-pressed="true" title="{{tr('Niveaux, rôles, rapports, patch notes', 'Levels, roles, reports, patch notes')}}">🏷️ {{tr('Fonctions', 'Features')}}</button>
                 </div>
                 <div class="adm-logs adm-scroll" id="logsBox" role="log" aria-live="off"></div>
             </section>

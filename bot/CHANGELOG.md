@@ -1,5 +1,9 @@
 # Hourglass - Discord BOT - CHANGELOG
 
+## Version 3.14.2 - Journal du Bot Plus Long - 30/11/2026
+
+- **Modification** : journal interne du bot conservé plus longtemps.
+
 ## Version 3.14.1 - Relevés de Présence Fiables - 29/11/2026
 
 - **Ajout** : historique de présence conservé 30 jours au lieu de 7.

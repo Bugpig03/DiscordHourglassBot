@@ -196,3 +196,21 @@ document.addEventListener('DOMContentLoaded', function () {
         requestAnimationFrame(function () { window.scrollTo({ top: Math.max(0, top), behavior: 'auto' }); });
     });
 });
+
+// Advanced settings of the ranking filters (details.top-advanced): closed by a click elsewhere or Esc; the button
+// shows how many options are on
+function countAdvanced() {
+    document.querySelectorAll('details.top-advanced').forEach((d) => {
+        const badge = d.querySelector('[data-adv-count]');
+        const n = d.querySelectorAll('input[type="checkbox"]:checked').length;
+        if (badge) { badge.textContent = n; badge.hidden = !n; }
+    });
+}
+countAdvanced();
+document.addEventListener('change', (e) => { if (e.target.closest('details.top-advanced')) countAdvanced(); });
+document.addEventListener('click', (e) => {
+    document.querySelectorAll('details.top-advanced[open]').forEach((d) => { if (!d.contains(e.target)) d.open = false; });
+});
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') document.querySelectorAll('details.top-advanced[open]').forEach((d) => { d.open = false; });
+});

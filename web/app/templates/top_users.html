@@ -73,14 +73,22 @@
         </select>
     </div>
 
-    <div class="top-filter-group top-bots-filter-group">
-        <label class="top-label" for="top-filter-bots">{{ tr('Bots', 'Bots') }}</label>
-        <label class="top-switch" title="{{ tr('Afficher les bots et applications Discord dans le classement', 'Show Discord bots and apps in the ranking') }}">
-            <input type="checkbox" class="top-switch-input" id="top-filter-bots" name="bots" value="1" {% if show_bots %}checked{% endif %}>
-            <span class="top-switch-text">{{ tr('Afficher', 'Show') }}</span>
-        </label>
-    </div>
-
+    <!-- Advanced: options hidden by default, a small line under the filters that opens a short menu -->
+    <details class="top-advanced">
+        <summary class="top-adv-btn" aria-label="{{ tr('Paramètres avancés', 'Advanced settings') }}">
+            <span class="top-adv-face">{{ tr('Avancé', 'Advanced') }}<i class="top-adv-count" data-adv-count></i>{{ pixel_icon('chevron_down', 9) }}</span>
+        </summary>
+        <div class="top-adv-panel">
+            <label class="top-adv-opt" for="top-filter-bots">
+                <span class="top-adv-text">{{ tr('Bots', 'Bots') }}</span>
+                <input type="checkbox" class="top-switch-input" id="top-filter-bots" name="bots" value="1" {% if show_bots %}checked{% endif %}>
+            </label>
+            <label class="top-adv-opt" for="top-filter-gone">
+                <span class="top-adv-text">{{ tr('Non suivis', 'Not tracked') }}</span>
+                <input type="checkbox" class="top-switch-input" id="top-filter-gone" name="gone" value="1" {% if show_gone %}checked{% endif %}>
+            </label>
+        </div>
+    </details>
 </form>
 <div data-live-region>
 
@@ -90,7 +98,7 @@
         <span class="active-server-pulse"></span>
         <span>{{ t('top.server_label') }} <strong>{{ selected_server.servername }}</strong></span>
     </div>
-    <a href="{{ url_for('top.top_users', period=request.args.get('period'), sort_by=request.args.get('sort_by'), bots=request.args.get('bots'), server_id='all') }}" 
+    <a href="{{ url_for('top.top_users', period=request.args.get('period'), sort_by=request.args.get('sort_by'), bots=request.args.get('bots'), gone=request.args.get('gone'), server_id='all') }}" 
        class="btn-clear-server-filter" data-live-link title="{{ t('top.all_servers') }}">
         {{ pixel_icon('close', 11) }} <span>{{ t('top.all_servers') }}</span>
     </a>

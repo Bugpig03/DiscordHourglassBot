@@ -21,8 +21,9 @@ const createBotLogsTable = `
 	);
 `
 
-// BotLogKeep is the number of lines kept in bot_logs (the admin page shows the last 200).
-const BotLogKeep = 500
+// BotLogKeep is the number of lines kept in bot_logs: the admin page shows up to the last 2000 once the noisy
+// kinds are filtered out (heartbeats every 30 s, one line per message), so the table keeps far more than that.
+const BotLogKeep = 20000
 
 const (
 	botLogMaxLen    = 2000             // longer lines are cut

@@ -42,6 +42,19 @@
             <option value="arrival_new" {% if request.args.get('sort_by') == 'arrival_new' %}selected{% endif %}>{{ tr('Arrivée : plus récents', 'Arrival: newest first') }}</option>
         </select>
     </div>
+
+    <!-- Advanced: options hidden by default, a small line under the filters that opens a short menu -->
+    <details class="top-advanced">
+        <summary class="top-adv-btn" aria-label="{{ tr('Paramètres avancés', 'Advanced settings') }}">
+            <span class="top-adv-face">{{ tr('Avancé', 'Advanced') }}<i class="top-adv-count" data-adv-count></i>{{ pixel_icon('chevron_down', 9) }}</span>
+        </summary>
+        <div class="top-adv-panel">
+            <label class="top-adv-opt" for="top-filter-gone">
+                <span class="top-adv-text">{{ tr('Non suivis', 'Not tracked') }}</span>
+                <input type="checkbox" class="top-switch-input" id="top-filter-gone" name="gone" value="1" {% if show_gone %}checked{% endif %}>
+            </label>
+        </div>
+    </details>
 </form>
 <div data-live-region>
 
@@ -94,7 +107,7 @@
 document.addEventListener('DOMContentLoaded', function() {
     var form = document.getElementById('top-filter-form');
     if (form) {
-        form.querySelectorAll('select').forEach(function(select) {
+        form.querySelectorAll('select, input[type="checkbox"]').forEach(function(select) {
             select.addEventListener('change', function() {
                 form.requestSubmit();
             });

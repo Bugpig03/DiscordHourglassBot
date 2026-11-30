@@ -50,12 +50,49 @@ SERVER_SORT_KEYS = {
 ARRIVAL_SORTS = {"arrival_old": False, "arrival_new": True}
 # Arrival dates only move when someone new shows up: one batch query every 10 minutes is plenty
 ARRIVAL_CACHE_SECONDS = 600
+TRACKED_CACHE_SECONDS = 60
 
 
 def without_bots(rows: list[dict]) -> list[dict]:
     """Ranking rows without the Discord bots and apps (users.is_bot)."""
     bots = get_bot_user_ids()
     return [r for r in rows if int(r["user_id"]) not in bots] if bots else rows
+
+
+def _tracked_servers() -> set[int]:
+    """Servers Hourglass is still on: the others (bot removed) leave the rankings unless "Not tracked" is shown."""
+    def compute():
+        from app.database import db
+        return {int(r[0]) for r in db.execute_sql("SELECT server_id FROM servers WHERE is_bot_present").fetchall()}
+    return cache.get_or_set(("tracked_servers",), TRACKED_CACHE_SECONDS, compute)
+
+
+def _tracked_members(server_id: str = "all") -> set[int] | None:
+    """Members still on a server Hourglass is on (on that server when one is chosen), from the bot's live member
+    lists: someone who left every tracked server is "not tracked" and leaves the rankings unless shown.
+
+    A tracked server whose member list never reached the database counts its members with stats there, so nobody
+    is hidden for a missing list. None when the lists cannot be read (everybody counts as tracked).
+    """
+    def compute():
+        from app.database import db
+        try:
+            if server_id == "all":
+                where, args = "s.is_bot_present", ()
+            else:
+                where, args = "s.is_bot_present AND s.server_id = %s", (int(server_id),)
+            members = {int(r[0]) for r in db.execute_sql(
+                f"SELECT DISTINCT gm.user_id FROM guild_members gm JOIN servers s ON s.server_id = gm.server_id WHERE {where}",
+                args).fetchall()}
+            members |= {int(r[0]) for r in db.execute_sql(
+                "SELECT DISTINCT st.user_id FROM stats st JOIN servers s ON s.server_id = st.server_id "
+                f"LEFT JOIN guild_meta m ON m.server_id = s.server_id WHERE {where} AND m.members_synced_at IS NULL",
+                args).fetchall()}
+            return members
+        except Exception:
+            db.rollback()
+            return None
+    return cache.get_or_set(("tracked_members", server_id), TRACKED_CACHE_SECONDS, compute)
 
 
 def _first_dates(query, key) -> dict:
@@ -247,7 +284,9 @@ def top_users():
 
     users, total_pages = load_users()
     hidden = hidden_servers()
-    servers = [s for s in Servers.select().order_by(Servers.servername) if int(s.server_id) not in hidden]
+    show_gone = request.args.get("gone") == "1"
+    servers = [s for s in Servers.select().order_by(Servers.servername) if int(s.server_id) not in hidden
+               and (show_gone or s.is_bot_present is not False or str(s.server_id) == request.args.get("server_id"))]
     selected_server = None
     server_id = request.args.get("server_id", "all")
     if server_id and server_id != "all":
@@ -263,6 +302,7 @@ def top_users():
         total_pages=total_pages,
         selected_server=selected_server,
         show_bots=request.args.get("bots") == "1",
+        show_gone=show_gone,
     )
 
 
@@ -270,7 +310,7 @@ def top_users():
 def top_servers():
     """Servers page: ranking by voice/messages, A–Z or arrival date, with search and period filters."""
     servers, total_pages = load_servers()
-    return render_template("top_servers.html", servers=servers, total_pages=total_pages)
+    return render_template("top_servers.html", servers=servers, total_pages=total_pages, show_gone=request.args.get("gone") == "1")
 
 
 @top_bp.route("/top", methods=["GET"])
@@ -449,6 +489,12 @@ def load_users() -> tuple[list[dict], int]:
     # those of the real members only
     if request.args.get("bots") != "1":
         results = without_bots(results)
+    # Members who left every server Hourglass is on (or the chosen server) are left out unless "Not tracked" is
+    # shown (?gone=1): the ranks are those of the people still there
+    if request.args.get("gone") != "1":
+        tracked = _tracked_members(server_id)
+        if tracked is not None:
+            results = [r for r in results if int(r["user_id"]) in tracked]
     # Rank the whole list first, so a search still shows each member's real rank and movement
     if sort_by == "name":
         results = sorted(results, key=lambda x: (x["username"] or "").lower())
@@ -579,6 +625,10 @@ def load_servers() -> tuple[list[dict], int]:
     results = cache.get_or_set(("servers", period), RANKING_CACHE_SECONDS, lambda: _compute_server_ranking(period))
     # Private servers the visitor may not see: listed with a padlock and their totals in the all-time list only;
     # left out of the period rankings, the "most members" and the "in voice now" sorts (details of the server)
+    # Servers Hourglass was removed from are left out unless "Not tracked" is shown (?gone=1)
+    if request.args.get("gone") != "1":
+        tracked = _tracked_servers()
+        results = [r for r in results if int(r["server_id"]) in tracked]
     hidden = hidden_servers()
     if hidden and (period != "all" or sort_by in ("members", "voice_now")):
         results = [r for r in results if int(r["server_id"]) not in hidden]

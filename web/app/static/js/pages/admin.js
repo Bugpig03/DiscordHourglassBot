@@ -97,12 +97,14 @@ function enhanceLong(box, itemSelector) {
     const update = () => {
         const q = fold(input.value.trim());
         let shown = 0;
-        box.querySelectorAll(itemSelector).forEach(el => {
+        // Rows read again each time: a list sorted or filtered by its buttons is drawn anew
+        const rows = box.querySelectorAll(itemSelector);
+        rows.forEach(el => {
             const match = !q || fold(el.textContent).includes(q);
             el.hidden = !match;
             shown += match;
         });
-        count.textContent = q ? `${HG.fmt(shown)} / ${HG.fmt(items.length)}` : HG.fmt(items.length);
+        count.textContent = q ? `${HG.fmt(shown)} / ${HG.fmt(rows.length)}` : HG.fmt(rows.length);
         empty.hidden = shown > 0;
         box.scrollTop = 0;
     };
@@ -249,7 +251,7 @@ function sectionOverview() {
             T('check-up de sécurité', 'security check-up'),
             T('Réglages du site vérifiés à chaque ouverture (clé de session, HTTPS, connexion Discord…). Le détail est dans l’onglet Sécurité.',
               'Site settings checked each time the page opens (session key, HTTPS, Discord login…). Details are in the Security tab.')],
-        ['tab-bot', b.orphans ? 'warn' : 'ok', T('{n} session(s) orpheline(s)', '{n} orphan session(s)', { n: HG.fmt(b.orphans) }), T('vocal ouvert depuis plus de 24 h', 'voice open for over 24 h'),
+        ['tab-bot#orphanCard', b.orphans ? 'warn' : 'ok', T('{n} session(s) orpheline(s)', '{n} orphan session(s)', { n: HG.fmt(b.orphans) }), T('vocal ouvert depuis plus de 24 h', 'voice open for over 24 h'),
             T('Sessions vocales jamais refermées depuis plus de 24 h : le bot a sans doute manqué un départ (redémarrage, coupure). Elles gonflent le temps en vocal.',
               'Voice sessions still open after more than 24 h: the bot probably missed someone leaving (restart, outage). They inflate voice time.')],
     ];
@@ -276,7 +278,13 @@ function sectionOverview() {
             <span class="adm-stat-sub">${sub}</span>
             <span class="adm-tile-go">${HG.esc(TAB_LABELS[tab])}</span>
         </button>`).join('');
-    document.querySelectorAll('#tab-overview [data-goto]').forEach(btn => btn.addEventListener('click', () => switchGraphTab(btn.dataset.goto)));
+    // data-goto="tab#anchor": open the tab, then bring the card into view (the orphan sessions, for example)
+    document.querySelectorAll('#tab-overview [data-goto]').forEach(btn => btn.addEventListener('click', () => {
+        const [tab, anchor] = btn.dataset.goto.split('#');
+        switchGraphTab(tab);
+        const target = anchor && document.getElementById(anchor);
+        if (target && !target.hidden) requestAnimationFrame(() => target.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    }));
     const t = data.traffic;
     lineChart('overviewChart', t.labels, [
         area(T('Pages vues', 'Page views'), t.views, '#717cf8'),
@@ -332,12 +340,43 @@ function sectionAccounts() {
         ]);
         lineChart('weeksChart', a.weeks.labels, [bars(T('Nouveaux comptes', 'New accounts'), a.weeks.values, '#a78bfa')], { type: 'bar' });
         lineChart('activeChart', a.active_daily.labels, [area(T('Comptes actifs', 'Active accounts'), a.active_daily.values, '#34d399')]);
-        document.querySelector('#recentLogins tbody').innerHTML = a.recent.map(r => `<tr>
+        renderLogins();
+}
+
+// Latest logins: filtered (everyone, a single login, regulars with 5 or more) and sorted (latest login, newest
+// account, most logins, longest idle)
+const loginView = { filter: 'all', sort: 'last' };
+
+function renderLogins() {
+    const keep = { all: () => true, once: r => r.count <= 1, regular: r => r.count >= 5 }[loginView.filter];
+    const cmp = (x, y) => (x < y ? -1 : x > y ? 1 : 0);
+    const order = {
+        last: (x, y) => cmp(y.last || '', x.last || ''),
+        first: (x, y) => cmp(y.first || '', x.first || ''),
+        count: (x, y) => y.count - x.count || cmp(y.last || '', x.last || ''),
+        idle: (x, y) => cmp(x.last || '', y.last || ''),
+    }[loginView.sort];
+    const rows = data.accounts.recent.filter(keep).sort(order);
+    const body = document.querySelector('#recentLogins tbody');
+    body.innerHTML = rows.map(r => `<tr>
             <td><a href="${HG.esc(r.url)}" class="adm-user">${r.avatar ? `<img src="${HG.esc(r.avatar)}" alt="">` : ''}${HG.esc(r.name)}</a></td>
             <td>${dateText(r.last)}</td><td>${HG.fmt(r.count)} ${T('connexion(s)', 'login(s)')}</td>
             <td class="adm-muted">${T('depuis', 'since')} ${dateText(r.first)}</td></tr>`).join('')
             || `<tr><td>${T('Aucune connexion enregistrée', 'No login recorded')}</td></tr>`;
+    const search = body.closest('.adm-table-wrap')?.previousElementSibling;
+    const input = search && search.classList.contains('adm-search') && search.querySelector('input');
+    if (input) input.dispatchEvent(new Event('input'));
 }
+
+document.addEventListener('click', e => {
+    const btn = e.target.closest('[data-login-filter], [data-login-sort]');
+    if (!btn || !data) return;
+    const key = btn.dataset.loginFilter ? 'filter' : 'sort';
+    loginView[key] = btn.dataset.loginFilter || btn.dataset.loginSort;
+    const attr = key === 'filter' ? 'data-login-filter' : 'data-login-sort';
+    document.querySelectorAll(`[${attr}]`).forEach(b => b.classList.toggle('active', b === btn));
+    renderLogins();
+});
 
 function sectionCustomization() {
 
@@ -394,6 +433,16 @@ function sectionBotStatus() {
                 T('Sessions vocales jamais refermées depuis plus de 24 h : le bot a sans doute manqué un départ (redémarrage, coupure). Elles gonflent le temps en vocal.',
                   'Voice sessions still open after more than 24 h: the bot probably missed someone leaving (restart, outage). They inflate voice time.')],
         ]);
+        // Who, on which server and channel, since when, and the bot's last check of the session
+        const list = b.orphan_list || [];
+        const orphanCard = document.getElementById('orphanCard');
+        orphanCard.hidden = !list.length;
+        const img = r => (r.avatar ? `<img src="${HG.esc(r.avatar)}" alt="">` : '');
+        document.querySelector('#orphanTable tbody').innerHTML = list.map(r => `<tr>
+            <td><a href="${HG.esc(r.url)}" class="adm-user">${img(r)}${HG.esc(r.name)}</a></td>
+            <td class="adm-muted"><a href="${HG.esc(r.server_url)}" class="adm-link">${HG.esc(r.server)}</a>${r.channel ? ` · ${HG.esc(r.channel)}` : ''}</td>
+            <td${tipAttr(T('Ouverte le {d}', 'Opened on {d}', { d: dateText(r.since) }))}>${T('depuis {n} h', 'for {n} h', { n: HG.fmt(r.hours) })}</td>
+            <td class="adm-muted">${r.heartbeat ? `${T('dernier signal', 'last sign')} ${dateText(r.heartbeat)}` : T('aucun signal', 'no sign')}</td></tr>`).join('');
 }
 
 // Server management (owners and managers of a server): adoption, actions, permission problems, journal
@@ -500,17 +549,50 @@ function sectionCommunity() {
                 area(T('Déjà actifs', 'Already active'), a.known_daily, '#34d399'),
             ]);
         }
-        const avatar = r => (r.avatar ? `<img src="${HG.esc(r.avatar)}" alt="">` : '');
-        document.querySelector('#recentMembers tbody').innerHTML = b.arrivals.members.map(r => `<tr>
+        renderArrivals();
+}
+
+// Latest members and servers: sorted by date (newest or oldest first), servers filtered on present / left
+const arrivalView = { members: 'desc', servers: 'desc', filter: 'all' };
+
+function renderArrivals() {
+    const b = data.bot;
+    const avatar = r => (r.avatar ? `<img src="${HG.esc(r.avatar)}" alt="">` : '');
+    const byDate = (rows, order) => rows.slice().sort((x, y) => (order === 'asc' ? 1 : -1) * (x.at < y.at ? -1 : x.at > y.at ? 1 : 0));
+    const members = byDate(b.arrivals.members, arrivalView.members);
+    const servers = byDate(b.arrivals.servers.filter(r => arrivalView.filter === 'all' || (arrivalView.filter === 'left' ? r.left : !r.left)), arrivalView.servers);
+    const membersBody = document.querySelector('#recentMembers tbody');
+    const serversBody = document.querySelector('#recentServers tbody');
+    membersBody.innerHTML = members.map(r => `<tr>
             <td><a href="${HG.esc(r.url)}" class="adm-user">${avatar(r)}${HG.esc(r.name)}</a></td>
             <td class="adm-muted">${r.server_url ? `<a href="${HG.esc(r.server_url)}" class="adm-link">${HG.esc(r.server)}</a>` : '—'}</td>
             <td>${dateText(r.at)}</td></tr>`).join('') || `<tr><td>${T('Aucun membre', 'No member')}</td></tr>`;
-        document.querySelector('#recentServers tbody').innerHTML = b.arrivals.servers.map(r => `<tr>
+    serversBody.innerHTML = servers.map(r => `<tr>
             <td><a href="${HG.esc(r.url)}" class="adm-user">${avatar(r)}${HG.esc(r.name)}</a></td>
-            <td>${dateText(r.at)}</td>
+            <td${r.came_back ? tipAttr(T('Le bot est revenu sur ce serveur à cette date', 'The bot came back to this server on that date')) : ''}>${dateText(r.at)}${r.came_back ? ` <span class="adm-muted">${T('(retour)', '(back)')}</span>` : ''}</td>
             <td class="${r.left ? 'adm-bad' : 'adm-muted'}">${r.left ? `${T('parti le', 'left on')} ${dateText(r.left)}` : T('présent', 'present')}</td></tr>`).join('')
             || `<tr><td>${T('Aucun serveur', 'No server')}</td></tr>`;
+    // The search field of each list filters the new rows too
+    [membersBody, serversBody].forEach(body => {
+        const search = body.closest('.adm-table-wrap')?.previousElementSibling;
+        const input = search && search.classList.contains('adm-search') && search.querySelector('input');
+        if (input) input.dispatchEvent(new Event('input'));
+    });
 }
+
+document.addEventListener('click', e => {
+    const sort = e.target.closest('[data-arr-sort]');
+    const filter = e.target.closest('[data-arr-filter]');
+    if (!data || (!sort && !filter)) return;
+    if (sort) {
+        arrivalView[sort.dataset.arrSort] = sort.dataset.value;
+        document.querySelectorAll(`[data-arr-sort="${sort.dataset.arrSort}"]`).forEach(b => b.classList.toggle('active', b === sort));
+    } else {
+        arrivalView.filter = filter.dataset.arrFilter;
+        document.querySelectorAll('[data-arr-filter]').forEach(b => b.classList.toggle('active', b === filter));
+    }
+    renderArrivals();
+});
 
 function sectionDatabase() {
         const b = data.bot;
@@ -658,8 +740,15 @@ function sectionSecurity() {
             <span class="adm-check-text"><strong>${HG.esc(c.label)}</strong><span class="adm-muted">${HG.esc(c.detail || '')}</span></span></li>`).join('');
 }
 
-// ---------------- Bot logs: last 200 lines of bot_logs, refreshed every 10 s while the section is open ----------------
-const LOG_MAX = 200;
+// ---------------- Bot logs: last 2000 lines of bot_logs, refreshed every 10 s while the section is open ----------------
+const LOG_MAX = 2000;
+// Kinds hidden by default: the heartbeat (every 30 s) and one line per message drown the rest
+const LOG_HIDDEN_DEFAULT = ['heartbeat', 'messages'];
+let logHidden = new Set(LOG_HIDDEN_DEFAULT);
+try {
+    const saved = JSON.parse(localStorage.getItem('hgAdminLogHidden') || 'null');
+    if (Array.isArray(saved)) logHidden = new Set(saved);
+} catch (e) {}
 const LOG_EVERY_MS = 10000;
 let logLines = [];
 let logTimer = null;
@@ -690,14 +779,16 @@ function renderLogs() {
     if (atBottom || !box.dataset.scrolled) { box.scrollTop = box.scrollHeight; box.dataset.scrolled = '1'; }
     const last = logLines[logLines.length - 1];
     document.getElementById('logsMeta').textContent = T('{n} dernières lignes · dernière le {d}', 'Last {n} lines · latest on {d}',
-        { n: HG.fmt(logLines.length), d: last ? logTime(last.at) : '—' });
+        { n: HG.fmt(logLines.length), d: last ? logTime(last.at) : '—' })
+        + (logLines.length ? ` · ${T('depuis le {d}', 'since {d}', { d: logTime(logLines[0].at) })}` : '');
 }
 
 function fetchLogs() {
     if (logBusy) return Promise.resolve();
     logBusy = true;
     const after = logLines.length ? logLines[logLines.length - 1].id : 0;
-    return fetch(`/admin/logs?after=${after}`, { credentials: 'same-origin' })
+    const hide = [...logHidden].join(',');
+    return fetch(`/admin/logs?after=${after}&hide=${encodeURIComponent(hide)}`, { credentials: 'same-origin' })
         .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
         .then(json => {
             document.getElementById('logsNotice').hidden = json.available && (json.lines.length + logLines.length) > 0;
@@ -729,6 +820,18 @@ function bindLogs() {
         renderLogs();
     }));
     document.getElementById('logsSearch').addEventListener('input', () => renderLogs());
+    // Kinds of lines: the list is fetched again, the hidden kinds left out by the server before the limit
+    const syncKinds = () => document.querySelectorAll('#logsKinds [data-kind]').forEach(b => b.setAttribute('aria-pressed', String(!logHidden.has(b.dataset.kind))));
+    syncKinds();
+    document.querySelectorAll('#logsKinds [data-kind]').forEach(btn => btn.addEventListener('click', () => {
+        const kind = btn.dataset.kind;
+        if (logHidden.has(kind)) logHidden.delete(kind); else logHidden.add(kind);
+        try { localStorage.setItem('hgAdminLogHidden', JSON.stringify([...logHidden])); } catch (e) {}
+        syncKinds();
+        logLines = [];
+        delete document.getElementById('logsBox').dataset.scrolled;
+        fetchLogs();
+    }));
     document.getElementById('logsLive').addEventListener('change', () => { if (currentTab === 'tab-logs') startLogs(); });
 }
 

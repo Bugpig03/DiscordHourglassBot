@@ -608,3 +608,15 @@ a.an-rank-name:hover { color: var(--accent-hi); }
 .adm-pn-tag.is-ok { background: var(--ok-soft); color: var(--ok); }
 .adm-pn-tag.is-ko { background: var(--ko-soft); color: var(--ko); }
 .adm-pn-tag.is-wait { background: var(--accent-soft); color: var(--accent-hi); }
+
+/* Latest arrivals: sort and filter buttons in the card head, dates on one line */
+.adm-arr-controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+#recentMembers td:first-child, #recentServers td:first-child { flex-basis: 140px; }
+#orphanCard { scroll-margin-top: 90px; }
+
+/* Bot logs: kinds of lines shown (pressed) or left out (crossed out) */
+.adm-log-kinds { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -4px 0 12px; font-size: 12px; }
+.adm-chip { padding: 4px 10px; border: 1px solid var(--line); background: transparent; color: var(--soft); font: inherit; font-weight: 600; cursor: pointer; }
+.adm-chip[aria-pressed="true"] { background: rgba(113, 124, 248, 0.16); border-color: rgba(113, 124, 248, 0.45); color: var(--text); }
+.adm-chip[aria-pressed="false"] { text-decoration: line-through; opacity: 0.7; }
+.adm-chip:hover { color: var(--text); }

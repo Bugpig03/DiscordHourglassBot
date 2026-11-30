@@ -324,123 +324,121 @@
     </form>
 </div>
 <div class="sm-pane" id="reports" data-sm-pane="reports"{% if section != 'reports' %} hidden{% endif %}>
+    {% set report_names = {'daily': tr('Quotidien', 'Daily'), 'weekly': tr('Hebdo', 'Weekly'), 'monthly': tr('Mensuel', 'Monthly')} %}
     {% set report_titles = {'daily': tr('Rapport quotidien', 'Daily report'), 'weekly': tr('Rapport hebdomadaire', 'Weekly report'), 'monthly': tr('Rapport mensuel', 'Monthly report')} %}
-    {% set report_descs = {
-        'daily': tr('Chaque jour à l’heure choisie : le bilan de la veille, heure par heure.', 'Every day at the chosen hour: the day before, hour by hour.'),
-        'weekly': tr('Le jour et l’heure choisis : les 7 jours d’avant, jour par jour.', 'On the chosen day and hour: the 7 days before, day by day.'),
-        'monthly': tr('Le 1er du mois à l’heure choisie : le mois d’avant, jour par jour.', 'On the 1st of the month at the chosen hour: the month before, day by day.')} %}
-    {% set weekdays = [tr('Lundi', 'Monday'), tr('Mardi', 'Tuesday'), tr('Mercredi', 'Wednesday'), tr('Jeudi', 'Thursday'), tr('Vendredi', 'Friday'), tr('Samedi', 'Saturday'), tr('Dimanche', 'Sunday')] %}
-    <section class="gray-box small-border-radius hg-card">
-        <div class="hg-card-head">
-            <div>
-                <h2 class="hg-card-title">{{ tr('Rapports automatiques', 'Automatic reports') }} {{ tip(tr('Le bot poste tout seul le bilan du serveur dans un salon, en carte image : vocal et messages comparés à la période d’avant, membres actifs, nouveaux membres, top 5 et heure de pointe. Les heures sont celles du fuseau du serveur ({tz}, onglet Général). Les profils privés et les bots n’apparaissent pas dans le top.', 'The bot posts the server’s summary by itself in a channel, as an image card: voice and messages compared with the period before, active members, new members, top 5 and peak hour. Hours follow the server’s time zone ({tz}, General tab). Private profiles and bots stay out of the top.', tz=settings.timezone | replace('_', ' '))) }}</h2>
-                <p class="hg-card-desc">{{ tr('Le bilan du serveur posté tout seul dans un salon, en carte image.', 'The server’s summary posted by itself in a channel, as an image card.') }}</p>
-            </div>
-        </div>
-        {% if not can_embed %}<p class="sm-help sm-warn-text">{{ tr('Le bot n’a pas la permission « Intégrer des liens » : les rapports ne pourront pas afficher leur carte (voir l’onglet Général).', 'The bot lacks the “Embed links” permission: reports will not be able to show their card (see the General tab).') }}</p>{% endif %}
-    </section>
-
-    <form method="post" action="{{ url_for('server_manage.save_reports', server_id=server_id) }}" id="smReports">
+    {% set weekdays = [tr('lundi', 'Monday'), tr('mardi', 'Tuesday'), tr('mercredi', 'Wednesday'), tr('jeudi', 'Thursday'), tr('vendredi', 'Friday'), tr('samedi', 'Saturday'), tr('dimanche', 'Sunday')] %}
+    {% set first_kind = 'daily' %}
+    <form method="post" action="{{ url_for('server_manage.save_reports', server_id=server_id) }}" id="smReports" data-tz="{{ settings.timezone }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        {% for kind in ['daily', 'weekly', 'monthly'] %}
-        {% set r = reports[kind] %}
-        <section class="gray-box small-border-radius hg-card sm-report" data-report="{{ kind }}">
+        <section class="gray-box small-border-radius hg-card sm-rep">
             <div class="hg-card-head">
                 <div>
-                    <h2 class="hg-card-title">{{ report_titles[kind] }}</h2>
-                    <p class="hg-card-desc">{{ report_descs[kind] }}</p>
+                    <h2 class="hg-card-title">{{ tr('Rapports automatiques', 'Automatic reports') }} {{ tip(tr('Le bot poste tout seul le bilan du serveur dans un salon, en carte image : vocal et messages comparés à la période d’avant, membres actifs, nouveaux membres, top 5 et heure de pointe. Les heures sont celles du fuseau du serveur ({tz}, onglet Général). Les profils privés et les bots n’apparaissent pas dans le top.', 'The bot posts the server’s summary by itself in a channel, as an image card: voice and messages compared with the period before, active members, new members, top 5 and peak hour. Hours follow the server’s time zone ({tz}, General tab). Private profiles and bots stay out of the top.', tz=settings.timezone | replace('_', ' '))) }}</h2>
                 </div>
-                <label class="sm-switch">
-                    <input type="checkbox" name="{{ kind }}_enabled" value="1"{% if r.enabled %} checked{% endif %} data-report-enabled>
-                    <span class="sm-switch-track" aria-hidden="true"><i></i></span>
-                    <span class="sm-switch-label" data-on="{{ tr('Activé', 'On') }}" data-off="{{ tr('Désactivé', 'Off') }}">{{ tr('Activé', 'On') if r.enabled else tr('Désactivé', 'Off') }}</span>
-                </label>
+                <span class="sm-muted sm-rep-tz" data-tip="{{ tr('Fuseau du serveur, modifiable dans l’onglet Général.', 'Server time zone, set in the General tab.') }}">{{ pixel_icon('clock', 12) }} {{ settings.timezone | replace('_', ' ') }}</span>
             </div>
-            <div class="sm-levels-grid" data-report-body>
-                <div class="sm-levels-fields">
-                    <div class="sm-field">
-                        <label class="sm-label" for="smReport{{ kind }}Channel">{{ tr('Salon', 'Channel') }}</label>
-                        <select id="smReport{{ kind }}Channel" name="{{ kind }}_channel" class="top-select sm-select">
-                            <option value="">{{ tr('Choisir un salon…', 'Choose a channel…') }}</option>
-                            {% for c in channels %}
-                            <option value="{{ c.id }}"{% if not c.can_send %} data-note="{{ tr('le bot ne peut pas y écrire', 'the bot cannot write there') }}" data-note-kind="blocked"{% endif %}{% if c.id == r.channel_id %} selected{% endif %}>#{{ c.name }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <div class="sm-field sm-row-fields">
-                        {% if kind == 'weekly' %}
-                        <label class="sm-inline"><span class="sm-label">{{ tr('Jour', 'Day') }}</span>
-                            <select name="weekly_weekday" class="top-select sm-select-sm">
+            {% if not can_embed %}<p class="sm-help sm-warn-text">{{ tr('Le bot n’a pas la permission « Intégrer des liens » : les rapports ne pourront pas afficher leur carte (voir l’onglet Général).', 'The bot lacks the “Embed links” permission: reports will not be able to show their card (see the General tab).') }}</p>{% endif %}
+
+            <!-- One tab per report: its state and schedule at a glance -->
+            <div class="sm-rep-tabs" role="tablist" aria-label="{{ tr('Rapports', 'Reports') }}">
+                {% for kind in ['daily', 'weekly', 'monthly'] %}
+                <button type="button" role="tab" class="sm-rep-tab{% if kind == first_kind %} is-active{% endif %}" id="smRepTab-{{ kind }}" aria-controls="smRep-{{ kind }}" aria-selected="{{ 'true' if kind == first_kind else 'false' }}" data-rep-tab="{{ kind }}">
+                    <span class="sm-rep-tab-name"><i class="sm-rep-dot" data-rep-dot></i>{{ report_names[kind] }}</span>
+                    <small class="sm-rep-tab-sum" data-rep-sum></small>
+                </button>
+                {% endfor %}
+            </div>
+
+            {% for kind in ['daily', 'weekly', 'monthly'] %}
+            {% set r = reports[kind] %}
+            <div class="sm-rep-panel" role="tabpanel" id="smRep-{{ kind }}" aria-labelledby="smRepTab-{{ kind }}" data-report="{{ kind }}"{% if kind != first_kind %} hidden{% endif %}>
+                <div class="sm-rep-bar">
+                    <label class="sm-switch">
+                        <input type="checkbox" name="{{ kind }}_enabled" value="1"{% if r.enabled %} checked{% endif %} data-report-enabled>
+                        <span class="sm-switch-track" aria-hidden="true"><i></i></span>
+                        <span class="sm-switch-label" data-on="{{ tr('Activé', 'On') }}" data-off="{{ tr('Désactivé', 'Off') }}">{{ tr('Activé', 'On') if r.enabled else tr('Désactivé', 'Off') }}</span>
+                    </label>
+                    <span class="sm-rep-next" data-rep-next data-label="{{ tr('Prochain envoi', 'Next send') }}"></span>
+                </div>
+
+                <div class="sm-rep-grid" data-report-body>
+                    <div class="sm-rep-main">
+                        <!-- The schedule written as a sentence, each value a list -->
+                        <p class="sm-sentence">
+                            {% if kind == 'daily' %}{{ tr('Chaque jour à', 'Every day at') }}
+                            {% elif kind == 'weekly' %}{{ tr('Chaque', 'Every') }}
+                            <select name="weekly_weekday" class="top-select" aria-label="{{ tr('Jour', 'Day') }}" data-rep-weekday>
                                 {% for name in weekdays %}<option value="{{ loop.index0 }}"{% if loop.index0 == r.weekday %} selected{% endif %}>{{ name }}</option>{% endfor %}
                             </select>
-                        </label>
-                        {% elif kind == 'monthly' %}
-                        <label class="sm-inline"><span class="sm-label">{{ tr('Jour', 'Day') }}</span>
-                            <span class="sm-fixed">{{ tr('Le 1er du mois', 'The 1st of the month') }}</span>
-                        </label>
-                        {% endif %}
-                        <label class="sm-inline"><span class="sm-label">{{ tr('Heure', 'Hour') }}</span>
-                            <select name="{{ kind }}_hour" class="top-select sm-select-sm">
+                            {{ tr('à', 'at') }}
+                            {% else %}{{ tr('Le 1er de chaque mois à', 'On the 1st of every month at') }}{% endif %}
+                            <select name="{{ kind }}_hour" class="top-select" aria-label="{{ tr('Heure', 'Hour') }}" data-rep-hour>
                                 {% for h in range(24) %}<option value="{{ h }}"{% if h == r.hour %} selected{% endif %}>{{ '%02d' % h }}:00</option>{% endfor %}
+                            </select>,
+                            {% if kind == 'daily' %}{{ tr('poster le bilan de la veille dans', 'post the summary of the day before in') }}
+                            {% elif kind == 'weekly' %}{{ tr('poster le bilan des 7 jours d’avant dans', 'post the summary of the 7 days before in') }}
+                            {% else %}{{ tr('poster le bilan du mois d’avant dans', 'post the summary of the month before in') }}{% endif %}
+                            <select name="{{ kind }}_channel" class="top-select" aria-label="{{ tr('Salon', 'Channel') }}" data-rep-channel>
+                                <option value="">{{ tr('un salon…', 'a channel…') }}</option>
+                                {% for c in channels %}
+                                <option value="{{ c.id }}"{% if not c.can_send %} data-note="{{ tr('le bot ne peut pas y écrire', 'the bot cannot write there') }}" data-note-kind="blocked"{% endif %}{% if c.id == r.channel_id %} selected{% endif %}>#{{ c.name }}</option>
+                                {% endfor %}
                             </select>
-                        </label>
-                        <label class="sm-inline"><span class="sm-label">{{ tr('Mentionner', 'Mention') }}</span>
-                            <select name="{{ kind }}_role" class="top-select sm-select-sm">
-                                <option value="">{{ tr('Personne', 'Nobody') }}</option>
+                            {{ tr('et mentionner', 'and mention') }}
+                            <select name="{{ kind }}_role" class="top-select" aria-label="{{ tr('Mentionner', 'Mention') }}">
+                                <option value="">{{ tr('personne', 'nobody') }}</option>
                                 {% for role in roles if not role.managed %}<option value="{{ role.id }}"{% if role.id == r.mention_role_id %} selected{% endif %}>@{{ role.name }}</option>{% endfor %}
-                            </select>
-                        </label>
+                            </select>.
+                        </p>
+
+                        <div class="sm-rep-actions">
+                            <button type="submit" formaction="{{ url_for('server_manage.test_report', server_id=server_id, kind=kind) }}" class="sm-rep-btn" data-report-test data-tip="{{ tr('Le bot poste la dernière période terminée, marquée « test », dans la minute.', 'The bot posts the last finished period, marked “test”, within a minute.') }}">{{ pixel_icon('zap', 12) }}<span>{{ tr('Envoyer un test', 'Send a test') }}</span></button>
+                            <a class="sm-rep-btn is-ghost" href="{{ report_links[kind] }}" target="_blank" rel="noopener">{{ pixel_icon('chart', 12) }}<span>{{ tr('Dernier rapport sur le site', 'Latest report on the site') }}</span></a>
+                            <small class="sm-help sm-warn-text" data-test-hint hidden>{{ tr('Enregistre d’abord tes changements pour les tester.', 'Save your changes first to test them.') }}</small>
+                        </div>
+
+                        <!-- This report's latest sends -->
+                        {% set sends = report_history | selectattr('kind', 'equalto', kind) | list %}
+                        <div class="sm-rep-log">
+                            <p class="sm-rep-log-title">{{ tr('Derniers envois', 'Latest sends') }}</p>
+                            {% if sends %}
+                            <ul>
+                                {% for h in sends[:5] %}
+                                {% set state = 'wait' if h.pending else ('ok' if h.ok else ('fail' if h.ok == false else 'off')) %}
+                                <li class="is-{{ state }}"{% if h.detail %} data-tip="{{ h.detail }}" tabindex="0"{% endif %}>
+                                    <i aria-hidden="true"></i>
+                                    <time data-utc="{{ h.at.isoformat() }}Z"></time>
+                                    <span>{% if state == 'wait' %}{{ tr('En attente du bot', 'Waiting for the bot') }}{% elif state == 'ok' %}{{ tr('Envoyé', 'Sent') }}{% elif state == 'fail' %}{{ tr('Échec', 'Failed') }}{% else %}{{ tr('Expiré', 'Expired') }}{% endif %}{% if h.test %} · {{ tr('test', 'test') }}{% endif %}</span>
+                                </li>
+                                {% endfor %}
+                            </ul>
+                            {% else %}
+                            <p class="sm-muted">{{ tr('Rien d’envoyé pour l’instant.', 'Nothing sent yet.') }}</p>
+                            {% endif %}
+                        </div>
                     </div>
-                    <div class="sm-report-actions">
-                        <button type="submit" formaction="{{ url_for('server_manage.test_report', server_id=server_id, kind=kind) }}" class="sm-toggle sm-test" data-report-test data-tip="{{ tr('Le bot poste la dernière période terminée, marquée « test », dans la minute.', 'The bot posts the last finished period, marked “test”, within a minute.') }}">{{ pixel_icon('zap', 12) }}<span>{{ tr('Envoyer un test', 'Send a test') }}</span></button>
-                        <small class="sm-help sm-warn-text" data-test-hint hidden>{{ tr('Enregistre d’abord tes changements pour les tester.', 'Save your changes first to test them.') }}</small>
-                    </div>
-                </div>
-                <div class="sm-preview">
-                    <p class="sm-label">{{ tr('Aperçu de la dernière période', 'Preview of the last period') }}</p>
-                    <a href="{{ url_for('server_manage.reports_card_preview', server_id=server_id, kind=kind) }}" target="_blank" rel="noopener" class="sm-report-thumb">
+
+                    <a class="sm-rep-thumb" href="{{ url_for('server_manage.reports_card_preview', server_id=server_id, kind=kind) }}" target="_blank" rel="noopener" data-tip="{{ tr('La carte de la dernière période terminée, telle que le bot la posterait.', 'The card of the last finished period, as the bot would post it.') }}">
                         <img src="{{ url_for('server_manage.reports_card_preview', server_id=server_id, kind=kind) }}" alt="{{ report_titles[kind] }}" loading="lazy" data-fallback="hide">
                     </a>
                 </div>
             </div>
+            {% endfor %}
         </section>
-        {% endfor %}
         <div class="sm-actions">
             <button type="submit" class="granularity-btn active sm-save">{{ tr('Enregistrer', 'Save') }}</button>
         </div>
     </form>
-
-    {% if report_history %}
-    <section class="gray-box small-border-radius hg-card">
-        <div class="hg-card-head"><div><h2 class="hg-card-title">{{ tr('Derniers envois', 'Latest sends') }}</h2></div></div>
-        <div class="sm-table-wrap">
-            <table class="sm-table">
-                <thead><tr><th>{{ tr('Quand', 'When') }}</th><th>{{ tr('Rapport', 'Report') }}</th><th>{{ tr('État', 'Status') }}</th><th>{{ tr('Détail', 'Detail') }}</th></tr></thead>
-                <tbody>
-                {% for h in report_history %}
-                <tr class="{{ 'is-error' if h.ok == false else '' }}">
-                    <td><time data-utc="{{ h.at.isoformat() }}Z"></time></td>
-                    <td>{{ report_titles[h.kind] }}{% if h.test %} · {{ tr('test', 'test') }}{% endif %}</td>
-                    <td>{% if h.pending %}<span class="sm-tag">{{ tr('En attente du bot', 'Waiting for the bot') }}</span>{% elif h.ok %}<span class="sm-tag is-ok">{{ tr('Envoyé', 'Sent') }}</span>{% elif h.ok == false %}<span class="sm-tag is-warn">{{ tr('Échec', 'Failed') }}</span>{% else %}<span class="sm-tag">{{ tr('Expiré', 'Expired') }}</span>{% endif %}</td>
-                    <td class="sm-detail">{{ h.detail or '' }}</td>
-                </tr>
-                {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </section>
-    {% endif %}
 </div>
 <div class="sm-pane" id="roles" data-sm-pane="roles"{% if section != 'roles' %} hidden{% endif %}>
     {% set can_manage_roles = diag.admin or (diag.checks | selectattr('key', 'equalto', 'roles') | selectattr('ok') | list | length > 0) %}
     <form method="post" action="{{ url_for('server_manage.save_roles', server_id=server_id) }}" id="smRoles" data-max-rules="{{ max_role_rules }}" data-max-conditions="{{ max_role_conditions }}" data-max-tiers="{{ max_role_tiers }}" data-max-tiers-total="{{ max_role_tiers_total }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="rules_json" value="">
-        <section class="gray-box small-border-radius hg-card">
+        <section class="gray-box small-border-radius hg-card sm-ev-card">
             <div class="hg-card-head">
                 <div>
-                    <h2 class="hg-card-title">{{ tr('Rôles automatiques', 'Automatic roles') }} {{ tip(tr('Le bot donne tout seul des rôles aux membres selon leur activité sur ce serveur : heures en vocal, messages ou niveau, au total ou sur les 30 derniers jours. Un membre est vérifié dans la minute quand il écrit ou est en vocal, et tout le serveur l’est chaque heure.', 'The bot gives roles to members by itself according to their activity on this server: voice hours, messages or level, in total or over the last 30 days. A member is checked within a minute when they write or are in voice, and the whole server every hour.')) }}</h2>
-                    <p class="hg-card-desc">{{ tr('Des rôles donnés et retirés tout seuls selon le temps en vocal, les messages ou le niveau, par paliers.', 'Roles given and removed by themselves according to voice time, messages or level, by tiers.') }}</p>
+                    <h2 class="hg-card-title">{{ tr('Rôles automatiques', 'Automatic roles') }} <span class="sm-count" data-rule-count></span> {{ tip(tr('Le bot donne tout seul des rôles aux membres selon leur activité sur ce serveur : heures en vocal, messages ou niveau, au total ou sur les 30 derniers jours. Un membre est vérifié dans la minute quand il écrit ou est en vocal, et tout le serveur l’est chaque heure.', 'The bot gives roles to members by itself according to their activity on this server: voice hours, messages or level, in total or over the last 30 days. A member is checked within a minute when they write or are in voice, and the whole server every hour.')) }}</h2>
                 </div>
                 <label class="sm-switch">
                     <input type="checkbox" name="enabled" value="1"{% if roles_settings.enabled %} checked{% endif %} data-roles-enabled>
@@ -455,110 +453,134 @@
                 <a class="btn-versus-action sm-fix" href="{{ invite_url }}" target="_blank" rel="noopener">{{ pixel_icon('shield', 14) }}<span>{{ tr('Donner les permissions', 'Grant the permissions') }}</span></a>
             </div>
             {% endif %}
-            <div class="sm-rules-intro" data-roles-body>
-                <div class="sm-field sm-row-fields">
-                    <label class="sm-toggle"><input type="checkbox" name="remove_unmet" value="1"{% if roles_settings.remove_unmet %} checked{% endif %}><span class="sm-toggle-box" aria-hidden="true">{{ pixel_icon('check', 12) }}</span><span>{{ tr('Retirer le rôle quand la règle n’est plus remplie', 'Remove the role when the rule is no longer met') }}</span></label> {{ tip(tr('Utile pour les critères sur 30 jours (« actif ce mois-ci »). Le bot ne retire jamais un rôle donné à la main : seulement ceux qu’il a donnés lui-même. Supprimer une règle ou tout désactiver ne retire aucun rôle.', 'Useful for criteria over 30 days (“active this month”). The bot never removes a role given by hand: only the ones it gave itself. Deleting a rule or turning everything off removes no role.')) }}
-                </div>
-            </div>
-        </section>
 
-        <section class="gray-box small-border-radius hg-card" data-roles-body>
-            <div class="hg-card-head">
-                <div>
-                    <h2 class="hg-card-title">{{ tr('Règles', 'Rules') }} <span class="sm-count" data-rule-count>{{ roles_settings.rules | length }} / {{ max_role_rules }}</span> {{ tip(tr('Une règle est une progression de paliers : chaque palier donne un rôle quand ses conditions sont remplies (jusqu’à {n} par palier). Par exemple 10 h en vocal → @Habitué, 50 h → @Vétéran, 100 h → @Légende. Le chiffre à droite de chaque palier compte les membres qui auraient ce rôle aujourd’hui. Un palier sans condition est donné à tous les membres, dès leur arrivée.', 'A rule is a progression of tiers: each tier gives a role when its conditions are met (up to {n} per tier). For example 10 h in voice → @Regular, 50 h → @Veteran, 100 h → @Legend. The figure on the right of each tier counts the members who would have that role today. A tier without condition is given to every member, as soon as they join.', n=max_role_conditions)) }}</h2>
-                    <p class="hg-card-desc">{{ tr('Chaque règle est une suite de paliers, chacun avec son rôle.', 'Each rule is a series of tiers, each with its role.') }}</p>
+            <div data-roles-body>
+                <!-- The events: each one a trigger and its role, or a progression of tiers -->
+                <ol class="sm-ev-list" data-rules></ol>
+
+                <div class="sm-ev-empty" data-rules-empty hidden>
+                    <span class="sm-ev-empty-icon">{{ pixel_icon('zap', 26) }}</span>
+                    <b>{{ tr('Aucun événement', 'No event') }}</b>
+                    <p>{{ tr('Ajoute un déclencheur : le bot donnera le rôle tout seul aux membres qui le remplissent.', 'Add a trigger: the bot will give the role by itself to the members who meet it.') }}</p>
                 </div>
+
+                <div class="sm-ev-foot">
+                    <button type="button" class="sm-ev-add" data-add-rule>{{ pixel_icon('plus', 13) }}<span>{{ tr('Ajouter un événement', 'Add an event') }}</span></button>
+                    <label class="sm-ev-opt">
+                        <input type="checkbox" name="remove_unmet" value="1"{% if roles_settings.remove_unmet %} checked{% endif %}>
+                        <span class="sm-toggle-box" aria-hidden="true">{{ pixel_icon('check', 12) }}</span>
+                        <span>{{ tr('Retirer le rôle quand la condition n’est plus remplie', 'Remove the role when the condition is no longer met') }}</span>
+                        {{ tip(tr('Utile pour les critères sur 30 jours (« actif ce mois-ci »). Le bot ne retire jamais un rôle donné à la main : seulement ceux qu’il a donnés lui-même. Supprimer un événement ou tout désactiver ne retire aucun rôle.', 'Useful for criteria over 30 days (“active this month”). The bot never removes a role given by hand: only the ones it gave itself. Deleting an event or turning everything off removes no role.')) }}
+                    </label>
+                </div>
+
+                <details class="sm-hint">
+                    <summary>{{ tr('Un rôle n’apparaît pas ou est en rouge ?', 'A role is missing or in red?') }}</summary>
+                    <ul>
+                        <li>{{ tr('Le bot ne peut donner que les rôles placés sous son propre rôle « Hourglass ». Sur Discord : Paramètres du serveur > Rôles, puis glisse « Hourglass » au-dessus des rôles à donner.', 'The bot can only give the roles placed under its own “Hourglass” role. On Discord: Server Settings > Roles, then drag “Hourglass” above the roles to give.') }}</li>
+                        <li>{{ tr('Les rôles avec des droits de modération (Gérer les messages, Expulser, Bannir…) sont signalés en orange : le bot peut les donner, mais tous les membres qui remplissent la règle les obtiendront. Le rôle Administrateur n’est jamais donné.', 'Roles with moderation rights (Manage messages, Kick, Ban…) are flagged in orange: the bot can give them, but every member who meets the rule will get them. The Administrator role is never given.') }}</li>
+                        <li>{{ tr('Les rôles gérés par une intégration (bots, boosts) ne peuvent pas être donnés.', 'Roles managed by an integration (bots, boosts) cannot be given.') }}</li>
+                    </ul>
+                </details>
             </div>
-            <ol class="sm-rules" data-rules></ol>
-            <p class="sm-muted" data-rules-empty hidden>{{ tr('Aucune règle pour l’instant.', 'No rule yet.') }}</p>
-            <button type="button" class="sm-toggle sm-add-rule" data-add-rule>{{ pixel_icon('plus', 12) }}<span>{{ tr('Ajouter une règle', 'Add a rule') }}</span></button>
-            <details class="sm-hint">
-                <summary>{{ tr('Un rôle n’apparaît pas ou est en rouge ?', 'A role is missing or in red?') }}</summary>
-                <ul>
-                    <li>{{ tr('Le bot ne peut donner que les rôles placés sous son propre rôle « Hourglass ». Sur Discord : Paramètres du serveur > Rôles, puis glisse « Hourglass » au-dessus des rôles à donner.', 'The bot can only give the roles placed under its own “Hourglass” role. On Discord: Server Settings > Roles, then drag “Hourglass” above the roles to give.') }}</li>
-                    <li>{{ tr('Les rôles avec des droits de modération (Gérer les messages, Expulser, Bannir…) sont signalés en orange : le bot peut les donner, mais tous les membres qui remplissent la règle les obtiendront. Le rôle Administrateur n’est jamais donné.', 'Roles with moderation rights (Manage messages, Kick, Ban…) are flagged in orange: the bot can give them, but every member who meets the rule will get them. The Administrator role is never given.') }}</li>
-                    <li>{{ tr('Les rôles gérés par une intégration (bots, boosts) ne peuvent pas être donnés.', 'Roles managed by an integration (bots, boosts) cannot be given.') }}</li>
-                </ul>
-            </details>
         </section>
-        <div class="sm-actions">
+        <div class="sm-actions" data-roles-actions>
+            <span class="sm-dirty" data-roles-dirty hidden>{{ tr('Modifications non enregistrées', 'Unsaved changes') }}</span>
             <button type="submit" class="granularity-btn active sm-save">{{ tr('Enregistrer', 'Save') }}</button>
         </div>
     </form>
 
-    <!-- Data and models of the rules editor (server_manage.js) -->
-    <script type="application/json" id="smRoleData">{{ {'rules': roles_settings.rules, 'metrics': role_metrics, 'grants': role_grants} | tojson }}</script>
-    <template id="smRuleTpl">
-        <li class="sm-rule">
-            <div class="sm-rule-head">
-                <span class="sm-rule-num" data-rule-num></span>
-                <div class="sm-seg" role="group" aria-label="{{ tr('Plusieurs paliers atteints', 'Several tiers reached') }}" data-rule-mode>
-                    <button type="button" data-mode="1" data-tip="{{ tr('Le membre ne garde que le rôle du palier le plus haut qu’il atteint : en montant, il échange son rôle contre le suivant. Range les paliers du plus facile au plus dur.', 'The member only keeps the role of the highest tier they reach: going up, they swap their role for the next one. Order the tiers from easiest to hardest.') }}">{{ tr('Seul le plus haut', 'Highest only') }}</button>
-                    <button type="button" data-mode="0" data-tip="{{ tr('Le membre reçoit le rôle de chaque palier qu’il atteint, et les garde tous.', 'The member gets the role of every tier they reach, and keeps them all.') }}">{{ tr('Cumuler', 'Stack') }}</button>
-                </div>
-                <span class="sm-rule-tools">
-                    <button type="button" class="sm-icon-btn" data-rule-up aria-label="{{ tr('Monter la règle', 'Move the rule up') }}">{{ pixel_icon('chevron_up', 12) }}</button>
-                    <button type="button" class="sm-icon-btn" data-rule-down aria-label="{{ tr('Descendre la règle', 'Move the rule down') }}">{{ pixel_icon('chevron_down', 12) }}</button>
-                    <button type="button" class="sm-icon-btn is-danger" data-rule-delete aria-label="{{ tr('Supprimer la règle', 'Delete the rule') }}">{{ pixel_icon('close', 12) }}</button>
-                </span>
+    <!-- New event: pick a trigger, then set it as a sentence (an overlay, not a <dialog>: the lists of select.js
+         open in <body> and must show above it) -->
+    <div class="sm-ev-modal" id="smEvModal" hidden>
+        <div class="sm-ev-sheet" role="dialog" aria-modal="true" aria-labelledby="smEvModalTitle">
+            <div class="sm-ev-sheet-head">
+                <h3 id="smEvModalTitle" data-modal-title data-step1="{{ tr('Nouvel événement', 'New event') }}" data-step2="{{ tr('Régler l’événement', 'Set the event') }}">{{ tr('Nouvel événement', 'New event') }}</h3>
+                <button type="button" class="sm-icon-btn" data-modal-close aria-label="{{ tr('Fermer', 'Close') }}">{{ pixel_icon('close', 12) }}</button>
             </div>
-            <ol class="sm-tiers" data-tiers></ol>
-            <button type="button" class="sm-link-btn" data-add-tier>{{ pixel_icon('plus', 10) }}{{ tr('Ajouter un palier', 'Add a tier') }}</button>
-        </li>
-    </template>
-    <template id="smTierTpl">
-        <li class="sm-tier">
-            <div class="sm-tier-head">
-                <span class="sm-tier-num" data-tier-num></span>
-                <select class="top-select sm-rule-role" data-tier-role aria-label="{{ tr('Rôle donné', 'Role given') }}">
-                    <option value="">{{ tr('Choisir un rôle…', 'Choose a role…') }}</option>
-                    {% for r in roles %}
-                    {% if r.admin %}<option value="{{ r.id }}" disabled data-note="{{ tr('administrateur', 'administrator') }}" data-note-kind="off">@{{ r.name }}</option>
-                    {% elif r.managed %}<option value="{{ r.id }}" disabled data-note="{{ tr('géré par une intégration', 'managed by an integration') }}" data-note-kind="off">@{{ r.name }}</option>
-                    {% elif not r.assignable %}<option value="{{ r.id }}" data-blocked="1"{% if r.dangerous %} data-danger="1"{% endif %} data-note="{{ tr('au-dessus du bot', 'above the bot') }}" data-note-kind="blocked">@{{ r.name }}</option>
-                    {% elif r.dangerous %}<option value="{{ r.id }}" data-danger="1" data-note="{{ tr('droits de modération', 'moderation rights') }}" data-note-kind="warn">@{{ r.name }}</option>
-                    {% else %}<option value="{{ r.id }}">@{{ r.name }}</option>{% endif %}
+            <div data-modal-step="1">
+                <p class="sm-ev-sheet-lead">{{ tr('Qu’est-ce qui déclenche le rôle ?', 'What triggers the role?') }}</p>
+                <ul class="sm-ev-types">
+                    {% for key, icon, label, desc in [
+                        ('voice', 'mic', tr('Temps en vocal', 'Voice time'), tr('Quand un membre atteint un nombre d’heures en vocal.', 'When a member reaches a number of hours in voice.')),
+                        ('messages', 'chat', tr('Messages', 'Messages'), tr('Quand un membre atteint un nombre de messages.', 'When a member reaches a number of messages.')),
+                        ('level', 'trophy', tr('Niveau', 'Level'), tr('Quand un membre atteint un niveau sur ce serveur.', 'When a member reaches a level on this server.')),
+                        ('join', 'user_check', tr('Arrivée sur le serveur', 'Joining the server'), tr('Pour chaque membre, dès son arrivée.', 'For every member, as soon as they join.')),
+                        ('mixed', 'sparkle', tr('Combinaison', 'Combination'), tr('Plusieurs conditions ensemble, vocal et messages par exemple.', 'Several conditions together, voice and messages for example.'))] %}
+                    <li><button type="button" class="sm-ev-type" data-type="{{ key }}" data-kind="{{ key }}">
+                        <span class="sm-ev-icon">{{ pixel_icon(icon, 22) }}</span>
+                        <span class="sm-ev-type-text"><b>{{ label }}</b><small>{{ desc }}</small></span>
+                        {{ pixel_icon('chevron_right', 12) }}
+                    </button></li>
                     {% endfor %}
-                </select>
-                <span class="sm-tier-flags">
-                    <span class="sm-flag is-blocked" data-tier-blocked hidden tabindex="0" role="note" data-tip="{{ tr('Le bot ne peut pas encore donner ce rôle : il est placé au-dessus de son rôle « Hourglass » (voir l’aide plus bas).', 'The bot cannot give this role yet: it is placed above its “Hourglass” role (see the help below).') }}" aria-label="{{ tr('Le bot ne peut pas encore donner ce rôle : il est placé au-dessus de son rôle « Hourglass » (voir l’aide plus bas).', 'The bot cannot give this role yet: it is placed above its “Hourglass” role (see the help below).') }}">{{ pixel_icon('lock', 13) }}</span>
-                    <span class="sm-flag is-danger" data-tier-danger hidden tabindex="0" role="note" data-tip-cond="{{ tr('Ce rôle donne des droits de modération : tous les membres qui remplissent ce palier l’obtiendront. Choisis des seuils élevés.', 'This role gives moderation rights: every member who meets this tier will get it. Choose high thresholds.') }}" data-tip-open="{{ tr('Ce rôle donne des droits de modération et ce palier n’a aucune condition : tous les membres l’obtiendront, nouveaux venus compris.', 'This role gives moderation rights and this tier has no condition: every member will get it, newcomers included.') }}">{{ pixel_icon('alert', 13) }}</span>
-                    <span class="sm-flag is-open" data-tier-nocond hidden tabindex="0" role="note" data-tip="{{ tr('Aucune condition : tous les membres ont ce rôle, dès leur arrivée sur le serveur.', 'No condition: every member gets this role, as soon as they join the server.') }}" aria-label="{{ tr('Aucune condition : tous les membres ont ce rôle, dès leur arrivée sur le serveur.', 'No condition: every member gets this role, as soon as they join the server.') }}">{{ pixel_icon('users', 13) }}<span>{{ tr('Sans condition', 'No condition') }}</span></span>
-                </span>
-                <span class="sm-rule-count" data-tier-count></span>
-                <span class="sm-rule-tools">
-                    <button type="button" class="sm-icon-btn" data-tier-up aria-label="{{ tr('Monter', 'Move up') }}">{{ pixel_icon('chevron_up', 12) }}</button>
-                    <button type="button" class="sm-icon-btn" data-tier-down aria-label="{{ tr('Descendre', 'Move down') }}">{{ pixel_icon('chevron_down', 12) }}</button>
-                    <button type="button" class="sm-icon-btn is-danger" data-tier-delete aria-label="{{ tr('Supprimer le palier', 'Delete the tier') }}">{{ pixel_icon('close', 12) }}</button>
-                </span>
+                </ul>
             </div>
-            <div class="sm-rule-match" data-tier-match-wrap>
-                <span>{{ tr('Le membre doit remplir', 'The member must meet') }}</span>
-                <select class="top-select sm-select-sm" data-tier-match aria-label="{{ tr('Conditions à remplir', 'Conditions to meet') }}">
-                    <option value="all">{{ tr('toutes les conditions (ET)', 'all the conditions (AND)') }}</option>
-                    <option value="any">{{ tr('au moins une condition (OU)', 'at least one condition (OR)') }}</option>
-                </select>
+            <div data-modal-step="2" hidden>
+                <p class="sm-sentence sm-ev-new" data-modal-sentence></p>
+                <p class="sm-help sm-warn-text" data-modal-error hidden>{{ tr('Choisis le rôle à donner.', 'Choose the role to give.') }}</p>
+                <div class="sm-ev-sheet-actions">
+                    <button type="button" class="sm-rep-btn is-ghost" data-modal-back>{{ pixel_icon('arrow_left', 12) }}<span>{{ tr('Retour', 'Back') }}</span></button>
+                    <button type="button" class="granularity-btn active sm-ev-create" data-modal-create>{{ tr('Créer', 'Create') }}</button>
+                </div>
             </div>
-            <ul class="sm-conds" data-conds></ul>
-            <button type="button" class="sm-link-btn" data-add-cond>{{ pixel_icon('plus', 10) }}{{ tr('Ajouter une condition', 'Add a condition') }}</button>
-        </li>
+        </div>
+    </div>
+
+    <!-- Data and pieces of the events editor (server_manage.js) -->
+    <script type="application/json" id="smRoleData">{{ {'rules': roles_settings.rules, 'metrics': role_metrics, 'grants': role_grants} | tojson }}</script>
+    <template id="smRoleSelect">
+        <select class="top-select" data-tier-role aria-label="{{ tr('Rôle donné', 'Role given') }}">
+            <option value="">{{ tr('un rôle…', 'a role…') }}</option>
+            {% for r in roles %}
+            {% if r.admin %}<option value="{{ r.id }}" disabled data-note="{{ tr('administrateur', 'administrator') }}" data-note-kind="off">@{{ r.name }}</option>
+            {% elif r.managed %}<option value="{{ r.id }}" disabled data-note="{{ tr('géré par une intégration', 'managed by an integration') }}" data-note-kind="off">@{{ r.name }}</option>
+            {% elif not r.assignable %}<option value="{{ r.id }}" data-blocked="1"{% if r.dangerous %} data-danger="1"{% endif %} data-note="{{ tr('au-dessus du bot', 'above the bot') }}" data-note-kind="blocked">@{{ r.name }}</option>
+            {% elif r.dangerous %}<option value="{{ r.id }}" data-danger="1" data-note="{{ tr('droits de modération', 'moderation rights') }}" data-note-kind="warn">@{{ r.name }}</option>
+            {% else %}<option value="{{ r.id }}">@{{ r.name }}</option>{% endif %}
+            {% endfor %}
+        </select>
     </template>
-    <template id="smCondTpl">
-        <li class="sm-cond">
-            <select class="top-select sm-select-sm" data-cond-metric aria-label="{{ tr('Critère', 'Criterion') }}">
-                <option value="voice">{{ tr('Heures en vocal', 'Voice hours') }}</option>
-                <option value="messages">{{ tr('Messages', 'Messages') }}</option>
-                <option value="level">{{ tr('Niveau sur le serveur', 'Level on the server') }}</option>
-            </select>
-            <select class="top-select sm-select-sm" data-cond-scope aria-label="{{ tr('Période', 'Period') }}">
-                <option value="total">{{ tr('au total', 'in total') }}</option>
-                <option value="30d">{{ tr('sur 30 jours', 'over 30 days') }}</option>
-            </select>
-            <span class="sm-cond-op" aria-hidden="true">≥</span>
-            <input type="number" class="sm-number" data-cond-min min="1" step="1" value="10" aria-label="{{ tr('Seuil', 'Threshold') }}">
-            <button type="button" class="sm-icon-btn is-danger" data-cond-delete aria-label="{{ tr('Retirer la condition', 'Remove the condition') }}">{{ pixel_icon('close', 11) }}</button>
-        </li>
+    <template id="smEvIcons">
+        <span data-icon="voice">{{ pixel_icon('mic', 20) }}</span>
+        <span data-icon="messages">{{ pixel_icon('chat', 20) }}</span>
+        <span data-icon="level">{{ pixel_icon('trophy', 20) }}</span>
+        <span data-icon="join">{{ pixel_icon('user_check', 20) }}</span>
+        <span data-icon="mixed">{{ pixel_icon('sparkle', 20) }}</span>
+        <span data-icon="grip">{{ pixel_icon('menu', 15) }}</span>
+        <span data-icon="close">{{ pixel_icon('close', 14) }}</span>
+        <span data-icon="plus">{{ pixel_icon('plus', 12) }}</span>
+        <span data-icon="lock">{{ pixel_icon('lock', 15) }}</span>
+        <span data-icon="alert">{{ pixel_icon('alert', 15) }}</span>
+        <span data-icon="users">{{ pixel_icon('users', 15) }}</span>
+        <span data-icon="order">{{ pixel_icon('swap', 15) }}</span>
     </template>
+    <!-- Texts of the editor, translated with the page -->
+    <script type="application/json" id="smEvText">{{ {
+        'types': {'voice': tr('Temps en vocal', 'Voice time'), 'messages': tr('Messages', 'Messages'), 'level': tr('Niveau', 'Level'), 'join': tr('Arrivée sur le serveur', 'Joining the server'), 'mixed': tr('Combinaison', 'Combination')},
+        'metric': [['voice', tr('h en vocal', 'h in voice')], ['messages', tr('messages', 'messages')], ['level', tr('niveau', 'level')]],
+        'scope': [['total', tr('au total', 'in total')], ['30d', tr('sur 30 jours', 'over 30 days')]],
+        'criterion': tr('Critère', 'Criterion'), 'period': tr('Période', 'Period'),
+        'and': tr('et', 'and'), 'or': tr('ou', 'or'),
+        'match_tip': tr('Clique pour passer de « et » (toutes les conditions) à « ou » (au moins une).', 'Click to switch between “and” (all the conditions) and “or” (at least one).'),
+        'join_when': tr('Dès l’arrivée sur le serveur', 'As soon as they join the server'),
+        'new_when': tr('Quand un membre atteint', 'When a member reaches'),
+        'new_join': tr('Dès qu’un membre arrive sur le serveur', 'As soon as a member joins the server'),
+        'new_give': tr(', lui donner', ', give them'),
+        'tiers': tr('{n} paliers', '{n} tiers'), 'one_tier': tr('1 rôle', '1 role'),
+        'mode_high': tr('Seul le plus haut', 'Highest only'), 'mode_stack': tr('Cumuler', 'Stack'),
+        'mode_high_tip': tr('Le membre ne garde que le rôle du palier le plus haut qu’il atteint : en montant, il échange son rôle contre le suivant.', 'The member only keeps the role of the highest tier they reach: going up, they swap their role for the next one.'),
+        'mode_stack_tip': tr('Le membre reçoit le rôle de chaque palier qu’il atteint, et les garde tous.', 'The member gets the role of every tier they reach, and keeps them all.'),
+        'next_tier': tr('Palier suivant', 'Next tier'), 'add_cond': tr('condition', 'condition'),
+        'remove_cond': tr('Retirer la condition', 'Remove the condition'), 'remove_tier': tr('Retirer ce palier', 'Remove this tier'),
+        'delete_rule': tr('Supprimer l’événement', 'Delete the event'), 'move': tr('Glisser pour déplacer (ou flèches haut et bas)', 'Drag to move (or up and down arrows)'),
+        'members': tr('membre(s)', 'member(s)'), 'given': tr('{n} déjà donnés par le bot', '{n} already given by the bot'),
+        'count_tip': tr('Membres qui auraient ce rôle aujourd’hui.', 'Members who would have this role today.'),
+        'blocked': tr('Le bot ne peut pas encore donner ce rôle : il est placé au-dessus de son rôle « Hourglass » (voir l’aide plus bas).', 'The bot cannot give this role yet: it is placed above its “Hourglass” role (see the help below).'),
+        'danger': tr('Ce rôle donne des droits de modération : tous les membres qui remplissent ce palier l’obtiendront. Choisis des seuils élevés.', 'This role gives moderation rights: every member who meets this tier will get it. Choose high thresholds.'),
+        'danger_open': tr('Ce rôle donne des droits de modération et ce palier n’a aucune condition : tous les membres l’obtiendront, nouveaux venus compris.', 'This role gives moderation rights and this tier has no condition: every member will get it, newcomers included.'),
+        'order': tr('Ce palier est plus facile que le précédent : avec « seul le plus haut », range les paliers du plus facile au plus dur (glisse-le plus haut).', 'This tier is easier than the previous one: with “highest only”, order the tiers from easiest to hardest (drag it up).'),
+        'deleted': tr('Événement supprimé.', 'Event deleted.'), 'undo': tr('Annuler', 'Undo'),
+    } | tojson }}</script>
 </div>
 
 <!-- ======================================================== Journal -->

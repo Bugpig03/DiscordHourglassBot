@@ -3,6 +3,10 @@
 English version of the changelog, posted with the French one in the patch notes of the official Discord server.
 Older versions only exist in French (CHANGELOG.md).
 
+## Version 3.14.2 - Longer Bot Log - 30/11/2026
+
+- **Changed**: the bot's internal log is kept longer.
+
 ## Version 3.14.1 - Reliable Presence Snapshots - 29/11/2026
 
 - **Added**: presence history kept for 30 days instead of 7.

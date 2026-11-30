@@ -3,6 +3,13 @@
 English version of the changelog, posted with the French one in the patch notes of the official Discord server.
 Older versions only exist in French (CHANGELOG.md).
 
+## Version 3.54.0 - Bigger Charts and Reworked Management - 30/11/2026
+- **Added**: a click on the box of a chart opens it big, with its options still usable.
+- **Added**: "Advanced" filter on the Members and Servers pages, with bots and not tracked.
+- **Changed**: servers Hourglass was removed from and members no longer on any tracked server no longer show in the rankings by default.
+- **Changed**: server management, reports in Daily, Weekly and Monthly tabs, set in one sentence, with the next send and the latest sends of each.
+- **Changed**: server management, automatic roles reworked as events: choice of the trigger, drag and drop tiers and number of members per role.
+
 ## Version 3.53.0 - New Néo Arène Theme - 29/11/2026
 - **Added**: Néo Arène theme across the whole site, darker and calmer.
 - **Added**: web page for each automatic report (day, week, month) with a top 10, an interactive chart and navigation between periods.

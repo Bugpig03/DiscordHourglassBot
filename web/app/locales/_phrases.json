@@ -215,21 +215,9 @@
   "Pas encore de relevé : il apparaît 15 minutes après le démarrage du bot v3.3.0.",
   "No snapshot yet: it appears 15 minutes after bot v3.3.0 starts."
  ],
- "p0068": [
-  "30 derniers membres arrivés",
-  "Last 30 members to arrive"
- ],
  "p0069": [
   "Première activité vue par Hourglass, et le serveur où elle a eu lieu.",
   "First activity seen by Hourglass, and the server where it happened."
- ],
- "p0070": [
-  "30 derniers serveurs arrivés",
-  "Last 30 servers to arrive"
- ],
- "p0071": [
-  "Date d’ajout du bot, et départ éventuel.",
-  "When the bot was added, and left if it did."
  ],
  "p0072": [
   "Serveurs : arrivées et départs du bot",
@@ -1069,7 +1057,7 @@
  ],
  "p0329": [
   "En vocal maintenant",
-  "In voice right now"
+  "In voice now"
  ],
  "p0330": [
   "messages sur 24 h",
@@ -3991,10 +3979,6 @@
   "Rapport du mois",
   "Monthly report"
  ],
- "p1142": [
-  "Actifs",
-  "Active"
- ],
  "p1143": [
   "Nouveaux",
   "New"
@@ -4095,46 +4079,6 @@
   "Rapport mensuel",
   "Monthly report"
  ],
- "p1168": [
-  "Chaque jour à l’heure choisie : le bilan de la veille, heure par heure.",
-  "Every day at the chosen hour: the day before, hour by hour."
- ],
- "p1169": [
-  "Le jour et l’heure choisis : les 7 jours d’avant, jour par jour.",
-  "On the chosen day and hour: the 7 days before, day by day."
- ],
- "p1170": [
-  "Le 1er du mois à l’heure choisie : le mois d’avant, jour par jour.",
-  "On the 1st of the month at the chosen hour: the month before, day by day."
- ],
- "p1171": [
-  "Lundi",
-  "Monday"
- ],
- "p1172": [
-  "Mardi",
-  "Tuesday"
- ],
- "p1173": [
-  "Mercredi",
-  "Wednesday"
- ],
- "p1174": [
-  "Jeudi",
-  "Thursday"
- ],
- "p1175": [
-  "Vendredi",
-  "Friday"
- ],
- "p1176": [
-  "Samedi",
-  "Saturday"
- ],
- "p1177": [
-  "Dimanche",
-  "Sunday"
- ],
  "p1178": [
   "Le bot poste tout seul le bilan du serveur dans un salon, en carte image : vocal et messages comparés à la période d’avant, membres actifs, nouveaux membres, top 5 et heure de pointe. Les heures sont celles du fuseau du serveur ({tz}, onglet Général). Les profils privés et les bots n’apparaissent pas dans le top.",
   "The bot posts the server’s summary by itself in a channel, as an image card: voice and messages compared with the period before, active members, new members, top 5 and peak hour. Hours follow the server’s time zone ({tz}, General tab). Private profiles and bots stay out of the top."
@@ -4159,10 +4103,6 @@
   "Jour",
   "Day"
  ],
- "p1184": [
-  "Le 1er du mois",
-  "The 1st of the month"
- ],
  "p1185": [
   "Heure",
   "Hour"
@@ -4179,21 +4119,9 @@
   "Le bot poste la dernière période terminée, marquée « test », dans la minute.",
   "The bot posts the last finished period, marked “test”, within a minute."
  ],
- "p1190": [
-  "Aperçu de la dernière période",
-  "Preview of the last period"
- ],
  "p1191": [
   "Derniers envois",
   "Latest posts"
- ],
- "p1192": [
-  "Rapport",
-  "Report"
- ],
- "p1193": [
-  "État",
-  "Status"
  ],
  "p1194": [
   "test",
@@ -4307,26 +4235,6 @@
   "Le bot n’a pas la permission « Gérer les rôles » : il ne pourra donner aucun rôle.",
   "The bot lacks the “Manage roles” permission: it will not be able to give any role."
  ],
- "p1229": [
-  "Retirer le rôle quand la règle n’est plus remplie",
-  "Remove the role when the rule is no longer met"
- ],
- "p1230": [
-  "Utile pour les critères sur 30 jours (« actif ce mois-ci »). Le bot ne retire jamais un rôle donné à la main : seulement ceux qu’il a donnés lui-même. Supprimer une règle ou tout désactiver ne retire aucun rôle.",
-  "Useful for criteria over 30 days (“active this month”). The bot never removes a role given by hand: only the ones it gave itself. Deleting a rule or turning everything off removes no role."
- ],
- "p1231": [
-  "Règles",
-  "Rules"
- ],
- "p1233": [
-  "Aucune règle pour l’instant.",
-  "No rule yet."
- ],
- "p1234": [
-  "Ajouter une règle",
-  "Add a rule"
- ],
  "p1235": [
   "Un rôle n’apparaît pas ou est en rouge ?",
   "A role is missing or in red?"
@@ -4339,49 +4247,13 @@
   "Les rôles gérés par une intégration (bots, boosts) ne peuvent pas être donnés.",
   "Roles managed by an integration (bots, boosts) cannot be given."
  ],
- "p1239": [
-  "Choisir un rôle…",
-  "Choose a role…"
- ],
  "p1240": [
   "au-dessus du bot",
   "above the bot"
  ],
- "p1241": [
-  "Monter",
-  "Move up"
- ],
- "p1242": [
-  "Descendre",
-  "Move down"
- ],
- "p1243": [
-  "Supprimer la règle",
-  "Delete the rule"
- ],
  "p1244": [
   "Le bot ne peut pas encore donner ce rôle : il est placé au-dessus de son rôle « Hourglass » (voir l’aide plus bas).",
   "The bot cannot give this role yet: it is placed above its “Hourglass” role (see the help below)."
- ],
- "p1245": [
-  "Le membre doit remplir",
-  "The member must meet"
- ],
- "p1246": [
-  "Conditions à remplir",
-  "Conditions to meet"
- ],
- "p1247": [
-  "toutes les conditions (ET)",
-  "all the conditions (AND)"
- ],
- "p1248": [
-  "au moins une condition (OU)",
-  "at least one condition (OR)"
- ],
- "p1249": [
-  "Ajouter une condition",
-  "Add a condition"
  ],
  "p1250": [
   "Critère",
@@ -4394,10 +4266,6 @@
  "p1252": [
   "sur 30 jours",
   "over 30 days"
- ],
- "p1253": [
-  "Seuil",
-  "Threshold"
  ],
  "p1254": [
   "Retirer la condition",
@@ -4427,10 +4295,6 @@
   "Maximum : {n} règles, {t} paliers par règle et {total} paliers en tout.",
   "Maximum: {n} rules, {t} tiers per rule and {total} tiers in all."
  ],
- "p1262": [
-  "Plusieurs paliers atteints",
-  "Several tiers reached"
- ],
  "p1263": [
   "Seul le plus haut",
   "Highest only"
@@ -4439,41 +4303,9 @@
   "Cumuler",
   "Stack"
  ],
- "p1265": [
-  "Monter la règle",
-  "Move the rule up"
- ],
- "p1266": [
-  "Descendre la règle",
-  "Move the rule down"
- ],
- "p1267": [
-  "Le membre ne garde que le rôle du palier le plus haut qu’il atteint : en montant, il échange son rôle contre le suivant. Range les paliers du plus facile au plus dur.",
-  "The member only keeps the role of the highest tier they reach: going up, they swap their role for the next one. Order the tiers from easiest to hardest."
- ],
  "p1268": [
   "Le membre reçoit le rôle de chaque palier qu’il atteint, et les garde tous.",
   "The member gets the role of every tier they reach, and keeps them all."
- ],
- "p1269": [
-  "Ajouter un palier",
-  "Add a tier"
- ],
- "p1270": [
-  "Supprimer le palier",
-  "Delete the tier"
- ],
- "p1271": [
-  "Règle {n}",
-  "Rule {n}"
- ],
- "p1272": [
-  "Palier {n}",
-  "Tier {n}"
- ],
- "p1273": [
-  "Rôle",
-  "Role"
  ],
  "p1274": [
   "Le bot félicite les membres qui montent de niveau sur ce serveur.",
@@ -4483,10 +4315,6 @@
   "Son dernier salon écrit ; en vocal, le salon des annonces.",
   "Their last text channel; in voice, the announcement channel."
  ],
- "p1276": [
-  "Le bilan du serveur posté tout seul dans un salon, en carte image.",
-  "The server’s summary posted by itself in a channel, as an image card."
- ],
  "p1277": [
   "Envoyer un test",
   "Send a test"
@@ -4494,14 +4322,6 @@
  "p1278": [
   "Enregistre d’abord tes changements pour les tester.",
   "Save your changes first to test them."
- ],
- "p1279": [
-  "Des rôles donnés et retirés tout seuls selon le temps en vocal, les messages ou le niveau, par paliers.",
-  "Roles given and removed by themselves according to voice time, messages or level, by tiers."
- ],
- "p1280": [
-  "Chaque règle est une suite de paliers, chacun avec son rôle.",
-  "Each rule is a series of tiers, each with its role."
  ],
  "p1281": [
   "Serveur privé",
@@ -5171,21 +4991,9 @@
   "Conditions d’utilisation",
   "Terms of use"
  ],
- "p1450": [
-  "Une règle est une progression de paliers : chaque palier donne un rôle quand ses conditions sont remplies (jusqu’à {n} par palier). Par exemple 10 h en vocal → @Habitué, 50 h → @Vétéran, 100 h → @Légende. Le chiffre à droite de chaque palier compte les membres qui auraient ce rôle aujourd’hui. Un palier sans condition est donné à tous les membres, dès leur arrivée.",
-  "A rule is a progression of tiers: each tier gives a role when its conditions are met (up to {n} per tier). For example 10 h in voice → @Regular, 50 h → @Veteran, 100 h → @Legend. The figure on the right of each tier counts the members who would have that role today. A tier without condition is given to every member, as soon as they join."
- ],
- "p1451": [
-  "Aucune condition : tous les membres ont ce rôle, dès leur arrivée sur le serveur.",
-  "No condition: every member gets this role, as soon as they join the server."
- ],
  "p1452": [
   "Ce rôle donne des droits de modération et ce palier n’a aucune condition : tous les membres l’obtiendront, nouveaux venus compris.",
   "This role gives moderation rights and this tier has no condition: every member will get it, newcomers included."
- ],
- "p1453": [
-  "Sans condition",
-  "No condition"
  ],
  "p1454": [
   "Copier l’identifiant Discord ({id})",
@@ -5474,5 +5282,457 @@
  "p1528": [
   "{n} personnes actuellement sur les serveurs du bot",
   "{n} people on the bot’s servers right now"
+ ],
+ "p1529": [
+  "Récents",
+  "Newest"
+ ],
+ "p1530": [
+  "Anciens",
+  "Oldest"
+ ],
+ "p1531": [
+  "50 derniers membres arrivés",
+  "Last 50 members to arrive"
+ ],
+ "p1532": [
+  "Présents",
+  "Present"
+ ],
+ "p1533": [
+  "Partis",
+  "Left"
+ ],
+ "p1534": [
+  "50 derniers serveurs arrivés",
+  "Last 50 servers to arrive"
+ ],
+ "p1535": [
+  "Date d’ajout du bot (ou de son retour), et départ éventuel.",
+  "When the bot was added (or came back), and left if it did."
+ ],
+ "p1536": [
+  "Ouvertes depuis plus de 24 h : le bot a sans doute manqué le départ. Le dernier signal est le dernier passage du bot sur la session.",
+  "Open for more than 24 h: the bot probably missed the leave. The last sign is the last time the bot checked the session."
+ ],
+ "p1537": [
+  "Ouverte le {d}",
+  "Opened on {d}"
+ ],
+ "p1538": [
+  "depuis {n} h",
+  "for {n} h"
+ ],
+ "p1539": [
+  "dernier signal",
+  "last sign"
+ ],
+ "p1540": [
+  "aucun signal",
+  "no sign"
+ ],
+ "p1541": [
+  "Le bot est revenu sur ce serveur à cette date",
+  "The bot came back to this server on that date"
+ ],
+ "p1542": [
+  "(retour)",
+  "(back)"
+ ],
+ "p1543": [
+  "Une seule connexion",
+  "A single login"
+ ],
+ "p1544": [
+  "Une fois",
+  "Once"
+ ],
+ "p1545": [
+  "5 connexions ou plus",
+  "5 logins or more"
+ ],
+ "p1546": [
+  "Habitués",
+  "Regulars"
+ ],
+ "p1547": [
+  "Trier",
+  "Sort"
+ ],
+ "p1548": [
+  "Récentes",
+  "Latest"
+ ],
+ "p1549": [
+  "Première connexion la plus récente",
+  "Most recent first login"
+ ],
+ "p1550": [
+  "Plus connectés",
+  "Most logins"
+ ],
+ "p1551": [
+  "Dernière connexion la plus ancienne",
+  "Oldest last login"
+ ],
+ "p1552": [
+  "Inactifs",
+  "Idle"
+ ],
+ "p1553": [
+  "100 derniers comptes connectés au site.",
+  "The 100 accounts that logged in to the site last."
+ ],
+ "p1554": [
+  "Types de lignes",
+  "Kinds of lines"
+ ],
+ "p1555": [
+  "Afficher :",
+  "Show:"
+ ],
+ "p1556": [
+  "« Heartbeat actualisé », toutes les 30 secondes",
+  "“Heartbeat updated”, every 30 seconds"
+ ],
+ "p1557": [
+  "Heartbeat",
+  "Heartbeat"
+ ],
+ "p1558": [
+  "Une ligne par message envoyé",
+  "One line per message sent"
+ ],
+ "p1559": [
+  "Relevés de présence et de membres, top.gg",
+  "Presence and member snapshots, top.gg"
+ ],
+ "p1560": [
+  "Relevés",
+  "Snapshots"
+ ],
+ "p1561": [
+  "Niveaux, rôles, rapports, patch notes",
+  "Levels, roles, reports, patch notes"
+ ],
+ "p1562": [
+  "Fonctions",
+  "Features"
+ ],
+ "p1563": [
+  "Quotidien",
+  "Daily"
+ ],
+ "p1564": [
+  "Hebdo",
+  "Weekly"
+ ],
+ "p1565": [
+  "Mensuel",
+  "Monthly"
+ ],
+ "p1566": [
+  "lundi",
+  "Monday"
+ ],
+ "p1567": [
+  "mardi",
+  "Tuesday"
+ ],
+ "p1568": [
+  "mercredi",
+  "Wednesday"
+ ],
+ "p1569": [
+  "jeudi",
+  "Thursday"
+ ],
+ "p1570": [
+  "vendredi",
+  "Friday"
+ ],
+ "p1571": [
+  "samedi",
+  "Saturday"
+ ],
+ "p1572": [
+  "dimanche",
+  "Sunday"
+ ],
+ "p1573": [
+  "Fuseau du serveur, modifiable dans l’onglet Général.",
+  "Server time zone, set in the General tab."
+ ],
+ "p1574": [
+  "Prochain envoi",
+  "Next send"
+ ],
+ "p1575": [
+  "Chaque jour à",
+  "Every day at"
+ ],
+ "p1576": [
+  "Chaque",
+  "Every"
+ ],
+ "p1577": [
+  "à",
+  "at"
+ ],
+ "p1578": [
+  "Le 1er de chaque mois à",
+  "On the 1st of every month at"
+ ],
+ "p1579": [
+  "poster le bilan de la veille dans",
+  "post the summary of the day before in"
+ ],
+ "p1580": [
+  "poster le bilan des 7 jours d’avant dans",
+  "post the summary of the 7 days before in"
+ ],
+ "p1581": [
+  "poster le bilan du mois d’avant dans",
+  "post the summary of the month before in"
+ ],
+ "p1582": [
+  "un salon…",
+  "a channel…"
+ ],
+ "p1583": [
+  "et mentionner",
+  "and mention"
+ ],
+ "p1584": [
+  "personne",
+  "nobody"
+ ],
+ "p1585": [
+  "Dernier rapport sur le site",
+  "Latest report on the site"
+ ],
+ "p1586": [
+  "Rien d’envoyé pour l’instant.",
+  "Nothing sent yet."
+ ],
+ "p1587": [
+  "La carte de la dernière période terminée, telle que le bot la posterait.",
+  "The card of the last finished period, as the bot would post it."
+ ],
+ "p1588": [
+  "{d} j {h} h",
+  "{d} d {h} h"
+ ],
+ "p1589": [
+  "{h} h {m} min",
+  "{h} h {m} min"
+ ],
+ "p1590": [
+  "{m} min",
+  "{m} min"
+ ],
+ "p1591": [
+  "Chaque jour",
+  "Every day"
+ ],
+ "p1592": [
+  "Le 1er",
+  "The 1st"
+ ],
+ "p1593": [
+  "salon à choisir",
+  "channel to choose"
+ ],
+ "p1594": [
+  "dans {t}",
+  "in {t}"
+ ],
+ "p1595": [
+  "Choisis un salon pour l’activer.",
+  "Choose a channel to turn it on."
+ ],
+ "p1596": [
+  "Aucun événement",
+  "No event"
+ ],
+ "p1597": [
+  "Ajoute un déclencheur : le bot donnera le rôle tout seul aux membres qui le remplissent.",
+  "Add a trigger: the bot will give the role by itself to the members who meet it."
+ ],
+ "p1598": [
+  "Ajouter un événement",
+  "Add an event"
+ ],
+ "p1599": [
+  "Retirer le rôle quand la condition n’est plus remplie",
+  "Remove the role when the condition is no longer met"
+ ],
+ "p1600": [
+  "Utile pour les critères sur 30 jours (« actif ce mois-ci »). Le bot ne retire jamais un rôle donné à la main : seulement ceux qu’il a donnés lui-même. Supprimer un événement ou tout désactiver ne retire aucun rôle.",
+  "Useful for criteria over 30 days (“active this month”). The bot never removes a role given by hand: only the ones it gave itself. Deleting an event or turning everything off removes no role."
+ ],
+ "p1601": [
+  "Nouvel événement",
+  "New event"
+ ],
+ "p1602": [
+  "Régler l’événement",
+  "Set the event"
+ ],
+ "p1603": [
+  "Fermer",
+  "Close"
+ ],
+ "p1604": [
+  "Qu’est-ce qui déclenche le rôle ?",
+  "What triggers the role?"
+ ],
+ "p1605": [
+  "Temps en vocal",
+  "Voice time"
+ ],
+ "p1606": [
+  "Quand un membre atteint un nombre d’heures en vocal.",
+  "When a member reaches a number of hours in voice."
+ ],
+ "p1607": [
+  "Quand un membre atteint un nombre de messages.",
+  "When a member reaches a number of messages."
+ ],
+ "p1608": [
+  "Quand un membre atteint un niveau sur ce serveur.",
+  "When a member reaches a level on this server."
+ ],
+ "p1609": [
+  "Arrivée sur le serveur",
+  "Joining the server"
+ ],
+ "p1610": [
+  "Pour chaque membre, dès son arrivée.",
+  "For every member, as soon as they join."
+ ],
+ "p1611": [
+  "Combinaison",
+  "Combination"
+ ],
+ "p1612": [
+  "Plusieurs conditions ensemble, vocal et messages par exemple.",
+  "Several conditions together, voice and messages for example."
+ ],
+ "p1613": [
+  "Choisis le rôle à donner.",
+  "Choose the role to give."
+ ],
+ "p1614": [
+  "Retour",
+  "Back"
+ ],
+ "p1615": [
+  "Créer",
+  "Create"
+ ],
+ "p1616": [
+  "un rôle…",
+  "a role…"
+ ],
+ "p1617": [
+  "h en vocal",
+  "h in voice"
+ ],
+ "p1618": [
+  "niveau",
+  "level"
+ ],
+ "p1619": [
+  "et",
+  "and"
+ ],
+ "p1620": [
+  "ou",
+  "or"
+ ],
+ "p1621": [
+  "Clique pour passer de « et » (toutes les conditions) à « ou » (au moins une).",
+  "Click to switch between “and” (all the conditions) and “or” (at least one)."
+ ],
+ "p1622": [
+  "Dès l’arrivée sur le serveur",
+  "As soon as they join the server"
+ ],
+ "p1623": [
+  "Quand un membre atteint",
+  "When a member reaches"
+ ],
+ "p1624": [
+  "Dès qu’un membre arrive sur le serveur",
+  "As soon as a member joins the server"
+ ],
+ "p1625": [
+  ", lui donner",
+  ", give them"
+ ],
+ "p1626": [
+  "{n} paliers",
+  "{n} tiers"
+ ],
+ "p1627": [
+  "1 rôle",
+  "1 role"
+ ],
+ "p1628": [
+  "Le membre ne garde que le rôle du palier le plus haut qu’il atteint : en montant, il échange son rôle contre le suivant.",
+  "The member only keeps the role of the highest tier they reach: going up, they swap their role for the next one."
+ ],
+ "p1629": [
+  "Palier suivant",
+  "Next tier"
+ ],
+ "p1630": [
+  "condition",
+  "condition"
+ ],
+ "p1631": [
+  "Retirer ce palier",
+  "Remove this tier"
+ ],
+ "p1632": [
+  "Supprimer l’événement",
+  "Delete the event"
+ ],
+ "p1633": [
+  "Glisser pour déplacer (ou flèches haut et bas)",
+  "Drag to move (or up and down arrows)"
+ ],
+ "p1634": [
+  "Membres qui auraient ce rôle aujourd’hui.",
+  "Members who would have this role today."
+ ],
+ "p1635": [
+  "Ce palier est plus facile que le précédent : avec « seul le plus haut », range les paliers du plus facile au plus dur (glisse-le plus haut).",
+  "This tier is easier than the previous one: with “highest only”, order the tiers from easiest to hardest (drag it up)."
+ ],
+ "p1636": [
+  "Événement supprimé.",
+  "Event deleted."
+ ],
+ "p1638": [
+  "Agrandir le graphique",
+  "Enlarge the chart"
+ ],
+ "p1639": [
+  "Agrandir",
+  "Enlarge"
+ ],
+ "p1640": [
+  "Non suivis",
+  "Not tracked"
+ ],
+ "p1643": [
+  "Paramètres avancés",
+  "Advanced settings"
+ ],
+ "p1644": [
+  "Avancé",
+  "Advanced"
  ]
 }

@@ -1,5 +1,12 @@
 # Hourglass - WEB APP - CHANGELOG
 
+## Version 3.54.0 - Graphiques en Grand et Gestion Repensée - 30/11/2026
+- **Ajout** : un clic sur la boîte d'un graphique l'ouvre en grand, avec ses options toujours utilisables.
+- **Ajout** : filtre « Avancé » sur les pages Membres et Serveurs, avec les bots et les non suivis.
+- **Modification** : les serveurs d'où Hourglass a été retiré et les membres qui ne sont plus sur aucun serveur suivi n'apparaissent plus dans les classements par défaut.
+- **Modification** : gestion du serveur, rapports en onglets Quotidien, Hebdo et Mensuel, réglés en une phrase, avec le prochain envoi et les derniers envois de chacun.
+- **Modification** : gestion du serveur, rôles automatiques repensés en événements : choix du déclencheur, paliers en glisser-déposer et nombre de membres par rôle.
+
 ## Version 3.53.0 - Nouveau Thème Néo Arène - 29/11/2026
 - **Ajout** : thème Néo Arène sur tout le site, plus sombre et plus calme.
 - **Ajout** : page web de chaque rapport automatique (jour, semaine, mois) avec top 10, graphique interactif et navigation entre les périodes.
