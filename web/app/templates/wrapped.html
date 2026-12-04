@@ -1,0 +1,316 @@
+{% extends "base.html" %}
+
+{% set who = member.name if member else '' %}
+{% block title %}{% if member %}{{ tr('Wrapped {y} de {name}', '{name}’s Wrapped {y}', y=year, name=who) }}{% else %}{{ tr('Wrapped {y}', 'Wrapped {y}', y=year) }}{% endif %} - Hourglass{% endblock %}
+{% block meta_description %}{% if w %}{{ tr('L’année {y} de {name} sur Discord : {h} h en vocal, {m} messages, {d} jours actifs.', '{name}’s year {y} on Discord: {h} h in voice, {m} messages, {d} active days.', y=year, name=who, h=(w.voice / 3600) | round(0) | int, m=w.messages, d=w.active_days) }}{% else %}{{ tr('Le résumé de ton année sur Discord, par Hourglass.', 'Your year on Discord, summed up by Hourglass.') }}{% endif %}{% endblock %}
+{% block og_image %}{% if og_image %}{{ og_image }}{% else %}{{ super() }}{% endif %}{% endblock %}
+{% block og_card %}{% if og_image %}summary_large_image{% else %}summary{% endif %}{% endblock %}
+{% block theme_color %}#b07cff{% endblock %}
+
+{% macro hours(seconds) %}{% set h = seconds / 3600 %}{{ (h | round(1) | num(1)) if h < 100 else (h | round(0) | int | num) }}{% endmacro %}
+{% macro top(pct) %}{% if pct and pct <= 50 %}<span class="wr-top">{{ tr('Top {n} %', 'Top {n}%', n=pct) }}</span>{% endif %}{% endmacro %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/wrapped.css', v=asset_version('css/pages/wrapped.css')) }}">
+
+{% if not open %}
+{# ============================================================ countdown: nothing shown before the opening #}
+<section class="wr-wait">
+    <div class="wr-wait-box">
+        <p class="wr-kicker">Hourglass Wrapped</p>
+        <h1 class="wr-wait-year">{{ year }}</h1>
+        {% if member %}<p class="wr-wait-who"><img src="{{ member.avatar or url_for('static', filename='images/base_avatar_big.png') }}" alt="" data-fallback="{{ url_for('static', filename='images/base_avatar_big.png') }}"> {{ tr('L’année de {name} arrive bientôt.', '{name}’s year is coming soon.', name=who) }}</p>{% endif %}
+        <p class="wr-wait-when">{{ tr('Disponible le 1er janvier {y} à 10 h 00', 'Out on January 1, {y} at 10:00 am', y=year + 1) }} <small>({{ tr('heure de Paris', 'Paris time') }})</small></p>
+        <p class="wr-wait-period">{{ tr('Tes stats du 1er janvier au 31 décembre {y}', 'Your stats from January 1 to December 31, {y}', y=year) }}</p>
+        <div class="wr-count" data-opens="{{ opens_at.isoformat() }}" aria-live="polite">
+            <div><b data-cd="d">–</b><span>{{ tr('jours', 'days') }}</span></div>
+            <div><b data-cd="h">–</b><span>{{ tr('heures', 'hours') }}</span></div>
+            <div><b data-cd="m">–</b><span>{{ tr('minutes', 'minutes') }}</span></div>
+            <div><b data-cd="s">–</b><span>{{ tr('secondes', 'seconds') }}</span></div>
+        </div>
+        <p class="wr-wait-note">{{ tr('Ton temps en vocal, tes messages, ton meilleur jour, tes serveurs et tes amis de l’année, en quelques écrans à partager.', 'Your voice time, messages, best day, servers and friends of the year, in a few screens to share.') }}</p>
+        {% if not member %}
+        {# Signing in comes first; a name typed below works too (the Wrapped is public) #}
+        {% if not current_user %}<a class="wr-btn wr-login" href="{{ url_for('auth.login', next=request.path) }}">{{ pixel_icon('discord', 16) }}{{ tr('Se connecter avec Discord', 'Sign in with Discord') }}</a>{% endif %}
+        <form class="wr-find" method="get" action="{{ url_for('wrapped.year_page', year=year) }}">
+            <span class="wr-find-or">{{ tr('ou par pseudo', 'or by name') }}</span>
+            <input type="text" name="q" value="{{ query or '' }}" maxlength="40" autocomplete="off" spellcheck="false" required
+                   placeholder="{{ tr('Ton pseudo Discord', 'Your Discord name') }}" aria-label="{{ tr('Ton pseudo Discord', 'Your Discord name') }}">
+            <button type="submit" class="wr-find-go" aria-label="{{ tr('Voir mon Wrapped', 'See my Wrapped') }}">›</button>
+        </form>
+        {% if not_found %}<p class="wr-find-error">{{ tr('Aucun membre trouvé pour « {q} ».', 'No member found for “{q}”.', q=query) }}</p>{% endif %}
+        {% endif %}
+    </div>
+</section>
+
+{% elif private %}
+<section class="wr-wait"><div class="wr-wait-box">
+    <p class="wr-kicker">Hourglass Wrapped {{ year }}</p>
+    <h1 class="wr-wait-title">{{ pixel_icon('lock', 22) }} {{ tr('Profil privé', 'Private profile') }}</h1>
+    <p class="wr-wait-note">{{ tr('{name} a mis son profil en privé : son Wrapped n’est visible que par lui-même.', '{name} made their profile private: their Wrapped is only visible to them.', name=who) }}</p>
+</div></section>
+
+{% elif w and not (w.voice >= 60 or w.messages > 0) %}
+<section class="wr-wait"><div class="wr-wait-box">
+    <p class="wr-kicker">Hourglass Wrapped {{ year }}</p>
+    <h1 class="wr-wait-title">{{ tr('Pas d’activité en {y}', 'No activity in {y}', y=year) }}</h1>
+    <p class="wr-wait-note">{{ tr('Hourglass n’a rien enregistré pour {name} cette année.', 'Hourglass recorded nothing for {name} this year.', name=who) }}</p>
+</div></section>
+
+{% else %}
+{% set you = is_owner %}
+{% set voice_h = w.voice / 3600 %}
+{% set weekdays = [tr('lundi', 'Monday'), tr('mardi', 'Tuesday'), tr('mercredi', 'Wednesday'), tr('jeudi', 'Thursday'), tr('vendredi', 'Friday'), tr('samedi', 'Saturday'), tr('dimanche', 'Sunday')] %}
+{% set style = styles[w.style] %}
+{% set avatar = member.avatar or url_for('static', filename='images/base_avatar_big.png') %}
+{% set peak_month = (w.months | map(attribute=0) | max) if w.months else 0 %}
+
+{# ============================================================ the story: one slide at a time, full screen #}
+<div class="wr-story" id="wrStory" role="dialog" aria-modal="true" aria-label="{{ tr('Wrapped {y}', 'Wrapped {y}', y=year) }}" hidden>
+    <div class="wr-frame">
+        <div class="wr-bars" aria-hidden="true"></div>
+        <div class="wr-top-actions">
+            <span class="wr-tag">{{ pixel_icon('hourglass', 13) }} Wrapped {{ year }}</span>
+            <button type="button" class="wr-icon" data-wr-pause aria-label="{{ tr('Pause', 'Pause') }}"><i class="wr-pause-ico"></i></button>
+            <button type="button" class="wr-icon" data-wr-close aria-label="{{ tr('Passer au récap', 'Skip to the recap') }}">{{ pixel_icon('close', 14) }}</button>
+        </div>
+
+        <section class="wr-slide" data-tone="intro">
+            <div class="wr-deco" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <img class="wr-in wr-avatar" style="--i:0" src="{{ avatar }}" alt="" data-fallback="{{ url_for('static', filename='images/base_avatar_big.png') }}">
+            <p class="wr-in wr-kicker" style="--i:1">Hourglass Wrapped</p>
+            <h2 class="wr-in wr-giant" style="--i:2">{{ year }}</h2>
+            <p class="wr-in wr-lead" style="--i:3">{% if you %}{{ tr('Ton année sur Discord, en quelques chiffres.', 'Your year on Discord, in a few numbers.') }}{% else %}{{ tr('L’année de {name} sur Discord.', '{name}’s year on Discord.', name=who) }}{% endif %}</p>
+            <p class="wr-in wr-small" style="--i:4">{{ tr('Du 1er janvier au 31 décembre {y}', 'From January 1 to December 31, {y}', y=year) }}</p>
+            <p class="wr-in wr-hint" style="--i:5">{{ tr('Touche pour continuer', 'Tap to continue') }} ›</p>
+        </section>
+
+        <section class="wr-slide" data-tone="voice">
+            <div class="wr-deco" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <p class="wr-in wr-kicker" style="--i:0">{{ pixel_icon('mic', 14) }} {{ tr('En vocal', 'In voice') }}</p>
+            <p class="wr-in wr-big" style="--i:1"><b data-count="{{ voice_h | round(1) }}" data-dec="{{ 1 if voice_h < 100 else 0 }}">0</b><span>h</span></p>
+            <p class="wr-in wr-lead" style="--i:2">{% if voice_h >= 4 %}{{ tr('Soit environ {n} films à la suite.', 'About {n} movies back to back.', n=(voice_h / 2) | round(0) | int | num) }}{% else %}{{ tr('passées en vocal cette année.', 'spent in voice this year.') }}{% endif %}{% if voice_h >= 48 %}<br>{{ tr('Ou {n} jours entiers, sans dormir.', 'Or {n} whole days, without sleeping.', n=(voice_h / 24) | round(0) | int | num) }}{% endif %}</p>
+            <div class="wr-in wr-chips" style="--i:3">{{ top(w.top_voice) }}{% if w.previous and w.previous.voice %}{% set dv = ((w.voice - w.previous.voice) / w.previous.voice * 100) | round(0) | int %}<span class="wr-chip">{{ ('+' if dv >= 0 else '') ~ dv }} % {{ tr('vs {y}', 'vs {y}', y=year - 1) }}</span>{% endif %}</div>
+            {% if w.top_voice and w.top_voice <= 50 %}<p class="wr-in wr-small" style="--i:4">{{ tr('des {n} membres suivis par Hourglass', 'of the {n} members tracked by Hourglass', n=w.members | num) }}</p>{% endif %}
+        </section>
+
+        <section class="wr-slide" data-tone="messages">
+            <div class="wr-deco" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <p class="wr-in wr-kicker" style="--i:0">{{ pixel_icon('chat', 14) }} {{ tr('Messages', 'Messages') }}</p>
+            <p class="wr-in wr-big" style="--i:1"><b data-count="{{ w.messages }}">0</b></p>
+            <p class="wr-in wr-lead" style="--i:2">{% if w.messages >= 365 %}{{ tr('Environ {n} par jour en moyenne.', 'About {n} a day on average.', n=(w.messages / w.days_in_year) | round(0) | int | num) }}{% else %}{{ tr('messages envoyés cette année.', 'messages sent this year.') }}{% endif %}</p>
+            <div class="wr-in wr-chips" style="--i:3">{{ top(w.top_messages) }}{% if w.previous and w.previous.messages %}{% set dm = ((w.messages - w.previous.messages) / w.previous.messages * 100) | round(0) | int %}<span class="wr-chip">{{ ('+' if dm >= 0 else '') ~ dm }} % {{ tr('vs {y}', 'vs {y}', y=year - 1) }}</span>{% endif %}</div>
+        </section>
+
+        <section class="wr-slide" data-tone="days">
+            <div class="wr-deco" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <p class="wr-in wr-kicker" style="--i:0">{{ pixel_icon('calendar_check', 14) }} {{ tr('Jours actifs', 'Active days') }}</p>
+            <div class="wr-in wr-ring" style="--i:1; --ratio: {{ (w.active_days / w.days_in_year) | round(3) }}" data-ring>
+                <div><b data-count="{{ w.active_days }}">0</b><span>/ {{ w.days_in_year }}</span></div>
+            </div>
+            <div class="wr-in wr-chips" style="--i:2">{{ top(w.top_days) }}</div>
+            {% if w.streak >= 2 %}<p class="wr-in wr-lead" style="--i:3">{{ tr('Record : {n} jours d’affilée.', 'Record: {n} days in a row.', n=w.streak) }}</p>{% endif %}
+        </section>
+
+        {% if w.best_day %}
+        <section class="wr-slide" data-tone="best">
+            <div class="wr-deco" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <p class="wr-in wr-kicker" style="--i:0">{{ pixel_icon('star', 14) }} {{ tr('Le meilleur jour', 'The best day') }}</p>
+            <h2 class="wr-in wr-date" style="--i:1">{{ w.best_day.label }}</h2>
+            <p class="wr-in wr-lead" style="--i:2">{% if w.best_day.voice >= 60 %}<b>{{ hours(w.best_day.voice) }} h</b> {{ tr('en vocal', 'in voice') }}{% endif %}{% if w.best_day.voice >= 60 and w.best_day.messages %} · {% endif %}{% if w.best_day.messages %}<b>{{ w.best_day.messages | num }}</b> {{ tr('messages', 'messages') }}{% endif %}</p>
+            <div class="wr-in wr-months" style="--i:3" aria-label="{{ tr('Heures en vocal par mois', 'Voice hours per month') }}">
+                {% for m in w.months %}<div class="wr-month{% if w.best_month and loop.index == w.best_month.month %} is-best{% endif %}"><i data-bar="{{ (m[0] / peak_month) | round(3) if peak_month else 0 }}"></i><span>{{ w.month_names[loop.index0][:1] }}</span></div>{% endfor %}
+            </div>
+            {% if w.best_month %}<p class="wr-in wr-small" style="--i:4">{{ tr('Mois le plus actif : {m}', 'Busiest month: {m}', m=w.best_month.label) }}</p>{% endif %}
+        </section>
+        {% endif %}
+
+        {% if w.hour is not none %}
+        <section class="wr-slide" data-tone="habits">
+            <div class="wr-deco" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <p class="wr-in wr-kicker" style="--i:0">{{ pixel_icon('clock', 14) }} {{ tr('Les habitudes', 'The habits') }}</p>
+            <p class="wr-in wr-big" style="--i:1"><b>{{ w.hour }}</b><span>h</span></p>
+            <p class="wr-in wr-lead" style="--i:2">{{ tr('L’heure la plus active de la journée.', 'The busiest hour of the day.') }}</p>
+            {% if w.weekday is not none %}<p class="wr-in wr-lead" style="--i:3">{{ tr('Jour préféré : le {d}.', 'Favorite day: {d}.', d=weekdays[w.weekday]) }}</p>{% endif %}
+            {% if w.exact_label %}<p class="wr-in wr-small" style="--i:4">{{ tr('Heures du vocal mesurées depuis le {d}', 'Voice hours measured since {d}', d=w.exact_label) }}</p>{% endif %}
+        </section>
+        {% endif %}
+
+        {% if w.servers %}
+        <section class="wr-slide" data-tone="servers">
+            <div class="wr-deco" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <p class="wr-in wr-kicker" style="--i:0">{{ pixel_icon('servers', 14) }} {{ tr('Le serveur préféré', 'The favorite server') }}</p>
+            {% set s0 = w.servers[0] %}
+            <div class="wr-in wr-hero-server" style="--i:1">
+                {% if s0.avatar %}<img src="{{ s0.avatar }}" alt="" data-fallback="hide">{% else %}<span class="wr-ph">{{ pixel_icon('lock' if s0.private else 'servers', 30) }}</span>{% endif %}
+                <h2>{{ s0.name }}</h2>
+                <p>{% if s0.voice >= 60 %}{{ hours(s0.voice) }} h {{ tr('en vocal', 'in voice') }}{% endif %}{% if s0.voice >= 60 and s0.messages %} · {% endif %}{% if s0.messages %}{{ s0.messages | num }} {{ tr('messages', 'messages') }}{% endif %}</p>
+            </div>
+            {% if w.servers | length > 1 %}
+            <ol class="wr-in wr-podium" style="--i:2" start="2">
+                {% for s in w.servers[1:] %}<li>{% if s.avatar %}<img src="{{ s.avatar }}" alt="" data-fallback="hide">{% endif %}<span>{{ s.name }}</span></li>{% endfor %}
+            </ol>
+            {% endif %}
+            {% if w.voice_channel %}<p class="wr-in wr-lead" style="--i:3">{{ tr('Salon favori : {c}', 'Favorite channel: {c}', c='🔊 ' ~ w.voice_channel.name) }}</p>{% elif w.text_channel %}<p class="wr-in wr-lead" style="--i:3">{{ tr('Salon favori : {c}', 'Favorite channel: {c}', c='# ' ~ w.text_channel.name) }}</p>{% endif %}
+            {% if w.servers_count > 1 %}<p class="wr-in wr-small" style="--i:4">{{ tr('Actif sur {n} serveurs cette année', 'Active on {n} servers this year', n=w.servers_count) }}</p>{% endif %}
+        </section>
+        {% endif %}
+
+        {% if w.friends %}
+        <section class="wr-slide" data-tone="friends">
+            <div class="wr-deco" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <p class="wr-in wr-kicker" style="--i:0">{{ pixel_icon('users', 14) }} {{ tr('Les meilleurs amis', 'The best friends') }}</p>
+            {% set f0 = w.friends[0] %}
+            <div class="wr-in wr-friend" style="--i:1">
+                <img src="{{ avatar }}" alt="" data-fallback="{{ url_for('static', filename='images/base_avatar_big.png') }}">
+                <span class="wr-heart">{{ pixel_icon('heart', 22) }}</span>
+                <img src="{{ f0.avatar or url_for('static', filename='images/base_avatar_big.png') }}" alt="" data-fallback="{{ url_for('static', filename='images/base_avatar_big.png') }}">
+            </div>
+            <h2 class="wr-in wr-date" style="--i:2">@{{ f0.name }}</h2>
+            <p class="wr-in wr-lead" style="--i:3">{{ tr('{h} h passées ensemble en vocal.', '{h} h spent together in voice.', h=hours(f0.seconds)) }}</p>
+            {% if w.friends | length > 1 %}
+            <ol class="wr-in wr-podium" style="--i:4" start="2">
+                {% for f in w.friends[1:] %}<li><img src="{{ f.avatar or url_for('static', filename='images/base_avatar_big.png') }}" alt="" data-fallback="{{ url_for('static', filename='images/base_avatar_big.png') }}"><span>@{{ f.name }} · {{ hours(f.seconds) }} h</span></li>{% endfor %}
+            </ol>
+            {% endif %}
+            {% if w.exact_label %}<p class="wr-in wr-small" style="--i:5">{{ tr('Mesuré depuis le {d}', 'Measured since {d}', d=w.exact_label) }}</p>{% endif %}
+        </section>
+        {% endif %}
+
+        {% if w.longest or w.prestige %}
+        <section class="wr-slide" data-tone="records">
+            <div class="wr-deco" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <p class="wr-in wr-kicker" style="--i:0">{{ pixel_icon('trophy', 14) }} {{ tr('Les records', 'The records') }}</p>
+            {% if w.longest %}
+            <p class="wr-in wr-big" style="--i:1"><b>{{ hours(w.longest.seconds) }}</b><span>h</span></p>
+            <p class="wr-in wr-lead" style="--i:2">{{ tr('La plus longue session vocale, le {d}.', 'The longest voice session, on {d}.', d=w.longest.label) }}</p>
+            {% endif %}
+            {% if w.prestige and w.prestige[1] > w.prestige[0] %}
+            <div class="wr-in wr-prestige" style="--i:3"><span>{{ tr('Prestige', 'Prestige') }}</span><b>{{ w.prestige[0] }}</b><i>→</i><b class="is-new">{{ w.prestige[1] }}</b></div>
+            <p class="wr-in wr-small" style="--i:4">{{ tr('+{n} niveaux de prestige gagnés en {y}', '+{n} prestige levels gained in {y}', n=w.prestige[1] - w.prestige[0], y=year) }}</p>
+            {% endif %}
+        </section>
+        {% endif %}
+
+        <section class="wr-slide" data-tone="style">
+            <div class="wr-deco" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <p class="wr-in wr-kicker" style="--i:0">{% if you %}{{ tr('Ton style de l’année', 'Your style of the year') }}{% else %}{{ tr('Le style de l’année', 'The style of the year') }}{% endif %}</p>
+            <span class="wr-in wr-style-icon" style="--i:1">{{ pixel_icon(style[2], 56) }}</span>
+            <h2 class="wr-in wr-style" style="--i:2">{{ style[0] }}</h2>
+            <p class="wr-in wr-lead" style="--i:3">{{ style[1] }}</p>
+        </section>
+
+        <section class="wr-slide" data-tone="outro">
+            <div class="wr-deco" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <img class="wr-in wr-avatar" style="--i:0" src="{{ avatar }}" alt="" data-fallback="{{ url_for('static', filename='images/base_avatar_big.png') }}">
+            <h2 class="wr-in wr-date" style="--i:1">{% if you %}{{ tr('Merci pour cette année !', 'Thanks for this year!') }}{% else %}{{ tr('Quelle année !', 'What a year!') }}{% endif %}</h2>
+            <p class="wr-in wr-lead" style="--i:2">{{ tr('Rendez-vous en {y}.', 'See you in {y}.', y=year + 1) }}</p>
+            <button type="button" class="wr-in wr-btn" style="--i:3" data-wr-close>{{ tr('Voir le récap', 'See the recap') }} ›</button>
+        </section>
+
+        <button type="button" class="wr-nav wr-prev" data-wr-prev aria-label="{{ tr('Précédent', 'Previous') }}"></button>
+        <button type="button" class="wr-nav wr-next" data-wr-next aria-label="{{ tr('Suivant', 'Next') }}"></button>
+    </div>
+</div>
+
+{# ============================================================ the recap: the story's colours, everything on one poster #}
+<section class="wr-recap" id="recap">
+    <div class="wr-deco" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+    <header class="wr-poster wr-recap-head" data-tone="intro">
+        <div class="wr-deco" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <img class="wr-avatar" src="{{ avatar }}" alt="" data-fallback="{{ url_for('static', filename='images/base_avatar_big.png') }}">
+        <div class="wr-recap-id">
+            <p class="wr-kicker">Hourglass Wrapped {{ year }}{% if preview %} · <span class="wr-preview">{{ tr('Aperçu admin', 'Admin preview') }}</span>{% endif %}</p>
+            <h1><a href="{{ url_for('user_profile.profile', username=member.name) }}">{{ who }}</a></h1>
+            <p class="wr-style-chip">{{ pixel_icon(style[2], 15) }} <b>{{ style[0] }}</b></p>
+        </div>
+        <div class="wr-recap-actions">
+            <button type="button" class="wr-act" data-wr-replay>{{ pixel_icon('refresh', 13) }}<span>{{ tr('Revoir', 'Replay') }}</span></button>
+            <button type="button" class="wr-act" data-wr-copy data-url="{{ share_url }}" data-done="{{ tr('Lien copié', 'Link copied') }}">{{ pixel_icon('share', 13) }}<span>{{ tr('Copier le lien', 'Copy link') }}</span></button>
+            <a class="wr-act" href="{{ og_image }}" download="wrapped-{{ year }}-{{ who }}.png">{{ pixel_icon('image', 13) }}<span>{{ tr('Image', 'Image') }}</span></a>
+        </div>
+    </header>
+
+    <div class="wr-trio">
+        <div class="wr-poster" data-tone="voice">
+            <p class="wr-kicker">{{ pixel_icon('mic', 13) }} {{ tr('En vocal', 'In voice') }}</p>
+            <p class="wr-big"><b>{{ hours(w.voice) }}</b><span>h</span></p>
+            <div class="wr-chips">{{ top(w.top_voice) }}</div>
+        </div>
+        <div class="wr-poster" data-tone="messages">
+            <p class="wr-kicker">{{ pixel_icon('chat', 13) }} {{ tr('Messages', 'Messages') }}</p>
+            <p class="wr-big"><b>{{ w.messages | num }}</b></p>
+            <div class="wr-chips">{{ top(w.top_messages) }}</div>
+        </div>
+        <div class="wr-poster" data-tone="days">
+            <p class="wr-kicker">{{ pixel_icon('calendar_check', 13) }} {{ tr('Jours actifs', 'Active days') }}</p>
+            <p class="wr-big"><b>{{ w.active_days }}</b><span>/ {{ w.days_in_year }}</span></p>
+            <div class="wr-chips">{{ top(w.top_days) }}{% if w.streak >= 2 %}<span class="wr-chip">{{ tr('Record : {n} jours d’affilée.', 'Record: {n} days in a row.', n=w.streak) }}</span>{% endif %}</div>
+        </div>
+    </div>
+
+    <div class="wr-mosaic">
+        {% if w.best_day %}
+        <div class="wr-poster" data-tone="best">
+            <p class="wr-kicker">{{ pixel_icon('star', 13) }} {{ tr('Meilleur jour', 'Best day') }}</p>
+            <h2 class="wr-date">{{ w.best_day.label }}</h2>
+            <p class="wr-lead">{% if w.best_day.voice >= 60 %}<b>{{ hours(w.best_day.voice) }} h</b> {{ tr('en vocal', 'in voice') }}{% endif %}{% if w.best_day.voice >= 60 and w.best_day.messages %} · {% endif %}{% if w.best_day.messages %}<b>{{ w.best_day.messages | num }}</b> {{ tr('messages', 'messages') }}{% endif %}</p>
+        </div>
+        {% endif %}
+        {% if w.servers %}
+        {% set s0 = w.servers[0] %}
+        <div class="wr-poster wr-with-pic" data-tone="servers">
+            <p class="wr-kicker">{{ pixel_icon('servers', 13) }} {{ tr('Serveur préféré', 'Favorite server') }}</p>
+            <div class="wr-pic-row">
+                {% if s0.avatar %}<img src="{{ s0.avatar }}" alt="" data-fallback="hide">{% else %}<span class="wr-ph">{{ pixel_icon('lock' if s0.private else 'servers', 22) }}</span>{% endif %}
+                <h2 class="wr-date">{{ s0.name }}</h2>
+            </div>
+            {% if w.voice_channel %}<p class="wr-lead">🔊 {{ w.voice_channel.name }}</p>{% elif w.text_channel %}<p class="wr-lead"># {{ w.text_channel.name }}</p>{% endif %}
+        </div>
+        {% endif %}
+        {% if w.friends %}
+        {% set f0 = w.friends[0] %}
+        <div class="wr-poster wr-with-pic" data-tone="friends">
+            <p class="wr-kicker">{{ pixel_icon('users', 13) }} {{ tr('Meilleur ami', 'Best friend') }}</p>
+            <div class="wr-pic-row">
+                <img class="is-round" src="{{ f0.avatar or url_for('static', filename='images/base_avatar_big.png') }}" alt="" data-fallback="{{ url_for('static', filename='images/base_avatar_big.png') }}">
+                <h2 class="wr-date">@{{ f0.name }}</h2>
+            </div>
+            <p class="wr-lead">{{ tr('{h} h passées ensemble en vocal.', '{h} h spent together in voice.', h=hours(f0.seconds)) }}</p>
+        </div>
+        {% endif %}
+        {% if w.hour is not none %}
+        <div class="wr-poster" data-tone="habits">
+            <p class="wr-kicker">{{ pixel_icon('clock', 13) }} {{ tr('Heure préférée', 'Favorite hour') }}</p>
+            <p class="wr-big is-mid"><b>{{ w.hour }}</b><span>h</span></p>
+            {% if w.weekday is not none %}<p class="wr-lead">{{ tr('Jour préféré : le {d}.', 'Favorite day: {d}.', d=weekdays[w.weekday]) }}</p>{% endif %}
+        </div>
+        {% endif %}
+        {% if w.longest or (w.prestige and w.prestige[1] > w.prestige[0]) %}
+        <div class="wr-poster" data-tone="records">
+            <p class="wr-kicker">{{ pixel_icon('trophy', 13) }} {{ tr('Les records', 'The records') }}</p>
+            {% if w.longest %}<p class="wr-big is-mid"><b>{{ hours(w.longest.seconds) }}</b><span>h</span></p>
+            <p class="wr-lead">{{ tr('La plus longue session vocale, le {d}.', 'The longest voice session, on {d}.', d=w.longest.label) }}</p>{% endif %}
+            {% if w.prestige and w.prestige[1] > w.prestige[0] %}<div class="wr-prestige"><span>{{ tr('Prestige', 'Prestige') }}</span><b>{{ w.prestige[0] }}</b><i>→</i><b class="is-new">{{ w.prestige[1] }}</b></div>{% endif %}
+        </div>
+        {% endif %}
+        <div class="wr-poster wr-style-tile" data-tone="style">
+            <p class="wr-kicker">{% if you %}{{ tr('Ton style de l’année', 'Your style of the year') }}{% else %}{{ tr('Le style de l’année', 'The style of the year') }}{% endif %}</p>
+            <div class="wr-pic-row"><span class="wr-style-icon">{{ pixel_icon(style[2], 34) }}</span><h2 class="wr-style">{{ style[0] }}</h2></div>
+            <p class="wr-lead">{{ style[1] }}</p>
+        </div>
+    </div>
+
+    <div class="wr-poster wr-months-card" data-tone="habits">
+        <p class="wr-kicker">{{ pixel_icon('chart', 13) }} {{ tr('Heures en vocal par mois', 'Voice hours per month') }}{% if w.best_month %} · {{ tr('Mois le plus actif : {m}', 'Busiest month: {m}', m=w.best_month.label) }}{% endif %}</p>
+        <div class="wr-months-row">
+            {% for m in w.months %}<div class="wr-month{% if w.best_month and loop.index == w.best_month.month %} is-best{% endif %}" data-tip="{{ w.month_names[loop.index0] }} · {{ hours(m[0]) }} h · {{ m[1] | num }} msg"><i style="--h: {{ (m[0] / peak_month * 100) | round(1) if peak_month else 0 }}%"></i><span>{{ w.month_names[loop.index0] }}</span></div>{% endfor %}
+        </div>
+    </div>
+    {% if w.exact_label %}<p class="wr-note">{{ tr('Salons, heures de la journée, plus longue session et amis : mesurés depuis le {d}, date du nouveau suivi vocal d’Hourglass.', 'Channels, hours of the day, longest session and friends: measured since {d}, when Hourglass started its new voice tracking.', d=w.exact_label) }}</p>{% endif %}
+</section>
+{% endif %}
+
+<script src="{{ url_for('static', filename='js/pages/wrapped.js', v=asset_version('js/pages/wrapped.js')) }}" defer></script>
+{% endblock %}

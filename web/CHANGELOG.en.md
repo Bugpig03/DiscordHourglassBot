@@ -3,6 +3,12 @@
 English version of the changelog, posted with the French one in the patch notes of the official Discord server.
 Older versions only exist in French (CHANGELOG.md).
 
+## Version 3.55.0 - Light Mode and Wrapped 2026 - 04/12/2026
+- **Added**: light mode, with the choice Light, Dark or System next to the language.
+- **Added**: Wrapped 2026, the animated summary of your year on Discord (January 1 to December 31, 2026), out on January 1, 2027 at 10:00 am, with a recap and an image to share.
+- **Added**: News line on the home page, with the Wrapped and the latest versions.
+- **Fixed**: voice time missing from the reports of periods before October 2026.
+
 ## Version 3.54.1 - Bigger Charts Fix - 30/11/2026
 - **Fixed**: bigger charts that did not show on some pages.
 

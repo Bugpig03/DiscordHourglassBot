@@ -22,6 +22,16 @@
     <link rel="icon" href="{{ url_for('static', filename='icons/favicon-32.png', v=asset_version('icons/favicon-32.png')) }}" type="image/png" sizes="32x32">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-icon.png', v=asset_version('icons/apple-touch-icon.png')) }}">
     <link rel="manifest" href="{{ url_for('static', filename='site.webmanifest') }}">
+    <script nonce="{{ csp_nonce() }}">
+        // Light / dark theme, before the page is drawn (no flash): "light", "dark" or "system" (the device's); dark by default
+        (function () {
+            var pick = 'dark';
+            try { pick = localStorage.getItem('hgTheme') || 'dark'; } catch (e) {}
+            var dark = pick === 'dark' || (pick === 'system' && !(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches));
+            document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+            document.documentElement.dataset.themePick = pick;
+        })();
+    </script>
     {# Translations of the phrases used by the scripts (languages other than French and English), read by HG.tr() #}
     {% if js_i18n %}<script type="application/json" id="hgI18n">{{ js_i18n | tojson }}</script>{% endif %}
     <script src="{{ url_for('static', filename='js/ui.js', v=asset_version('js/ui.js')) }}" defer></script>
@@ -35,7 +45,9 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/arene.css', v=asset_version('css/arene.css')) }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/neo-arene.css', v=asset_version('css/neo-arene.css')) }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/charts.css', v=asset_version('css/charts.css')) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/light.css', v=asset_version('css/light.css')) }}">
     <script src="{{ url_for('static', filename='js/neo-arene.js', v=asset_version('js/neo-arene.js')) }}" defer></script>
+    <script src="{{ url_for('static', filename='js/theme.js', v=asset_version('js/theme.js')) }}" defer></script>
     <script nonce="{{ csp_nonce() }}">
         // Broken images (expired Discord avatar, deleted server icon): swap to data-fallback or the default avatar,
         // or hide the image when data-fallback="hide". Replaces the per-image inline onerror handlers.
@@ -140,6 +152,8 @@
                             <span class="search-btn-text">{{tr('Rechercher', 'Search')}}</span>
                             <kbd class="search-btn-kbd">Ctrl+K</kbd>
                         </button>
+                        <!-- Language and theme, side by side in one box -->
+                        <div class="hdr-prefs">
                         <!-- Language menu: current flag, then every site language written in itself -->
                         <div class="nav-dropdown lang-menu">
                             <button type="button" class="nav-dropdown-toggle lang-menu-btn" aria-haspopup="true" aria-expanded="false"
@@ -158,6 +172,19 @@
                                 </a>
                                 {% endfor %}
                             </div>
+                        </div>
+                        <!-- Theme menu: light, dark, or the device's own (theme.js) -->
+                        <div class="nav-dropdown theme-menu">
+                            <button type="button" class="nav-dropdown-toggle theme-menu-btn" aria-haspopup="true" aria-expanded="false" title="{{ tr('Thème', 'Theme') }}" aria-label="{{ tr('Thème', 'Theme') }}">
+                                <span class="theme-ico theme-ico-dark">{{ pixel_icon('moon', 15) }}</span>
+                                <span class="theme-ico theme-ico-light">{{ pixel_icon('sun', 15) }}</span>
+                            </button>
+                            <div class="nav-dropdown-menu theme-menu-list" role="menu" aria-label="{{ tr('Thème', 'Theme') }}">
+                                <button type="button" role="menuitemradio" class="nav-dropdown-item theme-menu-item" data-theme-pick="light">{{ pixel_icon('sun', 14) }}<span>{{ tr('Clair', 'Light') }}</span></button>
+                                <button type="button" role="menuitemradio" class="nav-dropdown-item theme-menu-item" data-theme-pick="dark">{{ pixel_icon('moon', 14) }}<span>{{ tr('Sombre', 'Dark') }}</span></button>
+                                <button type="button" role="menuitemradio" class="nav-dropdown-item theme-menu-item" data-theme-pick="system">{{ pixel_icon('desktop', 14) }}<span>{{ tr('Système', 'System') }}</span></button>
+                            </div>
+                        </div>
                         </div>
 
                         <a href="{{ bot_invite_url }}" 
@@ -181,6 +208,14 @@
                                         <span class="nav-dropdown-title">{{ t('auth.my_profile') }}</span>
                                     </div>
                                 </a>
+                                {% if wrapped_open() %}
+                                <a href="{{ url_for('wrapped.member', year=wrapped_year, identifier=current_user.id) }}" class="nav-dropdown-item">
+                                    {{ pixel_icon('sparkle', 16, 'class="dropdown-item-icon"') }}
+                                    <div class="nav-dropdown-text">
+                                        <span class="nav-dropdown-title">{{ tr('Mon Wrapped {y}', 'My Wrapped {y}', y=wrapped_year) }}</span>
+                                    </div>
+                                </a>
+                                {% endif %}
                                 {% set managed = my_managed_servers() %}
                                 {% if managed %}
                                 <a href="{{ url_for('server_manage.my_servers') }}" class="nav-dropdown-item">

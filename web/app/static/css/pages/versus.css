@@ -50,8 +50,8 @@
   inset: 0;
   z-index: 1;
 }
-.vs-side-1::before { background: linear-gradient(110deg, rgba(var(--vs-1-rgb), 0.38), rgba(20, 21, 30, 0.72) 55%, rgba(20, 21, 30, 0.92)); }
-.vs-side-2::before { background: linear-gradient(250deg, rgba(var(--vs-2-rgb), 0.38), rgba(20, 21, 30, 0.72) 55%, rgba(20, 21, 30, 0.92)); }
+.vs-side-1::before { background: linear-gradient(110deg, rgba(var(--vs-1-rgb), 0.38), rgba(var(--hgl-surface, 20, 21, 30), 0.72) 55%, rgba(var(--hgl-surface, 20, 21, 30), 0.92)); }
+.vs-side-2::before { background: linear-gradient(250deg, rgba(var(--vs-2-rgb), 0.38), rgba(var(--hgl-surface, 20, 21, 30), 0.72) 55%, rgba(var(--hgl-surface, 20, 21, 30), 0.92)); }
 /* Colored edge on the outer side, gold on top for the winner */
 .vs-side::after {
   content: "";
@@ -116,7 +116,7 @@
   align-items: center;
   justify-content: center;
   background: var(--vs-side);
-  color: #fff;
+  color: var(--hgl-strong, #fff);
   font: 800 0.82rem/1 var(--vs-display);
   clip-path: var(--cut-s, none);
   border-radius: 0;
@@ -127,12 +127,12 @@
   font: 800 1.45rem/1.15 var(--vs-display);
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  color: #fff;
+  color: var(--hgl-strong, #fff);
 }
 .vs-name a { color: inherit; text-decoration: none; }
 .vs-name a:hover { color: var(--vs-side); }
 .vs-subtitle { font-size: 0.88rem; color: var(--vs-muted); }
-.vs-title-name { color: #e3e5e8; font-weight: 700; }
+.vs-title-name { color: var(--hgl-e3e5e8, #e3e5e8); font-weight: 700; }
 
 .vs-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 4px; }
 .vs-chip {
@@ -140,14 +140,14 @@
   align-items: center;
   gap: 6px;
   padding: 5px 11px;
-  background: rgba(10, 11, 14, 0.55);
+  background: rgba(var(--hgl-surface, 10, 11, 14), 0.55);
   color: var(--vs-muted);
   font-size: 0.82rem;
   font-variant-numeric: tabular-nums;
   clip-path: var(--slant, none);
 }
 .vs-chip svg { color: var(--vs-side); }
-.vs-chip b { color: #fff; font-weight: 700; }
+.vs-chip b { color: var(--hgl-strong, #fff); font-weight: 700; }
 .vs-chip small { color: var(--vs-dim); font-size: 0.78rem; }
 
 /* Center: VS emblem, score, verdict and the share of categories won */
@@ -172,7 +172,7 @@
 .vs-emblem span {
   font: 900 1.65rem/1 var(--vs-display);
   font-style: italic;
-  color: #fff;
+  color: var(--hgl-strong, #fff);
   letter-spacing: -0.02em;
   text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
 }
@@ -204,11 +204,11 @@
 }
 .vs-verdict span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vs-verdict svg { flex-shrink: 0; }
-.vs-verdict-1 { background: rgba(var(--vs-1-rgb), 0.18); color: #c3c8ff; }
-.vs-verdict-2 { background: rgba(var(--vs-2-rgb), 0.18); color: #ffc2cd; }
+.vs-verdict-1 { background: rgba(var(--vs-1-rgb), 0.18); color: var(--hgl-c3c8ff, #c3c8ff); }
+.vs-verdict-2 { background: rgba(var(--vs-2-rgb), 0.18); color: var(--hgl-ffc2cd, #ffc2cd); }
 .vs-verdict-1 svg,
 .vs-verdict-2 svg { color: var(--vs-gold); }
-.vs-verdict-tie { background: rgba(255, 255, 255, 0.08); color: #e3e5e8; }
+.vs-verdict-tie { background: rgba(var(--hgl-ink, 255, 255, 255), 0.08); color: var(--hgl-e3e5e8, #e3e5e8); }
 
 .vs-tug {
   position: relative;
@@ -250,12 +250,12 @@
   font: 800 1.12rem/1.2 var(--vs-display);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #fff;
+  color: var(--hgl-strong, #fff);
 }
 .vs-card-title svg { color: var(--ar-accent, #717cf8); flex-shrink: 0; }
 .vs-card-desc { margin: 6px 0 0; font-size: 0.86rem; color: var(--vs-muted); }
 
-.vs-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.85rem; color: #e3e5e8; min-width: 0; }
+.vs-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.85rem; color: var(--hgl-e3e5e8, #e3e5e8); min-width: 0; }
 .vs-legend > span { display: inline-flex; align-items: center; gap: 7px; min-width: 0; max-width: 220px; }
 .vs-legend i { width: 12px; height: 12px; flex-shrink: 0; clip-path: var(--cut-s, none); }
 .vs-legend-1 i { background: var(--vs-1); }
@@ -281,9 +281,9 @@
   color: var(--vs-dim);
   white-space: nowrap;
 }
-.vs-row[data-winner="1"] .vs-val-1 .vs-val-num { color: #fff; }
-.vs-row[data-winner="2"] .vs-val-2 .vs-val-num { color: #fff; }
-.vs-row[data-winner="tie"] .vs-val-num { color: #e3e5e8; }
+.vs-row[data-winner="1"] .vs-val-1 .vs-val-num { color: var(--hgl-strong, #fff); }
+.vs-row[data-winner="2"] .vs-val-2 .vs-val-num { color: var(--hgl-strong, #fff); }
+.vs-row[data-winner="tie"] .vs-val-num { color: var(--hgl-e3e5e8, #e3e5e8); }
 .vs-lead {
   padding: 2px 8px;
   font-size: 0.74rem;
@@ -292,8 +292,8 @@
   white-space: nowrap;
   clip-path: var(--slant, none);
 }
-.vs-val-1 .vs-lead { background: rgba(var(--vs-1-rgb), 0.2); color: #c3c8ff; }
-.vs-val-2 .vs-lead { background: rgba(var(--vs-2-rgb), 0.2); color: #ffc2cd; }
+.vs-val-1 .vs-lead { background: rgba(var(--vs-1-rgb), 0.2); color: var(--hgl-c3c8ff, #c3c8ff); }
+.vs-val-2 .vs-lead { background: rgba(var(--vs-2-rgb), 0.2); color: var(--hgl-ffc2cd, #ffc2cd); }
 .vs-label {
   display: inline-flex;
   align-items: center;
@@ -328,7 +328,7 @@
   bottom: -4px;
   width: 2px;
   margin-left: -1px;
-  background: rgba(255, 255, 255, 0.35);
+  background: rgba(var(--hgl-ink, 255, 255, 255), 0.35);
 }
 
 /* -------------------------------------------------------------- mobile */
@@ -381,8 +381,8 @@
    page background color under it, and the profile color on the avatar ring and the title. The side color (1 blue,
    2 red) stays on the edge, the number, the score and the charts. */
 .vs-side.has-bg { background: var(--fighter-bg); }
-.vs-side-1.has-theme::before { background: linear-gradient(110deg, rgba(var(--fighter-rgb), 0.34), rgba(11, 12, 20, 0.62) 55%, rgba(11, 12, 20, 0.88)); }
-.vs-side-2.has-theme::before { background: linear-gradient(250deg, rgba(var(--fighter-rgb), 0.34), rgba(11, 12, 20, 0.62) 55%, rgba(11, 12, 20, 0.88)); }
+.vs-side-1.has-theme::before { background: linear-gradient(110deg, rgba(var(--fighter-rgb), 0.34), rgba(var(--hgl-surface, 11, 12, 20), 0.62) 55%, rgba(var(--hgl-surface, 11, 12, 20), 0.88)); }
+.vs-side-2.has-theme::before { background: linear-gradient(250deg, rgba(var(--fighter-rgb), 0.34), rgba(var(--hgl-surface, 11, 12, 20), 0.62) 55%, rgba(var(--hgl-surface, 11, 12, 20), 0.88)); }
 .vs-side.has-theme:not(.is-winner) .vs-avatar {
   border-color: var(--fighter);
   box-shadow: 0 0 0 5px rgba(var(--fighter-rgb), 0.22), 0 0 30px rgba(var(--fighter-rgb), 0.35), 0 14px 32px rgba(0, 0, 0, 0.45);
@@ -393,7 +393,7 @@
 .vs-side.has-banner .vs-side-bg { opacity: 0.9; filter: none; transform: none; }
 .vs-side-1.has-banner::before,
 .vs-side-2.has-banner::before {
-  background: linear-gradient(180deg, rgba(14, 15, 19, 0.12) 0%, rgba(14, 15, 19, 0.35) 38%, rgba(14, 15, 19, 0.82) 72%, rgba(14, 15, 19, 0.94) 100%);
+  background: linear-gradient(180deg, rgba(var(--hgl-surface, 14, 15, 19), 0.12) 0%, rgba(var(--hgl-surface, 14, 15, 19), 0.35) 38%, rgba(var(--hgl-surface, 14, 15, 19), 0.82) 72%, rgba(var(--hgl-surface, 14, 15, 19), 0.94) 100%);
 }
 .vs-side.has-banner .vs-name { text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7); }
 /* Background color without a banner: the card itself takes it, lightly washed */
@@ -406,11 +406,11 @@
   pointer-events: none;
   min-width: 170px;
   padding: 10px 12px;
-  background: rgba(10, 11, 19, 0.97);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(var(--hgl-surface, 10, 11, 19), 0.97);
+  border: 1px solid rgba(var(--hgl-ink, 255, 255, 255), 0.1);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
   clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px);
-  color: #e3e5e8;
+  color: var(--hgl-e3e5e8, #e3e5e8);
   font-size: 12.5px;
   text-align: left;
 }
@@ -424,13 +424,13 @@
   padding: 6px 14px;
   background: rgba(113, 124, 248, 0.14);
   clip-path: var(--slant, none);
-  color: #c5c9ff;
+  color: var(--hgl-c5c9ff, #c5c9ff);
   font: 700 0.74rem/1 var(--vs-display, sans-serif);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   text-decoration: none;
 }
-.vs-timeline-link:hover { background: rgba(113, 124, 248, 0.26); color: #fff; }
+.vs-timeline-link:hover { background: rgba(113, 124, 248, 0.26); color: var(--hgl-strong, #fff); }
 
 /* ==========================================================================
    Néo Arène: one header card, calmer sides and rows, the colour code of the site on the categories
@@ -439,37 +439,37 @@
    No cut corners on this card: the search lists open below it and must not be clipped. */
 html body .vs-hero { position: relative; z-index: 50; clip-path: none; margin-bottom: 22px; }
 html body .vs-hero .versus-selector-box { background: transparent; border: 0; margin: 0; padding: 24px; z-index: auto; }
-.vs-hero-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 14px 20px; margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px solid #242631; }
-.vs-hero-title { margin: 0; color: #fff; font: 800 clamp(1.6rem, 3vw, 2.1rem)/1.1 var(--ar-display, inherit); text-transform: uppercase; }
-.vs-hero-sub { margin: 6px 0 0; color: #a3a6b0; font-size: 0.92rem; }
+.vs-hero-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 14px 20px; margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px solid var(--hgl-242631, #242631); }
+.vs-hero-title { margin: 0; color: var(--hgl-strong, #fff); font: 800 clamp(1.6rem, 3vw, 2.1rem)/1.1 var(--ar-display, inherit); text-transform: uppercase; }
+.vs-hero-sub { margin: 6px 0 0; color: var(--hgl-a3a6b0, #a3a6b0); font-size: 0.92rem; }
 /* the toggle styles live in the chart pages' CSS, not loaded here: same look, written again */
-.vs-hero-tabs { display: inline-flex; gap: 4px; padding: 3px; background: rgba(255, 255, 255, 0.04); border-radius: 10px; }
+.vs-hero-tabs { display: inline-flex; gap: 4px; padding: 3px; background: rgba(var(--hgl-ink, 255, 255, 255), 0.04); border-radius: 10px; }
 .vs-hero-tabs .granularity-btn { display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; text-decoration: none;
-  color: #a3a6b0; font-size: 0.85rem; font-weight: 600; transition: background 0.2s, color 0.2s; }
-.vs-hero-tabs .granularity-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
+  color: var(--hgl-a3a6b0, #a3a6b0); font-size: 0.85rem; font-weight: 600; transition: background 0.2s, color 0.2s; }
+.vs-hero-tabs .granularity-btn:hover { color: var(--hgl-strong, #fff); background: rgba(var(--hgl-ink, 255, 255, 255), 0.06); }
 .vs-hero-tabs .granularity-btn.active { background: #717cf8; color: #0b0b13; font-weight: 700; }
 
 /* sides: the profile colours stay, but softer and without the thick coloured edge */
 .vs-side { min-height: 260px; }
 .vs-side::after { width: 2px; opacity: 0.7; }
-.vs-side-1::before { background: linear-gradient(110deg, rgba(var(--vs-1-rgb), 0.2), rgba(11, 11, 19, 0.8) 55%, rgba(11, 11, 19, 0.94)); }
-.vs-side-2::before { background: linear-gradient(250deg, rgba(var(--vs-2-rgb), 0.2), rgba(11, 11, 19, 0.8) 55%, rgba(11, 11, 19, 0.94)); }
-.vs-side-1.has-theme::before { background: linear-gradient(110deg, rgba(var(--fighter-rgb), 0.22), rgba(11, 11, 19, 0.7) 55%, rgba(11, 11, 19, 0.9)); }
-.vs-side-2.has-theme::before { background: linear-gradient(250deg, rgba(var(--fighter-rgb), 0.22), rgba(11, 11, 19, 0.7) 55%, rgba(11, 11, 19, 0.9)); }
-.vs-chip { background: rgba(255, 255, 255, 0.05); }
+.vs-side-1::before { background: linear-gradient(110deg, rgba(var(--vs-1-rgb), 0.2), rgba(var(--hgl-surface, 11, 11, 19), 0.8) 55%, rgba(var(--hgl-surface, 11, 11, 19), 0.94)); }
+.vs-side-2::before { background: linear-gradient(250deg, rgba(var(--vs-2-rgb), 0.2), rgba(var(--hgl-surface, 11, 11, 19), 0.8) 55%, rgba(var(--hgl-surface, 11, 11, 19), 0.94)); }
+.vs-side-1.has-theme::before { background: linear-gradient(110deg, rgba(var(--fighter-rgb), 0.22), rgba(var(--hgl-surface, 11, 11, 19), 0.7) 55%, rgba(var(--hgl-surface, 11, 11, 19), 0.9)); }
+.vs-side-2.has-theme::before { background: linear-gradient(250deg, rgba(var(--fighter-rgb), 0.22), rgba(var(--hgl-surface, 11, 11, 19), 0.7) 55%, rgba(var(--hgl-surface, 11, 11, 19), 0.9)); }
+.vs-chip { background: rgba(var(--hgl-ink, 255, 255, 255), 0.05); }
 html body .vs-chip.t-rank svg { color: var(--c-rank); }
 html body .vs-chip.t-voice svg { color: var(--c-voice); }
 html body .vs-chip.t-rank b { color: var(--c-rank); }
 html body .vs-chip.t-voice b { color: var(--c-voice); }
 
 /* rows: tighter, a thin bar, the icon of each category in the colour of its kind of data */
-.vs-row { padding: 10px 4px; gap: 6px 14px; border-top-color: rgba(255, 255, 255, 0.04); }
+.vs-row { padding: 10px 4px; gap: 6px 14px; border-top-color: rgba(var(--hgl-ink, 255, 255, 255), 0.04); }
 .vs-val-num { font-size: 1.02rem; }
 .vs-bar { height: 6px; }
-.vs-bar::after { top: -3px; bottom: -3px; background: rgba(255, 255, 255, 0.25); }
+.vs-bar::after { top: -3px; bottom: -3px; background: rgba(var(--hgl-ink, 255, 255, 255), 0.25); }
 .vs-lead { background: transparent !important; padding: 0; font-weight: 600; font-size: 0.8rem; clip-path: none; font-style: normal; transform: none; }
-.vs-val-1 .vs-lead { color: #9aa1ff; }
-.vs-val-2 .vs-lead { color: #ff8fa3; }
+.vs-val-1 .vs-lead { color: var(--hgl-9aa1ff, #9aa1ff); }
+.vs-val-2 .vs-lead { color: var(--hgl-ff8fa3, #ff8fa3); }
 .vs-row[data-tone="voice"] .vs-label svg { color: var(--c-voice); }
 .vs-row[data-tone="msg"] .vs-label svg { color: var(--c-msg); }
 .vs-row[data-tone="xp"] .vs-label svg { color: var(--c-xp); }
@@ -479,8 +479,8 @@ html body .vs-chip.t-voice b { color: var(--c-voice); }
 
 /* card explanations: a small "?" next to the title */
 .vs-info { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-left: 2px; border-radius: 50%;
-  background: rgba(113, 124, 248, 0.14); color: #a3a6b0; font: 800 0.72rem/1 inherit; text-transform: none; letter-spacing: 0; cursor: help; }
-.vs-info:hover, .vs-info:focus-visible { background: rgba(113, 124, 248, 0.3); color: #fff; outline: none; }
+  background: rgba(113, 124, 248, 0.14); color: var(--hgl-a3a6b0, #a3a6b0); font: 800 0.72rem/1 inherit; text-transform: none; letter-spacing: 0; cursor: help; }
+.vs-info:hover, .vs-info:focus-visible { background: rgba(113, 124, 248, 0.3); color: var(--hgl-strong, #fff); outline: none; }
 
 @media (max-width: 760px) {
   html body .vs-hero .versus-selector-box { padding: 18px 16px; }

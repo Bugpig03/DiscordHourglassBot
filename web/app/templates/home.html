@@ -53,6 +53,29 @@
     </div>
 </section>
 
+<!-- News: one quiet line under the figures, the Wrapped of the year (announced, then out) and the latest versions -->
+{% if news or wrapped_news %}
+<section class="home-news" aria-label="{{ tr('Nouveautés', 'News') }}">
+    {% if wrapped_news %}
+    <a class="hn-item hn-wrapped" href="{{ url_for('wrapped.year_page', year=wrapped_news.year) }}">
+        {{ pixel_icon('sparkle', 13) }}<b>Wrapped {{ wrapped_news.year }}</b>
+        {% if wrapped_news.open %}<span>{{ tr('Disponible', 'Out now') }}</span>
+        {% else %}<span>{{ tr('Le 1er janvier à 10 h', 'January 1 at 10:00 am') }}{% if wrapped_news.days > 1 %} · {{ tr('dans {n} j', 'in {n} d', n=wrapped_news.days) }}{% endif %}</span>{% endif %}
+        <i aria-hidden="true">›</i>
+    </a>
+    {% endif %}
+    {% if news %}
+    <div class="hn-item hn-versions">
+        <span class="hn-label">{{ tr('Nouveautés', 'News') }}</span>
+        {% for n in news[:2] %}
+        <span class="hn-version"><em class="is-{{ n.component }}">{{ tr('Site', 'Site') if n.component == 'web' else tr('Bot', 'Bot') }} {{ n.version }}</em>{{ n.title }}</span>
+        {% endfor %}
+        <a class="hn-all" href="https://github.com/Bugpig03/DiscordHourglassBot/blob/main/web/CHANGELOG.md" target="_blank" rel="noopener noreferrer">{{ tr('Tout voir', 'See all') }} ↗</a>
+    </div>
+    {% endif %}
+</section>
+{% endif %}
+
 <!-- 3. Recent activity: voice hours and messages of the last 30 days -->
 <section class="gray-box small-border-radius hg-card home-card">
     <div class="hg-card-head">

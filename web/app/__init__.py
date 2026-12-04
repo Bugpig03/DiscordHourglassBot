@@ -27,6 +27,7 @@ from app.routes.server_manage import server_manage_bp
 from app.routes.badges import badges_bp
 from app.routes.customize import customize_bp
 from app.routes.admin import admin_bp
+from app.routes.wrapped import wrapped_bp
 from app.analytics_tracking import init_tracking
 from app.security_log import init_security_log
 from app.best_records import init_best_records
@@ -93,6 +94,9 @@ def create_app():
     # Server management (settings, managers, journal), created if the migration was not applied
     from app.server_admin import ensure_tables as ensure_server_admin_tables
     ensure_server_admin_tables()
+    # Wrapped (a member's year): stored results and every member's figures, created if missing
+    from app.wrapped import ensure_tables as ensure_wrapped_tables
+    ensure_wrapped_tables()
     # Patch notes on the official Discord server: tables, and this version's CHANGELOG entries for the bot to post
     from app.patchnotes import init_patchnotes
     init_patchnotes()
@@ -196,6 +200,11 @@ def create_app():
         return day_month_year(dt.day, dt.month, dt.year) if dt else ""
 
     app.jinja_env.globals['short_date'] = short_date
+
+    # Wrapped: the latest year with one, and whether it is open (links of the account menu and the profiles)
+    from app import wrapped as _wrapped
+    app.jinja_env.globals['wrapped_year'] = max(_wrapped.OPEN_AT)
+    app.jinja_env.globals['wrapped_open'] = lambda: _wrapped.is_open(max(_wrapped.OPEN_AT))
 
     def asset_version(filename: str) -> int:
         """Cache-busting token for a static file: changes whenever the file changes on disk."""
@@ -348,6 +357,7 @@ def create_app():
     app.register_blueprint(badges_bp)
     app.register_blueprint(customize_bp)
     app.register_blueprint(admin_bp)
+    app.register_blueprint(wrapped_bp)
     app.register_blueprint(auth_bp)
 
     return app

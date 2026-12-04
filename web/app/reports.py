@@ -52,6 +52,18 @@ def _rows(sql: str, params) -> list[tuple]:
         return []
 
 
+# Voice imported from the old bot (is_legacy): one row per day or so, its total in duration_seconds but no exact times
+# (joined_at -> left_at only spans the interval between two snapshots). Its time is spread evenly over that span, so a
+# period gets the share it overlaps; a row without span counts at its moment. %(s)s / %(e)s: bounds of the period.
+LEGACY_SHARE = (
+    "CASE WHEN COALESCE(v.left_at, v.joined_at) > v.joined_at "
+    "THEN v.duration_seconds * GREATEST(0, EXTRACT(EPOCH FROM (LEAST(v.left_at, {e}) - GREATEST(v.joined_at, {s})))) "
+    "/ EXTRACT(EPOCH FROM (v.left_at - v.joined_at)) ELSE v.duration_seconds END")
+LEGACY_IN = (
+    "v.is_legacy AND v.joined_at < {e} AND (CASE WHEN COALESCE(v.left_at, v.joined_at) > v.joined_at "
+    "THEN v.left_at > {s} ELSE v.joined_at >= {s} END)")
+
+
 def _totals(server_id: int, start: datetime, end: datetime, bots: list[int]) -> dict:
     """Voice seconds, messages and active members of a server between two UTC moments (bots left out)."""
     voice = _rows(
@@ -63,6 +75,10 @@ def _totals(server_id: int, start: datetime, end: datetime, bots: list[int]) -> 
         "SELECT user_id, SUM(count) FROM message_events WHERE server_id = %s AND created_at >= %s AND created_at < %s "
         "AND created_at <> %s AND NOT (user_id = ANY(%s)) GROUP BY user_id",
         (server_id, start, end, LEGACY_IMPORT_AT, bots))
+    voice += _rows(
+        f"SELECT v.user_id, SUM({LEGACY_SHARE.format(s='%s', e='%s')}) FROM voice_sessions v "
+        f"WHERE v.server_id = %s AND {LEGACY_IN.format(s='%s', e='%s')} AND NOT (v.user_id = ANY(%s)) GROUP BY v.user_id",
+        (end, start, server_id, end, start, start, bots))
     per_user: dict[int, list[float]] = {}
     for uid, sec in voice:
         per_user.setdefault(int(uid), [0.0, 0])[0] += float(sec or 0)
@@ -89,14 +105,16 @@ def _hour_slots(first: date, last: date, tz: ZoneInfo) -> list[tuple[datetime, d
     return slots
 
 
-def _bucketed(server_id: int, slots: list, bots: list[int]) -> tuple[list[float], list[int]]:
-    """Voice seconds spent and messages sent in each slot (UTC start, end), in one query each."""
+def _bucketed(server_id: int, slots: list, bots: list[int]) -> tuple[list[float], list[int], list[float]]:
+    """Voice seconds spent and messages sent in each slot (UTC start, end), in one query each, and the share of the
+    voice imported from the old bot (no exact hours: left out of the peak hour)."""
     starts = [s[1] for s in slots]
     ends = [s[2] for s in slots]
     voice = [0.0] * len(slots)
     messages = [0] * len(slots)
+    legacy = [0.0] * len(slots)
     if not slots:
-        return voice, messages
+        return voice, messages, legacy
     for idx, sec in _rows(
             "SELECT b.idx, SUM(GREATEST(0, EXTRACT(EPOCH FROM (LEAST(COALESCE(v.left_at, GREATEST(v.last_heartbeat, v.joined_at), NOW()::timestamp), b.be) - GREATEST(v.joined_at, b.bs))))) "
             "FROM unnest(%s::timestamp[], %s::timestamp[]) WITH ORDINALITY AS b(bs, be, idx) "
@@ -104,13 +122,21 @@ def _bucketed(server_id: int, slots: list, bots: list[int]) -> tuple[list[float]
             "AND NOT COALESCE(v.is_legacy, FALSE) AND NOT (v.user_id = ANY(%s)) GROUP BY b.idx",
             (starts, ends, server_id, bots)):
         voice[int(idx) - 1] = float(sec or 0)
+    for idx, sec in _rows(
+            f"SELECT b.idx, SUM({LEGACY_SHARE.format(s='b.bs', e='b.be')}) "
+            "FROM unnest(%s::timestamp[], %s::timestamp[]) WITH ORDINALITY AS b(bs, be, idx) "
+            f"JOIN voice_sessions v ON v.server_id = %s AND {LEGACY_IN.format(s='b.bs', e='b.be')} "
+            "AND NOT (v.user_id = ANY(%s)) GROUP BY b.idx",
+            (starts, ends, server_id, bots)):
+        voice[int(idx) - 1] += float(sec or 0)
+        legacy[int(idx) - 1] = float(sec or 0)
     for idx, n in _rows(
             "SELECT b.idx, SUM(m.count) FROM unnest(%s::timestamp[], %s::timestamp[]) WITH ORDINALITY AS b(bs, be, idx) "
             "JOIN message_events m ON m.server_id = %s AND m.created_at >= b.bs AND m.created_at < b.be AND m.created_at <> %s "
             "AND NOT (m.user_id = ANY(%s)) GROUP BY b.idx",
             (starts, ends, server_id, LEGACY_IMPORT_AT, bots)):
         messages[int(idx) - 1] = int(n or 0)
-    return voice, messages
+    return voice, messages, legacy
 
 
 def _delta(cur: float, prev: float) -> float | None:
@@ -150,7 +176,7 @@ def compute_report(server_id: int, kind: str, start: date, tz_name: str, top_siz
 
     # Activity over the period, split exactly: each local hour (daily) or day gets the voice time spent in it
     hourly = _hour_slots(first, last, tz)
-    voice_h, msg_h = _bucketed(server_id, hourly, bots)
+    voice_h, msg_h, legacy_h = _bucketed(server_id, hourly, bots)
     if kind == "daily":
         keys = list(range(24))
         voice_by, msg_by = {k: 0.0 for k in keys}, {k: 0 for k in keys}
@@ -164,10 +190,10 @@ def compute_report(server_id: int, kind: str, start: date, tz_name: str, top_siz
             voice_by[local.date()] += v
             msg_by[local.date()] += m
 
-    # Busiest hour of the day over the period (voice minutes + messages)
+    # Busiest hour of the day over the period (voice minutes + messages), from the exact hours only
     hour_score: dict[int, float] = {}
-    for (local, _, _), v, m in zip(hourly, voice_h, msg_h):
-        hour_score[local.hour] = hour_score.get(local.hour, 0) + v / 60 + m
+    for (local, _, _), v, m, old in zip(hourly, voice_h, msg_h, legacy_h):
+        hour_score[local.hour] = hour_score.get(local.hour, 0) + (v - old) / 60 + m
     peak = max(hour_score, key=hour_score.get) if hour_score and max(hour_score.values()) > 0 else None
 
     return {

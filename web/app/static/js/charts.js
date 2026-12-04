@@ -25,16 +25,67 @@
         return measured.length ? measured : values.slice(0, end);
     };
 
-    const C = {
+    const DARK = {
         text: '#e3e5e8',
         muted: '#a3a6b0',
         faint: '#6b6f78',
+        strong: '#fff',
         grid: 'rgba(255, 255, 255, 0.06)',
         axis: 'rgba(255, 255, 255, 0.12)',
         gold: '#fbbf3c',
         panel: '#14161f',
     };
+    const LIGHT = {
+        text: '#22242e',
+        muted: '#5d6170',
+        faint: '#868a98',
+        strong: '#14151e',
+        grid: 'rgba(20, 21, 30, 0.07)',
+        axis: 'rgba(20, 21, 30, 0.16)',
+        gold: '#b7790a',
+        panel: '#ffffff',
+    };
+    const isLight = () => document.documentElement.dataset.theme === 'light';
+    const C = Object.assign({}, isLight() ? LIGHT : DARK);
     HG.chartColors = C;
+
+    /* Light theme (theme.js): the charts are written with the dark colors; every drawing swaps them for their light
+       version, and a change of theme draws the charts already on the page again with the other set. */
+    const SWAP = [
+        ['#e3e5e8', '#22242e'], ['#a3a6b0', '#5d6170'], ['#6b6f78', '#868a98'], ['#f2f3f5', '#14151e'], ['#14161f', '#ffffff'],
+        ['#55585f', '#b5b8c2'], ['#fbbf3c', '#b7790a'], ['rgba(10, 11, 19, 0.97)', 'rgba(255, 255, 255, 0.98)'],
+        ['#d0d2d8', '#2e313c'], ['#c9ccd3', '#353845'], ['#0b0b13', '#fffffe'], ['#fff', '#14151f'], ['#ffffff', '#14151d'],
+    ];
+    const WHITE_A = /^rgba\(\s*255\s*,\s*255\s*,\s*255\s*,\s*([\d.]+)\s*\)$/;
+    const INK_A = /^rgba\(\s*20\s*,\s*21\s*,\s*30\s*,\s*([\d.]+)\s*\)$/;
+    function tintValue(v, light) {
+        if (typeof v !== 'string') return v;
+        const t = v.trim().toLowerCase();
+        for (const [d, l] of SWAP) if (t === (light ? d : l)) return light ? l : d;
+        const m = (light ? WHITE_A : INK_A).exec(t);
+        if (m) return light ? `rgba(20, 21, 30, ${Math.min(1, Number(m[1]) * 1.15).toFixed(3)})` : `rgba(255, 255, 255, ${(Number(m[1]) / 1.15).toFixed(3)})`;
+        return v;
+    }
+    function tint(o, light, depth = 0) {
+        if (depth > 12 || o == null) return o;
+        if (Array.isArray(o)) return o.map(x => tint(x, light, depth + 1));
+        if (typeof o === 'object') {
+            if (o instanceof Date || typeof o.colorStops !== 'undefined' && !Array.isArray(o.colorStops)) return o;
+            const out = {};
+            for (const k of Object.keys(o)) out[k] = tint(o[k], light, depth + 1);
+            return out;
+        }
+        return tintValue(o, light);
+    }
+    HG.tint = option => (isLight() ? tint(option, true) : option);
+    document.addEventListener('hg:theme', () => {
+        const light = isLight();
+        Object.assign(C, light ? LIGHT : DARK);
+        (HG.allCharts || []).forEach(chart => {
+            if (!chart || chart.isDisposed()) return;
+            chart.setOption(tint(chart.getOption(), light), true);
+        });
+    });
     const DISPLAY = "'Chakra Petch', sans-serif";
     const bodyFont = () => getComputedStyle(document.body).fontFamily || 'sans-serif';
 
@@ -311,7 +362,7 @@
     HG.draw = function (target, option) {
         const chart = target && typeof target.setOption === 'function' ? target : HG.chart(target);
         if (!chart) return null;
-        option = areneShapes(option);
+        option = HG.tint(areneShapes(option));
         chart.setOption(Object.assign({
             animationDuration: 500,
             animationEasing: 'cubicOut',
@@ -463,17 +514,17 @@
         let html = title ? `<div style="font:700 11.5px ${DISPLAY};letter-spacing:.06em;text-transform:uppercase;color:${C.muted};margin-bottom:6px">${esc(title)}</div>` : '';
         html += rows.map(r => big
             ? `<div style="display:flex;align-items:baseline;gap:8px"><i style="width:10px;height:9px;background:${r.color};align-self:center;transform:skewX(-14deg)"></i>`
-              + `<span style="font:700 22px ${DISPLAY};color:#fff">${esc(r.value)}</span><span style="color:${C.muted}">${esc(r.name)}</span></div>`
+              + `<span style="font:700 22px ${DISPLAY};color:${C.strong}">${esc(r.value)}</span><span style="color:${C.muted}">${esc(r.name)}</span></div>`
             : `<div style="display:flex;align-items:center;gap:8px;padding:2px 0;${r.dim ? 'opacity:.55;' : ''}">`
               + `<i style="width:10px;height:9px;flex:none;background:${r.color};transform:skewX(-14deg)"></i>`
-              + `<span style="color:#c9ccd3;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.name)}</span>`
-              + `<b style="margin-left:auto;padding-left:14px;font:600 13px ${DISPLAY};color:#fff">${esc(r.value)}</b>`
+              + `<span style="color:${C.text};max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.name)}</span>`
+              + `<b style="margin-left:auto;padding-left:14px;font:600 13px ${DISPLAY};color:${C.strong}">${esc(r.value)}</b>`
               + (r.pct != null ? `<span style="color:${C.muted};font-size:11px;width:40px;text-align:right">${esc(r.pct)}</span>` : '')
               + '</div>').join('');
         if (opts.sub) html += `<div style="margin-top:4px;color:${C.muted};font-size:11.5px">${esc(opts.sub)}</div>`;
         if (opts.total != null) {
-            html += `<div style="display:flex;border-top:1px solid rgba(255,255,255,.08);margin-top:6px;padding-top:6px;color:#c9ccd3">`
-                + `${esc(T('Total', 'Total'))}<b style="margin-left:auto;font:600 13px ${DISPLAY};color:#fff">${esc(opts.total)}</b>`
+            html += `<div style="display:flex;border-top:1px solid rgba(255,255,255,.08);margin-top:6px;padding-top:6px;color:${C.text}">`
+                + `${esc(T('Total', 'Total'))}<b style="margin-left:auto;font:600 13px ${DISPLAY};color:${C.strong}">${esc(opts.total)}</b>`
                 + (opts.pctColumn ? '<span style="width:40px"></span>' : '') + '</div>';
         }
         (opts.notes || []).filter(Boolean).forEach(n => {

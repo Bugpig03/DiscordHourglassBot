@@ -4465,7 +4465,7 @@
  ],
  "p1318": [
   "Site",
-  "Website"
+  "Site"
  ],
  "p1319": [
   "Posté",
@@ -5738,5 +5738,401 @@
  "p1649": [
   "parti",
   "left"
+ ],
+ "p1650": [
+  "Thème",
+  "Theme"
+ ],
+ "p1651": [
+  "Clair",
+  "Light"
+ ],
+ "p1652": [
+  "Sombre",
+  "Dark"
+ ],
+ "p1653": [
+  "Système",
+  "System"
+ ],
+ "p1654": [
+  "Top {n} %",
+  "Top {n}%"
+ ],
+ "p1655": [
+  "Jours actifs",
+  "Active days"
+ ],
+ "p1656": [
+  "Série record",
+  "Best streak"
+ ],
+ "p1657": [
+  "Serveur préféré",
+  "Favorite server"
+ ],
+ "p1658": [
+  "Meilleur ami",
+  "Best friend"
+ ],
+ "p1659": [
+  "Meilleur jour",
+  "Best day"
+ ],
+ "p1660": [
+  "Noctambule",
+  "Night Owl"
+ ],
+ "p1661": [
+  "Le plus actif bien après 22 h, quand les autres dorment.",
+  "Most active well after 10 pm, while the others sleep."
+ ],
+ "p1662": [
+  "Lève-tôt",
+  "Early Bird"
+ ],
+ "p1663": [
+  "Déjà en ligne au petit matin.",
+  "Already online early in the morning."
+ ],
+ "p1664": [
+  "Marathonien",
+  "Marathoner"
+ ],
+ "p1665": [
+  "Des sessions vocales qui n’en finissent plus.",
+  "Voice sessions that never end."
+ ],
+ "p1666": [
+  "Bavard",
+  "Chatterbox"
+ ],
+ "p1667": [
+  "Les messages avant tout : le clavier chauffe.",
+  "Messages first: the keyboard is on fire."
+ ],
+ "p1668": [
+  "Pilier",
+  "Pillar"
+ ],
+ "p1669": [
+  "Présent presque tous les jours de l’année.",
+  "There almost every day of the year."
+ ],
+ "p1670": [
+  "Guerrier du week-end",
+  "Weekend Warrior"
+ ],
+ "p1671": [
+  "Le samedi et le dimanche, c’est sacré.",
+  "Saturdays and Sundays are sacred."
+ ],
+ "p1672": [
+  "Explorateur",
+  "Explorer"
+ ],
+ "p1673": [
+  "Actif sur de nombreux serveurs.",
+  "Active on many servers."
+ ],
+ "p1674": [
+  "Accro au vocal",
+  "Voice Addict"
+ ],
+ "p1675": [
+  "Des centaines d’heures passées en vocal.",
+  "Hundreds of hours spent in voice."
+ ],
+ "p1676": [
+  "Tranquille",
+  "Easygoing"
+ ],
+ "p1677": [
+  "Une année à son rythme, sans se presser.",
+  "A year at their own pace, no rush."
+ ],
+ "p1678": [
+  "Mon Wrapped {y}",
+  "My Wrapped {y}"
+ ],
+ "p1679": [
+  "Le résumé de l’année {y}",
+  "The summary of the year {y}"
+ ],
+ "p1680": [
+  "Wrapped {y}",
+  "Wrapped {y}"
+ ],
+ "p1681": [
+  "Wrapped {y} de {name}",
+  "{name}’s Wrapped {y}"
+ ],
+ "p1682": [
+  "L’année {y} de {name} sur Discord : {h} h en vocal, {m} messages, {d} jours actifs.",
+  "{name}’s year {y} on Discord: {h} h in voice, {m} messages, {d} active days."
+ ],
+ "p1683": [
+  "Le résumé de ton année sur Discord, par Hourglass.",
+  "Your year on Discord, summed up by Hourglass."
+ ],
+ "p1684": [
+  "L’année de {name} arrive bientôt.",
+  "{name}’s year is coming soon."
+ ],
+ "p1685": [
+  "Disponible le 1er janvier {y} à 10 h 00",
+  "Out on January 1, {y} at 10:00 am"
+ ],
+ "p1686": [
+  "heure de Paris",
+  "Paris time"
+ ],
+ "p1687": [
+  "heures",
+  "hours"
+ ],
+ "p1688": [
+  "minutes",
+  "minutes"
+ ],
+ "p1689": [
+  "secondes",
+  "seconds"
+ ],
+ "p1690": [
+  "Ton temps en vocal, tes messages, ton meilleur jour, tes serveurs et tes amis de l’année, en quelques écrans à partager.",
+  "Your voice time, messages, best day, servers and friends of the year, in a few screens to share."
+ ],
+ "p1692": [
+  "{name} a mis son profil en privé : son Wrapped n’est visible que par lui-même.",
+  "{name} made their profile private: their Wrapped is only visible to them."
+ ],
+ "p1693": [
+  "Pas d’activité en {y}",
+  "No activity in {y}"
+ ],
+ "p1694": [
+  "Hourglass n’a rien enregistré pour {name} cette année.",
+  "Hourglass recorded nothing for {name} this year."
+ ],
+ "p1695": [
+  "Passer au récap",
+  "Skip to the recap"
+ ],
+ "p1696": [
+  "Ton année sur Discord, en quelques chiffres.",
+  "Your year on Discord, in a few numbers."
+ ],
+ "p1697": [
+  "L’année de {name} sur Discord.",
+  "{name}’s year on Discord."
+ ],
+ "p1698": [
+  "Touche pour continuer",
+  "Tap to continue"
+ ],
+ "p1699": [
+  "Soit environ {n} films à la suite.",
+  "About {n} movies back to back."
+ ],
+ "p1700": [
+  "passées en vocal cette année.",
+  "spent in voice this year."
+ ],
+ "p1701": [
+  "Ou {n} jours entiers, sans dormir.",
+  "Or {n} whole days, without sleeping."
+ ],
+ "p1702": [
+  "vs {y}",
+  "vs {y}"
+ ],
+ "p1703": [
+  "des {n} membres suivis par Hourglass",
+  "of the {n} members tracked by Hourglass"
+ ],
+ "p1704": [
+  "Environ {n} par jour en moyenne.",
+  "About {n} a day on average."
+ ],
+ "p1705": [
+  "messages envoyés cette année.",
+  "messages sent this year."
+ ],
+ "p1706": [
+  "Record : {n} jours d’affilée.",
+  "Record: {n} days in a row."
+ ],
+ "p1707": [
+  "Le meilleur jour",
+  "The best day"
+ ],
+ "p1708": [
+  "Heures en vocal par mois",
+  "Voice hours per month"
+ ],
+ "p1709": [
+  "Mois le plus actif : {m}",
+  "Busiest month: {m}"
+ ],
+ "p1710": [
+  "Les habitudes",
+  "The habits"
+ ],
+ "p1711": [
+  "L’heure la plus active de la journée.",
+  "The busiest hour of the day."
+ ],
+ "p1712": [
+  "Jour préféré : le {d}.",
+  "Favorite day: {d}."
+ ],
+ "p1713": [
+  "Heures du vocal mesurées depuis le {d}",
+  "Voice hours measured since {d}"
+ ],
+ "p1714": [
+  "Le serveur préféré",
+  "The favorite server"
+ ],
+ "p1715": [
+  "Salon favori : {c}",
+  "Favorite channel: {c}"
+ ],
+ "p1716": [
+  "Actif sur {n} serveurs cette année",
+  "Active on {n} servers this year"
+ ],
+ "p1717": [
+  "Les meilleurs amis",
+  "The best friends"
+ ],
+ "p1718": [
+  "{h} h passées ensemble en vocal.",
+  "{h} h spent together in voice."
+ ],
+ "p1719": [
+  "Mesuré depuis le {d}",
+  "Measured since {d}"
+ ],
+ "p1720": [
+  "Les records",
+  "The records"
+ ],
+ "p1721": [
+  "La plus longue session vocale, le {d}.",
+  "The longest voice session, on {d}."
+ ],
+ "p1722": [
+  "+{n} niveaux de prestige gagnés en {y}",
+  "+{n} prestige levels gained in {y}"
+ ],
+ "p1723": [
+  "Ton style de l’année",
+  "Your style of the year"
+ ],
+ "p1724": [
+  "Le style de l’année",
+  "The style of the year"
+ ],
+ "p1725": [
+  "Merci pour cette année !",
+  "Thanks for this year!"
+ ],
+ "p1726": [
+  "Quelle année !",
+  "What a year!"
+ ],
+ "p1727": [
+  "Rendez-vous en {y}.",
+  "See you in {y}."
+ ],
+ "p1728": [
+  "Voir le récap",
+  "See the recap"
+ ],
+ "p1729": [
+  "Précédent",
+  "Previous"
+ ],
+ "p1730": [
+  "Suivant",
+  "Next"
+ ],
+ "p1731": [
+  "Aperçu admin",
+  "Admin preview"
+ ],
+ "p1732": [
+  "Revoir",
+  "Replay"
+ ],
+ "p1733": [
+  "Lien copié",
+  "Link copied"
+ ],
+ "p1734": [
+  "Image",
+  "Image"
+ ],
+ "p1735": [
+  "Heure préférée",
+  "Favorite hour"
+ ],
+ "p1737": [
+  "Salons, heures de la journée, plus longue session et amis : mesurés depuis le {d}, date du nouveau suivi vocal d’Hourglass.",
+  "Channels, hours of the day, longest session and friends: measured since {d}, when Hourglass started its new voice tracking."
+ ],
+ "p1738": [
+  "Reprendre",
+  "Resume"
+ ],
+ "p1740": [
+  "Disponible",
+  "Out now"
+ ],
+ "p1746": [
+  "Tout voir",
+  "See all"
+ ],
+ "p1747": [
+  "Bot",
+  "Bot"
+ ],
+ "p1748": [
+  "Tes stats du 1er janvier au 31 décembre {y}",
+  "Your stats from January 1 to December 31, {y}"
+ ],
+ "p1749": [
+  "Du 1er janvier au 31 décembre {y}",
+  "From January 1 to December 31, {y}"
+ ],
+ "p1750": [
+  "Le 1er janvier à 10 h",
+  "January 1 at 10:00 am"
+ ],
+ "p1751": [
+  "dans {n} j",
+  "in {n} d"
+ ],
+ "p1752": [
+  "Ton pseudo Discord",
+  "Your Discord name"
+ ],
+ "p1753": [
+  "Voir mon Wrapped",
+  "See my Wrapped"
+ ],
+ "p1754": [
+  "Aucun membre trouvé pour « {q} ».",
+  "No member found for “{q}”."
+ ],
+ "p1756": [
+  "Se connecter avec Discord",
+  "Sign in with Discord"
+ ],
+ "p1757": [
+  "ou par pseudo",
+  "or by name"
  ]
 }

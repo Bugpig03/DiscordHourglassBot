@@ -1,5 +1,11 @@
 # Hourglass - WEB APP - CHANGELOG
 
+## Version 3.55.0 - Mode Clair et Wrapped 2026 - 04/12/2026
+- **Ajout** : mode clair, avec le choix Clair, Sombre ou Système à côté de la langue.
+- **Ajout** : Wrapped 2026, le résumé animé de ton année sur Discord (du 1er janvier au 31 décembre 2026), disponible le 1er janvier 2027 à 10 h, avec un récap et une image à partager.
+- **Ajout** : ligne Nouveautés sur l'accueil, avec le Wrapped et les dernières versions.
+- **Correctif** : temps vocal manquant dans les rapports des périodes avant octobre 2026.
+
 ## Version 3.54.1 - Correctif des Graphiques en Grand - 30/11/2026
 - **Correctif** : graphiques en grand qui ne s'affichaient pas sur certaines pages.
 

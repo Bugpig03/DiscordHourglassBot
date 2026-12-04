@@ -246,3 +246,24 @@ def history(limit: int = 15) -> list[dict]:
              "posted_at": pa.isoformat(timespec="seconds") if pa else None, "requested": bool(ra),
              "requested_at": ra.isoformat(timespec="seconds") if ra else None, "ok": ok, "detail": detail or ""}
             for c, v, t, ca, ra, pa, ok, detail in rows]
+
+
+def recent(limit: int = 4, english: bool = False) -> list[dict]:
+    """Latest versions of the website and the bot, newest release first (home page news). Each with its lines
+    ("Ajout", "Correctif"…) for the tooltip."""
+    rows = _rows("SELECT component, version, title, title_en, released, body, body_en FROM patchnotes ORDER BY id DESC LIMIT 60")
+
+    def day(released):
+        try:
+            return datetime.strptime(released or "", "%d/%m/%Y")
+        except ValueError:
+            return datetime(1970, 1, 1)
+
+    out = []
+    for component, version, title, title_en, released, body, body_en in rows:
+        text = (body_en if english and body_en else body) or ""
+        lines = [re.sub(r"\*\*(.+?)\*\*", r"\1", ln.lstrip("-• ").strip()) for ln in text.splitlines() if ln.strip().startswith(("-", "•"))]
+        out.append({"component": component, "version": version, "title": (title_en if english and title_en else title) or "",
+                    "released": released, "day": day(released), "lines": lines})
+    out.sort(key=lambda e: (e["day"], e["component"] == "web"), reverse=True)
+    return out[:limit]

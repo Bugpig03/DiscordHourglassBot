@@ -294,7 +294,7 @@
                 <h2 class="hg-card-title">{{ t('server_profile.top_members_title') }}</h2>
                 <div class="small-text gray" style="margin-top: 4px;">{{ t('server_profile.top_members_desc') }}</div>
             </div>
-            <span style="background: rgba(139, 92, 246, 0.2); color: #a78bfa; border: 1px solid rgba(139, 92, 246, 0.4); padding: 4px 12px; border-radius: 2px; font-size: 0.85rem; font-weight: bold;">
+            <span style="background: rgba(139, 92, 246, 0.2); color: var(--hgl-a78bfa, #a78bfa); border: 1px solid rgba(139, 92, 246, 0.4); padding: 4px 12px; border-radius: 2px; font-size: 0.85rem; font-weight: bold;">
                 {{ t('server_profile.top_10_others') }}
             </span>
         </div>
@@ -340,7 +340,7 @@
                 <div class="small-text gray" style="margin-top: 4px;">{{ t('channels.recent_sessions_desc') }}</div>
             </div>
             {% if can_view_sessions %}
-            <span style="background: rgba(34, 197, 94, 0.15); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.35); padding: 4px 12px; border-radius: 2px; font-size: 0.82rem; font-weight: bold;">
+            <span style="background: rgba(34, 197, 94, 0.15); color: var(--hgl-4ade80, #4ade80); border: 1px solid rgba(34, 197, 94, 0.35); padding: 4px 12px; border-radius: 2px; font-size: 0.82rem; font-weight: bold;">
                 {{ tr('{n} sessions', '{n} sessions', n=charts.recent_sessions|length) }}
             </span>
             {% endif %}
@@ -352,7 +352,7 @@
             <div style="overflow-x: auto;">
                 <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem;">
                     <thead>
-                        <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.08); color: #9a9da7; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em;">
+                        <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.08); color: var(--hgl-9a9da7, #9a9da7); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em;">
                             <th style="padding: 10px 14px;">{{ t('channels.th_user') }}</th>
                             <th style="padding: 10px 14px;">{{ t('channels.th_channel') }}</th>
                             <th style="padding: 10px 14px;">{{ t('channels.th_date') }}</th>
@@ -364,18 +364,18 @@
                         {% for session in charts.recent_sessions %}
                         <tr class="hover-row" style="border-bottom: 1px solid rgba(255, 255, 255, 0.04); transition: background 0.15s ease;">
                             <td style="padding: 12px 14px;">
-                                <a href="{{ url_for('user_profile.profile', username=session.user_id) }}" style="display: inline-flex; align-items: center; gap: 10px; color: #ffffff; text-decoration: none; font-weight: 600;">
+                                <a href="{{ url_for('user_profile.profile', username=session.user_id) }}" style="display: inline-flex; align-items: center; gap: 10px; color: var(--hgl-strong, #ffffff); text-decoration: none; font-weight: 600;">
                                     <img src="{{ session.avatar or url_for('static', filename='images/base_avatar_big.png') }}" style="width: 28px; height: 28px; border-radius: 50%; object-fit: cover;" alt="avatar">
                                     <span>{{ session.username }}</span>
                                 </a>
                             </td>
-                            <td style="padding: 12px 14px; color: #d0d2d8; font-weight: 500;">
+                            <td style="padding: 12px 14px; color: var(--hgl-d0d2d8, #d0d2d8); font-weight: 500;">
                                 {{ session.channel_name }}
                             </td>
-                            <td style="padding: 12px 14px; color: #a3a6b0; font-size: 0.85rem;">
-                                <span style="font-weight: 600; color: #e3e5e8;">{{ session.joined_at_str }}</span>
+                            <td style="padding: 12px 14px; color: var(--hgl-a3a6b0, #a3a6b0); font-size: 0.85rem;">
+                                <span style="font-weight: 600; color: var(--hgl-e3e5e8, #e3e5e8);">{{ session.joined_at_str }}</span>
                                 {% if session.is_legacy %}
-                                <div style="font-size: 0.72rem; color: #9a9da7; margin-top: 2px;">{{ t('channels.legacy_date_note') }}</div>
+                                <div style="font-size: 0.72rem; color: var(--hgl-9a9da7, #9a9da7); margin-top: 2px;">{{ t('channels.legacy_date_note') }}</div>
                                 {% endif %}
                             </td>
                             <td style="padding: 12px 14px; color: #717cf8; font-weight: 700;">
@@ -383,16 +383,16 @@
                             </td>
                             <td style="padding: 12px 14px; text-align: right;">
                                 {% if session.is_active %}
-                                <span style="background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid #22c55e; border-radius: 2px; padding: 3px 9px; font-size: 0.76rem; font-weight: 700; display: inline-flex; align-items: center; gap: 5px;">
+                                <span style="background: rgba(34, 197, 94, 0.2); color: var(--hgl-4ade80, #4ade80); border: 1px solid #22c55e; border-radius: 2px; padding: 3px 9px; font-size: 0.76rem; font-weight: 700; display: inline-flex; align-items: center; gap: 5px;">
                                     <span style="width: 6px; height: 6px; border-radius: 50%; background: #22c55e; display: inline-block;"></span>
                                     {{ t('channels.status_live') }}
                                 </span>
                                 {% elif session.is_legacy %}
-                                <span style="background: rgba(163, 166, 176, 0.12); color: #a3a6b0; border: 1px solid rgba(163, 166, 176, 0.25); border-radius: 2px; padding: 3px 9px; font-size: 0.76rem; font-weight: 600;">
+                                <span style="background: rgba(163, 166, 176, 0.12); color: var(--hgl-a3a6b0, #a3a6b0); border: 1px solid rgba(163, 166, 176, 0.25); border-radius: 2px; padding: 3px 9px; font-size: 0.76rem; font-weight: 600;">
                                     {{ t('channels.status_legacy') }}
                                 </span>
                                 {% else %}
-                                <span style="background: rgba(255, 255, 255, 0.06); color: #a3a6b0; border-radius: 2px; padding: 3px 9px; font-size: 0.76rem; font-weight: 600;">
+                                <span style="background: rgba(255, 255, 255, 0.06); color: var(--hgl-a3a6b0, #a3a6b0); border-radius: 2px; padding: 3px 9px; font-size: 0.76rem; font-weight: 600;">
                                     {{ t('channels.status_ended') }}
                                 </span>
                                 {% endif %}
@@ -403,7 +403,7 @@
                 </table>
             </div>
             {% else %}
-            <div style="padding: 30px; text-align: center; color: #9a9da7;">
+            <div style="padding: 30px; text-align: center; color: var(--hgl-9a9da7, #9a9da7);">
                 {{ t('channels.no_sessions') }}
             </div>
             {% endif %}
@@ -414,7 +414,7 @@
                     <svg width="22" height="22" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="lock"><path d="M2 0h5v1h-5zM1 1h1v1h-1zM7 1h1v1h-1zM1 2h1v1h-1zM7 2h1v1h-1zM0 3h9v1h-9zM0 4h9v1h-9zM0 5h4v1h-4zM5 5h4v1h-4zM0 6h4v1h-4zM5 6h4v1h-4zM0 7h9v1h-9zM0 8h9v1h-9z"/></svg>
                 </div>
                 {% if not is_authenticated %}
-                <div style="font-size: 1.15rem; font-weight: 700; color: #f2f3f5; margin-bottom: 6px;">
+                <div style="font-size: 1.15rem; font-weight: 700; color: var(--hgl-f2f3f5, #f2f3f5); margin-bottom: 6px;">
                     {{ t('privacy.server_sessions_locked_title') }}
                 </div>
                 <div class="small-text gray" style="max-width: 520px; margin: 0 auto 18px; line-height: 1.5;">
@@ -425,7 +425,7 @@
                     <span>{{ t('auth.login') }}</span>
                 </a>
                 {% else %}
-                <div style="font-size: 1.15rem; font-weight: 700; color: #f2f3f5; margin-bottom: 6px;">
+                <div style="font-size: 1.15rem; font-weight: 700; color: var(--hgl-f2f3f5, #f2f3f5); margin-bottom: 6px;">
                     {{ t('privacy.server_sessions_locked_title') }}
                 </div>
                 <div class="small-text gray" style="max-width: 520px; margin: 0 auto 18px; line-height: 1.5;">

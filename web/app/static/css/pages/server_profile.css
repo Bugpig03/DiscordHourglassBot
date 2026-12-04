@@ -2,8 +2,8 @@
 /* Granularity Toggle Group Styles */
 .granularity-toggle-group {
     display: inline-flex;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(var(--hgl-ink, 255, 255, 255), 0.04);
+    border: 1px solid rgba(var(--hgl-ink, 255, 255, 255), 0.08);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     border-radius: 10px;
@@ -13,7 +13,7 @@
 .granularity-btn {
     background: transparent;
     border: none;
-    color: #a3a6b0;
+    color: var(--hgl-a3a6b0, #a3a6b0);
     padding: 6px 14px;
     border-radius: 8px;
     font-size: 0.85rem;
@@ -26,8 +26,8 @@
     user-select: none;
 }
 .granularity-btn:hover {
-    color: #ffffff;
-    background: rgba(255, 255, 255, 0.06);
+    color: var(--hgl-strong, #ffffff);
+    background: rgba(var(--hgl-ink, 255, 255, 255), 0.06);
 }
 .granularity-btn.active {
     background: #717cf8;
@@ -62,29 +62,29 @@
 }
 .rank-badge.rank-1 {
     background: rgba(234, 179, 8, 0.2);
-    color: #facc15;
+    color: var(--hgl-facc15, #facc15);
     border: 1px solid rgba(234, 179, 8, 0.5);
     box-shadow: 0 0 10px rgba(234, 179, 8, 0.2);
 }
 .rank-badge.rank-2 {
     background: rgba(163, 166, 176, 0.2);
-    color: #d0d2d8;
+    color: var(--hgl-d0d2d8, #d0d2d8);
     border: 1px solid rgba(163, 166, 176, 0.5);
 }
 .rank-badge.rank-3 {
     background: rgba(217, 119, 6, 0.2);
-    color: #fb923c;
+    color: var(--hgl-fb923c, #fb923c);
     border: 1px solid rgba(217, 119, 6, 0.5);
 }
 .rank-badge.rank-other {
-    background: rgba(255, 255, 255, 0.05);
-    color: #a3a6b0;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(var(--hgl-ink, 255, 255, 255), 0.05);
+    color: var(--hgl-a3a6b0, #a3a6b0);
+    border: 1px solid rgba(var(--hgl-ink, 255, 255, 255), 0.1);
 }
 
 /* Header buttons: "Manage" (owner and managers) next to Versus */
 .server-hero-actions { display: flex; gap: 10px; flex-wrap: wrap; }
-.btn-manage-server { background: rgba(113, 124, 248, 0.16) !important; color: #c5c9ff !important; }
+.btn-manage-server { background: rgba(113, 124, 248, 0.16) !important; color: var(--hgl-c5c9ff, #c5c9ff) !important; }
 
 /* Private server (web 3.48.0): the locked page and the padlock tag */
 .sp-locked-tag {
@@ -93,7 +93,7 @@
   gap: 6px;
   padding: 4px 12px;
   background: rgba(245, 197, 66, 0.12);
-  color: #f5c542;
+  color: var(--hgl-f5c542, #f5c542);
   font: 700 0.8rem/1.1 var(--ar-display, sans-serif);
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -104,7 +104,7 @@
 .sp-locked-id h1 { margin: 0; }
 html body .home-stats-container.stats-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .sp-locked-note { display: flex; align-items: flex-start; gap: 18px; margin-top: 20px; }
-.sp-locked-icon { display: grid; place-items: center; flex: none; width: 56px; height: 56px; background: rgba(245, 197, 66, 0.1); color: #f5c542; clip-path: var(--cut-s, none); }
+.sp-locked-icon { display: grid; place-items: center; flex: none; width: 56px; height: 56px; background: rgba(245, 197, 66, 0.1); color: var(--hgl-f5c542, #f5c542); clip-path: var(--cut-s, none); }
 .sp-locked-login { margin-top: 14px; display: inline-flex; }
 @media (max-width: 640px) { html body .home-stats-container.stats-2 { grid-template-columns: minmax(0, 1fr); } }
 
@@ -113,14 +113,14 @@ html body .home-stats-container.stats-2 { display: grid; grid-template-columns: 
    =================================================================== */
 .server-hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; color: var(--ar-muted, #9a9daa); font-size: 0.92rem; }
 .server-hero-bot { display: inline-flex; align-items: center; gap: 7px; }
-.server-hero-bot i { width: 8px; height: 8px; border-radius: 50%; background: #72767d; }
-.server-hero-bot.is-on { color: #34d399; }
+.server-hero-bot i { width: 8px; height: 8px; border-radius: 50%; background: var(--hgl-72767d, #72767d); }
+.server-hero-bot.is-on { color: var(--hgl-34d399, #34d399); }
 .server-hero-bot.is-on i { background: #10b981; box-shadow: 0 0 8px rgba(16, 185, 129, 0.6); }
 .profile-hero-sep { color: rgba(163, 166, 176, 0.5); }
 .profile-facts { display: flex; flex-wrap: wrap; gap: 6px 0; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--ar-line, #242631); }
 .profile-fact { color: var(--ar-muted, #9a9daa); font-size: 0.92rem; padding: 0 18px; border-left: 1px solid var(--ar-line, #242631); }
 .profile-fact:first-child { padding-left: 0; border-left: 0; }
-.profile-fact b { color: #fff; font-family: var(--ar-display, inherit); font-size: 1.2rem; font-weight: 700; margin-right: 4px; }
+.profile-fact b { color: var(--hgl-strong, #fff); font-family: var(--ar-display, inherit); font-size: 1.2rem; font-weight: 700; margin-right: 4px; }
 .profile-fact[data-tip] { cursor: help; }
 html body .profile-hero-tabs .graphs-tab-btn .tab-desc { display: none; }
 html body .profile-hero-tabs .graphs-tab-btn { padding-top: 12px; padding-bottom: 12px; }
@@ -133,18 +133,18 @@ html body .profile-hero-tabs .graphs-tab-btn { padding-top: 12px; padding-bottom
 .sp-presence { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-bottom: 16px; color: var(--ar-muted, #9a9daa); font-size: 0.88rem; }
 .sp-presence span { display: inline-flex; align-items: center; gap: 7px; }
 .sp-presence i { width: 8px; height: 8px; border-radius: 50%; }
-.sp-presence b { color: #fff; }
-.sp-presence .is-voice { color: #4ade80; }
+.sp-presence b { color: var(--hgl-strong, #fff); }
+.sp-presence .is-voice { color: var(--hgl-4ade80, #4ade80); }
 
 /* ===================================================================
    Overview tab (demo): right now, the most active members, then the trend and peak hours.
    =================================================================== */
 .sp-now { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; padding: 16px 22px !important; margin-bottom: 18px; }
-.sp-now-title { display: inline-flex; align-items: center; gap: 8px; color: #fff; font-family: var(--ar-display, inherit); font-weight: 700; font-size: 0.95rem; }
+.sp-now-title { display: inline-flex; align-items: center; gap: 8px; color: var(--hgl-strong, #fff); font-family: var(--ar-display, inherit); font-weight: 700; font-size: 0.95rem; }
 .sp-now-title i { width: 8px; height: 8px; border-radius: 50%; background: #23a55a; box-shadow: 0 0 8px rgba(35, 165, 90, 0.7); animation: spNowPulse 2s ease-in-out infinite; }
 @keyframes spNowPulse { 50% { opacity: 0.4; } }
 .sp-now-figures { color: var(--ar-muted, #9a9daa); font-size: 0.92rem; }
-.sp-now-figures b { color: #fff; font-size: 1.05rem; }
+.sp-now-figures b { color: var(--hgl-strong, #fff); font-size: 1.05rem; }
 .sp-now-avatars { display: inline-flex; align-items: center; margin-left: auto; }
 .sp-now-avatars a { display: inline-flex; margin-left: -8px; }
 .sp-now-avatars a:first-child { margin-left: 0; }
@@ -158,12 +158,12 @@ html body .profile-hero-tabs .graphs-tab-btn { padding-top: 12px; padding-bottom
 .sp-top-rank.rank-1 { color: var(--ar-gold, #f5c542); }
 .sp-top-rank.rank-2 { color: var(--ar-silver, #c9ced6); }
 .sp-top-rank.rank-3 { color: var(--ar-bronze, #d08a4f); }
-.sp-top-user { display: inline-flex; align-items: center; gap: 12px; min-width: 0; color: #fff; font-weight: 600; text-decoration: none; }
+.sp-top-user { display: inline-flex; align-items: center; gap: 12px; min-width: 0; color: var(--hgl-strong, #fff); font-weight: 600; text-decoration: none; }
 .sp-top-user img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; flex: none; }
 .sp-top-user span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sp-top-user:hover { color: var(--ar-accent-hi, #a5acff); }
 .sp-top-hours, .sp-top-msgs { color: var(--ar-muted, #9a9daa); font-size: 0.88rem; text-align: right; white-space: nowrap; }
-.sp-top-hours b, .sp-top-msgs b { color: #fff; font-size: 1rem; margin-right: 3px; }
+.sp-top-hours b, .sp-top-msgs b { color: var(--hgl-strong, #fff); font-size: 1rem; margin-right: 3px; }
 .sp-top-hours[data-tip] { cursor: help; }
 @media (max-width: 640px) {
     .sp-top-list li { grid-template-columns: 24px minmax(0, 1fr) auto; }
@@ -209,8 +209,8 @@ html body .profile-hero-tabs .graphs-tab-btn { padding-top: 12px; padding-bottom
 }
 
 /* Links to the report pages of the last day, week and month: one quiet line next to the bot status */
-.sp-reports { display: inline-flex; align-items: center; gap: 6px; padding-left: 10px; margin-left: 2px; border-left: 1px solid var(--ar-line, #242631); color: #72767d; }
+.sp-reports { display: inline-flex; align-items: center; gap: 6px; padding-left: 10px; margin-left: 2px; border-left: 1px solid var(--ar-line, #242631); color: var(--hgl-72767d, #72767d); }
 .sp-reports svg { opacity: 0.8; }
-.sp-reports a { color: #a3a6b0; font-weight: 600; text-decoration: none; }
-.sp-reports a:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.sp-reports a { color: var(--hgl-a3a6b0, #a3a6b0); font-weight: 600; text-decoration: none; }
+.sp-reports a:hover { color: var(--hgl-strong, #fff); text-decoration: underline; text-underline-offset: 3px; }
 .sp-reports i { font-style: normal; color: #4a4d57; }

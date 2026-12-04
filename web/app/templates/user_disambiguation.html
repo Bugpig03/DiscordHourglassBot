@@ -6,7 +6,7 @@
 <div style="max-width: 900px; margin: 0 auto; padding: 10px 0 40px;">
     <!-- Breadcrumb & Back button -->
     <div style="margin-bottom: 20px;">
-        <a href="{{ url_for('top.top_users') }}" class="link-clean" style="color: #a3a6b0; font-size: 0.9rem; display: inline-flex; align-items: center; gap: 6px; transition: color 0.2s;">
+        <a href="{{ url_for('top.top_users') }}" class="link-clean" style="color: var(--hgl-a3a6b0, #a3a6b0); font-size: 0.9rem; display: inline-flex; align-items: center; gap: 6px; transition: color 0.2s;">
             <svg width="15" height="15" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="arrow_left"><path d="M3 1h1v1h-1zM2 2h2v1h-2zM1 3h2v1h-2zM0 4h9v1h-9zM1 5h2v1h-2zM2 6h2v1h-2zM3 7h1v1h-1z"/></svg>
             <span>{{ t('profile.disambiguation_back') }}</span>
         </a>
@@ -19,10 +19,10 @@
                 <svg width="24" height="24" style="color: #717cf8;" aria-hidden="true" viewBox="0 -0.5 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="users"><path d="M1 0h2v1h-2zM6 0h2v1h-2zM0 1h4v1h-4zM5 1h4v1h-4zM0 2h4v1h-4zM5 2h4v1h-4zM1 3h2v1h-2zM6 3h2v1h-2zM0 5h4v1h-4zM5 5h4v1h-4zM0 6h4v1h-4zM5 6h4v1h-4zM0 7h4v1h-4zM5 7h4v1h-4z"/></svg>
             </div>
             <div>
-                <h1 style="color: #ffffff; font-size: 1.5rem; font-weight: 700; margin: 0 0 6px 0;">
+                <h1 style="color: var(--hgl-strong, #ffffff); font-size: 1.5rem; font-weight: 700; margin: 0 0 6px 0;">
                     {{ t('profile.disambiguation_title', username=username) }}
                 </h1>
-                <p style="color: #a3a6b0; font-size: 0.95rem; line-height: 1.5; margin: 0;">
+                <p style="color: var(--hgl-a3a6b0, #a3a6b0); font-size: 0.95rem; line-height: 1.5; margin: 0;">
                     {{ t('profile.disambiguation_desc') }}
                 </p>
             </div>
@@ -42,13 +42,13 @@
                     
                     <div style="min-width: 0;">
                         <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                            <span class="giant-bold-text" style="font-size: 1.35rem; color: #ffffff;">{{ u.username }}</span>
+                            <span class="giant-bold-text" style="font-size: 1.35rem; color: var(--hgl-strong, #ffffff);">{{ u.username }}</span>
                             <span class="user-level-tag {% if u.level >= 40 %}tier-master{% elif u.level >= 20 %}tier-veteran{% elif u.level >= 10 %}tier-adept{% else %}tier-novice{% endif %}">
                                 {{ tr('Prestige {n}', 'Prestige {n}', n=u.level) }} • {{ u.title }}
                             </span>
                         </div>
                         <div style="margin-top: 6px; display: flex; align-items: center; gap: 8px;">
-                            <span style="font-family: 'Consolas', monospace; font-size: 0.8rem; color: #9a9da7; background: rgba(255, 255, 255, 0.04); padding: 2px 8px; border-radius: 2px; border: 1px solid rgba(255, 255, 255, 0.06);">
+                            <span style="font-family: 'Consolas', monospace; font-size: 0.8rem; color: var(--hgl-9a9da7, #9a9da7); background: rgba(255, 255, 255, 0.04); padding: 2px 8px; border-radius: 2px; border: 1px solid rgba(255, 255, 255, 0.06);">
                                 ID : {{ u.user_id }}
                             </span>
                         </div>
@@ -59,7 +59,7 @@
                 <div style="display: flex; align-items: center; gap: 20px; flex-wrap: wrap;">
                     <div style="display: flex; gap: 16px; align-items: center;">
                         <div style="text-align: right;">
-                            <div style="font-size: 0.78rem; text-transform: uppercase; color: #9a9da7; font-weight: 700; letter-spacing: 0.5px;">
+                            <div style="font-size: 0.78rem; text-transform: uppercase; color: var(--hgl-9a9da7, #9a9da7); font-weight: 700; letter-spacing: 0.5px;">
                                 <svg width="12" height="12" style="vertical-align: -1px; margin-right: 3px;" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="clock"><path d="M2 0h5v1h-5zM1 1h1v1h-1zM7 1h1v1h-1zM0 2h1v1h-1zM4 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM4 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM4 4h3v1h-3zM8 4h1v1h-1zM0 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM1 7h1v1h-1zM7 7h1v1h-1zM2 8h5v1h-5z"/></svg>
                                 {{ t('top.hours_unit') }}
                             </div>
@@ -71,11 +71,11 @@
                         <div style="width: 1px; height: 32px; background: rgba(255, 255, 255, 0.08);"></div>
 
                         <div style="text-align: right;">
-                            <div style="font-size: 0.78rem; text-transform: uppercase; color: #9a9da7; font-weight: 700; letter-spacing: 0.5px;">
+                            <div style="font-size: 0.78rem; text-transform: uppercase; color: var(--hgl-9a9da7, #9a9da7); font-weight: 700; letter-spacing: 0.5px;">
                                 <svg width="12" height="12" style="vertical-align: -1px; margin-right: 3px;" aria-hidden="true" viewBox="0 -1 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="chat"><path d="M0 0h9v1h-9zM0 1h1v1h-1zM8 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM8 3h1v1h-1zM0 4h9v1h-9zM1 5h2v1h-2zM1 6h1v1h-1z"/></svg>
                                 {{ t('top.msgs_unit') }}
                             </div>
-                            <div style="font-size: 1.15rem; font-weight: 800; color: #e3e5e8;">
+                            <div style="font-size: 1.15rem; font-weight: 800; color: var(--hgl-e3e5e8, #e3e5e8);">
                                 {{ u.total_messages | thousands_fr }}
                             </div>
                         </div>
