@@ -28,6 +28,10 @@ function switchGraphTab(tabId) {
         document.title = `${item.textContent} · Admin · Hourglass`;
     }
     setDrawer(false);
+    // Sections without figures over a period (news, patch notes, logs): the period buttons are hidden
+    const pane = document.getElementById(tabId);
+    document.getElementById('admPeriod').hidden = !!(pane && pane.hasAttribute('data-no-period'));
+    if (tabId === 'tab-news' && window.HGNews) window.HGNews.open();
     initTab(tabId);
     if (tabId === 'tab-logs') startLogs(); else stopLogs();
     requestAnimationFrame(() => Object.values(charts).forEach(c => { try { c.resize(); } catch (e) {} }));
@@ -292,9 +296,6 @@ function sectionOverview() {
     ]);
     document.getElementById('overviewSummary').textContent =
         `${HG.fmt(sum(t.views))} ${T('pages vues', 'page views')} · ${HG.fmt(sum(t.uniques))} ${T('visiteurs-jour', 'visitor-days')}`;
-    const events = (data.security.recent || []).filter(e => !QUIET_KINDS.includes(e.kind)).slice(0, 8);
-    document.querySelector('#overviewEvents tbody').innerHTML = events.map(e => securityRow(e)).join('')
-        || `<tr><td class="adm-muted">${T('Rien à signaler', 'Nothing to report')}</td></tr>`;
 }
 
 function sectionTraffic() {
@@ -846,7 +847,8 @@ const TAB_SECTIONS = {
     'tab-traffic': [sectionTraffic],
     'tab-accounts': [sectionAccounts],
     'tab-profiles': [sectionCustomization],
-    'tab-community': [sectionVotes, sectionCommunity],
+    'tab-community': [sectionCommunity],
+    'tab-votes': [sectionVotes],
     'tab-bot': [sectionBotStatus, sectionCommands],
     'tab-tech': [sectionHealth, sectionDatabase],
     'tab-security': [sectionSecurity],

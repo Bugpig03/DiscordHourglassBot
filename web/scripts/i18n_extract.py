@@ -89,7 +89,7 @@ def load(name: str) -> dict:
         return {}
 
 
-ADMIN_ONLY = ("admin.html", "admin.js", "admin.py")
+ADMIN_ONLY = ("admin.html", "admin.js", "admin.py", "admin_news.js", "admin_patchnotes.js")
 
 
 def update() -> dict:

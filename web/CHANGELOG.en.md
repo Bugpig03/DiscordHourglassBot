@@ -3,6 +3,12 @@
 English version of the changelog, posted with the French one in the patch notes of the official Discord server.
 Older versions only exist in French (CHANGELOG.md).
 
+## Version 3.56.0 - News and Updates - 05/12/2026
+- **Added**: Hourglass news (announcements, events, new features), read in a window opened by an icon in the header of every page, next to the updates, with a dot when there is something new.
+- **Changed**: the home page news line is replaced by the pinned news item, as a strip above “Live”.
+- **Changed**: phone menu redone: the pages as tiles, then search, the account, and language and theme on one row.
+- **Fixed**: language list always unfolded in the phone menu.
+
 ## Version 3.55.0 - Light Mode and Wrapped 2026 - 04/12/2026
 - **Added**: light mode, with the choice Light, Dark or System next to the language.
 - **Added**: Wrapped 2026, the animated summary of your year on Discord (January 1 to December 31, 2026), out on January 1, 2027 at 10:00 am, with a recap and an image to share.

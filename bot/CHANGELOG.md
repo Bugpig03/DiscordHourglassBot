@@ -1,5 +1,9 @@
 # Hourglass - Discord BOT - CHANGELOG
 
+## Version 3.15.0 - Actus sur Discord - 05/12/2026
+
+- **Ajout** : les actus du site sont postées sur le serveur Discord officiel.
+
 ## Version 3.14.2 - Journal du Bot Plus Long - 30/11/2026
 
 - **Modification** : journal interne du bot conservé plus longtemps.

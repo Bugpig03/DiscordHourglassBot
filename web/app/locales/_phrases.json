@@ -2167,10 +2167,6 @@
   "Visites",
   "Visits"
  ],
- "p0640": [
-  "Derniers événements de sécurité",
-  "Latest security events"
- ],
  "p0641": [
   "Pages les plus vues",
   "Most viewed pages"
@@ -2290,10 +2286,6 @@
  "p0670": [
   "sur 30 j",
   "in 30 d"
- ],
- "p0671": [
-  "Rien à signaler",
-  "Nothing to report"
  ],
  "p0672": [
   "Aujourd’hui",
@@ -6087,14 +6079,6 @@
   "Reprendre",
   "Resume"
  ],
- "p1740": [
-  "Disponible",
-  "Out now"
- ],
- "p1746": [
-  "Tout voir",
-  "See all"
- ],
  "p1747": [
   "Bot",
   "Bot"
@@ -6106,14 +6090,6 @@
  "p1749": [
   "Du 1er janvier au 31 décembre {y}",
   "From January 1 to December 31, {y}"
- ],
- "p1750": [
-  "Le 1er janvier à 10 h",
-  "January 1 at 10:00 am"
- ],
- "p1751": [
-  "dans {n} j",
-  "in {n} d"
  ],
  "p1752": [
   "Ton pseudo Discord",
@@ -6134,5 +6110,317 @@
  "p1757": [
   "ou par pseudo",
   "or by name"
+ ],
+ "p1758": [
+  "Contenu",
+  "Content"
+ ],
+ "p1759": [
+  "Actus",
+  "News"
+ ],
+ "p1760": [
+  "Audience",
+  "Audience"
+ ],
+ "p1761": [
+  "Trafic du site",
+  "Site traffic"
+ ],
+ "p1762": [
+  "Base et erreurs",
+  "Database and errors"
+ ],
+ "p1763": [
+  "Annonce",
+  "Announcement"
+ ],
+ "p1764": [
+  "Événement",
+  "Event"
+ ],
+ "p1765": [
+  "Nouveauté",
+  "New feature"
+ ],
+ "p1766": [
+  "Maintenance",
+  "Maintenance"
+ ],
+ "p1767": [
+  "Mises à jour",
+  "Updates"
+ ],
+ "p1768": [
+  "Aucune actu pour l’instant.",
+  "No news for now."
+ ],
+ "p1770": [
+  "Aucune version pour l’instant.",
+  "No version yet."
+ ],
+ "p1771": [
+  "Patch notes complètes :",
+  "Full patch notes:"
+ ],
+ "p1772": [
+  "site",
+  "website"
+ ],
+ "p1773": [
+  "bot",
+  "bot"
+ ],
+ "p1776": [
+  "Le titre en français est obligatoire.",
+  "The French title is required."
+ ],
+ "p1777": [
+  "Le lien du bouton doit commencer par https:// ou /.",
+  "The button link must start with https:// or /."
+ ],
+ "p1778": [
+  "La fin doit venir après la publication.",
+  "The end must come after the publication."
+ ],
+ "p1779": [
+  "Image refusée : PNG, JPEG, WebP ou GIF seulement.",
+  "Image refused: PNG, JPEG, WebP or GIF only."
+ ],
+ "p1780": [
+  "Image trop lourde : 3 Mo au plus.",
+  "Image too heavy: 3 MB at most."
+ ],
+ "p1781": [
+  "Choisis d’abord le salon Discord des actus.",
+  "Choose the Discord channel of the news first."
+ ],
+ "p1782": [
+  "Publie l’article avant de le poster sur Discord.",
+  "Publish the article before posting it on Discord."
+ ],
+ "p1783": [
+  "Un envoi vient d’être demandé : attends une minute.",
+  "A post was just asked: wait a minute."
+ ],
+ "p1784": [
+  "Ce salon n’existe pas sur ce serveur.",
+  "This channel does not exist on this server."
+ ],
+ "p1785": [
+  "L’opération a échoué.",
+  "The operation failed."
+ ],
+ "p1786": [
+  "Brouillon",
+  "Draft"
+ ],
+ "p1787": [
+  "Programmé",
+  "Scheduled"
+ ],
+ "p1788": [
+  "Terminé",
+  "Ended"
+ ],
+ "p1789": [
+  "Épinglé",
+  "Pinned"
+ ],
+ "p1790": [
+  "sans anglais",
+  "no English"
+ ],
+ "p1791": [
+  "Vues",
+  "Views"
+ ],
+ "p1792": [
+  "vues",
+  "views"
+ ],
+ "p1793": [
+  "Discord",
+  "Discord"
+ ],
+ "p1794": [
+  "Supprimer",
+  "Delete"
+ ],
+ "p1795": [
+  "Articles",
+  "Articles"
+ ],
+ "p1797": [
+  "Nouvel article",
+  "New article"
+ ],
+ "p1798": [
+  "Aucun article pour l’instant.",
+  "No article yet."
+ ],
+ "p1799": [
+  "Salon Discord des actus",
+  "Discord channel of the news"
+ ],
+ "p1800": [
+  "Le bouton « Discord » d’un article publié le fait poster par le bot dans ce salon (titre, résumé, couverture et lien), dans la minute. Un autre salon que celui des patch notes.",
+  "The “Discord” button of a published article makes the bot post it in this channel (title, summary, cover and link), within a minute. Another channel than the patch notes one."
+ ],
+ "p1801": [
+  "Aucun (désactivé)",
+  "None (off)"
+ ],
+ "p1802": [
+  "Titre",
+  "Title"
+ ],
+ "p1803": [
+  "Vide : le titre français est repris",
+  "Empty: the French title is used"
+ ],
+ "p1804": [
+  "Résumé (panneau de l’accueil et Discord)",
+  "Summary (home panel and Discord)"
+ ],
+ "p1805": [
+  "Texte",
+  "Text"
+ ],
+ "p1806": [
+  "Gras",
+  "Bold"
+ ],
+ "p1807": [
+  "Italique",
+  "Italic"
+ ],
+ "p1808": [
+  "Intertitre",
+  "Heading"
+ ],
+ "p1809": [
+  "Liste",
+  "List"
+ ],
+ "p1810": [
+  "Lien",
+  "Link"
+ ],
+ "p1811": [
+  "**gras**, *italique*, ## intertitre, - liste, [texte](https://…)",
+  "**bold**, *italic*, ## heading, - list, [text](https://…)"
+ ],
+ "p1812": [
+  "Texte du bouton",
+  "Button text"
+ ],
+ "p1813": [
+  "Ex. Découvrir",
+  "E.g. Discover"
+ ],
+ "p1814": [
+  "Modifier l’article",
+  "Edit the article"
+ ],
+ "p1815": [
+  "Publication",
+  "Publishing"
+ ],
+ "p1816": [
+  "Statut",
+  "Status"
+ ],
+ "p1817": [
+  "Publié",
+  "Published"
+ ],
+ "p1818": [
+  "Catégorie",
+  "Category"
+ ],
+ "p1819": [
+  "Publier le (heure de Paris)",
+  "Publish on (Paris time)"
+ ],
+ "p1820": [
+  "Retirer le (facultatif)",
+  "Remove on (optional)"
+ ],
+ "p1823": [
+  "Adresse (facultatif)",
+  "Address (optional)"
+ ],
+ "p1824": [
+  "tirée du titre",
+  "taken from the title"
+ ],
+ "p1825": [
+  "Couverture",
+  "Cover"
+ ],
+ "p1826": [
+  "Choisir une image",
+  "Choose an image"
+ ],
+ "p1827": [
+  "16:9 conseillé · 3 Mo max",
+  "16:9 advised · 3 MB max"
+ ],
+ "p1828": [
+  "Bouton",
+  "Button"
+ ],
+ "p1829": [
+  "Lien du bouton (https://… ou /page)",
+  "Button link (https://… or /page)"
+ ],
+ "p1830": [
+  "Pas de couverture",
+  "No cover"
+ ],
+ "p1831": [
+  "Sans titre",
+  "Untitled"
+ ],
+ "p1832": [
+  "texte",
+  "text"
+ ],
+ "p1833": [
+  "Adresse du lien (https://…)",
+  "Link address (https://…)"
+ ],
+ "p1834": [
+  "lien",
+  "link"
+ ],
+ "p1835": [
+  "Supprimer « {t} » ? C’est définitif.",
+  "Delete “{t}”? This cannot be undone."
+ ],
+ "p1836": [
+  "Article supprimé.",
+  "Article deleted."
+ ],
+ "p1837": [
+  "Enregistré.",
+  "Saved."
+ ],
+ "p1838": [
+  "Actus et mises à jour",
+  "News and updates"
+ ],
+ "p1840": [
+  "Affichés dans le panneau « Actus » de l’accueil et sur leur page /news. Un seul article épinglé à la fois : il s’affiche sous « En direct » sur l’accueil.",
+  "Shown in the “News” panel of the home page and on their /news page. One pinned article at a time: it shows under “Live” on the home page."
+ ],
+ "p1841": [
+  "Épingler (affichée sous « En direct » sur l’accueil)",
+  "Pin (shown under “Live” on the home page)"
+ ],
+ "p1842": [
+  "Épingler celle-ci retire l’épingle de « {t} ».",
+  "Pinning this one unpins “{t}”."
  ]
 }

@@ -92,6 +92,7 @@ func (h *BotHandler) OnReady(s *discordgo.Session, r *discordgo.Ready) {
 
 	// Patch notes du site et du bot sur le serveur officiel (réglées sur la page admin du site)
 	h.startPatchnotes(s)
+	h.startNews(s)
 }
 
 // OnMessageCreate enregistre chaque message textuel

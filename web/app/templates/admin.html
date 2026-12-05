@@ -33,17 +33,22 @@
         <nav class="adm-nav">
             <div class="adm-nav-group">{{tr('Pilotage', 'Overview')}}</div>
             {{ nav('tab-overview', 'grid', tr('Vue d’ensemble', 'Overview')) }}
-            {{ nav('tab-traffic', 'globe', tr('Site web', 'Website')) }}
+            <div class="adm-nav-group">{{tr('Contenu', 'Content')}}</div>
+            {{ nav('tab-news', 'pen', tr('Actus', 'News')) }}
+            {{ nav('tab-patchnotes', 'book', tr('Patch notes', 'Patch notes')) }}
+            <div class="adm-nav-group">{{tr('Audience', 'Audience')}}</div>
+            {{ nav('tab-traffic', 'globe', tr('Trafic du site', 'Site traffic')) }}
             {{ nav('tab-accounts', 'user_check', tr('Comptes', 'Accounts')) }}
             {{ nav('tab-profiles', 'palette', tr('Profils', 'Profiles')) }}
-            {{ nav('tab-community', 'users', tr('Communauté', 'Community')) }}
+            <div class="adm-nav-group">{{tr('Communauté', 'Community')}}</div>
+            {{ nav('tab-community', 'users', tr('Membres et serveurs', 'Members and servers')) }}
+            {{ nav('tab-votes', 'heart', tr('Votes top.gg', 'top.gg votes')) }}
             {{ nav('tab-manage', 'servers', tr('Gestion des serveurs', 'Server management'), 'navBadgeManage') }}
-            {{ nav('tab-patchnotes', 'book', tr('Patch notes', 'Patch notes')) }}
             <div class="adm-nav-group">{{tr('Technique', 'Technical')}}</div>
             {{ nav('tab-bot', 'bot', 'Bot', 'navBadgeBot') }}
-            {{ nav('tab-tech', 'wrench', tr('Technique', 'Technical'), 'navBadgeTech') }}
-            {{ nav('tab-security', 'shield', tr('Sécurité', 'Security'), 'navBadgeSecurity') }}
             {{ nav('tab-logs', 'terminal', tr('Logs du bot', 'Bot logs')) }}
+            {{ nav('tab-tech', 'wrench', tr('Base et erreurs', 'Database and errors'), 'navBadgeTech') }}
+            {{ nav('tab-security', 'shield', tr('Sécurité', 'Security'), 'navBadgeSecurity') }}
         </nav>
         <div class="adm-side-foot">
             <a class="adm-nav-item" href="{{ url_for('home.home') }}">{{ pixel_icon('arrow_left', 16) }}<span class="adm-nav-label">{{tr('Retour au site', 'Back to the site')}}</span></a>
@@ -75,17 +80,11 @@
         <section id="tab-overview" class="graphs-tab-pane active">
             <div class="adm-health" id="overviewHealth"></div>
             <div class="adm-tiles" id="overviewTiles"></div>
-            <div class="an-grid-2 adm-grid-wide">
-                <section class="an-card">
-                    {{ card(tr('Visites', 'Visits'), period=True) }}
-                    <p class="an-card-desc" id="overviewSummary">&nbsp;</p>
-                    <div class="an-chart an-chart-md">{{ loading() }}<canvas id="overviewChart"></canvas></div>
-                </section>
-                <section class="an-card">
-                    {{ card(tr('Derniers événements de sécurité', 'Latest security events')) }}
-                    <div class="adm-table-wrap"><table class="adm-table adm-log" id="overviewEvents"><tbody><tr><td>…</td></tr></tbody></table></div>
-                </section>
-            </div>
+            <section class="an-card">
+                {{ card(tr('Visites', 'Visits'), period=True) }}
+                <p class="an-card-desc" id="overviewSummary">&nbsp;</p>
+                <div class="an-chart an-chart-md">{{ loading() }}<canvas id="overviewChart"></canvas></div>
+            </section>
         </section>
 
         <!-- ============================== Site web ============================== -->
@@ -146,17 +145,6 @@
 
         <!-- ============================ Communauté ============================ -->
         <section id="tab-community" class="graphs-tab-pane">
-            <h2 class="adm-section-title">{{tr('Votes top.gg', 'top.gg votes')}}</h2>
-            <p class="adm-notice" id="votesNotice" hidden></p>
-            <div class="adm-stats" id="voteStats"></div>
-            <div class="an-grid-2">
-                <section class="an-card">
-                    {{ card(tr('Votes par jour', 'Votes per day'), tr('Reçus par le webhook top.gg, rattrapés chaque heure par l’API.', 'Received by the top.gg webhook, caught up every hour from the API.'), period=True) }}
-                    <div class="an-chart an-chart-sm">{{ loading() }}<canvas id="votesChart"></canvas></div>
-                </section>
-                <section class="an-card">{{ card(tr('Meilleurs votants', 'Top voters'), period=True) }}<ol class="an-rank" data-list="votes.top">{{ loading() }}</ol></section>
-            </div>
-            <h2 class="adm-section-title">{{tr('Membres et serveurs', 'Members and servers')}}</h2>
             <p class="adm-notice" id="audienceNotice" hidden>{{tr('Pas encore de relevé : il apparaît 15 minutes après le démarrage du bot v3.3.0.', 'No snapshot yet: it appears 15 minutes after bot v3.3.0 starts.')}}</p>
             <div class="adm-stats" id="audienceStats"></div>
             <div class="an-grid-2">
@@ -181,6 +169,19 @@
             </div>
         </section>
 
+        <!-- ============================ Votes top.gg ============================ -->
+        <section id="tab-votes" class="graphs-tab-pane">
+            <p class="adm-notice" id="votesNotice" hidden></p>
+            <div class="adm-stats" id="voteStats"></div>
+            <div class="an-grid-2">
+                <section class="an-card">
+                    {{ card(tr('Votes par jour', 'Votes per day'), tr('Reçus par le webhook top.gg, rattrapés chaque heure par l’API.', 'Received by the top.gg webhook, caught up every hour from the API.'), period=True) }}
+                    <div class="an-chart an-chart-sm">{{ loading() }}<canvas id="votesChart"></canvas></div>
+                </section>
+                <section class="an-card">{{ card(tr('Meilleurs votants', 'Top voters'), period=True) }}<ol class="an-rank" data-list="votes.top">{{ loading() }}</ol></section>
+            </div>
+        </section>
+
         <!-- ========================= Server management ========================= -->
         <section id="tab-manage" class="graphs-tab-pane">
             <div class="adm-stats" id="manageStats"></div>
@@ -201,8 +202,15 @@
             </section>
         </section>
 
+        <!-- ============================== Actus ============================== -->
+        <section id="tab-news" class="graphs-tab-pane" data-no-period>
+            <input type="hidden" id="newsCsrf" value="{{ csrf_token() }}">
+            <template id="newsIcons">{% for i in ('pin', 'plus', 'image') %}<span data-icon="{{ i }}">{{ pixel_icon(i, 12) }}</span>{% endfor %}</template>
+            <div id="newsApp"><p class="adm-muted">{{ tr('Chargement…', 'Loading…') }}</p></div>
+        </section>
+
         <!-- ============================ Patch notes ============================ -->
-        <section id="tab-patchnotes" class="graphs-tab-pane">
+        <section id="tab-patchnotes" class="graphs-tab-pane" data-no-period>
             <form class="an-card adm-pn" id="pnForm" autocomplete="off">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="an-card-head">
@@ -285,7 +293,7 @@
         </section>
 
         <!-- ============================ Logs du bot ============================ -->
-        <section id="tab-logs" class="graphs-tab-pane">
+        <section id="tab-logs" class="graphs-tab-pane" data-no-period>
             <p class="adm-notice" id="logsNotice" hidden>{{tr('Aucun log pour l’instant : la copie des logs en base démarre avec la version 3.7.0 du bot (table bot_logs).', 'No log yet: logs are copied to the database from bot version 3.7.0 (bot_logs table).')}}</p>
             <section class="an-card">
                 <div class="an-card-head">
@@ -353,5 +361,6 @@
 <script type="application/json" id="hgPageConfig">{{ {"current_lang": current_lang}|tojson }}</script>
 <script src="{{ url_for('static', filename='js/pages/admin.js', v=asset_version('js/pages/admin.js')) }}" defer></script>
 <script src="{{ url_for('static', filename='js/pages/admin_patchnotes.js', v=asset_version('js/pages/admin_patchnotes.js')) }}" defer></script>
+<script src="{{ url_for('static', filename='js/pages/admin_news.js', v=asset_version('js/pages/admin_news.js')) }}" defer></script>
 </body>
 </html>

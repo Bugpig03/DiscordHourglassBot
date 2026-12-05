@@ -145,6 +145,97 @@ def admin_patchnotes_test():
     return jsonify({"ok": error is None, "error": error})
 
 
+# ------------------------------------------------------------------------------
+# News articles ("Actus"): list, editor, cover upload, Discord channel and posts
+# ------------------------------------------------------------------------------
+def _forget_home_articles() -> None:
+    """Every page shows a saved or deleted article at once (the news dialog is cached for a minute)."""
+    from app.news import forget_panel
+    forget_panel()
+
+
+@admin_bp.route("/admin/news", methods=["GET"])
+@admin_required
+def admin_news():
+    from app import news
+    from app import patchnotes as pn
+
+    settings = news.get_settings()
+    response = jsonify({"articles": news.all_articles(), "settings": settings, "servers": pn.servers(),
+                        "tags": list(news.TAGS), **_guild_choices(settings["server_id"])})
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@admin_bp.route("/admin/news", methods=["POST"])
+@admin_required
+def admin_news_save():
+    from app import news
+    from app.auth import get_current_user
+
+    _admin_csrf()
+    article_id, error = news.save(request.form, int(get_current_user()["id"]))
+    _forget_home_articles()
+    article = news.get(article_id) if article_id else None
+    return jsonify({"ok": error is None, "error": error, "article": article})
+
+
+@admin_bp.route("/admin/news/<int:article_id>/delete", methods=["POST"])
+@admin_required
+def admin_news_delete(article_id: int):
+    from app import news
+
+    _admin_csrf()
+    ok = news.delete(article_id)
+    _forget_home_articles()
+    return jsonify({"ok": ok})
+
+
+@admin_bp.route("/admin/news/image", methods=["POST"])
+@admin_required
+def admin_news_image():
+    from app import news
+
+    # The site refuses bodies above 256 KB: a cover may weigh up to 3 MB, for this admin form only
+    request.max_content_length = news.MAX_IMAGE_BYTES + 64 * 1024
+    _admin_csrf()
+    upload = request.files.get("image")
+    if not upload:
+        return jsonify({"ok": False, "error": "type"})
+    image_id, error = news.store_image(upload.read(news.MAX_IMAGE_BYTES + 1), upload.mimetype or "")
+    return jsonify({"ok": error is None, "error": error, "id": image_id, "url": f"/news/image/{image_id}" if image_id else None})
+
+
+@admin_bp.route("/admin/news/settings", methods=["POST"])
+@admin_required
+def admin_news_settings():
+    from app import news
+    from app.auth import get_current_user
+
+    _admin_csrf()
+    error = news.save_settings(request.form, int(get_current_user()["id"]))
+    return jsonify({"ok": error is None, "error": error})
+
+
+@admin_bp.route("/admin/news/preview", methods=["POST"])
+@admin_required
+def admin_news_preview():
+    from app import news
+
+    _admin_csrf()
+    return jsonify({"html": news.render(request.form.get("text") or "")})
+
+
+@admin_bp.route("/admin/news/<int:article_id>/discord", methods=["POST"])
+@admin_required
+def admin_news_discord(article_id: int):
+    from app import news
+
+    _admin_csrf()
+    error = news.request_post(article_id)
+    return jsonify({"ok": error is None, "error": error})
+
+
 @admin_bp.route("/admin/logs", methods=["GET"])
 @admin_required
 def admin_logs():

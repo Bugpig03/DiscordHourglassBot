@@ -60,3 +60,6 @@ func LevelupImageURL(userID, serverID int64, level int, lang string) string {
 	}
 	return fmt.Sprintf("%s/card/levelup/%d/%d/%d.png?%s", publicURL(), userID, serverID, level, q.Encode())
 }
+
+// PublicURL is the website's public address (links and images in the bot's messages).
+func PublicURL() string { return publicURL() }

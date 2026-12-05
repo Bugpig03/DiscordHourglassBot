@@ -1,0 +1,56 @@
+{# News dialog of every page, the only place where the news are read: the articles written in the admin (Actus: the
+   list, then one article in full with a way back) and the latest versions of the site and the bot (Mises à jour).
+   Opened by any [data-hn-open] button (header icon, home page strip; [data-hn-article] = an article to show) and by
+   the links /news and /news/<slug> (the home page with ?news=...), static/js/news.js #}
+{% set np = news_panel() %}
+{% set tag_names = {'announce': tr('Annonce', 'Announcement'), 'event': tr('Événement', 'Event'), 'feature': tr('Nouveauté', 'New feature'), 'maintenance': tr('Maintenance', 'Maintenance')} %}
+<dialog class="hn-dialog" id="hnDialog" data-key="{{ np.key }}" aria-label="{{ tr('Nouveautés', 'News') }}">
+    <div class="hn-tabs" role="tablist">
+        <button type="button" role="tab" class="is-active" data-hn-tab="articles" aria-selected="true">{{ tr('Actus', 'News') }}{% if np.articles %} <small>{{ np.articles | length }}</small>{% endif %}</button>
+        <button type="button" role="tab" data-hn-tab="versions" aria-selected="false">{{ tr('Mises à jour', 'Updates') }}</button>
+        <button type="button" class="hn-close" aria-label="{{ tr('Fermer', 'Close') }}">✕</button>
+    </div>
+    <div class="hn-pane" data-hn-pane="articles">
+        <div class="hn-list">
+        {% for a in np.articles %}
+        <button type="button" class="hn-article" data-hn-read="{{ a.slug }}">
+            {% if a.cover_url %}<img src="{{ a.cover_url }}" alt="" loading="lazy">{% endif %}
+            <span class="hn-article-text">
+                <span class="hn-article-tag is-{{ a.tag }}">{{ tag_names.get(a.tag, a.tag) }}{% if a.day %} <small>· {{ a.day }}</small>{% endif %}</span>
+                <b>{{ a.title }}</b>
+                {% if a.summary %}<span>{{ a.summary }}</span>{% endif %}
+            </span>
+        </button>
+        {% else %}
+        <p class="hn-empty">{{ tr('Aucune actu pour l’instant.', 'No news for now.') }}</p>
+        {% endfor %}
+        </div>
+        {% for a in np.articles %}
+        <article class="hn-read" data-hn-slug="{{ a.slug }}" hidden>
+            <button type="button" class="hn-back">‹ {{ tr('Retour', 'Back') }}</button>
+            {% if a.cover_url %}<img class="hn-read-cover" src="{{ a.cover_url }}" alt="" loading="lazy">{% endif %}
+            <p class="hn-article-tag is-{{ a.tag }}">{{ tag_names.get(a.tag, a.tag) }}{% if a.day %} <small>· {{ a.day }}</small>{% endif %}</p>
+            <h2>{{ a.title }}</h2>
+            {% if a.summary %}<p class="hn-read-lead">{{ a.summary }}</p>{% endif %}
+            {% if a.body_html %}<div class="hn-read-body">{{ a.body_html | safe }}</div>{% endif %}
+            {% if a.button and a.button_url %}
+            <a class="hn-read-button" href="{{ a.button_url }}"{% if a.button_url.startswith('https://') %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ a.button }} <span aria-hidden="true">›</span></a>
+            {% endif %}
+        </article>
+        {% endfor %}
+    </div>
+    <div class="hn-pane" data-hn-pane="versions" hidden>
+        {% for n in np.versions %}
+        <div class="hn-release">
+            <p><em class="is-{{ n.component }}">{{ tr('Site', 'Site') if n.component == 'web' else tr('Bot', 'Bot') }} {{ n.version }}</em><b>{{ n.title }}</b><time>{{ n.released }}</time></p>
+            {% if n.lines %}<ul>{% for line in n.lines[:4] %}<li>{{ line }}</li>{% endfor %}{% if n.lines | length > 4 %}<li class="hn-more-lines">{{ tr('+ {n} autres', '+ {n} more', n=n.lines | length - 4) }}</li>{% endif %}</ul>{% endif %}
+        </div>
+        {% else %}
+        <p class="hn-empty">{{ tr('Aucune version pour l’instant.', 'No version yet.') }}</p>
+        {% endfor %}
+        {% set changelog = 'CHANGELOG.md' if current_lang == 'fr' else 'CHANGELOG.en.md' %}
+        <p class="hn-more">{{ tr('Patch notes complètes :', 'Full patch notes:') }}
+            <a href="https://github.com/Bugpig03/DiscordHourglassBot/blob/main/web/{{ changelog }}" target="_blank" rel="noopener noreferrer">{{ tr('site', 'website') }} ↗</a>
+            <a href="https://github.com/Bugpig03/DiscordHourglassBot/blob/main/bot/{{ changelog }}" target="_blank" rel="noopener noreferrer">{{ tr('bot', 'bot') }} ↗</a></p>
+    </div>
+</dialog>

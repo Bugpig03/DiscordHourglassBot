@@ -623,3 +623,55 @@ a.an-rank-name:hover { color: var(--accent-hi); }
 
 /* Latest servers: the older of the two dates is dimmed, the row is sorted by the other */
 .adm-faded { opacity: 0.55; }
+
+/* Actus (admin_news.js): list of the articles, editor in two columns with a live preview */
+#newsApp { display: flex; flex-direction: column; gap: 16px; }
+.nw-list td:first-child { display: flex; flex-direction: column; gap: 2px; }
+.nw-list small { font-size: 11.5px; }
+.nw-row-title { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.nw-pin { display: inline-flex; color: var(--warn); font-style: normal; }
+.nw-actions { display: flex; gap: 6px; }
+.nw-actions .adm-btn { padding: 5px 10px; font-size: 12px; text-decoration: none; }
+.nw-danger:hover { background: var(--ko-soft); color: var(--ko); }
+.nw-tag, .nw-state { display: inline-block; padding: 2px 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.03em; }
+.nw-tag.is-announce { background: var(--accent-soft); color: var(--accent-hi); }
+.nw-tag.is-event { background: rgba(176, 124, 255, 0.14); color: #c9a6ff; }
+.nw-tag.is-feature { background: var(--ok-soft); color: var(--ok); }
+.nw-tag.is-maintenance { background: var(--warn-soft); color: var(--warn); }
+.nw-state.is-live { color: var(--ok); }
+.nw-state.is-scheduled { color: var(--accent-hi); }
+.nw-state.is-draft, .nw-state.is-expired { color: var(--muted); }
+.nw-editor { display: flex; flex-direction: column; gap: 16px; }
+.nw-editor-head { display: flex; align-items: center; gap: 12px; }
+.nw-editor-head h2 { flex: 1; margin: 0; font-size: 16px; }
+.nw-editor-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
+.nw-col { display: flex; flex-direction: column; gap: 16px; }
+.nw-col .an-card { display: flex; flex-direction: column; gap: 12px; }
+.nw-langs { align-self: flex-start; }
+.nw-lang-pane { display: flex; flex-direction: column; gap: 14px; }
+.nw-lang-pane[hidden] { display: none; }
+.nw-grid-2 { grid-template-columns: 1fr 1fr; margin-top: 0; }
+.nw-input { width: 100%; padding: 8px 10px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font: inherit; font-size: 13.5px; text-transform: none; letter-spacing: 0; font-weight: 400; resize: vertical; color-scheme: dark; }
+.nw-input:focus { outline: 0; border-color: var(--accent); }
+.nw-input.is-tall { min-height: 260px; font-family: var(--mono); font-size: 13px; line-height: 1.55; }
+.nw-count { float: right; color: var(--muted); font-style: normal; font-weight: 400; text-transform: none; }
+.nw-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; text-transform: none; letter-spacing: 0; }
+.nw-toolbar button { display: inline-flex; align-items: center; gap: 5px; min-width: 30px; padding: 4px 8px; border: 0; background: var(--panel-2); color: var(--soft); font: inherit; font-size: 12px; cursor: pointer; }
+.nw-toolbar button:hover { background: var(--hover); color: var(--text); }
+.nw-toolbar .adm-muted { flex: 1; min-width: 0; margin-left: 6px; overflow: hidden; font-size: 11.5px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.nw-checks { display: flex; flex-direction: column; gap: 8px; }
+.nw-cover { display: grid; place-items: center; aspect-ratio: 16 / 9; background: var(--panel-2); overflow: hidden; }
+.nw-cover img { width: 100%; height: 100%; object-fit: cover; }
+.nw-cover-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.nw-cover-actions .adm-muted { font-size: 12px; }
+.nw-preview { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; color: var(--soft); font-size: 13.5px; line-height: 1.55; }
+.nw-preview-cover { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.nw-preview h4 { margin: 0; color: var(--text); font-size: 18px; }
+.nw-preview-summary { margin: 0; color: var(--text); }
+.nw-preview-body { width: 100%; }
+.nw-preview-body img { max-width: 100%; }
+.nw-preview-body a { color: var(--accent-hi); }
+.nw-preview-body h2 { margin: 14px 0 4px; color: var(--text); font-size: 15px; }
+.nw-preview-body p, .nw-preview-body ul { margin: 0 0 8px; }
+@media (max-width: 1100px) { .nw-editor-grid { grid-template-columns: 1fr; } }
+.nw-note { margin: -2px 0 0 22px; color: var(--muted); font-size: 12px; }

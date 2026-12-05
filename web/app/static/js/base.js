@@ -26,6 +26,12 @@ const BASE_CFG = JSON.parse(document.getElementById('hgBaseConfig').textContent)
                     toggle.classList.toggle('open', isOpen);
                     toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
                     document.body.classList.toggle('nav-open', isOpen);
+                    // closed: its open lists (languages) are folded back for the next time
+                    if (!isOpen) menu.querySelectorAll('.nav-dropdown.open').forEach(d => {
+                        d.classList.remove('open');
+                        const t = d.querySelector('.nav-dropdown-toggle');
+                        if (t) t.setAttribute('aria-expanded', 'false');
+                    });
                 };
                 toggle.addEventListener('click', (e) => {
                     e.stopPropagation();

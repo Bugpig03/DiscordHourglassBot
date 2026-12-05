@@ -28,6 +28,7 @@ from app.routes.badges import badges_bp
 from app.routes.customize import customize_bp
 from app.routes.admin import admin_bp
 from app.routes.wrapped import wrapped_bp
+from app.routes.news import news_bp
 from app.analytics_tracking import init_tracking
 from app.security_log import init_security_log
 from app.best_records import init_best_records
@@ -97,6 +98,9 @@ def create_app():
     # Wrapped (a member's year): stored results and every member's figures, created if missing
     from app.wrapped import ensure_tables as ensure_wrapped_tables
     ensure_wrapped_tables()
+    # News articles (home page panel, admin "Actus"): tables and the first article
+    from app.news import ensure_tables as ensure_news_tables
+    ensure_news_tables()
     # Patch notes on the official Discord server: tables, and this version's CHANGELOG entries for the bot to post
     from app.patchnotes import init_patchnotes
     init_patchnotes()
@@ -172,6 +176,13 @@ def create_app():
         return items
 
     app.jinja_env.globals['pixel_icon'] = pixel_svg  # {{ pixel_icon('mic', 18) }}: pixel-art icon
+
+    def news_panel():
+        """The news dialog of every page (articles, latest versions), in the visitor's language."""
+        from app.i18n import current_lang
+        from app.news import panel
+        return panel(current_lang() != "fr")
+    app.jinja_env.globals['news_panel'] = news_panel  # {% set np = news_panel() %}
 
     def bot_tag(user_id) -> Markup:
         """{{ bot_tag(user.user_id) }} after a member name: a small "BOT" tag on Discord bots and apps."""
@@ -358,6 +369,7 @@ def create_app():
     app.register_blueprint(customize_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(wrapped_bp)
+    app.register_blueprint(news_bp)
     app.register_blueprint(auth_bp)
 
     return app

@@ -119,31 +119,7 @@ def home():
     stats = load_dashboard_stats()
     # Votes move every few minutes: read apart from the dashboard figures, with their own short cache
     return render_template("home.html", stats=stats, top_voters=_top_voters(3), voice_now=_voice_now_podium(3), vote_url=VOTE_URL,
-                           live=_hero_live(), news=_news(), wrapped_news=_wrapped_news())
-
-
-NEWS_CACHE_SECONDS = 300
-WRAPPED_NEWS_UNTIL = (1, 31)   # the Wrapped stays in the news until January 31 of the year it opens
-
-
-def _news() -> list[dict]:
-    """The latest versions of the website and the bot (home page news), in the visitor's language."""
-    from app.patchnotes import recent
-    english = current_lang() != "fr"
-    return cache.get_or_set(("home_news", english), NEWS_CACHE_SECONDS, lambda: recent(4, english))
-
-
-def _wrapped_news() -> dict | None:
-    """The Wrapped in the news: announced before it opens (countdown), "out now" after, until January 31."""
-    from zoneinfo import ZoneInfo
-
-    from app import wrapped as wr
-    year = max(wr.OPEN_AT)
-    opens = wr.OPEN_AT[year]
-    now = datetime.now(ZoneInfo(wr.TZ_NAME))
-    if now >= datetime(opens.year, *WRAPPED_NEWS_UNTIL, 23, 59, tzinfo=opens.tzinfo):
-        return None
-    return {"year": year, "opens": opens, "open": now >= opens, "days": max(0, (opens - now).days)}
+                           live=_hero_live())
 
 
 @home_bp.route("/supports", methods=["GET"])

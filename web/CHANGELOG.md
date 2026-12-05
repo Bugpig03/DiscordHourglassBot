@@ -1,5 +1,11 @@
 # Hourglass - WEB APP - CHANGELOG
 
+## Version 3.56.0 - Actus et Mises à Jour - 05/12/2026
+- **Ajout** : actus d'Hourglass (annonces, événements, nouveautés), à lire dans une fenêtre ouverte par une icône dans l'en-tête de toutes les pages, à côté des mises à jour, avec un point quand il y a du nouveau.
+- **Modification** : la ligne Nouveautés de l'accueil est remplacée par l'actu épinglée, en bandeau au-dessus de « En direct ».
+- **Modification** : menu du téléphone refait : les pages en tuiles, puis la recherche, le compte, la langue et le thème sur une ligne.
+- **Correctif** : liste des langues toujours dépliée dans le menu du téléphone.
+
 ## Version 3.55.0 - Mode Clair et Wrapped 2026 - 04/12/2026
 - **Ajout** : mode clair, avec le choix Clair, Sombre ou Système à côté de la langue.
 - **Ajout** : Wrapped 2026, le résumé animé de ton année sur Discord (du 1er janvier au 31 décembre 2026), disponible le 1er janvier 2027 à 10 h, avec un récap et une image à partager.

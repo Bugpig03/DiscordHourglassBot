@@ -212,3 +212,4 @@ document.addEventListener('DOMContentLoaded', () => {
     setInterval(tick, 60000);
     document.addEventListener('visibilitychange', tick);
 });
+

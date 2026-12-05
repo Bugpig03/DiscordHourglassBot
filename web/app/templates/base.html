@@ -46,6 +46,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/neo-arene.css', v=asset_version('css/neo-arene.css')) }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/charts.css', v=asset_version('css/charts.css')) }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/light.css', v=asset_version('css/light.css')) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/mobile-menu.css', v=asset_version('css/mobile-menu.css')) }}">
     <script src="{{ url_for('static', filename='js/neo-arene.js', v=asset_version('js/neo-arene.js')) }}" defer></script>
     <script src="{{ url_for('static', filename='js/theme.js', v=asset_version('js/theme.js')) }}" defer></script>
     <script nonce="{{ csp_nonce() }}">
@@ -85,6 +86,9 @@
                     <span class="app-title">Hourglass</span>
                     <span class="app-badge">{{ t('nav.bot_badge') }}</span>
                 </a>
+
+                <!-- News on phones: beside the menu button (the header icon lives inside the folded menu) -->
+                <button type="button" class="hdr-news-btn hdr-news-mobile" data-hn-open="articles" aria-haspopup="dialog" aria-label="{{ tr('Actus et mises à jour', 'News and updates') }}">{{ pixel_icon('megaphone', 16) }}<i class="hn-dot" hidden></i></button>
 
                 <!-- Mobile Menu Hamburger Button -->
                 <button class="mobile-nav-toggle" id="mobileNavToggle" aria-label="{{ tr('Menu', 'Menu') }}" aria-expanded="false">
@@ -185,6 +189,8 @@
                                 <button type="button" role="menuitemradio" class="nav-dropdown-item theme-menu-item" data-theme-pick="system">{{ pixel_icon('desktop', 14) }}<span>{{ tr('Système', 'System') }}</span></button>
                             </div>
                         </div>
+                        <!-- News: the news dialog (articles and latest versions), a dot when something is new -->
+                        <button type="button" class="hdr-news-btn" data-hn-open="articles" aria-haspopup="dialog" title="{{ tr('Actus et mises à jour', 'News and updates') }}" aria-label="{{ tr('Actus et mises à jour', 'News and updates') }}">{{ pixel_icon('megaphone', 15) }}<i class="hn-dot" hidden></i></button>
                         </div>
 
                         <a href="{{ bot_invite_url }}" 
@@ -282,12 +288,15 @@
         </div>
     </footer>
 
+{% include "partials/news_dialog.html" %}
+
 <div class="ar-loader" id="arLoader" aria-hidden="true">
     <span class="ar-loader-glass"><img src="{{ url_for('static', filename='images/hourglass_logo_white.png') }}" alt=""></span>
     <span class="ar-loader-text">Hourglass</span>
 </div>
 <script type="application/json" id="hgBaseConfig">{{ {"oauth_popup_url": url_for('auth.oauth_start', popup=1), "current_lang": current_lang}|tojson }}</script>
 <script src="{{ url_for('static', filename='js/base.js', v=asset_version('js/base.js')) }}" defer></script>
+<script src="{{ url_for('static', filename='js/news.js', v=asset_version('js/news.js')) }}" defer></script>
 <script src="{{ url_for('static', filename='js/hovercard.js', v=asset_version('js/hovercard.js')) }}" defer></script>
 <script src="{{ url_for('static', filename='js/corners.js', v=asset_version('js/corners.js')) }}" defer></script>
 <script src="{{ url_for('static', filename='js/select.js', v=asset_version('js/select.js')) }}" defer></script>

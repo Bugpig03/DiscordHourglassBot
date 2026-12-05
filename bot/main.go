@@ -78,6 +78,10 @@ func main() {
 	} else if err := db.RegisterPatchnotes(ensureCtx, "bot", handlers.MergeEnglish(handlers.ParseChangelog(changelog), handlers.ParseChangelog(changelogEN))); err != nil {
 		log.Printf("⚠️ Patch notes du bot non enregistrées: %v", err)
 	}
+	// News articles of the website (admin page > Actus) posted on demand: the channel settings table
+	if err := db.EnsureNewsTables(ensureCtx); err != nil {
+		log.Printf("⚠️ Actus sur Discord désactivées (table news_settings indisponible): %v", err)
+	}
 	// Log lines copied to bot_logs as well (website admin page, "Logs du bot")
 	if err := db.EnsureBotLogsTable(ensureCtx); err != nil {
 		log.Printf("⚠️ Copie des logs en base désactivée (table bot_logs indisponible): %v", err)

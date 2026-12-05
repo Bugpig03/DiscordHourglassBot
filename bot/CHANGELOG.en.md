@@ -3,6 +3,10 @@
 English version of the changelog, posted with the French one in the patch notes of the official Discord server.
 Older versions only exist in French (CHANGELOG.md).
 
+## Version 3.15.0 - News on Discord - 05/12/2026
+
+- **Added**: the website news are posted on the official Discord server.
+
 ## Version 3.14.2 - Longer Bot Log - 30/11/2026
 
 - **Changed**: the bot's internal log is kept longer.
