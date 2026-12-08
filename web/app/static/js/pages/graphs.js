@@ -40,30 +40,51 @@ function renderKpis(summary) {
         members: v => HG.fmt(v),
         servers: v => HG.fmt(v),
     };
-    // All time: whole hours on the line, the exact time in the hover
-    const all = summary.alltime;
-    if (all) {
-        document.getElementById('kpi-all-hours').textContent = `${HG.fmt(Math.floor(all.hours))} h`;
-        document.getElementById('fact-all-hours').dataset.tip = `${HG.fmt(Math.floor(all.seconds / 3600))} h ${Math.floor(all.seconds % 3600 / 60)} min ${all.seconds % 60} s`;
-        ['messages', 'members', 'servers'].forEach(k => { document.getElementById('kpi-all-' + k).textContent = HG.fmt(all[k] || 0); });
-    }
-    Object.keys(text).forEach(key => {
-        document.getElementById('kpi-' + key).textContent = text[key](cur[key] || 0);
+    // The trend of a figure against the 30 days before (the figure of the 30 days before is in the hover)
+    const trends = (now, before) => Object.keys(text).forEach(key => {
         const delta = document.getElementById('delta-' + key);
-        const fact = document.getElementById('fact-' + key);
-        const before = prev[key] || 0;
-        // The line only shows the trend; the figure of the 30 days before is in the hover
-        fact.dataset.tip = `${T('30 jours précédents', 'Previous 30 days')} : ${text[key](before)}`;
-        if (!before) {
+        const b = before[key] || 0;
+        document.getElementById('fact-' + key).dataset.tip = `${T('30 jours précédents', 'Previous 30 days')} : ${text[key](b)}`;
+        if (!b) {
             delta.textContent = '';
             delta.className = 'an-delta';
             return;
         }
-        const pct = ((cur[key] - before) / before) * 100;
+        const pct = ((now[key] - b) / b) * 100;
         // Grey figure, only the arrow in colour (so it never mixes with the colours of the figures)
         delta.innerHTML = `<i class="an-arrow">${pct >= 0 ? '▲' : '▼'}</i> ${HG.fmt(Math.abs(pct), Math.abs(pct) < 10 ? 1 : 0)} %`;
         delta.className = 'an-delta ' + (pct >= 0 ? 'up' : 'down');
     });
+    Object.keys(text).forEach(key => { document.getElementById('kpi-' + key).textContent = text[key](cur[key] || 0); });
+    trends(cur, prev);
+
+    const all = summary.alltime;
+    if (!all) return;
+    document.getElementById('kpi-all-hours').textContent = `${HG.fmt(all.seconds / 3600, 1)} h`;
+    document.getElementById('fact-all-hours').dataset.tip = `${HG.fmt(Math.floor(all.seconds / 3600))} h ${Math.floor(all.seconds % 3600 / 60)} min ${all.seconds % 60} s`;
+    ['messages', 'members', 'servers'].forEach(k => { document.getElementById('kpi-all-' + k).textContent = HG.fmt(all[k] || 0); });
+
+    // Both lines live, like the home page (static/js/live-figures.js): read again at once (this data may be a few
+    // minutes old), then every 30 seconds, the voice hours growing with the people in voice
+    const hours = document.getElementById('kpi-all-hours');
+    hours.dataset.liveHours = 'voice_secs';
+    hours.dataset.secs = all.seconds;
+    [['messages', 'messages'], ['members', 'users'], ['servers', 'servers']].forEach(([id, key]) => { document.getElementById('kpi-all-' + id).dataset.live = key; });
+    const h30 = document.getElementById('kpi-hours');
+    h30.dataset.liveHours = 'voice_30d_secs';
+    h30.dataset.secs = cur.seconds ?? Math.round((cur.hours || 0) * 3600);
+    h30.dataset.liveSessionsKey = 'in_voice_30d_sessions'; // only the sessions started in the window
+    h30.dataset.liveSessions = cur.sessions || 0;
+    ['messages', 'members', 'servers'].forEach(k => { document.getElementById('kpi-' + k).dataset.live = k + '_30d'; });
+    const root = document.querySelector('.an-facts-all').parentElement;
+    root.dataset.liveUrl = '/api/live/graphs';
+    root.dataset.liveSessions = all.sessions || 0;
+    root.dataset.liveReadNow = '1';
+    root.addEventListener('hg:live', e => {
+        const d = e.detail;
+        if (d.previous) trends({ hours: d.voice_30d_secs / 3600, messages: d.messages_30d, members: d.members_30d, servers: d.servers_30d }, d.previous);
+    });
+    if (HG.liveFigures) HG.liveFigures(root);
 }
 
 // ---------------------------------------------------------------------------

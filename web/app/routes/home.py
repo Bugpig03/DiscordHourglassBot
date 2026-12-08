@@ -2,7 +2,7 @@ import json
 from datetime import datetime, timedelta, timezone
 from flask import Blueprint, render_template
 from peewee import fn, SQL
-from app.database import db, Users, Servers, Stats, VoiceSessions, MessageEvents, LiveServerStatus
+from app.database import db, Users, Servers, Stats, MessageEvents, LiveServerStatus
 from app.functions import (
     format_date_heure_localized, ConvertSecondsToTime, _get_activity_delta,
     get_daily_activity_last_30_days, get_partial_period,
@@ -112,6 +112,32 @@ def _hero_live() -> dict:
             "record": record["count"] if record else None, "record_date": record_date}
 
 
+def _totals() -> dict:
+    """The all-time figures of the home page and of the Analyses page: voice time (sessions still open included, and
+    how many there are, so the page can make it grow until the next reading), messages, members and servers."""
+    from app.live import open_sessions
+    open_secs, open_count = open_sessions()
+    return {
+        "voice_secs": int(Stats.select(fn.SUM(Stats.seconds)).scalar() or 0) + open_secs,
+        "in_voice_sessions": open_count,
+        "messages": int(Stats.select(fn.SUM(Stats.messages)).scalar() or 0),
+        "users": Users.select().count(),
+        "servers": Servers.select().count(),  # every server Hourglass has ever tracked
+    }
+
+
+@home_bp.route("/api/live/home", methods=["GET"])
+def api_live_home():
+    """The live figures of the home page and of the all-time line of the Analyses page (app/live.py)."""
+    from app.live import respond
+
+    def compute() -> dict:
+        live = _hero_live()
+        return dict(_totals(), in_voice=live["voice"], voice_servers=live["servers"], online=live["online"])
+
+    return respond(("home",), compute)
+
+
 @home_bp.route("/", methods=["GET"])
 def home():
     """Render the main dashboard with global application metrics, 30-day activity, and database statistics."""
@@ -170,21 +196,13 @@ def load_dashboard_stats() -> dict:
     lang = current_lang()
 
     # All-time totals
-    nb_users = Users.select().count()
+    t = _totals()
+    nb_users, nb_servers, nb_messages, total_voice_secs = t["users"], t["servers"], t["messages"], t["voice_secs"]
     nb_profiles = Stats.select().count()
     nb_people = _people_on_servers()
-    nb_servers = Servers.select().count()  # every server Hourglass has ever tracked
     nb_servers_present = Servers.select().where(Servers.is_bot_present == True).count()  # noqa: E712
-    nb_messages = Stats.select(fn.SUM(Stats.messages)).scalar() or 0
-    active_secs = (
-        VoiceSessions
-        .select(fn.COALESCE(fn.SUM(SQL("GREATEST(0, EXTRACT(EPOCH FROM (NOW() - joined_at))::INT)")), 0))
-        .where(VoiceSessions.left_at.is_null(True))
-        .scalar() or 0
-    )
-    total_voice_secs = (Stats.select(fn.SUM(Stats.seconds)).scalar() or 0) + active_secs
     nb_time = ConvertSecondsToTime(total_voice_secs)
-    nb_voice_hours_str = format_number(total_voice_secs // 3600) + " h"
+    nb_voice_hours_str = format_number(total_voice_secs / 3600, 1) + " h"
 
     # 30-Day Activity Delta
     delta_30d = _get_activity_delta(30)
@@ -228,6 +246,8 @@ def load_dashboard_stats() -> dict:
         "nb_messages": nb_messages,
         "nb_time": nb_time,
         "nb_voice_hours_str": nb_voice_hours_str,
+        "voice_secs": total_voice_secs,
+        "in_voice_sessions": t["in_voice_sessions"],
         # Chart & Podiums
         "daily_chart_json": daily_chart_json,
         "top_users": top_users,

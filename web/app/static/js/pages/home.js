@@ -199,17 +199,14 @@ document.addEventListener('DOMContentLoaded', function () {
     restart();
 });
 
-// Header "Live" panel: people in voice right now, refreshed every minute while the page is visible
+// Live figures of the header (static/js/live-figures.js): the "on N servers" line of the Live panel follows them
 document.addEventListener('DOMContentLoaded', () => {
-    const el = document.getElementById('heroVoiceNow');
-    if (!el) return;
-    const tick = () => {
-        if (document.hidden) return;
-        fetch('/api/live/voice').then(r => (r.ok ? r.json() : null)).then(d => {
-            if (d && typeof d.in_voice === 'number') el.textContent = d.in_voice.toLocaleString(document.documentElement.lang || 'fr');
-        }).catch(() => {});
-    };
-    setInterval(tick, 60000);
-    document.addEventListener('visibilitychange', tick);
+    const hero = document.querySelector('.home-hero[data-live-url]');
+    const where = document.querySelector('[data-live-servers]');
+    if (!hero || !where) return;
+    hero.addEventListener('hg:live', e => {
+        const n = e.detail.voice_servers;
+        if (typeof n !== 'number' || n < 1) return;
+        where.textContent = n > 1 ? where.dataset.liveServers.replace('{n}', n.toLocaleString(window.HG && HG.locale)) : where.dataset.liveServer;
+    });
 });
-

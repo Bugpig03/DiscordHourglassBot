@@ -12,7 +12,7 @@
 <script type="application/json" id="homeDailyChartData">{{ stats.daily_chart_json|safe_json }}</script>
 
 <!-- 1. Header (Néo Arène): who we are on the left, what happens right now on the right -->
-<section class="gray-box small-border-radius home-hero">
+<section class="gray-box small-border-radius home-hero" data-live-url="{{ url_for('home.api_live_home') }}" data-live-sessions="{{ stats.in_voice_sessions }}">
     <div class="home-hero-main">
         <span class="home-hero-status"><span class="hero-pulse-dot" aria-hidden="true"></span>{{ t('home.online_since') }}</span>
         <h1 class="home-hero-title">Hourglass</h1>
@@ -41,8 +41,8 @@
     <aside class="home-live" aria-label="{{ tr('En direct', 'Live') }}">
         <span class="home-live-head"><i class="live-dot" aria-hidden="true"></i>{{ tr('En direct', 'Live') }}</span>
         <div class="home-live-figs">
-            <span class="home-live-fig t-voice"><b id="heroVoiceNow">{{ (live.voice or 0) | thousands_fr }}</b> {{ tr('en vocal', 'in voice') }}{% if live.servers %} <small>{{ tr('sur {n} serveurs', 'on {n} servers', n=live.servers) if live.servers > 1 else tr('sur 1 serveur', 'on 1 server') }}</small>{% endif %}</span>
-            {% if live.online is not none %}<span class="home-live-fig t-member"><b>{{ live.online | thousands_fr }}</b> {{ tr('en ligne', 'online') }}</span>{% endif %}
+            <span class="home-live-fig t-voice"><b id="heroVoiceNow" data-live="in_voice">{{ (live.voice or 0) | thousands_fr }}</b> {{ tr('en vocal', 'in voice') }}{% if live.servers %} <small data-live-servers="{{ tr('sur {n} serveurs', 'on {n} servers', n='{n}') }}" data-live-server="{{ tr('sur 1 serveur', 'on 1 server') }}">{{ tr('sur {n} serveurs', 'on {n} servers', n=live.servers) if live.servers > 1 else tr('sur 1 serveur', 'on 1 server') }}</small>{% endif %}</span>
+            {% if live.online is not none %}<span class="home-live-fig t-member"><b data-live="online">{{ live.online | thousands_fr }}</b> {{ tr('en ligne', 'online') }}</span>{% endif %}
         </div>
         {% if live.record %}
         <span class="home-live-record" data-tip="{{ tr('Le plus de membres en vocal en même temps, tous serveurs confondus', 'Most members in voice at the same time, across all servers') }}">{{ pixel_icon('trophy', 13) }}{{ tr('Record', 'Record') }} <b>{{ live.record | thousands_fr }}</b> {{ tr('en même temps', 'at once') }} <span>· {{ live.record_date }}</span></span>
@@ -54,13 +54,13 @@
     <!-- All-time figures: four big numbers in the colour of their data type, the details (30 days, right now) on hover -->
     <div class="home-kpis">
         <div class="home-kpi t-voice" data-tip="{{ stats.nb_time }} · {{ tr('+{n} h sur 30 jours', '+{n} h in 30 days', n=stats.hours_30d_num | thousands_fr) }}" tabindex="0">
-            <b>{{ stats.nb_voice_hours_str }}</b><span>{{ tr('en vocal', 'in voice') }}</span></div>
+            <b data-live-hours="voice_secs" data-secs="{{ stats.voice_secs }}">{{ stats.nb_voice_hours_str }}</b><span>{{ tr('en vocal', 'in voice') }}</span></div>
         <div class="home-kpi t-msg" data-tip="{{ tr('+{n} sur 30 jours', '+{n} in 30 days', n=stats.messages_30d | thousands_fr) }}" tabindex="0">
-            <b>{{ stats.nb_messages | thousands_fr }}</b><span>{{ tr('messages', 'messages') }}</span></div>
+            <b data-live="messages">{{ stats.nb_messages | thousands_fr }}</b><span>{{ tr('messages', 'messages') }}</span></div>
         <div class="home-kpi t-member" data-tip="{% if stats.nb_people is not none %}{{ tr('{n} personnes actuellement sur les serveurs du bot', '{n} people on the bot’s servers right now', n=stats.nb_people | thousands_fr) }}{% else %}{{ stats.nb_profiles | thousands_fr }} {{ tr('profils enregistrés', 'server profiles') }}{% endif %}" tabindex="0">
-            <b>{{ stats.nb_users | thousands_fr }}</b><span>{{ tr('membres', 'members') }}</span></div>
+            <b data-live="users">{{ stats.nb_users | thousands_fr }}</b><span>{{ tr('membres', 'members') }}</span></div>
         <div class="home-kpi t-server" data-tip="{{ tr('{n} avec le bot actuellement', '{n} with the bot right now', n=stats.nb_servers_present | thousands_fr) }}" tabindex="0">
-            <b>{{ stats.nb_servers | thousands_fr }}</b><span>{{ tr('serveurs', 'servers') }}</span></div>
+            <b data-live="servers">{{ stats.nb_servers | thousands_fr }}</b><span>{{ tr('serveurs', 'servers') }}</span></div>
     </div>
 </section>
 

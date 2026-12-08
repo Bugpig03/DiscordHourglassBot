@@ -191,6 +191,7 @@ html body .podium-carousel.neo .dashboard-podium-card:has(.icon-servers) .podium
   .home-kpi, .home-kpi:first-child { padding: 0; border-left: 0; }
   .home-kpi b { font-size: 1.9rem; }
 }
+@media (max-width: 400px) { .home-kpi b { font-size: 1.7rem; } } /* the voice hours have a decimal: room on small phones */
 
 /* Ranking filters: "Advanced" (bots, not tracked), a small line under the filters with a short menu */
 html body .top-form .top-advanced { position: relative; flex: 0 0 100%; margin-top: -4px; }

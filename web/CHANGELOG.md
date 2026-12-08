@@ -1,5 +1,9 @@
 # Hourglass - WEB APP - CHANGELOG
 
+## Version 3.57.0 - Chiffres en Direct - 08/12/2026
+- **Ajout** : les chiffres se mettent à jour tout seuls, sans recharger la page, sur l'accueil (avec l'encart « En direct »), la page d'un serveur (avec les présences), le profil d'un membre et les lignes « Depuis toujours » et « 30 derniers jours » des Analyses (avec leurs tendances).
+- **Ajout** : les heures en vocal avancent en continu avec les membres en vocal, au dixième d'heure, et le temps exact affiché au survol avance avec elles, à la seconde.
+
 ## Version 3.56.0 - Actus et Mises à Jour - 05/12/2026
 - **Ajout** : actus d'Hourglass (annonces, événements, nouveautés), à lire dans une fenêtre ouverte par une icône dans l'en-tête de toutes les pages, à côté des mises à jour, avec un point quand il y a du nouveau.
 - **Modification** : la ligne Nouveautés de l'accueil est remplacée par l'actu épinglée, en bandeau au-dessus de « En direct ».

@@ -51,6 +51,26 @@ user_profile_bp = Blueprint("user_profile", __name__)
 PROFILE_CACHE_SECONDS = 120
 
 
+@user_profile_bp.route("/api/live/user/<int:user_id>", methods=["GET"])
+def api_live_user(user_id: int):
+    """The live figures of a member's profile (app/live.py): voice time, messages and voice of the last 30 days,
+    the same totals as the top of the profile (public)."""
+    from flask import abort
+
+    from app.live import open_sessions, respond
+    if not Users.select().where(Users.user_id == user_id).exists():
+        abort(404)
+
+    def compute() -> dict:
+        open_secs, open_count = open_sessions(user_id=user_id)
+        base = Stats.select(fn.SUM(Stats.seconds)).where(Stats.user_id == user_id).scalar() or 0
+        return {"voice_secs": int(base) + open_secs, "in_voice_sessions": open_count,
+                "messages": int(get_total_message_by_user_id(user_id) or 0),
+                "voice_30d_secs": int(get_activity_sum_last_X_days(user_id, 30)["seconds"])}
+
+    return respond(("user", user_id), compute)
+
+
 @user_profile_bp.route("/profile/<username>", methods=["GET"])
 def profile(username: str):
     """Display the profile page, statistics, voice-sorted server list, and analytics charts for a user.
@@ -243,6 +263,7 @@ def load_user_profile_stats(user_id: int, username: str, can_view_presence: bool
     rank = get_global_rank_by_user_id_seconds(user_id)
     total_user = get_global_nb_user()
     total_seconds = get_total_seconds_by_user_id(user_id)
+    from app.live import open_sessions
     total_time = ConvertSecondsToTime(total_seconds)
     total_messages = get_total_message_by_user_id(user_id)
     join_date = get_user_join_date(user_id)
@@ -265,6 +286,7 @@ def load_user_profile_stats(user_id: int, username: str, can_view_presence: bool
         "total_time": total_time,
         "total_seconds": total_seconds or 0,
         "total_time_hours": round((total_seconds or 0) / 3600, 1),
+        "live_sessions": open_sessions(user_id=user_id)[1],  # the voice hours grow with it (app/live.py)
         "total_message": total_messages,
         "total_time_last_30d": total_time_last_30d,
         "user_servers_stats": user_servers_stats,

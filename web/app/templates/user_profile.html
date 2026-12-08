@@ -123,11 +123,11 @@
             </div>
         </div>
         <!-- Key figures: one line of plain text -->
-        <div class="profile-facts">
+        <div class="profile-facts" data-live-url="{{ url_for('user_profile.api_live_user', user_id=stats.user_id) }}" data-live-sessions="{{ stats.live_sessions }}">
             <span class="profile-fact t-rank">{% if stats.rank and stats.rank is number %}<b>#{{ stats.rank }}</b> {{ tr('sur {n} membres', 'of {n} members', n=stats.total_user | num) }}{% else %}<b>{{ t('user_profile.unranked') }}</b>{% endif %}</span>
-            <span class="profile-fact t-voice" data-tip="{{ stats.total_seconds | exact_time }}"><b>{{ stats.total_time_hours | num(1) }} h</b> {{ tr('en vocal', 'in voice') }}</span>
-            <span class="profile-fact t-msg"><b>{{ stats.total_message | num }}</b> {{ tr('messages', 'messages') }}</span>
-            <span class="profile-fact t-voice" data-tip="{{ stats.total_time_last_30d | exact_time }}"><b>{{ (stats.total_time_last_30d / 3600) | num(1) }} h</b> {{ tr('ces 30 derniers jours', 'in the last 30 days') }}</span>
+            <span class="profile-fact t-voice" data-tip="{{ stats.total_seconds | exact_time }}"><b data-live-hours="voice_secs" data-secs="{{ stats.total_seconds }}">{{ stats.total_time_hours | num(1) }} h</b> {{ tr('en vocal', 'in voice') }}</span>
+            <span class="profile-fact t-msg"><b data-live="messages">{{ stats.total_message | num }}</b> {{ tr('messages', 'messages') }}</span>
+            <span class="profile-fact t-voice" data-tip="{{ stats.total_time_last_30d | exact_time }}"><b data-live-hours="voice_30d_secs" data-secs="{{ stats.total_time_last_30d }}">{{ (stats.total_time_last_30d / 3600) | num(1) }} h</b> {{ tr('ces 30 derniers jours', 'in the last 30 days') }}</span>
         </div>
     </div>
     {% if not layout.private_view %}

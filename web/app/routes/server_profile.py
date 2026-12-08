@@ -120,6 +120,29 @@ def server(server_id: str):
     return response
 
 
+@server_profile_bp.route("/api/live/server/<int:server_id>", methods=["GET"])
+def api_live_server(server_id: int):
+    """The live figures of a server page (app/live.py): voice time, messages, voice of the last 30 days and the
+    presence breakdown. A private server shows its totals only to a visitor who is not one of its members."""
+    from app.live import open_sessions, respond
+    if get_servername_by_server_id(server_id) is None:
+        abort(404)
+    details = can_see_server(server_id)
+
+    def compute() -> dict:
+        open_secs, open_count = open_sessions(server_id=server_id)
+        base = Stats.select(fn.SUM(Stats.seconds)).where(Stats.server_id == server_id).scalar() or 0
+        out = {"voice_secs": int(base) + open_secs, "in_voice_sessions": open_count,
+               "messages": int(get_total_message_by_server_id(server_id) or 0)}
+        if details:
+            out["voice_30d_secs"] = int(get_server_activity_sum_last_X_days(server_id, 30)["seconds"])
+            counts, _ = _presence_counts(server_id)
+            out.update({f"p_{k}": int(v or 0) for k, v in counts.items()})
+        return out
+
+    return respond(("server", server_id, details), compute)
+
+
 REPORT_PAGE_CACHE_SECONDS = 600
 
 
@@ -206,13 +229,9 @@ def server_members_page(server_id: str):
     return response
 
 
-def load_server_profile_stats(server_id: str | int, search_query: str = "", lang: str = "fr", has_server_access: bool = True) -> dict:
-    """Compile aggregated metrics and member leaderboard for a given server."""
-    int_server_id = int(server_id)
-    # Overview and charts: all-time ranking without the Discord bots and apps
-    users = load_users_from_server(server_id, search_query, lang=lang, has_server_access=has_server_access, show_bots=False)
-
-    # Aggregate presence breakdown across the server (public for all viewers)
+def _presence_counts(int_server_id: int) -> tuple[dict, dict]:
+    """Presence breakdown of the server (public for all viewers): the bot's latest live status, or else computed from
+    the members' presences and the open voice sessions. Returns the counts and the raw live status."""
     live_status = get_server_live_status(int_server_id)
     has_live_data = bool(
         live_status
@@ -271,14 +290,29 @@ def load_server_profile_stats(server_id: str | int, search_query: str = "", lang
             "total": total_members,
         }
 
+    return presence_counts, live_status
+
+
+def load_server_profile_stats(server_id: str | int, search_query: str = "", lang: str = "fr", has_server_access: bool = True) -> dict:
+    """Compile aggregated metrics and member leaderboard for a given server."""
+    int_server_id = int(server_id)
+    # Overview and charts: all-time ranking without the Discord bots and apps
+    users = load_users_from_server(server_id, search_query, lang=lang, has_server_access=has_server_access, show_bots=False)
+
+    presence_counts, live_status = _presence_counts(int_server_id)
+    total_seconds = int(get_total_seconds_by_server_id(server_id) or 0)
+    from app.live import open_sessions
+
     return {
         "server_id": str(server_id),
         "avatar_url": get_server_avatar_url(server_id),
         "servername": get_servername_by_server_id(server_id),
         "rank": get_server_rank(server_id),
         "total_server": get_global_nb_server(),
-        "total_time": ConvertSecondsToTime(get_total_seconds_by_server_id(server_id)),
-        "total_time_hours": round((get_total_seconds_by_server_id(server_id) or 0) / 3600, 1),
+        "total_time": ConvertSecondsToTime(total_seconds),
+        "total_time_hours": round(total_seconds / 3600, 1),
+        "total_seconds": total_seconds,
+        "live_sessions": open_sessions(server_id=int_server_id)[1],  # the voice hours grow with them (app/live.py)
         "total_message": get_total_message_by_server_id(server_id),
         "total_time_last_30d": get_server_activity_sum_last_X_days(server_id, 30),
         "users": users,

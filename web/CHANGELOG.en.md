@@ -3,6 +3,10 @@
 English version of the changelog, posted with the French one in the patch notes of the official Discord server.
 Older versions only exist in French (CHANGELOG.md).
 
+## Version 3.57.0 - Live Figures - 08/12/2026
+- **Added**: the figures update on their own, without reloading the page, on the home page (with the “Live” panel), a server page (with the presences), a member’s profile and the “All time” and “Last 30 days” lines of the Analytics (with their trends).
+- **Added**: the voice hours keep going with the members in voice, to a tenth of an hour, and the exact time shown on hover follows them to the second.
+
 ## Version 3.56.0 - News and Updates - 05/12/2026
 - **Added**: Hourglass news (announcements, events, new features), read in a window opened by an icon in the header of every page, next to the updates, with a dot when there is something new.
 - **Changed**: the home page news line is replaced by the pinned news item, as a strip above “Live”.

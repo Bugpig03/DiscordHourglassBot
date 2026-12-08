@@ -263,7 +263,12 @@ def _window_activity(since: datetime, until: datetime | None = None) -> dict:
     params = [since] if until is None else [since, until]
     v_range = "joined_at >= %s" + ("" if until is None else " AND joined_at < %s")
     m_range = "created_at >= %s" + ("" if until is None else " AND created_at < %s")
-    seconds = db.execute_sql(f"SELECT COALESCE(SUM(duration_seconds), 0) FROM voice_sessions WHERE {v_range}", params).fetchone()[0]
+    # the current window counts the sessions still open to this second (and how many there are, so the page can make
+    # the hours grow until its next reading); a past window keeps what the bot wrote
+    live = "CASE WHEN left_at IS NULL THEN GREATEST(0, EXTRACT(EPOCH FROM (NOW() - joined_at))::INT) ELSE COALESCE(duration_seconds, 0) END"
+    seconds, open_count = db.execute_sql(
+        f"SELECT COALESCE(SUM({live if until is None else 'duration_seconds'}), 0), COUNT(*) FILTER (WHERE left_at IS NULL) "
+        f"FROM voice_sessions WHERE {v_range}", params).fetchone()
     messages = db.execute_sql(f"SELECT COALESCE(SUM(count), 0) FROM message_events WHERE {m_range}", params).fetchone()[0]
     members, servers = db.execute_sql(
         "SELECT COUNT(DISTINCT user_id), COUNT(DISTINCT server_id) FROM ("
@@ -274,6 +279,8 @@ def _window_activity(since: datetime, until: datetime | None = None) -> dict:
     ).fetchone()
     return {
         "hours": round(int(seconds or 0) / 3600, 1),
+        "seconds": int(seconds or 0),
+        "sessions": int(open_count or 0) if until is None else 0,
         "messages": int(messages or 0),
         "members": int(members or 0),
         "servers": int(servers or 0),
@@ -282,13 +289,13 @@ def _window_activity(since: datetime, until: datetime | None = None) -> dict:
 
 def _alltime_activity() -> dict:
     """All-time totals, the same figures as the home page: voice (open sessions included), messages, members, servers."""
-    open_secs = db.execute_sql(
-        "SELECT COALESCE(SUM(GREATEST(0, EXTRACT(EPOCH FROM (NOW() - joined_at))::INT)), 0) FROM voice_sessions WHERE left_at IS NULL"
-    ).fetchone()[0]
-    seconds = int(Stats.select(fn.SUM(Stats.seconds)).scalar() or 0) + int(open_secs or 0)
+    from app.live import open_sessions
+    open_secs, open_count = open_sessions()
+    seconds = int(Stats.select(fn.SUM(Stats.seconds)).scalar() or 0) + open_secs
     return {
         "hours": round(seconds / 3600, 1),
         "seconds": seconds,
+        "sessions": open_count,  # the page makes the voice hours grow with them (static/js/live-figures.js)
         "messages": int(Stats.select(fn.SUM(Stats.messages)).scalar() or 0),
         "members": Users.select().count(),
         "servers": Servers.select().count(),
@@ -582,6 +589,24 @@ def api_live_voice():
     response = jsonify({"in_voice": live_voice_count()})
     response.headers["Cache-Control"] = f"public, max-age={LIVE_VOICE_CACHE_SECONDS}"
     return response
+
+
+@graphs_bp.route("/api/live/graphs", methods=["GET"])
+def api_live_graphs():
+    """The live figures of the Analyses header (app/live.py): the all-time line (same as the home page) and the last
+    30 days, with the 30 days before for the trends."""
+    from app.live import respond
+    from app.routes.home import _totals
+
+    def compute() -> dict:
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        cur = _window_activity(now - timedelta(days=30))
+        prev = _window_activity(now - timedelta(days=60), now - timedelta(days=30))
+        return dict(_totals(), voice_30d_secs=cur["seconds"], in_voice_30d_sessions=cur["sessions"],
+                    messages_30d=cur["messages"], members_30d=cur["members"], servers_30d=cur["servers"],
+                    previous={k: prev[k] for k in ("hours", "messages", "members", "servers")})
+
+    return respond(("graphs",), compute)
 
 
 @graphs_bp.route("/api/graphs/data", methods=["GET"])
