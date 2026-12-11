@@ -171,3 +171,20 @@ pip install -r requirements.txt
 python run.py
 ```
 Accédez au tableau de bord sur `http://127.0.0.1:5002`.
+
+## ✅ Tests
+
+Les tests créent leur propre base PostgreSQL `hourglass_test` (vidée et recréée à chaque lancement, jamais une autre
+base : le nom doit finir par `_test`), construite par les migrations (`../database/migrations`), avec quelques membres
+et serveurs fictifs. Ils utilisent la connexion PostgreSQL du fichier `.env` et ne demandent rien à installer de plus.
+
+```bash
+python -W ignore::DeprecationWarning -m unittest discover -s tests -t .
+```
+
+Ils vérifient que chaque page répond, que chaque adresse `/api/...` renvoie du JSON, que les membres et serveurs
+inconnus sont bien gérés, que l'admin est fermée aux visiteurs, et qu'aucune adresse ne renvoie d'erreur serveur.
+Ils passent aussi sur GitHub Actions avant chaque publication de l'image : un tag dont les tests échouent n'est pas déployé.
+
+Ils vérifient aussi les migrations : base neuve, base existante comme la production, migration ratée.
+Pour modifier la base, voir `../database/README.md`.

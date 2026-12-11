@@ -43,6 +43,22 @@ func main() {
 	}
 	defer db.Close()
 
+	// Migrations (database/migrations, shared with the website): whoever of the bot and the website starts first
+	// applies what is missing; the bot never runs on a database that is not ready
+	migrationsDir, err := database.MigrationsDir()
+	if err != nil {
+		log.Fatalf("❌ Migrations: %v", err)
+	}
+	migrateCtx, migrateCancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	applied, err := db.Migrate(migrateCtx, migrationsDir, "bot")
+	migrateCancel()
+	if err != nil {
+		log.Fatalf("❌ Migrations: %v", err)
+	}
+	if len(applied) > 0 {
+		log.Printf("✅ Migrations appliquées : %v", applied)
+	}
+
 	// Table of slash command usage (read by the website admin page), created when the migration was not applied
 	ensureCtx, ensureCancel := context.WithTimeout(context.Background(), 10*time.Second)
 	if err := db.EnsureCommandEventsTable(ensureCtx); err != nil {

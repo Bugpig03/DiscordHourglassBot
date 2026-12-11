@@ -7,3 +7,7 @@ venv/
 *.dll
 
 .flask_secret_key
+
+# Copies of database/migrations made by GitHub Actions for the images
+web/migrations/
+bot/migrations/

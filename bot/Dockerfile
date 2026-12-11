@@ -38,5 +38,8 @@ RUN apk add --no-cache ca-certificates tzdata
 # Copier le binaire compilé depuis l'étape de build
 COPY --from=builder /build/hourglass-bot /app/hourglass-bot
 
+# Migrations de la base (database/migrations, copiées dans bot/migrations par GitHub Actions), appliquées au démarrage
+COPY --from=builder /build/migrations /app/migrations
+
 # Exécution du bot
 ENTRYPOINT ["/app/hourglass-bot"]

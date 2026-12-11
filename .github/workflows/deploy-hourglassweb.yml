@@ -10,9 +10,46 @@ jobs:
   build-and-push:
     runs-on: ubuntu-latest
 
+    # Base PostgreSQL vide, seulement pour les tests (web/tests/support.py y crée la base hourglass_test)
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: tests
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
     steps:
       - name: Récupérer le code
         uses: actions/checkout@v4
+
+      # Les tests passent avant toute publication : une version cassée n'arrive jamais sur le serveur
+      - name: Installer Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: web/requirements.txt
+
+      - name: Tester le site
+        working-directory: web
+        env:
+          POSTGRESQL_HOST: localhost
+          POSTGRESQL_PORT: '5432'
+          POSTGRESQL_USER: postgres
+          POSTGRESQL_PASSWORD: tests
+        run: |
+          pip install -r requirements.txt
+          python -W ignore::DeprecationWarning -m unittest discover -s tests -t . -v
+
+      # Les migrations de la base sont communes au site et au bot : une copie dans l'image, appliquée au démarrage
+      - name: Copier les migrations dans l'image
+        run: cp -r database/migrations web/migrations
 
       - name: Configurer Docker Buildx
         uses: docker/setup-buildx-action@v3

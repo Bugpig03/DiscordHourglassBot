@@ -15,6 +15,21 @@ jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
 
+    # Base PostgreSQL vide, seulement pour le test des migrations (database/migrate_test.go)
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: tests
+          POSTGRES_DB: hourglass_migrate_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
     steps:
       - name: Récupérer le code
         uses: actions/checkout@v4
@@ -28,9 +43,15 @@ jobs:
 
       - name: Vérifier et tester le bot
         working-directory: bot
+        env:
+          HOURGLASS_TEST_MIGRATE_URL: postgres://postgres:tests@localhost:5432/hourglass_migrate_test?sslmode=disable
         run: |
           go vet ./...
           go test ./...
+
+      # Les migrations de la base sont communes au bot et au site : une copie dans l'image, appliquée au démarrage
+      - name: Copier les migrations dans l'image
+        run: cp -r database/migrations bot/migrations
 
       - name: Configurer Docker Buildx
         uses: docker/setup-buildx-action@v3
