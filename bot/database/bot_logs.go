@@ -13,14 +13,6 @@ import (
 // Bot log lines copied to the database, so the website admin page shows the latest ones without Portainer.
 // The container output keeps every line; the table only keeps the BotLogKeep most recent ones.
 
-const createBotLogsTable = `
-	CREATE TABLE IF NOT EXISTS bot_logs (
-		id BIGSERIAL PRIMARY KEY,
-		created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
-		line TEXT NOT NULL
-	);
-`
-
 // BotLogKeep is the number of lines kept in bot_logs: the admin page shows up to the last 2000 once the noisy
 // kinds are filtered out (heartbeats every 30 s, one line per message), so the table keeps far more than that.
 const BotLogKeep = 20000
@@ -34,12 +26,6 @@ const (
 
 // Date and time the log package puts in front of each line (the table has its own created_at)
 var logPrefix = regexp.MustCompile(`^\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}(\.\d+)? `)
-
-// EnsureBotLogsTable creates the table when the migration was not applied (IF NOT EXISTS, harmless).
-func (db *DB) EnsureBotLogsTable(ctx context.Context) error {
-	_, err := db.Pool.Exec(ctx, createBotLogsTable)
-	return err
-}
 
 type logLine struct {
 	at   time.Time

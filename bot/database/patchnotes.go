@@ -36,46 +36,6 @@ type PatchnoteSettings struct {
 // registeredEntries: newest CHANGELOG entries written at startup (a version skipped by a fast deploy is caught)
 const registeredEntries = 40
 
-// EnsurePatchnoteTables creates the tables on startup when they are missing (same definitions as the website's).
-func (db *DB) EnsurePatchnoteTables(ctx context.Context) error {
-	statements := []string{
-		`CREATE TABLE IF NOT EXISTS patchnote_settings (
-			id SMALLINT PRIMARY KEY DEFAULT 1,
-			enabled BOOLEAN NOT NULL DEFAULT FALSE,
-			server_id BIGINT,
-			channel_id BIGINT,
-			scope VARCHAR(8) NOT NULL DEFAULT 'both',
-			mention_role_id BIGINT,
-			since TIMESTAMP WITHOUT TIME ZONE,
-			updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
-			updated_by BIGINT
-		)`,
-		`CREATE TABLE IF NOT EXISTS patchnotes (
-			id BIGSERIAL PRIMARY KEY,
-			component VARCHAR(8) NOT NULL,
-			version VARCHAR(32) NOT NULL,
-			title TEXT NOT NULL DEFAULT '',
-			released VARCHAR(10),
-			body TEXT NOT NULL,
-			created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
-			requested_at TIMESTAMP WITHOUT TIME ZONE,
-			posted_at TIMESTAMP WITHOUT TIME ZONE,
-			ok BOOLEAN,
-			detail TEXT,
-			baseline BOOLEAN NOT NULL DEFAULT FALSE,
-			title_en TEXT NOT NULL DEFAULT '',
-			body_en TEXT NOT NULL DEFAULT '',
-			UNIQUE (component, version)
-		)`,
-	}
-	for _, sql := range statements {
-		if _, err := db.Pool.Exec(ctx, sql); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
 // RegisterPatchnotes writes the entries (given newest first) oldest first, so the ids follow the versions. An entry
 // not posted yet takes the latest text of its CHANGELOG; a posted one is never touched.
 //

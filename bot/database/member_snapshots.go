@@ -15,20 +15,6 @@ type MemberSnapshot struct {
 	KnownMembers  int // of the unique members, those with recorded activity (a row in users)
 }
 
-// EnsureMemberSnapshotsTable creates the table on startup when it is missing (safe to run every time).
-func (db *DB) EnsureMemberSnapshotsTable(ctx context.Context) error {
-	_, err := db.Pool.Exec(ctx, `
-		CREATE TABLE IF NOT EXISTS bot_member_snapshots (
-			recorded_at TIMESTAMP WITHOUT TIME ZONE PRIMARY KEY DEFAULT NOW(),
-			unique_members INTEGER NOT NULL,
-			unique_online INTEGER NOT NULL,
-			memberships INTEGER NOT NULL,
-			servers INTEGER NOT NULL,
-			known_members INTEGER NOT NULL
-		)`)
-	return err
-}
-
 // KnownUserIDs returns the members with recorded activity: the bot only adds a user after a message
 // or a voice session, so the others are present on a server but never active.
 func (db *DB) KnownUserIDs(ctx context.Context) (map[int64]struct{}, error) {

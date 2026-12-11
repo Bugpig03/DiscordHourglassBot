@@ -9,25 +9,6 @@ import (
 // only the command, the server (NULL in DMs), the choice options (type/period/scope),
 // whether it completed without panicking and how long it took.
 
-const createCommandEventsTable = `
-	CREATE TABLE IF NOT EXISTS bot_command_events (
-		id BIGSERIAL PRIMARY KEY,
-		command VARCHAR(32) NOT NULL,
-		server_id BIGINT,
-		options VARCHAR(120) NOT NULL DEFAULT '',
-		success BOOLEAN NOT NULL DEFAULT TRUE,
-		duration_ms INTEGER NOT NULL DEFAULT 0,
-		created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW()
-	);
-	CREATE INDEX IF NOT EXISTS idx_bot_command_events_created ON bot_command_events (created_at);
-`
-
-// EnsureCommandEventsTable creates the table when the migration was not applied (IF NOT EXISTS, harmless).
-func (db *DB) EnsureCommandEventsTable(ctx context.Context) error {
-	_, err := db.Pool.Exec(ctx, createCommandEventsTable)
-	return err
-}
-
 // RecordCommand stores one slash command execution.
 func (db *DB) RecordCommand(ctx context.Context, command string, serverID *int64, options string, success bool, duration time.Duration) error {
 	if len(options) > 120 {

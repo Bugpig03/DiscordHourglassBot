@@ -52,60 +52,6 @@ type MemberMetrics struct {
 	Messages30d int64
 }
 
-// EnsureRoleTables creates the tables on startup when they are missing (same definitions as the website's), and
-// turns the rules of bot 3.11.0 (one role each, server_role_rules) into one-tier rules.
-func (db *DB) EnsureRoleTables(ctx context.Context) error {
-	statements := []string{
-		`CREATE TABLE IF NOT EXISTS server_roles (
-			server_id BIGINT PRIMARY KEY,
-			enabled BOOLEAN NOT NULL DEFAULT FALSE,
-			keep_highest BOOLEAN NOT NULL DEFAULT FALSE,
-			remove_unmet BOOLEAN NOT NULL DEFAULT TRUE,
-			updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
-			updated_by BIGINT
-		)`,
-		`CREATE TABLE IF NOT EXISTS server_role_rules (
-			id BIGSERIAL PRIMARY KEY,
-			server_id BIGINT NOT NULL,
-			position INTEGER NOT NULL DEFAULT 0,
-			role_id BIGINT NOT NULL,
-			match VARCHAR(3) NOT NULL DEFAULT 'all',
-			conditions TEXT NOT NULL
-		)`,
-		`CREATE INDEX IF NOT EXISTS server_role_rules_server ON server_role_rules (server_id, position)`,
-		`CREATE TABLE IF NOT EXISTS server_role_ladders (
-			id BIGSERIAL PRIMARY KEY,
-			server_id BIGINT NOT NULL,
-			position INTEGER NOT NULL DEFAULT 0,
-			keep_highest BOOLEAN NOT NULL DEFAULT TRUE
-		)`,
-		`CREATE INDEX IF NOT EXISTS server_role_ladders_server ON server_role_ladders (server_id, position)`,
-		`CREATE TABLE IF NOT EXISTS server_role_tiers (
-			id BIGSERIAL PRIMARY KEY,
-			ladder_id BIGINT NOT NULL,
-			server_id BIGINT NOT NULL,
-			position INTEGER NOT NULL DEFAULT 0,
-			role_id BIGINT NOT NULL,
-			match VARCHAR(3) NOT NULL DEFAULT 'all',
-			conditions TEXT NOT NULL
-		)`,
-		`CREATE INDEX IF NOT EXISTS server_role_tiers_server ON server_role_tiers (server_id, ladder_id, position)`,
-		`CREATE TABLE IF NOT EXISTS role_grants (
-			server_id BIGINT NOT NULL,
-			user_id BIGINT NOT NULL,
-			role_id BIGINT NOT NULL,
-			granted_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
-			PRIMARY KEY (server_id, user_id, role_id)
-		)`,
-	}
-	for _, sql := range statements {
-		if _, err := db.Pool.Exec(ctx, sql); err != nil {
-			return err
-		}
-	}
-	return db.migrateRoleRules(ctx)
-}
-
 // migrateRoleRules: each server still on the 3.11.0 rules gets one rule holding them as tiers, with the server's
 // former "tiers" choice (same behaviour as before), then the old rows are removed.
 func (db *DB) migrateRoleRules(ctx context.Context) error {

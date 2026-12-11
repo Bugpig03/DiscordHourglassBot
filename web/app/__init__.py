@@ -36,7 +36,6 @@ from app.badge_stats import init_badge_stats
 from app.topgg_votes import init_topgg_votes
 from app.admin import is_admin
 from app.server_admin import invite_url as bot_invite_url, managed_servers
-from app.profile_settings import ensure_table as ensure_profile_settings_table
 from app.pixel_icons import pixel_svg
 from app.auth import (
     auth_bp,
@@ -90,18 +89,11 @@ def create_app():
     # top.gg votes: webhook /webhooks/topgg and hourly catch-up of the vote history
     init_topgg_votes(app)
 
-    # Profile customization table (created if the migration was not applied; never blocks startup)
-    ensure_profile_settings_table()
-    # Server management (settings, managers, journal), created if the migration was not applied
-    from app.server_admin import ensure_tables as ensure_server_admin_tables
-    ensure_server_admin_tables()
-    # Wrapped (a member's year): stored results and every member's figures, created if missing
-    from app.wrapped import ensure_tables as ensure_wrapped_tables
-    ensure_wrapped_tables()
-    # News articles (home page panel, admin "Actus"): tables and the first article
-    from app.news import ensure_tables as ensure_news_tables
-    ensure_news_tables()
-    # Patch notes on the official Discord server: tables, and this version's CHANGELOG entries for the bot to post
+    # The tables come from database/migrations, applied before the site starts (web/migrate.py)
+    # News articles (home page panel, admin "Actus"): the first articles
+    from app.news import init_news
+    init_news()
+    # Patch notes on the official Discord server: this version's CHANGELOG entries for the bot to post
     from app.patchnotes import init_patchnotes
     init_patchnotes()
 

@@ -24,38 +24,6 @@ type LevelupSettings struct {
 	Locale      string // language of the server (guild_meta)
 }
 
-// EnsureLevelupTables creates the tables on startup when they are missing (same definitions as the website's).
-func (db *DB) EnsureLevelupTables(ctx context.Context) error {
-	statements := []string{
-		`CREATE TABLE IF NOT EXISTS server_levelup (
-			server_id BIGINT PRIMARY KEY,
-			enabled BOOLEAN NOT NULL DEFAULT FALSE,
-			channel_id BIGINT,
-			same_channel BOOLEAN NOT NULL DEFAULT FALSE,
-			message TEXT,
-			mention BOOLEAN NOT NULL DEFAULT TRUE,
-			min_level INTEGER NOT NULL DEFAULT 2,
-			every INTEGER NOT NULL DEFAULT 1,
-			with_card BOOLEAN NOT NULL DEFAULT TRUE,
-			updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
-			updated_by BIGINT
-		)`,
-		`CREATE TABLE IF NOT EXISTS levelup_state (
-			server_id BIGINT NOT NULL,
-			user_id BIGINT NOT NULL,
-			level INTEGER NOT NULL,
-			announced_at TIMESTAMP WITHOUT TIME ZONE,
-			PRIMARY KEY (server_id, user_id)
-		)`,
-	}
-	for _, sql := range statements {
-		if _, err := db.Pool.Exec(ctx, sql); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
 // LoadLevelupSettings returns the servers where the announcements are turned on (bot present).
 func (db *DB) LoadLevelupSettings(ctx context.Context) (map[int64]LevelupSettings, error) {
 	rows, err := db.Pool.Query(ctx, `

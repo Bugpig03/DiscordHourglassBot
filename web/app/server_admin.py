@@ -15,134 +15,13 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import available_timezones
 
 from app.cache import cache
-from app.database import create_tables, db
+from app.database import db
 
 log = logging.getLogger(__name__)
 
 DEFAULT_TIMEZONE = "Europe/Paris"
 MAX_MANAGERS = 10
 ACCESS_CACHE_SECONDS = 15  # owner and member checks: short, a change on Discord shows up quickly
-
-TABLES = [
-    # Automatic roles (also created by the bot, same definitions)
-    """CREATE TABLE IF NOT EXISTS server_roles (
-        server_id BIGINT PRIMARY KEY,
-        enabled BOOLEAN NOT NULL DEFAULT FALSE,
-        keep_highest BOOLEAN NOT NULL DEFAULT FALSE,
-        remove_unmet BOOLEAN NOT NULL DEFAULT TRUE,
-        updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
-        updated_by BIGINT
-    )""",
-    """CREATE TABLE IF NOT EXISTS server_role_rules (
-        id BIGSERIAL PRIMARY KEY,
-        server_id BIGINT NOT NULL,
-        position INTEGER NOT NULL DEFAULT 0,
-        role_id BIGINT NOT NULL,
-        match VARCHAR(3) NOT NULL DEFAULT 'all',
-        conditions TEXT NOT NULL
-    )""",
-    "CREATE INDEX IF NOT EXISTS server_role_rules_server ON server_role_rules (server_id, position)",
-    """CREATE TABLE IF NOT EXISTS server_role_ladders (
-        id BIGSERIAL PRIMARY KEY,
-        server_id BIGINT NOT NULL,
-        position INTEGER NOT NULL DEFAULT 0,
-        keep_highest BOOLEAN NOT NULL DEFAULT TRUE
-    )""",
-    "CREATE INDEX IF NOT EXISTS server_role_ladders_server ON server_role_ladders (server_id, position)",
-    """CREATE TABLE IF NOT EXISTS server_role_tiers (
-        id BIGSERIAL PRIMARY KEY,
-        ladder_id BIGINT NOT NULL,
-        server_id BIGINT NOT NULL,
-        position INTEGER NOT NULL DEFAULT 0,
-        role_id BIGINT NOT NULL,
-        match VARCHAR(3) NOT NULL DEFAULT 'all',
-        conditions TEXT NOT NULL
-    )""",
-    "CREATE INDEX IF NOT EXISTS server_role_tiers_server ON server_role_tiers (server_id, ladder_id, position)",
-    """CREATE TABLE IF NOT EXISTS role_grants (
-        server_id BIGINT NOT NULL,
-        user_id BIGINT NOT NULL,
-        role_id BIGINT NOT NULL,
-        granted_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
-        PRIMARY KEY (server_id, user_id, role_id)
-    )""",
-    # Automatic reports (also created by the bot, same definitions)
-    """CREATE TABLE IF NOT EXISTS server_reports (
-        server_id BIGINT NOT NULL,
-        kind VARCHAR(8) NOT NULL,
-        enabled BOOLEAN NOT NULL DEFAULT FALSE,
-        channel_id BIGINT,
-        hour SMALLINT NOT NULL DEFAULT 20,
-        weekday SMALLINT NOT NULL DEFAULT 6,
-        mention_role_id BIGINT,
-        updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
-        updated_by BIGINT,
-        PRIMARY KEY (server_id, kind)
-    )""",
-    """CREATE TABLE IF NOT EXISTS report_runs (
-        server_id BIGINT NOT NULL,
-        kind VARCHAR(8) NOT NULL,
-        period_start DATE NOT NULL,
-        sent_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
-        ok BOOLEAN,
-        detail TEXT,
-        PRIMARY KEY (server_id, kind, period_start)
-    )""",
-    """CREATE TABLE IF NOT EXISTS report_requests (
-        id BIGSERIAL PRIMARY KEY,
-        server_id BIGINT NOT NULL,
-        kind VARCHAR(8) NOT NULL,
-        requested_by BIGINT,
-        created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
-        done_at TIMESTAMP WITHOUT TIME ZONE,
-        ok BOOLEAN,
-        detail TEXT
-    )""",
-    "CREATE INDEX IF NOT EXISTS report_requests_pending ON report_requests (created_at) WHERE done_at IS NULL",
-    # Level-up announcements (also created by the bot, same definition)
-    """CREATE TABLE IF NOT EXISTS server_levelup (
-        server_id BIGINT PRIMARY KEY,
-        enabled BOOLEAN NOT NULL DEFAULT FALSE,
-        channel_id BIGINT,
-        same_channel BOOLEAN NOT NULL DEFAULT FALSE,
-        message TEXT,
-        mention BOOLEAN NOT NULL DEFAULT TRUE,
-        min_level INTEGER NOT NULL DEFAULT 2,
-        every INTEGER NOT NULL DEFAULT 1,
-        with_card BOOLEAN NOT NULL DEFAULT TRUE,
-        updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
-        updated_by BIGINT
-    )""",
-    """CREATE TABLE IF NOT EXISTS server_settings (
-        server_id BIGINT PRIMARY KEY,
-        timezone VARCHAR(64) NOT NULL DEFAULT 'Europe/Paris',
-        private BOOLEAN NOT NULL DEFAULT FALSE,
-        updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
-        updated_by BIGINT
-    )""",
-    """CREATE TABLE IF NOT EXISTS server_managers (
-        server_id BIGINT NOT NULL,
-        user_id BIGINT NOT NULL,
-        added_by BIGINT,
-        added_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
-        PRIMARY KEY (server_id, user_id)
-    )""",
-    "CREATE INDEX IF NOT EXISTS server_managers_user ON server_managers (user_id)",
-    # Also created by the bot (same definition): whichever starts first
-    """CREATE TABLE IF NOT EXISTS server_feature_log (
-        id BIGSERIAL PRIMARY KEY,
-        server_id BIGINT NOT NULL,
-        created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
-        feature VARCHAR(16) NOT NULL,
-        action VARCHAR(32) NOT NULL,
-        actor_id BIGINT,
-        target_id BIGINT,
-        ok BOOLEAN NOT NULL DEFAULT TRUE,
-        detail TEXT
-    )""",
-    "CREATE INDEX IF NOT EXISTS server_feature_log_server ON server_feature_log (server_id, created_at DESC)",
-    "CREATE INDEX IF NOT EXISTS server_feature_log_created ON server_feature_log (created_at)",
-]
 
 # Discord permission bits the bot needs (key, bit); their names and uses are in permission_texts()
 PERMISSIONS = [
@@ -165,15 +44,6 @@ def permission_texts(lang: str) -> dict[str, tuple[str, str]]:
 ADMINISTRATOR = 1 << 3
 BOT_CLIENT_ID = "1210665993328926750"
 INVITE_PERMISSIONS = sum(bit for _, bit in PERMISSIONS)
-_enabled = True
-
-
-def ensure_tables() -> None:
-    global _enabled
-    error = create_tables(TABLES)
-    if error is not None:
-        _enabled = False
-        log.warning("Server management disabled (tables unavailable, run the web migrations): %s", error)
 
 
 def invite_url(server_id: int | str | None = None) -> str:
@@ -232,7 +102,7 @@ def preview_allowed(user_id: int | str | None) -> bool:
 
 def server_role(user_id: int | str | None, server_id: int) -> str | None:
     """"owner", "manager" or None for this visitor on this server."""
-    if not user_id or not _enabled or not preview_allowed(user_id):
+    if not user_id or not preview_allowed(user_id):
         return None
     uid = int(user_id)
     meta = guild_meta(server_id)
@@ -247,7 +117,7 @@ def server_role(user_id: int | str | None, server_id: int) -> str | None:
 
 def managed_servers(user_id: int | str | None) -> list[dict]:
     """Servers this member owns or manages (account menu, "My servers"), the bot present first."""
-    if not user_id or not _enabled or not preview_allowed(user_id):
+    if not user_id or not preview_allowed(user_id):
         return []
     uid = int(user_id)
 

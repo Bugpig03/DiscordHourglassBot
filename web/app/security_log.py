@@ -17,9 +17,7 @@ from collections import Counter
 from datetime import datetime, timedelta, timezone
 
 from flask import request
-from peewee import DatabaseError
-
-from app.database import create_tables, db
+from app.database import db
 
 log = logging.getLogger(__name__)
 
@@ -49,30 +47,12 @@ SCAN_RE = re.compile(
     r"phpmyadmin|pma/|/cgi-bin|/vendor/|/config\.|/backup|\.sql$|\.bak$|\.zip$|\.tar|/actuator|/solr|/boaform|/HNAP1|"
     r"/server-status|/owa/|/autodiscover|/\.well-known/security\.txt\.php)", re.I)
 
-TABLE = ("CREATE TABLE IF NOT EXISTS web_security_events (id BIGSERIAL PRIMARY KEY, at TIMESTAMP WITHOUT TIME ZONE NOT NULL, "
-         "kind VARCHAR(24) NOT NULL, ip VARCHAR(48), path VARCHAR(160), user_id BIGINT, detail VARCHAR(200), "
-         "hits INTEGER NOT NULL DEFAULT 1)")
-INDEXES = [
-    "CREATE INDEX IF NOT EXISTS web_security_events_at ON web_security_events (at)",
-    "CREATE INDEX IF NOT EXISTS web_security_events_kind_at ON web_security_events (kind, at)",
-]
-
 _lock = threading.Lock()
 _buffer: Counter = Counter()  # (minute, kind, ip, path, user_id, detail) -> hits
 _dropped = 0
 _thread_started = False
 _last_cleanup_day = None
 _last_error_log = 0.0
-_enabled = True
-
-
-def ensure_table() -> None:
-    global _enabled
-    # Retried: the 4 workers start together and race on CREATE TABLE IF NOT EXISTS for a new table
-    error = create_tables([TABLE, *INDEXES])
-    if error is not None:
-        _enabled = False
-        log.warning("Security journal disabled (table unavailable, run the web migrations): %s", error)
 
 
 def short_ip(ip: str | None) -> str | None:
@@ -101,7 +81,7 @@ def _request_ip() -> str | None:
 def record(kind: str, detail: str | None = None, user_id: int | str | None = None, path: str | None = None) -> None:
     """Note a security event of the current request (memory only; written within 30 s)."""
     global _dropped
-    if not _enabled or kind not in KINDS:
+    if kind not in KINDS:
         return
     try:
         path = path if path is not None else request.full_path.rstrip("?")
@@ -174,10 +154,8 @@ def _cleanup_once_a_day() -> None:
 
 
 def init_security_log(app) -> None:
-    """Create the table, and journal 404 scans, 413 and 500 responses."""
+    """Journal 404 scans, 413 and 500 responses."""
     from flask import got_request_exception
-
-    ensure_table()
 
     @app.after_request
     def _journal(response):

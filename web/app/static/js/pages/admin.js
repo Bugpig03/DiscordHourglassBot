@@ -680,7 +680,6 @@ function securityRow(e) {
 
 function sectionSecurity() {
     const s = data.security;
-    document.getElementById('securityNotice').hidden = s.enabled;
     const t24 = s.totals_24h, t7 = s.totals_7d;
     const n = (k, src = t24) => src[k] || 0;
     const tile = (kind, label, warnAt = 1, koAt = Infinity, tip = '') =>

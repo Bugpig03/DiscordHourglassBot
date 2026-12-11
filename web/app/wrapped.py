@@ -53,19 +53,6 @@ def is_open(year: int, now: datetime | None = None) -> bool:
     return bool(opens) and (now or datetime.now(TZ)) >= opens
 
 
-def ensure_tables() -> None:
-    for sql in (
-        "CREATE TABLE IF NOT EXISTS wrapped_results (year SMALLINT NOT NULL, user_id BIGINT NOT NULL, data TEXT NOT NULL, "
-        "created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(), PRIMARY KEY (year, user_id))",
-        "CREATE TABLE IF NOT EXISTS wrapped_population (year SMALLINT PRIMARY KEY, data TEXT NOT NULL, "
-        "created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW())",
-    ):
-        try:
-            db.execute_sql(sql)
-        except Exception:
-            db.rollback()
-
-
 # ------------------------------------------------------------------------------------------------ every member
 def _population(year: int) -> dict[int, tuple[float, int, int]]:
     """{user_id: (voice seconds, messages, active days)} of every member over the year (bots left out)."""

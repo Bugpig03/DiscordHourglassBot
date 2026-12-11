@@ -14,7 +14,7 @@ import os
 import re
 from datetime import datetime, timedelta, timezone
 
-from app.database import create_tables, db
+from app.database import db
 
 log = logging.getLogger(__name__)
 
@@ -22,38 +22,6 @@ COMPONENTS = ("web", "bot")
 SCOPES = ("both", "web", "bot")
 REGISTERED_ENTRIES = 40      # newest CHANGELOG entries written at startup (a version skipped by a fast deploy is caught)
 TEST_COOLDOWN_SECONDS = 60
-
-TABLES = [
-    # Also created by the bot (same definitions)
-    """CREATE TABLE IF NOT EXISTS patchnote_settings (
-        id SMALLINT PRIMARY KEY DEFAULT 1,
-        enabled BOOLEAN NOT NULL DEFAULT FALSE,
-        server_id BIGINT,
-        channel_id BIGINT,
-        scope VARCHAR(8) NOT NULL DEFAULT 'both',
-        mention_role_id BIGINT,
-        since TIMESTAMP WITHOUT TIME ZONE,
-        updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
-        updated_by BIGINT
-    )""",
-    """CREATE TABLE IF NOT EXISTS patchnotes (
-        id BIGSERIAL PRIMARY KEY,
-        component VARCHAR(8) NOT NULL,
-        version VARCHAR(32) NOT NULL,
-        title TEXT NOT NULL DEFAULT '',
-        released VARCHAR(10),
-        body TEXT NOT NULL,
-        created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
-        requested_at TIMESTAMP WITHOUT TIME ZONE,
-        posted_at TIMESTAMP WITHOUT TIME ZONE,
-        ok BOOLEAN,
-        detail TEXT,
-        baseline BOOLEAN NOT NULL DEFAULT FALSE,
-        title_en TEXT NOT NULL DEFAULT '',
-        body_en TEXT NOT NULL DEFAULT '',
-        UNIQUE (component, version)
-    )""",
-]
 
 HEADER = re.compile(r"^##\s+Version\s+([0-9][0-9A-Za-z.\-]*)\s+-\s+(.*?)\s+-\s+(\d{2}/\d{2}/\d{4})\s*$")
 
@@ -119,11 +87,7 @@ def register(component: str, entries: list[dict]) -> None:
 
 
 def init_patchnotes() -> None:
-    """At startup: tables, then this website's CHANGELOG entries (never blocks startup)."""
-    error = create_tables(TABLES)
-    if error is not None:
-        log.warning("Patch notes disabled (tables unavailable): %s", error)
-        return
+    """At startup: this website's CHANGELOG entries (never blocks startup; the tables come from database/migrations)."""
     path = _changelog_path()
     if not path:
         return

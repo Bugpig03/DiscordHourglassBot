@@ -30,57 +30,6 @@ type ReportRequest struct {
 	RequestedBy int64
 }
 
-// EnsureReportTables creates the tables on startup when they are missing (same definitions as the website's).
-func (db *DB) EnsureReportTables(ctx context.Context) error {
-	statements := []string{
-		`CREATE TABLE IF NOT EXISTS server_settings (
-			server_id BIGINT PRIMARY KEY,
-			timezone VARCHAR(64) NOT NULL DEFAULT 'Europe/Paris',
-			private BOOLEAN NOT NULL DEFAULT FALSE,
-			updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
-			updated_by BIGINT
-		)`,
-		`CREATE TABLE IF NOT EXISTS server_reports (
-			server_id BIGINT NOT NULL,
-			kind VARCHAR(8) NOT NULL,
-			enabled BOOLEAN NOT NULL DEFAULT FALSE,
-			channel_id BIGINT,
-			hour SMALLINT NOT NULL DEFAULT 20,
-			weekday SMALLINT NOT NULL DEFAULT 6,
-			mention_role_id BIGINT,
-			updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
-			updated_by BIGINT,
-			PRIMARY KEY (server_id, kind)
-		)`,
-		`CREATE TABLE IF NOT EXISTS report_runs (
-			server_id BIGINT NOT NULL,
-			kind VARCHAR(8) NOT NULL,
-			period_start DATE NOT NULL,
-			sent_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
-			ok BOOLEAN,
-			detail TEXT,
-			PRIMARY KEY (server_id, kind, period_start)
-		)`,
-		`CREATE TABLE IF NOT EXISTS report_requests (
-			id BIGSERIAL PRIMARY KEY,
-			server_id BIGINT NOT NULL,
-			kind VARCHAR(8) NOT NULL,
-			requested_by BIGINT,
-			created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
-			done_at TIMESTAMP WITHOUT TIME ZONE,
-			ok BOOLEAN,
-			detail TEXT
-		)`,
-		`CREATE INDEX IF NOT EXISTS report_requests_pending ON report_requests (created_at) WHERE done_at IS NULL`,
-	}
-	for _, sql := range statements {
-		if _, err := db.Pool.Exec(ctx, sql); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
 // LoadReportSettings returns every report turned on, on the servers where the bot is.
 func (db *DB) LoadReportSettings(ctx context.Context) ([]ReportSettings, error) {
 	rows, err := db.Pool.Query(ctx, `

@@ -18,7 +18,7 @@ from datetime import date, datetime, timedelta, timezone
 from peewee import DatabaseError
 
 from app.cache import cache
-from app.database import create_tables, db
+from app.database import db
 
 log = logging.getLogger(__name__)
 
@@ -26,9 +26,6 @@ REFRESH_SECONDS = 3600
 FIRST_RUN_DELAY_SECONDS = 45  # after startup, so the backfill never slows a deploy
 CACHE_SECONDS = 300
 LOCK_ID = 727301  # pg advisory lock of the refresh (any constant unique to this job)
-
-TABLE = ("CREATE TABLE IF NOT EXISTS user_best_records (user_id BIGINT PRIMARY KEY, best_rank INTEGER, best_rank_on DATE, "
-         "best_rank_hours REAL, best_30d_seconds BIGINT, best_30d_end DATE, updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL)")
 
 # Upserts that only keep better values. Rank: a lower spot wins (its date is the day it was first reached); at the
 # same spot only the hours grow. Activity: more seconds win, with the end day of that window.
@@ -100,7 +97,6 @@ CURRENT_ACTIVITY = """
 SELECT user_id, SUM(duration_seconds) FROM voice_sessions WHERE joined_at >= %s AND duration_seconds > 0 GROUP BY user_id
 """
 
-_enabled = True
 _thread_started = False
 
 
@@ -109,25 +105,6 @@ def _has_bot_column() -> bool:
     return bool(row)
 
 
-_retry_at = 0.0  # when a worker that could not create the table tries again
-RETRY_SECONDS = 60
-
-
-def ensure_table() -> None:
-    """Create the table (retried: the 4 workers start together and race on CREATE TABLE IF NOT EXISTS)."""
-    global _enabled, _retry_at
-    error = create_tables([TABLE])
-    _enabled = error is None
-    if error is not None:
-        _retry_at = time.monotonic() + RETRY_SECONDS
-        log.warning("Best records unavailable for now (table could not be created, retried in %d s): %s", RETRY_SECONDS, error)
-
-
-def _available() -> bool:
-    """True once the table exists; a worker that lost the startup race tries again (at most once a minute)."""
-    if not _enabled and time.monotonic() >= _retry_at:
-        ensure_table()
-    return _enabled
 
 
 def refresh(force: bool = False) -> bool:
@@ -135,8 +112,6 @@ def refresh(force: bool = False) -> bool:
 
     Returns True when this worker did the work (False: another one holds the lock or did it less than an hour ago).
     """
-    if not _available():
-        return False
     now = datetime.now(timezone.utc).replace(tzinfo=None)
     today = now.date()
     with db.connection_context():
@@ -165,7 +140,7 @@ def refresh(force: bool = False) -> bool:
 
 def get_best_records(user_id: int | str) -> dict | None:
     """The member's records (cached 5 min), or None when none is known yet."""
-    if not _available() or not str(user_id).isdigit():
+    if not str(user_id).isdigit():
         return None
 
     def load():
@@ -189,10 +164,8 @@ def get_best_records(user_id: int | str) -> dict | None:
 
 
 def init_best_records(app) -> None:
-    """Create the table now; the history backfill and the hourly refresh run in a background thread."""
+    """The history backfill and the hourly refresh run in a background thread."""
     global _thread_started
-    ensure_table()
-    # The thread starts even if the table is missing now: refresh() creates it once possible
     if _thread_started or app.config.get("TESTING"):
         return
     _thread_started = True

@@ -33,20 +33,6 @@ type NewsSettings struct {
 	MentionRole int64
 }
 
-// EnsureNewsTables creates the settings table on startup when it is missing (same definition as the website's; the
-// articles table is the website's own).
-func (db *DB) EnsureNewsTables(ctx context.Context) error {
-	_, err := db.Pool.Exec(ctx, `CREATE TABLE IF NOT EXISTS news_settings (
-		id SMALLINT PRIMARY KEY DEFAULT 1,
-		server_id BIGINT,
-		channel_id BIGINT,
-		mention_role_id BIGINT,
-		updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
-		updated_by BIGINT
-	)`)
-	return err
-}
-
 // LoadNewsSettings returns the news channel (found=false before the admin page saved one).
 func (db *DB) LoadNewsSettings(ctx context.Context) (s NewsSettings, found bool, err error) {
 	err = db.Pool.QueryRow(ctx, `

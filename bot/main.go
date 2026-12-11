@@ -59,54 +59,16 @@ func main() {
 		log.Printf("✅ Migrations appliquées : %v", applied)
 	}
 
-	// Table of slash command usage (read by the website admin page), created when the migration was not applied
-	ensureCtx, ensureCancel := context.WithTimeout(context.Background(), 10*time.Second)
-	if err := db.EnsureCommandEventsTable(ensureCtx); err != nil {
-		log.Printf("⚠️ Suivi des commandes désactivé (table bot_command_events indisponible): %v", err)
-	}
-	// Unique members present on the servers (admin page), same principle
-	if err := db.EnsureMemberSnapshotsTable(ensureCtx); err != nil {
-		log.Printf("⚠️ Comptage des membres uniques désactivé (table bot_member_snapshots indisponible): %v", err)
-	}
-	// Bots and apps flagged in users (BOT tag and ranking filter of the website)
-	if err := db.EnsureUsersBotColumn(ensureCtx); err != nil {
-		log.Printf("⚠️ Repérage des bots désactivé (colonne users.is_bot indisponible): %v", err)
-	}
-	// Copy of each server for the website (server management page): owner, channels, roles, members, journal
-	if err := db.EnsureGuildStateTables(ensureCtx); err != nil {
-		log.Printf("⚠️ Copie des serveurs pour le site désactivée (tables guild_* indisponibles): %v", err)
-	}
-	// Level-up announcements: settings (written by the website) and last level seen per member
-	if err := db.EnsureLevelupTables(ensureCtx); err != nil {
-		log.Printf("⚠️ Annonces de niveau désactivées (tables server_levelup / levelup_state indisponibles): %v", err)
-	}
-	// Automatic reports: settings, reports sent (never twice) and tests asked from the website
-	if err := db.EnsureReportTables(ensureCtx); err != nil {
-		log.Printf("⚠️ Rapports automatiques désactivés (tables server_reports / report_runs indisponibles): %v", err)
-	}
-	// Automatic roles: settings and rules (written by the website) and the roles the bot gave
-	if err := db.EnsureRoleTables(ensureCtx); err != nil {
-		log.Printf("⚠️ Rôles automatiques désactivés (tables server_roles / role_grants indisponibles): %v", err)
-	}
-	// Patch notes on the official server: tables, then this version's CHANGELOG entries (posted by the bot)
-	if err := db.EnsurePatchnoteTables(ensureCtx); err != nil {
-		log.Printf("⚠️ Patch notes désactivées (tables patchnotes indisponibles): %v", err)
-	} else if err := db.RegisterPatchnotes(ensureCtx, "bot", handlers.MergeEnglish(handlers.ParseChangelog(changelog), handlers.ParseChangelog(changelogEN))); err != nil {
+	// The tables come from the migrations above. This version's CHANGELOG entries, posted by the bot on the official server
+	startCtx, startCancel := context.WithTimeout(context.Background(), 10*time.Second)
+	if err := db.RegisterPatchnotes(startCtx, "bot", handlers.MergeEnglish(handlers.ParseChangelog(changelog), handlers.ParseChangelog(changelogEN))); err != nil {
 		log.Printf("⚠️ Patch notes du bot non enregistrées: %v", err)
 	}
-	// News articles of the website (admin page > Actus) posted on demand: the channel settings table
-	if err := db.EnsureNewsTables(ensureCtx); err != nil {
-		log.Printf("⚠️ Actus sur Discord désactivées (table news_settings indisponible): %v", err)
-	}
+	startCancel()
 	// Log lines copied to bot_logs as well (website admin page, "Logs du bot")
-	if err := db.EnsureBotLogsTable(ensureCtx); err != nil {
-		log.Printf("⚠️ Copie des logs en base désactivée (table bot_logs indisponible): %v", err)
-	} else {
-		logs := db.NewLogWriter()
-		log.SetOutput(io.MultiWriter(os.Stderr, logs))
-		defer logs.Close()
-	}
-	ensureCancel()
+	logs := db.NewLogWriter()
+	log.SetOutput(io.MultiWriter(os.Stderr, logs))
+	defer logs.Close()
 
 	// 3. Initialisation de la session DiscordGo
 	dg, err := discordgo.New("Bot " + cfg.DiscordToken)

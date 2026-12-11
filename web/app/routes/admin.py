@@ -825,9 +825,6 @@ def _config_checkup(fr: bool) -> list[dict]:
          t(f"Transmise par le proxy (vue ici : {seen_ip}).", f"Passed on by the proxy (seen here: {seen_ip})."),
          t("Le proxy n'envoie pas X-Real-IP : tous les visiteurs ont la même IP pour les limites.",
            "The proxy sends no X-Real-IP: every visitor shares one IP for the limits.")),
-        (t("Journal de sécurité", "Security journal"), security_log._enabled,
-         t("Actif, conservé 90 jours.", "On, kept 90 days."),
-         t("Table web_security_events indisponible : voir les logs du site.", "web_security_events table unavailable: see the site logs.")),
         (t("Comptes admin", "Admin accounts"), 0 < admins <= 3,
          t(f"{admins} compte(s) dans ADMIN_USER_IDS.", f"{admins} account(s) in ADMIN_USER_IDS."),
          t(f"{admins} compte(s) dans ADMIN_USER_IDS : en garder entre 1 et 3.", f"{admins} account(s) in ADMIN_USER_IDS: keep 1 to 3.")),
@@ -872,7 +869,6 @@ def compute_security(lang: str = "fr", days: int = DEFAULT_PERIOD) -> dict:
                 "user_url": url_for("user_profile.profile", username=uid) if uid else None, "detail": detail, "hits": int(hits)}
 
     return {
-        "enabled": security_log._enabled,
         "kinds": [{"key": k, "label": labels[k], "severity": severity[k]} for k in security_log.KINDS],
         "totals_24h": totals(now - timedelta(hours=24)),
         "totals_7d": totals(since7),

@@ -1967,10 +1967,6 @@
   "Sécurité",
   "Security"
  ],
- "p0581": [
-  "Journal de sécurité indisponible : la table web_security_events n’a pas pu être créée (voir les logs du site).",
-  "Security journal unavailable: the web_security_events table could not be created (see the site logs)."
- ],
  "p0582": [
   "Dernières 24 heures",
   "Last 24 hours"

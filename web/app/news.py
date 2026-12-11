@@ -24,54 +24,6 @@ MAX_IMAGE_BYTES = 3 * 1024 * 1024
 IMAGE_TYPES = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif"}
 POST_COOLDOWN_SECONDS = 60
 
-TABLES = [
-    """CREATE TABLE IF NOT EXISTS news_images (
-        id SERIAL PRIMARY KEY,
-        mime VARCHAR(32) NOT NULL,
-        data BYTEA NOT NULL,
-        width INTEGER,
-        height INTEGER,
-        created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW()
-    )""",
-    """CREATE TABLE IF NOT EXISTS news_articles (
-        id SERIAL PRIMARY KEY,
-        slug VARCHAR(80) NOT NULL UNIQUE,
-        tag VARCHAR(16) NOT NULL DEFAULT 'announce',
-        title_fr TEXT NOT NULL DEFAULT '',
-        title_en TEXT NOT NULL DEFAULT '',
-        summary_fr TEXT NOT NULL DEFAULT '',
-        summary_en TEXT NOT NULL DEFAULT '',
-        body_fr TEXT NOT NULL DEFAULT '',
-        body_en TEXT NOT NULL DEFAULT '',
-        cover_id INTEGER,
-        button_fr VARCHAR(60) NOT NULL DEFAULT '',
-        button_en VARCHAR(60) NOT NULL DEFAULT '',
-        button_url TEXT NOT NULL DEFAULT '',
-        pinned BOOLEAN NOT NULL DEFAULT FALSE,
-        in_bar BOOLEAN NOT NULL DEFAULT TRUE,
-        status VARCHAR(12) NOT NULL DEFAULT 'draft',
-        publish_at TIMESTAMP WITHOUT TIME ZONE,
-        expire_at TIMESTAMP WITHOUT TIME ZONE,
-        views INTEGER NOT NULL DEFAULT 0,
-        created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
-        updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
-        updated_by BIGINT,
-        discord_requested_at TIMESTAMP WITHOUT TIME ZONE,
-        discord_posted_at TIMESTAMP WITHOUT TIME ZONE,
-        discord_ok BOOLEAN,
-        discord_detail TEXT
-    )""",
-    # Also created by the bot (same definition)
-    """CREATE TABLE IF NOT EXISTS news_settings (
-        id SMALLINT PRIMARY KEY DEFAULT 1,
-        server_id BIGINT,
-        channel_id BIGINT,
-        mention_role_id BIGINT,
-        updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
-        updated_by BIGINT
-    )""",
-]
-
 COLUMNS = ("id", "slug", "tag", "title_fr", "title_en", "summary_fr", "summary_en", "body_fr", "body_en", "cover_id",
            "button_fr", "button_en", "button_url", "pinned", "in_bar", "status", "publish_at", "expire_at", "views",
            "created_at", "updated_at", "discord_requested_at", "discord_posted_at", "discord_ok", "discord_detail")
@@ -89,12 +41,8 @@ def _rows(sql: str, params=()) -> list[tuple]:
         return []
 
 
-def ensure_tables() -> None:
-    for sql in TABLES:
-        try:
-            db.execute_sql(sql)
-        except Exception:
-            db.rollback()
+def init_news() -> None:
+    """At startup: the first articles, written once (the tables come from database/migrations)."""
     _seed()
 
 

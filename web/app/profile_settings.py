@@ -49,7 +49,6 @@ ACCENT_ALIASES = {
 }
 PALETTE_HEX = {key: hex_ for key, hex_, _, _ in PALETTE}
 DEFAULT_ACCENT = "blurple"
-OLD_DEFAULT_ACCENT = "sky"  # default until v3.23
 DISCORD_ACCENT = "discord"  # the accent color of the member's Discord profile
 
 # image = picture from the gallery; none = no banner (the default). A banner is only shown when the member
@@ -100,59 +99,6 @@ DEFAULTS = {
     "pinned_records": [],
     "layout": {},
 }
-
-
-# Columns added after the table was first created (v3.9.0): added on startup when missing
-LATER_COLUMNS = {
-    "banner_image": "VARCHAR(32)",
-    "background_image": "VARCHAR(32)",
-    "background_color": "VARCHAR(16)",
-}
-
-
-def ensure_table() -> None:
-    """Create the settings table and its newer columns when the migrations were not run (IF NOT EXISTS, harmless)."""
-    try:
-        with db.connection_context():
-            db.create_tables([UserProfileSettings], safe=True)
-            for column, sql_type in LATER_COLUMNS.items():
-                db.execute_sql(f"ALTER TABLE user_profile_settings ADD COLUMN IF NOT EXISTS {column} {sql_type}")
-    except DatabaseError as e:
-        log.warning("user_profile_settings table unavailable or outdated, run the web migrations: %s", e)
-        return
-    _move_default_accent()
-
-
-def _move_default_accent() -> None:
-    """One-time switch of the untouched profiles from the old default color (sky) to blurple (v3.24.0).
-
-    A row is created for every member at their first Discord login, with the database default color, so
-    "sky" mostly means "never chose". Only rows where nothing else was customized either are moved; a member
-    who really picked sky keeps it in practice, and can pick it again anyway. The web_settings marker makes
-    it run once, by a single Gunicorn worker.
-    """
-    try:
-        with db.connection_context():
-            with db.atomic():
-                db.execute_sql("CREATE TABLE IF NOT EXISTS web_settings (key VARCHAR(64) PRIMARY KEY, value TEXT NOT NULL)")
-                db.execute_sql(f"ALTER TABLE user_profile_settings ALTER COLUMN accent_color SET DEFAULT '{DEFAULT_ACCENT}'")
-                first = db.execute_sql(
-                    "INSERT INTO web_settings (key, value) VALUES ('default_accent_blurple', NOW()::TEXT) "
-                    "ON CONFLICT (key) DO NOTHING RETURNING key"
-                ).fetchone()
-                if not first:
-                    return
-                cursor = db.execute_sql(
-                    "UPDATE user_profile_settings SET accent_color = %s "
-                    "WHERE accent_color = %s AND COALESCE(banner_mode, 'none') <> 'image' AND background_color IS NULL "
-                    "AND favorite_server_id IS NULL AND COALESCE(featured_badges, '[]') = '[]' "
-                    "AND COALESCE(pinned_records, '[]') = '[]' AND COALESCE(layout, '{}') IN ('{}', '')",
-                    (DEFAULT_ACCENT, OLD_DEFAULT_ACCENT),
-                )
-                log.info("Default profile color moved to %s on %s untouched profiles", DEFAULT_ACCENT, cursor.rowcount)
-    except DatabaseError as e:
-        _rollback()
-        log.warning("Could not move the untouched profiles to the new default color: %s", e)
 
 
 def get_profile_settings(user_id: int | str) -> dict:

@@ -34,9 +34,6 @@ func TestLogWriterDatabase(t *testing.T) {
 	}
 	defer db.Close()
 	ctx := context.Background()
-	if err := db.EnsureBotLogsTable(ctx); err != nil {
-		t.Fatal(err)
-	}
 	w := db.NewLogWriter()
 	logger := log.New(w, "", log.LstdFlags)
 	logger.Printf("test-logwriter ❌ erreur %d", 1)

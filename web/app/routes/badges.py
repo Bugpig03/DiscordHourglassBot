@@ -9,7 +9,7 @@ from datetime import date
 
 from flask import Blueprint, abort, render_template, request
 
-from app.badge_stats import DEFS, IMPORT_DAY, enabled
+from app.badge_stats import DEFS, IMPORT_DAY
 from app.cache import cache
 from app.database import db
 from app.gamification import TIERS, _current_text, _threshold_text, pixel_svg
@@ -143,7 +143,7 @@ def _firsts(badge: str, server_id: int | None, hidden: set[int]) -> dict:
 @badges_bp.route("/badge/<badge_id>", methods=["GET"])
 def badge_page(badge_id: str):
     definition = DEFS.get(badge_id)
-    if not definition or not enabled():
+    if not definition:
         abort(404)
     key, name_fr, name_en, what_fr, what_en, icon, kind, thresholds = definition
     lang = current_lang()

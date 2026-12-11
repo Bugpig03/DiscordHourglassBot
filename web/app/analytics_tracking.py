@@ -53,20 +53,6 @@ PAGE_KEYS = {
     "customize.customize_profile": "customize",
 }
 
-TABLES = [
-    "CREATE TABLE IF NOT EXISTS web_daily_salt (day DATE PRIMARY KEY, salt TEXT NOT NULL)",
-    "CREATE TABLE IF NOT EXISTS web_pageviews_daily (day DATE NOT NULL, page_key VARCHAR(32) NOT NULL, views INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, page_key))",
-    "CREATE TABLE IF NOT EXISTS web_visitors_daily (day DATE NOT NULL, visitor_hash CHAR(16) NOT NULL, is_mobile BOOLEAN NOT NULL DEFAULT FALSE, lang VARCHAR(4) NOT NULL DEFAULT 'fr', PRIMARY KEY (day, visitor_hash))",
-    "CREATE TABLE IF NOT EXISTS web_entity_views_daily (day DATE NOT NULL, kind VARCHAR(16) NOT NULL, entity_id VARCHAR(64) NOT NULL, views INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, kind, entity_id))",
-    "CREATE TABLE IF NOT EXISTS web_referrers_daily (day DATE NOT NULL, domain VARCHAR(80) NOT NULL, views INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, domain))",
-    "CREATE TABLE IF NOT EXISTS web_hourly_views (day DATE NOT NULL, hour SMALLINT NOT NULL, views INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, hour))",
-    "CREATE TABLE IF NOT EXISTS web_status_daily (day DATE NOT NULL, status SMALLINT NOT NULL, path_key VARCHAR(80) NOT NULL, hits INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, status, path_key))",
-    "CREATE TABLE IF NOT EXISTS web_searches_daily (day DATE NOT NULL, term VARCHAR(40) NOT NULL, hits INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, term))",
-    "CREATE TABLE IF NOT EXISTS web_accounts (user_id BIGINT PRIMARY KEY, first_login_at TIMESTAMP WITHOUT TIME ZONE NOT NULL, last_login_at TIMESTAMP WITHOUT TIME ZONE NOT NULL, login_count INTEGER NOT NULL DEFAULT 1)",
-    # Days on which a Discord-linked member logged in or browsed the site while logged in (active accounts)
-    "CREATE TABLE IF NOT EXISTS web_logins_daily (day DATE NOT NULL, user_id BIGINT NOT NULL, PRIMARY KEY (day, user_id))",
-]
-
 _lock = threading.Lock()
 _counters = {
     "pageviews": Counter(),   # (day, page_key)
@@ -83,33 +69,6 @@ _salts: dict[object, str] = {}
 _thread_started = False
 _last_cleanup_day = None
 _last_error_log = 0.0
-_enabled = True
-
-
-# ------------------------------------------------------------------------------
-# Setup
-# ------------------------------------------------------------------------------
-
-def ensure_tables() -> None:
-    """Create the tracking tables (IF NOT EXISTS) and seed web_accounts from the existing logins."""
-    global _enabled
-    try:
-        with db.connection_context():
-            had_accounts = db.table_exists("web_accounts")
-            for sql in TABLES:
-                db.execute_sql(sql)
-            # Discord name and avatar seen at login: members who never spoke where the bot is have no users row
-            for column in ("username VARCHAR(100)", "avatar TEXT"):
-                db.execute_sql(f"ALTER TABLE web_accounts ADD COLUMN IF NOT EXISTS {column}")
-            if not had_accounts and db.table_exists("user_profile_settings"):
-                # Every Discord login since v3.3.0 left a user_profile_settings row: keep them as known accounts
-                db.execute_sql(
-                    "INSERT INTO web_accounts (user_id, first_login_at, last_login_at, login_count) "
-                    "SELECT user_id, updated_at, updated_at, 1 FROM user_profile_settings ON CONFLICT DO NOTHING"
-                )
-    except DatabaseError as e:
-        _enabled = False
-        log.warning("Audience tracking disabled (tables unavailable, run the web migrations): %s", e)
 
 
 def _today():
@@ -181,8 +140,6 @@ def _referrer_domain() -> str | None:
 
 def record_response(response) -> None:
     """after_request hook: count real page views and error statuses."""
-    if not _enabled:
-        return
     status = response.status_code
     path = request.path
     if status in (404, 429, 500):
@@ -231,7 +188,7 @@ def record_response(response) -> None:
 
 def record_search(term: str) -> None:
     """Live search sends one request per keystroke: keep only the last term of each typing burst."""
-    if not _enabled or _is_bot():
+    if _is_bot():
         return
     term = " ".join(term.lower().split())[:40]
     if len(term) < 2:
@@ -254,8 +211,6 @@ def record_search(term: str) -> None:
 
 def record_login(user_id: int | str, username: str | None = None, avatar: str | None = None) -> None:
     """A Discord login (rare): written immediately, with the Discord name and avatar of the account."""
-    if not _enabled:
-        return
     now = datetime.now(timezone.utc).replace(tzinfo=None)
     try:
         db.execute_sql(
@@ -272,7 +227,7 @@ def record_login(user_id: int | str, username: str | None = None, avatar: str | 
 
 def remember_identity(user_id: int | str, username: str | None, avatar: str | None) -> None:
     """Store the Discord name and avatar of an account already logged in (sessions opened before v3.25.1)."""
-    if not _enabled or not username:
+    if not username:
         return
     try:
         db.execute_sql("UPDATE web_accounts SET username = %s, avatar = %s WHERE user_id = %s AND username IS NULL",
@@ -360,8 +315,6 @@ def _cleanup_once_a_day() -> None:
 
 
 def init_tracking(app) -> None:
-    ensure_tables()
-
     @app.after_request
     def _track(response):
         try:

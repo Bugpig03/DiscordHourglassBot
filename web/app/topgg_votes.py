@@ -24,7 +24,7 @@ from flask import Blueprint, current_app, jsonify, request
 from peewee import DatabaseError
 
 from app.cache import cache
-from app.database import create_tables, db
+from app.database import db
 
 log = logging.getLogger(__name__)
 
@@ -39,25 +39,11 @@ SIGNATURE_MAX_AGE = 600  # seconds: an older signed request is a replay
 # The query reads the primary key (user_id first), so it stays cheap without a longer cache.
 CACHE_SECONDS = 5
 
-TABLE = ("CREATE TABLE IF NOT EXISTS topgg_votes (user_id BIGINT NOT NULL, created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL, "
-         "expires_at TIMESTAMP WITHOUT TIME ZONE, weight SMALLINT NOT NULL DEFAULT 1, source VARCHAR(8) NOT NULL, "
-         "PRIMARY KEY (user_id, created_at))")
-INDEXES = ["CREATE INDEX IF NOT EXISTS topgg_votes_created ON topgg_votes (created_at)"]
 INSERT = ("INSERT INTO topgg_votes (user_id, created_at, expires_at, weight, source) VALUES (%s, %s, %s, %s, %s) "
           "ON CONFLICT (user_id, created_at) DO NOTHING")
 
 webhooks_bp = Blueprint("webhooks", __name__)
-_enabled = True
 _thread_started = False
-
-
-def ensure_table() -> None:
-    global _enabled
-    # Retried: the 4 workers start together and race on CREATE TABLE IF NOT EXISTS for a new table
-    error = create_tables([TABLE, *INDEXES])
-    if error is not None:
-        _enabled = False
-        log.warning("top.gg votes disabled (table unavailable, run the web migrations): %s", error)
 
 
 def _parse_time(value) -> datetime | None:
@@ -80,7 +66,7 @@ def _parse_time(value) -> datetime | None:
 
 def record_vote(user_id, created_at: datetime, expires_at: datetime | None, weight: int, source: str) -> bool:
     """Store one vote (ignored if already known). True when the database accepted it."""
-    if not _enabled or not str(user_id).isdigit() or not created_at:
+    if not str(user_id).isdigit() or not created_at:
         return False
     try:
         with db.connection_context():
@@ -95,7 +81,7 @@ def record_vote(user_id, created_at: datetime, expires_at: datetime | None, weig
 def user_votes(user_id) -> dict:
     """{"total": votes, "last": datetime, "active": voted less than 12 h ago, "next": when they can vote again}."""
     empty = {"total": 0, "last": None, "active": False, "next": None}
-    if not _enabled or not str(user_id).isdigit():
+    if not str(user_id).isdigit():
         return empty
 
     def load():
@@ -115,8 +101,6 @@ def user_votes(user_id) -> dict:
 
 def vote_totals() -> dict:
     """{user_id: votes since the start}, every member at once (search, disambiguation, server members)."""
-    if not _enabled:
-        return {}
 
     def load():
         try:
@@ -132,8 +116,6 @@ def vote_totals() -> dict:
 def vote_counts(start: datetime | None, prev_start: datetime | None, prev_end: datetime) -> dict:
     """{user_id: (votes since start, votes between prev_start and prev_end)} for the members page (sort by votes).
     A start of None counts every vote."""
-    if not _enabled:
-        return {}
     oldest = datetime(1970, 1, 1)
     try:
         rows = db.execute_sql(
@@ -199,7 +181,7 @@ def topgg_webhook():
 def sync_history(force: bool = False) -> int:
     """Fetch the votes since the last sync (one year back on the first run). Returns how many were new."""
     token = os.environ.get("TOPGG_TOKEN", "").strip()
-    if not _enabled or not token:
+    if not token:
         return 0
     added = 0
     with db.connection_context():
@@ -234,7 +216,6 @@ def sync_history(force: bool = False) -> int:
                 if not body.get("cursor"):
                     break
                 params = {"cursor": body["cursor"]}
-            db.execute_sql("CREATE TABLE IF NOT EXISTS web_settings (key VARCHAR(64) PRIMARY KEY, value TEXT NOT NULL)")
             db.execute_sql("INSERT INTO web_settings (key, value) VALUES ('topgg_votes_synced_at', %s) "
                            "ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", (now.isoformat(),))
     if added:
@@ -244,9 +225,8 @@ def sync_history(force: bool = False) -> int:
 
 def init_topgg_votes(app) -> None:
     global _thread_started
-    ensure_table()
     app.register_blueprint(webhooks_bp)
-    if not _enabled or _thread_started or app.config.get("TESTING"):
+    if _thread_started or app.config.get("TESTING"):
         return
     _thread_started = True
 
