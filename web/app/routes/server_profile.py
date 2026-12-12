@@ -131,7 +131,7 @@ def _owner_id(server_id) -> int:
 def report(server_id: str, kind: str, period: str):
     """Web page of an automatic report: the same period as the card the bot posted (its title links here), with the
     top 10 and an interactive chart. A private server follows the rules of its server page."""
-    from datetime import date as _date, timedelta
+    from datetime import date as _date
     from zoneinfo import ZoneInfo
     from app.cards.builders import _period_text
     from app.reports import KINDS, compute_report, period_bounds, previous_start, server_timezone

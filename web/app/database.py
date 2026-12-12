@@ -1,5 +1,6 @@
 """Database configuration and ORM model definitions using Peewee."""
 
+import logging
 from datetime import datetime, timezone
 from playhouse.pool import PooledPostgresqlDatabase
 from peewee import (
@@ -30,6 +31,21 @@ db = PooledPostgresqlDatabase(
     options="-c timezone=UTC",
 )
 
+
+log = logging.getLogger(__name__)
+
+
+def safe_rows(sql: str, params=()) -> list:
+    """Rows of a read query. On an error the page still shows (an empty list), but the error goes to the logs
+    instead of disappearing: a broken query is then seen in the container logs, not just an empty block."""
+    try:
+        return db.execute_sql(sql, params).fetchall()
+    except Exception as exc:
+        db.rollback()
+        log.warning("Query failed, empty result used (%s: %s) - %s",
+                    type(exc).__name__, str(exc).strip().splitlines()[0] if str(exc).strip() else "",
+                    " ".join(sql.split())[:200])
+        return []
 
 class BaseModel(Model):
     """Base model class tying Peewee models to the shared PostgreSQL database."""

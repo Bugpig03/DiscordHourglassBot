@@ -14,7 +14,7 @@ import os
 import re
 from datetime import datetime, timedelta, timezone
 
-from app.database import db
+from app.database import db, safe_rows
 
 log = logging.getLogger(__name__)
 
@@ -104,16 +104,8 @@ def init_patchnotes() -> None:
         log.exception("Patch notes: CHANGELOG entries not written")
 
 
-def _rows(sql: str, params=()) -> list[tuple]:
-    try:
-        return db.execute_sql(sql, params).fetchall()
-    except Exception:
-        db.rollback()
-        return []
-
-
 def get_settings() -> dict:
-    rows = _rows("SELECT enabled, server_id, channel_id, scope, mention_role_id, since, updated_at FROM patchnote_settings WHERE id = 1")
+    rows = safe_rows("SELECT enabled, server_id, channel_id, scope, mention_role_id, since, updated_at FROM patchnote_settings WHERE id = 1")
     if not rows:
         return {"enabled": False, "server_id": None, "channel_id": None, "scope": "both", "mention_role_id": None,
                 "since": None, "updated_at": None}
@@ -167,9 +159,9 @@ def request_post(component: str) -> str | None:
     settings = get_settings()
     if not (settings["server_id"] and settings["channel_id"]):
         return "settings"
-    if _rows("SELECT 1 FROM patchnotes WHERE requested_at > %s", (_now() - timedelta(seconds=TEST_COOLDOWN_SECONDS),)):
+    if safe_rows("SELECT 1 FROM patchnotes WHERE requested_at > %s", (_now() - timedelta(seconds=TEST_COOLDOWN_SECONDS),)):
         return "wait"
-    latest = _rows("SELECT id FROM patchnotes WHERE component = %s ORDER BY id DESC LIMIT 1", (component,))
+    latest = safe_rows("SELECT id FROM patchnotes WHERE component = %s ORDER BY id DESC LIMIT 1", (component,))
     # a test of a baseline entry is a deliberate post: it stops being baseline
     if not latest:
         return "none"
@@ -184,7 +176,7 @@ def request_post(component: str) -> str | None:
 
 def servers() -> list[dict]:
     """Servers the bot is on (the official one is among them)."""
-    return [{"server_id": str(sid), "name": name or f"#{sid}"} for sid, name in _rows(
+    return [{"server_id": str(sid), "name": name or f"#{sid}"} for sid, name in safe_rows(
         "SELECT m.server_id, s.servername FROM guild_meta m LEFT JOIN servers s ON s.server_id = m.server_id "
         "WHERE m.bot_present ORDER BY LOWER(COALESCE(s.servername, ''))")]
 
@@ -192,7 +184,7 @@ def servers() -> list[dict]:
 def latest_versions() -> dict:
     """{component: latest version known} (what "Post the latest version now" would post)."""
     out = {}
-    for component, version, title in _rows(
+    for component, version, title in safe_rows(
             "SELECT DISTINCT ON (component) component, version, title FROM patchnotes ORDER BY component, id DESC"):
         out[component] = {"version": version, "title": title}
     return out
@@ -201,7 +193,7 @@ def latest_versions() -> dict:
 def history(limit: int = 15) -> list[dict]:
     """Versions posted, waiting or failed, newest first."""
     settings = get_settings()
-    rows = _rows(
+    rows = safe_rows(
         "SELECT component, version, title, created_at, requested_at, posted_at, ok, detail FROM patchnotes "
         "WHERE NOT baseline AND (posted_at IS NOT NULL OR requested_at IS NOT NULL OR (%s AND created_at >= %s)) "
         "ORDER BY COALESCE(posted_at, requested_at, created_at) DESC LIMIT %s",
@@ -215,7 +207,7 @@ def history(limit: int = 15) -> list[dict]:
 def recent(limit: int = 4, english: bool = False) -> list[dict]:
     """Latest versions of the website and the bot, newest release first (home page news). Each with its lines
     ("Ajout", "Correctif"…) for the tooltip."""
-    rows = _rows("SELECT component, version, title, title_en, released, body, body_en FROM patchnotes ORDER BY id DESC LIMIT 60")
+    rows = safe_rows("SELECT component, version, title, title_en, released, body, body_en FROM patchnotes ORDER BY id DESC LIMIT 60")
 
     def day(released):
         try:

@@ -413,7 +413,6 @@ def get_user_heatmap_data(user_id: int | str, days: int = 365) -> dict:
     Calcule l'activité quotidienne d'un utilisateur (vocal + messages) pour une Heatmap style GitHub.
     Retourne les données pour les X derniers jours avec calcul de streak (flammes).
     """
-    import re
     lang = current_lang()
     user_tz = get_user_timezone()
     clean_tz = sql_timezone(user_tz)
@@ -670,7 +669,6 @@ def get_hourly_punchcard_data(server_id: int | str | None = None) -> dict:
         params_vs.append(int(server_id))
         params_me.append(int(server_id))
 
-    import re
     user_tz = get_user_timezone()
     clean_tz = sql_timezone(user_tz)
 

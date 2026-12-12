@@ -189,7 +189,7 @@ def badge_page(badge_id: str):
 
     tiers = [tier_meta(i) for i in range(len(thresholds))]
     holders = []
-    for uid, tier, v1, v2, progress, username, avatar in page_rows:
+    for uid, tier, v1, v2, _progress, username, avatar in page_rows:
         uid, tier = int(uid), int(tier)
         line = timelines.get(uid, {})
         reached = line.get(tier, (None, False))

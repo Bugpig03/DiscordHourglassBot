@@ -18,7 +18,6 @@ from app.stats.progression import get_daily_hours_diff
 from app.stats.totals import (
     get_activity_sum_last_X_days,
     get_global_nb_server,
-    get_global_nb_user,
     get_server_avatar_url,
     get_server_rank,
     get_server_raw_join_date,

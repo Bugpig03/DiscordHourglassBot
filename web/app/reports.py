@@ -13,7 +13,7 @@ import re
 from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from app.database import db
+from app.database import safe_rows
 from app.stats.progression import LEGACY_IMPORT_AT
 
 KINDS = ("daily", "weekly", "monthly")
@@ -44,14 +44,6 @@ def _utc(day: date, tz: ZoneInfo) -> datetime:
     return datetime.combine(day, time(0, 0), tz).astimezone(timezone.utc).replace(tzinfo=None)
 
 
-def _rows(sql: str, params) -> list[tuple]:
-    try:
-        return db.execute_sql(sql, params).fetchall()
-    except Exception:
-        db.rollback()
-        return []
-
-
 # Voice imported from the old bot (is_legacy): one row per day or so, its total in duration_seconds but no exact times
 # (joined_at -> left_at only spans the interval between two snapshots). Its time is spread evenly over that span, so a
 # period gets the share it overlaps; a row without span counts at its moment. %(s)s / %(e)s: bounds of the period.
@@ -66,16 +58,16 @@ LEGACY_IN = (
 
 def _totals(server_id: int, start: datetime, end: datetime, bots: list[int]) -> dict:
     """Voice seconds, messages and active members of a server between two UTC moments (bots left out)."""
-    voice = _rows(
+    voice = safe_rows(
         "SELECT user_id, SUM(GREATEST(0, EXTRACT(EPOCH FROM (LEAST(COALESCE(left_at, GREATEST(last_heartbeat, joined_at), NOW()::timestamp), %s) - GREATEST(joined_at, %s))))) "
         "FROM voice_sessions WHERE server_id = %s AND joined_at < %s AND COALESCE(left_at, GREATEST(last_heartbeat, joined_at), NOW()::timestamp) > %s "
         "AND NOT COALESCE(is_legacy, FALSE) AND NOT (user_id = ANY(%s)) GROUP BY user_id",
         (end, start, server_id, end, start, bots))
-    messages = _rows(
+    messages = safe_rows(
         "SELECT user_id, SUM(count) FROM message_events WHERE server_id = %s AND created_at >= %s AND created_at < %s "
         "AND created_at <> %s AND NOT (user_id = ANY(%s)) GROUP BY user_id",
         (server_id, start, end, LEGACY_IMPORT_AT, bots))
-    voice += _rows(
+    voice += safe_rows(
         f"SELECT v.user_id, SUM({LEGACY_SHARE.format(s='%s', e='%s')}) FROM voice_sessions v "
         f"WHERE v.server_id = %s AND {LEGACY_IN.format(s='%s', e='%s')} AND NOT (v.user_id = ANY(%s)) GROUP BY v.user_id",
         (end, start, server_id, end, start, start, bots))
@@ -115,14 +107,14 @@ def _bucketed(server_id: int, slots: list, bots: list[int]) -> tuple[list[float]
     legacy = [0.0] * len(slots)
     if not slots:
         return voice, messages, legacy
-    for idx, sec in _rows(
+    for idx, sec in safe_rows(
             "SELECT b.idx, SUM(GREATEST(0, EXTRACT(EPOCH FROM (LEAST(COALESCE(v.left_at, GREATEST(v.last_heartbeat, v.joined_at), NOW()::timestamp), b.be) - GREATEST(v.joined_at, b.bs))))) "
             "FROM unnest(%s::timestamp[], %s::timestamp[]) WITH ORDINALITY AS b(bs, be, idx) "
             "JOIN voice_sessions v ON v.server_id = %s AND v.joined_at < b.be AND COALESCE(v.left_at, GREATEST(v.last_heartbeat, v.joined_at), NOW()::timestamp) > b.bs "
             "AND NOT COALESCE(v.is_legacy, FALSE) AND NOT (v.user_id = ANY(%s)) GROUP BY b.idx",
             (starts, ends, server_id, bots)):
         voice[int(idx) - 1] = float(sec or 0)
-    for idx, sec in _rows(
+    for idx, sec in safe_rows(
             f"SELECT b.idx, SUM({LEGACY_SHARE.format(s='b.bs', e='b.be')}) "
             "FROM unnest(%s::timestamp[], %s::timestamp[]) WITH ORDINALITY AS b(bs, be, idx) "
             f"JOIN voice_sessions v ON v.server_id = %s AND {LEGACY_IN.format(s='b.bs', e='b.be')} "
@@ -130,7 +122,7 @@ def _bucketed(server_id: int, slots: list, bots: list[int]) -> tuple[list[float]
             (starts, ends, server_id, bots)):
         voice[int(idx) - 1] += float(sec or 0)
         legacy[int(idx) - 1] = float(sec or 0)
-    for idx, n in _rows(
+    for idx, n in safe_rows(
             "SELECT b.idx, SUM(m.count) FROM unnest(%s::timestamp[], %s::timestamp[]) WITH ORDINALITY AS b(bs, be, idx) "
             "JOIN message_events m ON m.server_id = %s AND m.created_at >= b.bs AND m.created_at < b.be AND m.created_at <> %s "
             "AND NOT (m.user_id = ANY(%s)) GROUP BY b.idx",
@@ -159,7 +151,7 @@ def compute_report(server_id: int, kind: str, start: date, tz_name: str, top_siz
     cur = _totals(server_id, s_utc, e_utc, bots)
     prev = _totals(server_id, _utc(p_first, tz), _utc(p_last, tz), bots)
 
-    new_members = int((_rows(
+    new_members = int((safe_rows(
         "SELECT COUNT(*) FROM stats WHERE server_id = %s AND date_creation >= %s AND date_creation < %s AND NOT (user_id = ANY(%s))",
         (server_id, s_utc, e_utc, bots)) or [(0,)])[0][0] or 0)
 
@@ -169,7 +161,7 @@ def compute_report(server_id: int, kind: str, start: date, tz_name: str, top_siz
                     key=lambda item: (-item[1][0], -item[1][1]))[:top_size]
     names = {}
     if ranked:
-        for uid, name, avatar in _rows("SELECT user_id, username, avatar FROM users WHERE user_id = ANY(%s)", ([u for u, _ in ranked],)):
+        for uid, name, avatar in safe_rows("SELECT user_id, username, avatar FROM users WHERE user_id = ANY(%s)", ([u for u, _ in ranked],)):
             names[int(uid)] = (name, avatar)
     top = [{"id": uid, "name": (names.get(uid) or (None, None))[0] or f"#{uid}", "avatar": (names.get(uid) or (None, None))[1],
             "seconds": v[0], "messages": v[1]} for uid, v in ranked]
@@ -208,7 +200,7 @@ def compute_report(server_id: int, kind: str, start: date, tz_name: str, top_siz
 
 
 def server_timezone(server_id: int) -> str:
-    rows = _rows("SELECT timezone FROM server_settings WHERE server_id = %s", (int(server_id),))
+    rows = safe_rows("SELECT timezone FROM server_settings WHERE server_id = %s", (int(server_id),))
     name = rows[0][0] if rows and rows[0][0] else "Europe/Paris"
     try:
         ZoneInfo(name)
@@ -224,7 +216,7 @@ def latest_starts(server_id: int, tz_name: str, today: date | None = None) -> di
     7 days from Sunday to Saturday), like the bot's reportDue.
     """
     today = today or datetime.now(ZoneInfo(tz_name)).date()
-    rows = _rows("SELECT weekday FROM server_reports WHERE server_id = %s AND kind = 'weekly'", (int(server_id),))
+    rows = safe_rows("SELECT weekday FROM server_reports WHERE server_id = %s AND kind = 'weekly'", (int(server_id),))
     weekday = int(rows[0][0]) if rows and rows[0][0] is not None else 6  # 0 = Monday, as date.weekday()
     report_day = today - timedelta(days=(today.weekday() - weekday) % 7)
     return {"daily": today - timedelta(days=1), "weekly": report_day - timedelta(days=7),

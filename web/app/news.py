@@ -16,7 +16,7 @@ import re
 import unicodedata
 from datetime import datetime, timedelta, timezone
 
-from app.database import db
+from app.database import db, safe_rows
 
 TAGS = ("announce", "event", "feature", "maintenance")
 STATUSES = ("draft", "published")
@@ -31,14 +31,6 @@ COLUMNS = ("id", "slug", "tag", "title_fr", "title_en", "summary_fr", "summary_e
 
 def _now() -> datetime:
     return datetime.now(timezone.utc).replace(tzinfo=None)
-
-
-def _rows(sql: str, params=()) -> list[tuple]:
-    try:
-        return db.execute_sql(sql, params).fetchall()
-    except Exception:
-        db.rollback()
-        return []
 
 
 def init_news() -> None:
@@ -78,7 +70,7 @@ SEEDS_EXPIRE = datetime(2027, 1, 31, 23, 0)
 
 def _seed() -> None:
     """The first articles (only when there is none yet): the news announced (pinned), then the Wrapped 2026."""
-    if _rows("SELECT 1 FROM news_articles LIMIT 1"):
+    if safe_rows("SELECT 1 FROM news_articles LIMIT 1"):
         return
     for seed in SEEDS:
         _insert_seed(seed)
@@ -160,16 +152,16 @@ def _row(r) -> dict:
 
 def all_articles() -> list[dict]:
     """Every article, for the admin: newest first."""
-    return [_row(r) for r in _rows(f"SELECT {', '.join(COLUMNS)} FROM news_articles ORDER BY pinned DESC, COALESCE(publish_at, created_at) DESC, id DESC")]
+    return [_row(r) for r in safe_rows(f"SELECT {', '.join(COLUMNS)} FROM news_articles ORDER BY pinned DESC, COALESCE(publish_at, created_at) DESC, id DESC")]
 
 
 def get(article_id: int) -> dict | None:
-    rows = _rows(f"SELECT {', '.join(COLUMNS)} FROM news_articles WHERE id = %s", (int(article_id),))
+    rows = safe_rows(f"SELECT {', '.join(COLUMNS)} FROM news_articles WHERE id = %s", (int(article_id),))
     return _row(rows[0]) if rows else None
 
 
 def get_by_slug(slug: str) -> dict | None:
-    rows = _rows(f"SELECT {', '.join(COLUMNS)} FROM news_articles WHERE slug = %s", (slug,))
+    rows = safe_rows(f"SELECT {', '.join(COLUMNS)} FROM news_articles WHERE slug = %s", (slug,))
     return _row(rows[0]) if rows else None
 
 
@@ -267,7 +259,7 @@ def save(form: dict, by: int) -> tuple[int | None, str | None]:
     if url and not (url.startswith("https://") or url.startswith("/")):
         return None, "url"
     cover = form.get("cover_id") or ""
-    cover_id = int(cover) if str(cover).isdigit() and _rows("SELECT 1 FROM news_images WHERE id = %s", (int(cover),)) else None
+    cover_id = int(cover) if str(cover).isdigit() and safe_rows("SELECT 1 FROM news_images WHERE id = %s", (int(cover),)) else None
     publish_at, expire_at = _parse_dt(form.get("publish_at")), _parse_dt(form.get("expire_at"))
     if publish_at and expire_at and expire_at <= publish_at:
         return None, "dates"
@@ -290,7 +282,7 @@ def save(form: dict, by: int) -> tuple[int | None, str | None]:
         else:
             base = slugify(form.get("slug") or title_fr)
             slug, n = base, 2
-            while _rows("SELECT 1 FROM news_articles WHERE slug = %s", (slug,)):
+            while safe_rows("SELECT 1 FROM news_articles WHERE slug = %s", (slug,)):
                 slug, n = f"{base}-{n}", n + 1
             cols = ", ".join(["slug", *values])
             marks = ", ".join(["%s"] * (len(values) + 1))
@@ -340,13 +332,13 @@ def store_image(data: bytes, mime: str) -> tuple[int | None, str | None]:
 
 
 def image(image_id: int) -> tuple[bytes, str] | None:
-    rows = _rows("SELECT data, mime FROM news_images WHERE id = %s", (int(image_id),))
+    rows = safe_rows("SELECT data, mime FROM news_images WHERE id = %s", (int(image_id),))
     return (bytes(rows[0][0]), rows[0][1]) if rows else None
 
 
 # ------------------------------------------------------------------------------------------------ Discord
 def get_settings() -> dict:
-    rows = _rows("SELECT server_id, channel_id, mention_role_id FROM news_settings WHERE id = 1")
+    rows = safe_rows("SELECT server_id, channel_id, mention_role_id FROM news_settings WHERE id = 1")
     server, channel, role = rows[0] if rows else (None, None, None)
     return {"server_id": str(server) if server else None, "channel_id": str(channel) if channel else None,
             "mention_role_id": str(role) if role else None}
@@ -390,7 +382,7 @@ def request_post(article_id: int) -> str | None:
         return "error"
     if a["status"] != "published":
         return "draft"
-    if _rows("SELECT 1 FROM news_articles WHERE discord_requested_at > %s", (_now() - timedelta(seconds=POST_COOLDOWN_SECONDS),)):
+    if safe_rows("SELECT 1 FROM news_articles WHERE discord_requested_at > %s", (_now() - timedelta(seconds=POST_COOLDOWN_SECONDS),)):
         return "wait"
     try:
         db.execute_sql("UPDATE news_articles SET discord_requested_at = %s, discord_posted_at = NULL, discord_ok = NULL, "

@@ -17,7 +17,7 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from app.database import db
+from app.database import db, safe_rows
 from app.stats.progression import LEGACY_IMPORT_AT
 
 TZ_NAME = "Europe/Paris"
@@ -28,14 +28,6 @@ OPEN_AT = {2026: datetime(2027, 1, 1, 10, 0, tzinfo=TZ)}
 EXACT_SINCE = datetime(2026, 10, 4)
 ACTIVE_MIN_SECONDS = 60   # a day with less voice than this and no message is not an "active day"
 FRIENDS = 3
-
-
-def _rows(sql: str, params=()) -> list:
-    try:
-        return db.execute_sql(sql, params).fetchall()
-    except Exception:
-        db.rollback()
-        return []
 
 
 def _utc(dt: datetime) -> datetime:
@@ -60,21 +52,21 @@ def _population(year: int) -> dict[int, tuple[float, int, int]]:
 
     start, end = year_bounds(year)
     voice: dict[int, float] = defaultdict(float)
-    for uid, sec in _rows(
+    for uid, sec in safe_rows(
             "SELECT user_id, SUM(GREATEST(0, EXTRACT(EPOCH FROM (LEAST(COALESCE(left_at, GREATEST(last_heartbeat, joined_at)), %s) "
             "- GREATEST(joined_at, %s))))) FROM voice_sessions WHERE NOT COALESCE(is_legacy, FALSE) AND joined_at < %s "
             "AND COALESCE(left_at, GREATEST(last_heartbeat, joined_at)) > %s GROUP BY user_id", (end, start, end, start)):
         voice[int(uid)] += float(sec or 0)
-    for uid, sec in _rows(
+    for uid, sec in safe_rows(
             "SELECT user_id, SUM(CASE WHEN left_at > joined_at THEN duration_seconds * GREATEST(0, EXTRACT(EPOCH FROM "
             "(LEAST(left_at, %s) - GREATEST(joined_at, %s)))) / EXTRACT(EPOCH FROM (left_at - joined_at)) ELSE duration_seconds END) "
             "FROM voice_sessions WHERE is_legacy AND joined_at < %s AND (CASE WHEN left_at > joined_at THEN left_at > %s "
             "ELSE joined_at >= %s END) AND joined_at <> %s GROUP BY user_id", (end, start, end, start, start, LEGACY_IMPORT_AT)):
         voice[int(uid)] += float(sec or 0)
-    messages = {int(uid): int(n or 0) for uid, n in _rows(
+    messages = {int(uid): int(n or 0) for uid, n in safe_rows(
         "SELECT user_id, SUM(count) FROM message_events WHERE created_at >= %s AND created_at < %s AND created_at <> %s "
         "GROUP BY user_id", (start, end, LEGACY_IMPORT_AT))}
-    days = {int(uid): int(n or 0) for uid, n in _rows(
+    days = {int(uid): int(n or 0) for uid, n in safe_rows(
         f"SELECT user_id, COUNT(DISTINCT d) FROM ("
         f" SELECT user_id, (created_at AT TIME ZONE 'UTC' AT TIME ZONE '{TZ_NAME}')::date AS d FROM message_events"
         f"  WHERE created_at >= %s AND created_at < %s AND created_at <> %s AND count > 0"
@@ -91,7 +83,7 @@ def _population(year: int) -> dict[int, tuple[float, int, int]]:
 
 
 def population(year: int, store: bool) -> dict[int, tuple[float, int, int]]:
-    rows = _rows("SELECT data FROM wrapped_population WHERE year = %s", (year,))
+    rows = safe_rows("SELECT data FROM wrapped_population WHERE year = %s", (year,))
     if rows:
         return {int(k): tuple(v) for k, v in json.loads(rows[0][0]).items()}
     pop = _population(year)
@@ -140,16 +132,16 @@ def _split_days(a: datetime, b: datetime, amount: float):
 
 def _activity_before(user_id: int, moment: datetime) -> tuple[float, int]:
     """Voice seconds and messages of a member before a moment (all-time totals minus what came after)."""
-    total = _rows("SELECT COALESCE(SUM(seconds), 0), COALESCE(SUM(messages), 0) FROM stats WHERE user_id = %s", (user_id,))
+    total = safe_rows("SELECT COALESCE(SUM(seconds), 0), COALESCE(SUM(messages), 0) FROM stats WHERE user_id = %s", (user_id,))
     sec, msg = (float(total[0][0]), int(total[0][1])) if total else (0.0, 0)
-    after_voice = _rows(
+    after_voice = safe_rows(
         "SELECT COALESCE(SUM(CASE WHEN COALESCE(is_legacy, FALSE) AND left_at > joined_at THEN duration_seconds * "
         "GREATEST(0, EXTRACT(EPOCH FROM (left_at - GREATEST(joined_at, %s)))) / EXTRACT(EPOCH FROM (left_at - joined_at)) "
         "WHEN COALESCE(is_legacy, FALSE) THEN CASE WHEN joined_at >= %s THEN duration_seconds ELSE 0 END "
         "ELSE GREATEST(0, EXTRACT(EPOCH FROM (COALESCE(left_at, GREATEST(last_heartbeat, joined_at)) - GREATEST(joined_at, %s)))) END), 0) "
         "FROM voice_sessions WHERE user_id = %s AND COALESCE(left_at, GREATEST(last_heartbeat, joined_at), joined_at) > %s",
         (moment, moment, moment, user_id, moment))
-    after_msg = _rows("SELECT COALESCE(SUM(count), 0) FROM message_events WHERE user_id = %s AND created_at >= %s", (user_id, moment))
+    after_msg = safe_rows("SELECT COALESCE(SUM(count), 0) FROM message_events WHERE user_id = %s AND created_at >= %s", (user_id, moment))
     return max(0.0, sec - float(after_voice[0][0] if after_voice else 0)), max(0, msg - int(after_msg[0][0] if after_msg else 0))
 
 
@@ -170,7 +162,7 @@ def _prestige(user_id: int, year: int) -> tuple[int, int] | None:
 
 def _friends(user_id: int, start: datetime, end: datetime, limit: int = 8) -> list[tuple[int, int]]:
     """[(member, seconds together)] in the same voice channel at the same time over the year (exact sessions)."""
-    return [(int(uid), int(sec)) for uid, sec in _rows(
+    return [(int(uid), int(sec)) for uid, sec in safe_rows(
         "SELECT s2.user_id, SUM(GREATEST(0, EXTRACT(EPOCH FROM (LEAST(COALESCE(s1.left_at, s1.last_heartbeat), COALESCE(s2.left_at, s2.last_heartbeat), %s) "
         "- GREATEST(s1.joined_at, s2.joined_at, %s)))))::BIGINT AS together "
         "FROM voice_sessions s1 JOIN voice_sessions s2 ON s1.channel_id = s2.channel_id AND s1.server_id = s2.server_id "
@@ -194,7 +186,7 @@ def compute(user_id: int, year: int) -> dict:
     text_channels: dict[int, int] = defaultdict(int)
     longest = None
 
-    for server_id, channel_id, joined, left, heartbeat, duration, legacy in _rows(
+    for server_id, channel_id, joined, left, heartbeat, duration, legacy in safe_rows(
             "SELECT server_id, channel_id, joined_at, left_at, last_heartbeat, duration_seconds, COALESCE(is_legacy, FALSE) "
             "FROM voice_sessions WHERE user_id = %s AND joined_at < %s AND COALESCE(left_at, GREATEST(last_heartbeat, joined_at), joined_at) >= %s "
             "AND joined_at <> %s", (user_id, end, start - timedelta(days=3), LEGACY_IMPORT_AT)):
@@ -230,7 +222,7 @@ def compute(user_id: int, year: int) -> dict:
         if longest is None or seconds > longest[0]:
             longest = (seconds, a, int(server_id))
 
-    for server_id, channel_id, created, count in _rows(
+    for server_id, channel_id, created, count in safe_rows(
             "SELECT server_id, channel_id, created_at, count FROM message_events WHERE user_id = %s AND created_at >= %s "
             "AND created_at < %s AND created_at <> %s AND count > 0", (user_id, start, end, LEGACY_IMPORT_AT)):
         local = created.replace(tzinfo=timezone.utc).astimezone(TZ)
@@ -264,14 +256,14 @@ def compute(user_id: int, year: int) -> dict:
     previous = None
     if year - 1 >= 2024:
         p_start, p_end = year_bounds(year - 1)
-        pv = _rows("SELECT COALESCE(SUM(GREATEST(0, EXTRACT(EPOCH FROM (LEAST(COALESCE(left_at, GREATEST(last_heartbeat, joined_at)), %s) "
+        pv = safe_rows("SELECT COALESCE(SUM(GREATEST(0, EXTRACT(EPOCH FROM (LEAST(COALESCE(left_at, GREATEST(last_heartbeat, joined_at)), %s) "
                    "- GREATEST(joined_at, %s))))), 0) FROM voice_sessions WHERE user_id = %s AND NOT COALESCE(is_legacy, FALSE) "
                    "AND joined_at < %s AND COALESCE(left_at, GREATEST(last_heartbeat, joined_at)) > %s", (p_end, p_start, user_id, p_end, p_start))
-        pl = _rows("SELECT COALESCE(SUM(CASE WHEN left_at > joined_at THEN duration_seconds * GREATEST(0, EXTRACT(EPOCH FROM "
+        pl = safe_rows("SELECT COALESCE(SUM(CASE WHEN left_at > joined_at THEN duration_seconds * GREATEST(0, EXTRACT(EPOCH FROM "
                    "(LEAST(left_at, %s) - GREATEST(joined_at, %s)))) / EXTRACT(EPOCH FROM (left_at - joined_at)) ELSE duration_seconds END), 0) "
                    "FROM voice_sessions WHERE user_id = %s AND is_legacy AND joined_at < %s AND (CASE WHEN left_at > joined_at "
                    "THEN left_at > %s ELSE joined_at >= %s END) AND joined_at <> %s", (p_end, p_start, user_id, p_end, p_start, p_start, LEGACY_IMPORT_AT))
-        pm = _rows("SELECT COALESCE(SUM(count), 0) FROM message_events WHERE user_id = %s AND created_at >= %s AND created_at < %s "
+        pm = safe_rows("SELECT COALESCE(SUM(count), 0) FROM message_events WHERE user_id = %s AND created_at >= %s AND created_at < %s "
                    "AND created_at <> %s", (user_id, p_start, p_end, LEGACY_IMPORT_AT))
         prev_voice = float(pv[0][0] if pv else 0) + float(pl[0][0] if pl else 0)
         prev_msg = int(pm[0][0] if pm else 0)
@@ -316,7 +308,7 @@ def compute(user_id: int, year: int) -> dict:
 def get(user_id: int, year: int) -> dict:
     """The member's Wrapped: stored once the year is open, computed live before (admin preview)."""
     if is_open(year):
-        rows = _rows("SELECT data FROM wrapped_results WHERE year = %s AND user_id = %s", (year, user_id))
+        rows = safe_rows("SELECT data FROM wrapped_results WHERE year = %s AND user_id = %s", (year, user_id))
         if rows:
             return json.loads(rows[0][0])
     data = compute(user_id, year)

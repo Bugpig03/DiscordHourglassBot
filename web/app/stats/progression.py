@@ -249,7 +249,6 @@ def get_first_of_month_messages_sum(server_id: int | None = None, user_id: int |
 
 def get_daily_hours_progression(server_id: int | None = None, user_id: int | None = None, days: int = 30) -> list[dict]:
     """Calculate daily cumulative voice hours progression over the last X days directly from VoiceSessions."""
-    import re
     user_tz = get_user_timezone()
     clean_tz = sql_timezone(user_tz)
 
@@ -315,7 +314,6 @@ def get_daily_hours_progression(server_id: int | None = None, user_id: int | Non
 
 def get_daily_messages_progression(server_id: int | None = None, user_id: int | None = None, days: int = 30) -> list[dict]:
     """Calculate daily cumulative messages progression over the last X days directly from MessageEvents."""
-    import re
     user_tz = get_user_timezone()
     clean_tz = sql_timezone(user_tz)
 
@@ -365,7 +363,6 @@ def get_daily_messages_progression(server_id: int | None = None, user_id: int | 
 
 def get_daily_hours_diff(server_id: int | None = None, user_id: int | None = None, days: int = 30) -> list[dict]:
     """Calculate incremental hours spent each day over the last X days directly from VoiceSessions."""
-    import re
     user_tz = get_user_timezone()
     clean_tz = sql_timezone(user_tz)
 
@@ -418,7 +415,6 @@ def get_daily_hours_diff(server_id: int | None = None, user_id: int | None = Non
 
 def get_daily_messages_diff(server_id: int | None = None, user_id: int | None = None, days: int = 30) -> list[dict]:
     """Calculate incremental messages sent each day over the last X days directly from MessageEvents."""
-    import re
     user_tz = get_user_timezone()
     clean_tz = sql_timezone(user_tz)
 

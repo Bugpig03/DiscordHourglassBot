@@ -95,7 +95,8 @@ class Pages(unittest.TestCase):
         try:
             self.assertIn("version 9.8.7 - 13/12/2026", self.client.get("/").get_data(as_text=True))  # Paris time
         finally:
-            os.environ.pop("WEB_VERSION"); os.environ.pop("WEB_BUILD_DATE")
+            os.environ.pop("WEB_VERSION")
+            os.environ.pop("WEB_BUILD_DATE")
 
     def test_live_figures(self):
         d = self.client.get("/api/live/home").get_json()

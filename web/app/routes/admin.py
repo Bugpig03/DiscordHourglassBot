@@ -13,7 +13,7 @@ from app.auth import discord_credentials_status
 from app.analytics_tracking import flush as flush_audience
 from app import security_log
 from app.cache import cache
-from app.database import db
+from app.database import db, safe_rows
 from app.gamification import calculate_user_badges, normalize_badge_ids
 from app.profile_gallery import BANNERS
 from app.profile_records import RECORD_CATALOG
@@ -258,13 +258,6 @@ def admin_logs():
 # Helpers
 # ------------------------------------------------------------------------------
 
-def _rows(sql: str, params=()) -> list[tuple]:
-    try:
-        return list(db.execute_sql(sql, params).fetchall())
-    except Exception:
-        db.rollback()
-        return []
-
 
 # Reclaimable space estimate: a row costs its data + 28 bytes (header and line pointer), pages are ~85 % full;
 # an index entry ~40 bytes, at most ~70 % full. Above this much, the table is worth a VACUUM FULL.
@@ -282,14 +275,14 @@ def _table_sizes() -> list[tuple]:
     when the table is too big to measure quickly).
     """
     out = []
-    for name, estimate, size, heap, index_size, index_count in _rows(
+    for name, estimate, size, heap, index_size, index_count in safe_rows(
             "SELECT c.relname, GREATEST(c.reltuples, 0)::bigint, pg_total_relation_size(c.oid), pg_relation_size(c.oid), "
             "pg_indexes_size(c.oid), (SELECT COUNT(*) FROM pg_index i WHERE i.indrelid = c.oid) FROM pg_class c "
             "JOIN pg_namespace n ON n.oid = c.relnamespace WHERE c.relkind = 'r' AND n.nspname = 'public' ORDER BY 3 DESC"):
         rows, reclaimable = estimate, None
         if size <= EXACT_COUNT_MAX_BYTES:
             quoted = '"' + name.replace('"', '""') + '"'  # names come from the catalog
-            measured = _rows(f"SELECT COUNT(*), COALESCE(SUM(pg_column_size(t.*)), 0) FROM {quoted} t")
+            measured = safe_rows(f"SELECT COUNT(*), COALESCE(SUM(pg_column_size(t.*)), 0) FROM {quoted} t")
             if measured:
                 rows, data_bytes = int(measured[0][0]), int(measured[0][1])
                 needed_heap = (data_bytes + rows * ROW_OVERHEAD_BYTES) / 0.85 + 8192
@@ -300,7 +293,7 @@ def _table_sizes() -> list[tuple]:
 
 
 def _one(sql: str, params=(), default=0):
-    rows = _rows(sql, params)
+    rows = safe_rows(sql, params)
     return rows[0][0] if rows and rows[0][0] is not None else default
 
 
@@ -328,16 +321,16 @@ def _names(kind: str, ids: list[str]) -> dict[str, dict]:
     if kind == "server":
         numeric = [int(i) for i in ids if i.isdigit()]
         if numeric:
-            for sid, name, avatar in _rows("SELECT server_id, servername, avatar FROM servers WHERE server_id = ANY(%s)", (numeric,)):
+            for sid, name, avatar in safe_rows("SELECT server_id, servername, avatar FROM servers WHERE server_id = ANY(%s)", (numeric,)):
                 out[str(sid)] = {"name": name or str(sid), "avatar": avatar, "url": url_for("server_profile.server", server_id=sid)}
         return out
     numeric = [int(i) for i in ids if i.isdigit()]
     names = [i for i in ids if not i.isdigit()]
     if numeric:
-        for uid, name, avatar in _rows("SELECT user_id, username, avatar FROM users WHERE user_id = ANY(%s)", (numeric,)):
+        for uid, name, avatar in safe_rows("SELECT user_id, username, avatar FROM users WHERE user_id = ANY(%s)", (numeric,)):
             out[str(uid)] = {"name": name or str(uid), "avatar": avatar, "url": url_for("user_profile.profile", username=uid)}
     if names:
-        for uid, name, avatar in _rows("SELECT user_id, username, avatar FROM users WHERE LOWER(username) = ANY(%s)", (names,)):
+        for uid, name, avatar in safe_rows("SELECT user_id, username, avatar FROM users WHERE LOWER(username) = ANY(%s)", (names,)):
             out.setdefault(name.lower(), {"name": name, "avatar": avatar, "url": url_for("user_profile.profile", username=uid)})
     return out
 
@@ -353,24 +346,24 @@ def compute_admin_data(lang: str = "fr", days: int = DEFAULT_PERIOD) -> dict:
     win, span = _days(days), _days(days * 2)
 
     # ---------------- Traffic ----------------
-    views = _rows("SELECT day, SUM(views) FROM web_pageviews_daily WHERE day >= %s GROUP BY day", (span[0],))
-    uniques = _rows("SELECT day, COUNT(*) FROM web_visitors_daily WHERE day >= %s GROUP BY day", (span[0],))
+    views = safe_rows("SELECT day, SUM(views) FROM web_pageviews_daily WHERE day >= %s GROUP BY day", (span[0],))
+    uniques = safe_rows("SELECT day, COUNT(*) FROM web_visitors_daily WHERE day >= %s GROUP BY day", (span[0],))
     views_s, uniques_s = _series(views, span), _series(uniques, span)
 
     def period(series, n, offset=0):
         end = len(series) - offset
         return sum(series[max(0, end - n):end])
 
-    pages = _rows("SELECT page_key, SUM(views) FROM web_pageviews_daily WHERE day >= %s GROUP BY page_key ORDER BY 2 DESC", (win[0],))
-    referrers = _rows("SELECT domain, SUM(views) FROM web_referrers_daily WHERE day >= %s GROUP BY domain ORDER BY 2 DESC LIMIT 50", (win[0],))
-    hourly = dict(_rows("SELECT hour, SUM(views) FROM web_hourly_views WHERE day >= %s GROUP BY hour", (win[0],)))
-    devices = _rows("SELECT is_mobile, COUNT(*) FROM web_visitors_daily WHERE day >= %s GROUP BY is_mobile", (win[0],))
-    langs = _rows("SELECT lang, COUNT(*) FROM web_visitors_daily WHERE day >= %s GROUP BY lang", (win[0],))
-    searches = _rows("SELECT term, SUM(hits) FROM web_searches_daily WHERE day >= %s GROUP BY term ORDER BY 2 DESC LIMIT 100", (win[0],))
+    pages = safe_rows("SELECT page_key, SUM(views) FROM web_pageviews_daily WHERE day >= %s GROUP BY page_key ORDER BY 2 DESC", (win[0],))
+    referrers = safe_rows("SELECT domain, SUM(views) FROM web_referrers_daily WHERE day >= %s GROUP BY domain ORDER BY 2 DESC LIMIT 50", (win[0],))
+    hourly = dict(safe_rows("SELECT hour, SUM(views) FROM web_hourly_views WHERE day >= %s GROUP BY hour", (win[0],)))
+    devices = safe_rows("SELECT is_mobile, COUNT(*) FROM web_visitors_daily WHERE day >= %s GROUP BY is_mobile", (win[0],))
+    langs = safe_rows("SELECT lang, COUNT(*) FROM web_visitors_daily WHERE day >= %s GROUP BY lang", (win[0],))
+    searches = safe_rows("SELECT term, SUM(hits) FROM web_searches_daily WHERE day >= %s GROUP BY term ORDER BY 2 DESC LIMIT 100", (win[0],))
 
     def top_entities(kind):
         # Rows recorded before v3.16.0 may hold a username or an id for the same member: merge them by target
-        rows = _rows("SELECT entity_id, SUM(views) FROM web_entity_views_daily WHERE kind = %s AND day >= %s GROUP BY entity_id ORDER BY 2 DESC LIMIT 200", (kind, win[0]))
+        rows = safe_rows("SELECT entity_id, SUM(views) FROM web_entity_views_daily WHERE kind = %s AND day >= %s GROUP BY entity_id ORDER BY 2 DESC LIMIT 200", (kind, win[0]))
         names = _names(kind, [r[0] for r in rows])
         merged: dict[str, dict] = {}
         for entity_id, views in rows:
@@ -399,13 +392,13 @@ def compute_admin_data(lang: str = "fr", days: int = DEFAULT_PERIOD) -> dict:
     accounts_total = int(_one("SELECT COUNT(*) FROM web_accounts"))
     members_total = int(_one("SELECT COUNT(*) FROM users"))
     new_week = int(_one("SELECT COUNT(*) FROM web_accounts WHERE first_login_at >= %s", (datetime.utcnow() - timedelta(days=7),)))
-    weeks = _rows(
+    weeks = safe_rows(
         "SELECT DATE_TRUNC('week', first_login_at)::date, COUNT(*) FROM web_accounts "
         "WHERE first_login_at >= %s GROUP BY 1 ORDER BY 1", (datetime.utcnow() - timedelta(weeks=12),))
-    active_daily = _rows("SELECT day, COUNT(*) FROM web_logins_daily WHERE day >= %s GROUP BY day", (win[0],))
+    active_daily = safe_rows("SELECT day, COUNT(*) FROM web_logins_daily WHERE day >= %s GROUP BY day", (win[0],))
     active7 = int(_one("SELECT COUNT(DISTINCT user_id) FROM web_logins_daily WHERE day >= %s", (today - timedelta(days=6),)))
     active30 = int(_one("SELECT COUNT(DISTINCT user_id) FROM web_logins_daily WHERE day >= %s", (win[0],)))
-    recent = _rows(
+    recent = safe_rows(
         "SELECT a.user_id, COALESCE(u.username, a.username), COALESCE(u.avatar, a.avatar), a.last_login_at, a.login_count, "
         "a.first_login_at FROM web_accounts a "
         "LEFT JOIN users u ON u.user_id = a.user_id ORDER BY a.last_login_at DESC LIMIT 100")
@@ -427,7 +420,7 @@ def compute_admin_data(lang: str = "fr", days: int = DEFAULT_PERIOD) -> dict:
     }
 
     # ---------------- Customization ----------------
-    settings_rows = _rows(
+    settings_rows = safe_rows(
         "SELECT accent_color, banner_mode, banner_image, background_color, favorite_server_id, featured_badges, pinned_records, layout "
         "FROM user_profile_settings")
     accent_c, banner_mode_c, banner_c, bg_c, badge_c, record_c, hidden_c = (Counter() for _ in range(7))
@@ -499,7 +492,7 @@ def compute_admin_data(lang: str = "fr", days: int = DEFAULT_PERIOD) -> dict:
         "  SELECT 1 FROM server_feature_log l WHERE l.server_id = s.server_id AND l.action = 'bot_removed'"
         "  AND l.created_at BETWEEN s.left_at - INTERVAL '1 hour' AND s.left_at + INTERVAL '1 hour')")
     joins, leaves = {}, {}
-    for month, kind, n in _rows(f"SELECT DATE_TRUNC('month', at)::date, kind, COUNT(*) FROM ({events_sql}) e"
+    for month, kind, n in safe_rows(f"SELECT DATE_TRUNC('month', at)::date, kind, COUNT(*) FROM ({events_sql}) e"
                                 " WHERE at >= %s GROUP BY 1, 2", (month_start,)):
         (joins if kind == "join" else leaves)[month] = int(n)
     months = []
@@ -513,7 +506,7 @@ def compute_admin_data(lang: str = "fr", days: int = DEFAULT_PERIOD) -> dict:
     presence_age = round((now_naive - last_presence).total_seconds() / 60) if last_presence else None
     sizes = _table_sizes()
     # Latest arrivals: a member arrives with their first stats row (first activity seen on any server)
-    member_rows = _rows(
+    member_rows = safe_rows(
         "SELECT f.user_id, f.first_seen, u.username, u.avatar, sv.server_id, sv.servername FROM ("
         " SELECT DISTINCT ON (user_id) user_id, server_id, date_creation AS first_seen FROM stats"
         " WHERE date_creation IS NOT NULL ORDER BY user_id, date_creation) f"
@@ -524,11 +517,11 @@ def compute_admin_data(lang: str = "fr", days: int = DEFAULT_PERIOD) -> dict:
     server_cols = ("SELECT server_id, servername, avatar, GREATEST(arrived, last_join) AS at, left_at,"
                    " (last_join IS NOT NULL AND arrived IS NOT NULL AND last_join > arrived + INTERVAL '1 hour') AS came_back"
                    f" FROM ({arrived_sql}) a")
-    server_rows = _rows(
+    server_rows = safe_rows(
         f"SELECT * FROM (({server_cols} WHERE COALESCE(arrived, last_join) IS NOT NULL ORDER BY 4 DESC LIMIT {ARRIVALS_LIMIT})"
         f" UNION ({server_cols} WHERE left_at IS NOT NULL ORDER BY 5 DESC LIMIT {ARRIVALS_LIMIT})) x")
     # Voice sessions still open after 24 h (the bot missed a leave): who, where, since when, last sign of life
-    orphan_rows = _rows(
+    orphan_rows = safe_rows(
         "SELECT v.user_id, u.username, u.avatar, v.server_id, s.servername, c.name, v.joined_at, v.last_heartbeat"
         " FROM voice_sessions v LEFT JOIN users u ON u.user_id = v.user_id LEFT JOIN servers s ON s.server_id = v.server_id"
         " LEFT JOIN channels c ON c.channel_id = v.channel_id"
@@ -555,9 +548,9 @@ def compute_admin_data(lang: str = "fr", days: int = DEFAULT_PERIOD) -> dict:
     } for uid, name, avatar, sid, srv, channel, joined, hb in orphan_rows]
 
     # Unique people present on the servers right now (bot v3.3.0 snapshot, every 15 min), active or not
-    snap = _rows("SELECT recorded_at, unique_members, unique_online, memberships, servers, known_members "
+    snap = safe_rows("SELECT recorded_at, unique_members, unique_online, memberships, servers, known_members "
                  "FROM bot_member_snapshots ORDER BY recorded_at DESC LIMIT 1")
-    snap_days = _rows("SELECT recorded_at::date, MAX(unique_members), MAX(known_members) FROM bot_member_snapshots "
+    snap_days = safe_rows("SELECT recorded_at::date, MAX(unique_members), MAX(known_members) FROM bot_member_snapshots "
                       "WHERE recorded_at >= %s GROUP BY 1 ORDER BY 1", (win[0],))
     audience = None
     if snap:
@@ -601,8 +594,8 @@ def compute_admin_data(lang: str = "fr", days: int = DEFAULT_PERIOD) -> dict:
     }
 
     # ---------------- top.gg votes (webhook and hourly catch-up, web v3.32.0) ----------------
-    vote_daily = _rows("SELECT created_at::date, COUNT(*) FROM topgg_votes WHERE created_at >= %s GROUP BY 1", (win[0],))
-    vote_top = _rows(
+    vote_daily = safe_rows("SELECT created_at::date, COUNT(*) FROM topgg_votes WHERE created_at >= %s GROUP BY 1", (win[0],))
+    vote_top = safe_rows(
         "SELECT v.user_id, COALESCE(u.username, a.username), COALESCE(u.avatar, a.avatar), COUNT(*) FROM topgg_votes v "
         "LEFT JOIN users u ON u.user_id = v.user_id LEFT JOIN web_accounts a ON a.user_id = v.user_id "
         "WHERE v.created_at >= %s GROUP BY v.user_id, 2, 3 ORDER BY 4 DESC LIMIT 50", (win[0],))
@@ -622,11 +615,11 @@ def compute_admin_data(lang: str = "fr", days: int = DEFAULT_PERIOD) -> dict:
     }
 
     # ---------------- Site health ----------------
-    status_rows = _rows("SELECT day, status, SUM(hits) FROM web_status_daily WHERE day >= %s GROUP BY day, status", (win[0],))
+    status_rows = safe_rows("SELECT day, status, SUM(hits) FROM web_status_daily WHERE day >= %s GROUP BY day, status", (win[0],))
     by_status = {s: {} for s in (404, 429, 500)}
     for day, status, hits in status_rows:
         by_status.setdefault(int(status), {})[day] = int(hits)
-    top_404 = _rows("SELECT path_key, SUM(hits) FROM web_status_daily WHERE status = 404 AND day >= %s GROUP BY path_key ORDER BY 2 DESC LIMIT 50", (win[0],))
+    top_404 = safe_rows("SELECT path_key, SUM(hits) FROM web_status_daily WHERE status = 404 AND day >= %s GROUP BY path_key ORDER BY 2 DESC LIMIT 50", (win[0],))
     from app.pages.analytics import LAST_REFRESH
     from app import config as app_config
     health = {
@@ -640,15 +633,15 @@ def compute_admin_data(lang: str = "fr", days: int = DEFAULT_PERIOD) -> dict:
     }
 
     # ---------------- Bot commands (table written by the bot since bot v3.1.0) ----------------
-    cmd_daily = _rows("SELECT created_at::date, COUNT(*) FROM bot_command_events WHERE created_at >= %s GROUP BY 1", (win[0],))
-    cmd_top = _rows(
+    cmd_daily = safe_rows("SELECT created_at::date, COUNT(*) FROM bot_command_events WHERE created_at >= %s GROUP BY 1", (win[0],))
+    cmd_top = safe_rows(
         "SELECT command, COUNT(*), SUM(CASE WHEN success THEN 0 ELSE 1 END), "
         "ROUND(AVG(duration_ms)), PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY duration_ms) "
         "FROM bot_command_events WHERE created_at >= %s GROUP BY command ORDER BY 2 DESC", (win[0],))
-    cmd_servers = _rows(
+    cmd_servers = safe_rows(
         "SELECT e.server_id, s.servername, s.avatar, COUNT(*) FROM bot_command_events e LEFT JOIN servers s ON s.server_id = e.server_id "
         "WHERE e.created_at >= %s AND e.server_id IS NOT NULL GROUP BY e.server_id, s.servername, s.avatar ORDER BY 4 DESC LIMIT 50", (win[0],))
-    cmd_options = _rows(
+    cmd_options = safe_rows(
         "SELECT options, COUNT(*) FROM bot_command_events WHERE created_at >= %s AND options <> '' GROUP BY options ORDER BY 2 DESC LIMIT 50", (win[0],))
     cmd_dm = int(_one("SELECT COUNT(*) FROM bot_command_events WHERE created_at >= %s AND server_id IS NULL", (win[0],)))
     cmd_total = sum(int(r[1]) for r in cmd_top)
@@ -702,27 +695,27 @@ def _server_management(win: list[date], lang: str) -> dict:
     start = datetime.combine(win[0], datetime.min.time())
     needed = sum(bit for _, bit in sa.PERMISSIONS)
     present = _one("SELECT COUNT(*) FROM guild_meta WHERE bot_present")
-    missing_rows = _rows(
+    missing_rows = safe_rows(
         "SELECT m.server_id, m.bot_permissions FROM guild_meta m WHERE m.bot_present "
         "AND (m.bot_permissions & %s) = 0 AND (m.bot_permissions & %s) <> %s", (sa.ADMINISTRATOR, needed, needed))
     configured = _one("SELECT COUNT(DISTINCT server_id) FROM server_feature_log WHERE actor_id IS NOT NULL")
-    managers, managed_servers = (_rows("SELECT COUNT(*), COUNT(DISTINCT server_id) FROM server_managers") or [(0, 0)])[0]
+    managers, managed_servers = (safe_rows("SELECT COUNT(*), COUNT(DISTINCT server_id) FROM server_managers") or [(0, 0)])[0]
     private = _one("SELECT COUNT(*) FROM server_settings WHERE private")
     levels_on = _one("SELECT COUNT(*) FROM server_levelup l JOIN guild_meta m ON m.server_id = l.server_id WHERE l.enabled AND m.bot_present")
     reports_on = _one("SELECT COUNT(DISTINCT r.server_id) FROM server_reports r JOIN guild_meta m ON m.server_id = r.server_id "
                       "WHERE r.enabled AND m.bot_present")
-    report_runs = _rows("SELECT ok, COUNT(*) FROM report_runs WHERE sent_at >= %s GROUP BY ok", (start,))
+    report_runs = safe_rows("SELECT ok, COUNT(*) FROM report_runs WHERE sent_at >= %s GROUP BY ok", (start,))
     roles_on = _one("SELECT COUNT(*) FROM server_roles r JOIN guild_meta m ON m.server_id = r.server_id WHERE r.enabled AND m.bot_present")
     role_rules = _one("SELECT COUNT(*) FROM server_role_ladders r JOIN server_roles s ON s.server_id = r.server_id WHERE s.enabled")
-    role_moves = _rows("SELECT action, ok, COUNT(*) FROM server_feature_log WHERE feature = 'roles' "
+    role_moves = safe_rows("SELECT action, ok, COUNT(*) FROM server_feature_log WHERE feature = 'roles' "
                        "AND action IN ('role_added', 'role_removed', 'role_blocked') AND created_at >= %s GROUP BY 1, 2", (start,))
     roles_held = _one("SELECT COUNT(*) FROM role_grants")
-    announces = _rows("SELECT ok, COUNT(*) FROM server_feature_log WHERE feature = 'levels' AND action = 'announce' AND created_at >= %s "
+    announces = safe_rows("SELECT ok, COUNT(*) FROM server_feature_log WHERE feature = 'levels' AND action = 'announce' AND created_at >= %s "
                       "GROUP BY ok", (start,))
-    actions = _rows("SELECT created_at::date, COUNT(*) FROM server_feature_log WHERE created_at >= %s GROUP BY 1", (start,))
-    errors = _rows("SELECT created_at::date, COUNT(*) FROM server_feature_log WHERE created_at >= %s AND NOT ok GROUP BY 1", (start,))
-    top = _rows("SELECT server_id, COUNT(*) FROM server_feature_log WHERE created_at >= %s GROUP BY 1 ORDER BY 2 DESC LIMIT 10", (start,))
-    recent = _rows(
+    actions = safe_rows("SELECT created_at::date, COUNT(*) FROM server_feature_log WHERE created_at >= %s GROUP BY 1", (start,))
+    errors = safe_rows("SELECT created_at::date, COUNT(*) FROM server_feature_log WHERE created_at >= %s AND NOT ok GROUP BY 1", (start,))
+    top = safe_rows("SELECT server_id, COUNT(*) FROM server_feature_log WHERE created_at >= %s GROUP BY 1 ORDER BY 2 DESC LIMIT 10", (start,))
+    recent = safe_rows(
         "SELECT created_at, server_id, feature, action, ok, detail FROM server_feature_log ORDER BY created_at DESC LIMIT 40")
     names = _names("server", [str(r[0]) for r in missing_rows] + [str(r[0]) for r in top] + [str(r[1]) for r in recent])
 
@@ -840,25 +833,25 @@ def compute_security(lang: str = "fr", days: int = DEFAULT_PERIOD) -> dict:
     severity = {k: sev for k, (_, _, sev) in security_log.KINDS.items()}
 
     def totals(since):
-        return {k: int(n) for k, n in _rows("SELECT kind, SUM(hits) FROM web_security_events WHERE at >= %s GROUP BY kind", (since,))}
+        return {k: int(n) for k, n in safe_rows("SELECT kind, SUM(hits) FROM web_security_events WHERE at >= %s GROUP BY kind", (since,))}
 
-    daily = _rows("SELECT at::date, kind, SUM(hits) FROM web_security_events WHERE at >= %s GROUP BY 1, 2", (win[0],))
+    daily = safe_rows("SELECT at::date, kind, SUM(hits) FROM web_security_events WHERE at >= %s GROUP BY 1, 2", (win[0],))
     by_kind = {}
     for day, kind, n in daily:
         by_kind.setdefault(kind, {})[day] = int(n)
     attack = SECURITY_ATTACK_KINDS + ("csp_violation", "server_error")
     since7 = now - timedelta(days=7)
-    top_ips = _rows(
+    top_ips = safe_rows(
         "SELECT ip, SUM(hits), STRING_AGG(DISTINCT kind, ',') FROM web_security_events "
         "WHERE at >= %s AND ip IS NOT NULL AND kind = ANY(%s) GROUP BY ip ORDER BY 2 DESC LIMIT 40", (since7, list(attack)))
-    top_paths = _rows(
+    top_paths = safe_rows(
         "SELECT path, SUM(hits) FROM web_security_events WHERE at >= %s AND kind = ANY(%s) AND path <> '' "
         "GROUP BY path ORDER BY 2 DESC LIMIT 40", (since7, list(attack)))
     names = "LEFT JOIN web_accounts a ON a.user_id = e.user_id LEFT JOIN users u ON u.user_id = e.user_id"
-    recent = _rows(
+    recent = safe_rows(
         f"SELECT e.at, e.kind, e.ip, e.path, e.user_id, COALESCE(u.username, a.username), e.detail, e.hits "
         f"FROM web_security_events e {names} ORDER BY e.at DESC, e.id DESC LIMIT 300")
-    admin_log = _rows(
+    admin_log = safe_rows(
         f"SELECT e.at, e.kind, e.ip, e.user_id, COALESCE(u.username, a.username), e.detail, e.hits FROM web_security_events e {names} "
         "WHERE e.kind IN ('admin_access', 'admin_denied') ORDER BY e.at DESC, e.id DESC LIMIT 60")
 

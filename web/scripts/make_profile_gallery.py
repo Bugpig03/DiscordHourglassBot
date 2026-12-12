@@ -294,7 +294,7 @@ def pixel_city(w, h, rng):
             if xx * xx + yy * yy <= 16 and (xx + 2) ** 2 + (yy - 1) ** 2 > 9:
                 img[my + yy, mx + xx] = hex_rgb("#fde68a")
     tall = 0.5 if h / w > 0.4 else 1.0
-    for layer, (col, win, hmin, hmax) in enumerate([("#1e1b4b", "#6366f1", 0.35 * tall, 0.65 * tall), ("#0f0a2a", "#fbbf24", 0.45 * tall, 0.8 * tall)]):
+    for col, win, hmin, hmax in [("#1e1b4b", "#6366f1", 0.35 * tall, 0.65 * tall), ("#0f0a2a", "#fbbf24", 0.45 * tall, 0.8 * tall)]:
         x = 0
         while x < pw:
             bw = min(int(rng.integers(4, 10)), pw - x)
@@ -455,7 +455,7 @@ def forest(w, h, rng):
     img = screen(img, "#e0f2fe", np.asarray(moon.filter(ImageFilter.GaussianBlur(40))).astype(np.float32) / 255.0 * 0.45)
     img = blend(img, "#f1f5f9", np.asarray(moon).astype(np.float32) / 255.0)
     yy = np.arange(h, dtype=np.float32)[:, None] / h
-    for i, (col, base, tree_h) in enumerate([("#24506e", 0.66, 0.16), ("#143650", 0.74, 0.2), ("#081c2b", 0.84, 0.26)]):
+    for col, base, tree_h in [("#24506e", 0.66, 0.16), ("#143650", 0.74, 0.2), ("#081c2b", 0.84, 0.26)]:
         layer = Image.new("L", (w, h), 0)
         d = ImageDraw.Draw(layer)
         x = -20.0
@@ -925,7 +925,7 @@ def platformer(w, h, rng):
             rr = ph * (0.05 + rng.random() * 0.04)
             ox = cx + (k - 1.5) * rr * 1.1
             d.ellipse((ox - rr, cy - rr * 0.8, ox + rr, cy + rr * 0.8), fill=(255, 255, 255))
-    for i in range(max(3, pw // 50)):
+    for _ in range(max(3, pw // 50)):
         hx, hr = rng.random() * pw, ph * (0.25 + rng.random() * 0.25)
         d.ellipse((hx - hr * 1.3, ph * 0.82 - hr, hx + hr * 1.3, ph * 0.82 + hr), fill=(76, 175, 80), outline=(46, 125, 50))
     ground = int(ph * 0.82)
@@ -953,7 +953,6 @@ def vaporwave(w, h, rng):
     horizon = int(h * 0.6)
     img = gradient(h, w, [(0, "#2d0b4e"), (0.4, "#8a2d8f"), (0.6, "#ff71ce"), (0.601, "#120024"), (1, "#120024")])
     base = to_image(img)
-    d = ImageDraw.Draw(base)
     r = h * 0.3
     sun = Image.new("L", (w, h), 0)
     ImageDraw.Draw(sun).ellipse((w * 0.5 - r, horizon - r * 1.2, w * 0.5 + r, horizon + r * 0.8), fill=255)

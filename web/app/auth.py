@@ -13,10 +13,9 @@ from flask import (
     request,
     session,
     url_for,
-    flash,
 )
 from app.config import Config
-from app.database import Users, Stats
+from app.database import Stats
 from app.security import valid_csrf
 from app.profile_settings import remember_discord_identity
 from app.analytics_tracking import record_login

@@ -3,7 +3,6 @@
 import json
 from datetime import datetime
 
-from flask import g
 from peewee import JOIN, fn
 
 from app.cache import cache

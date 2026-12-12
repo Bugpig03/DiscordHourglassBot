@@ -15,7 +15,7 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import available_timezones
 
 from app.cache import cache
-from app.database import db
+from app.database import db, safe_rows
 
 log = logging.getLogger(__name__)
 
@@ -55,14 +55,6 @@ def invite_url(server_id: int | str | None = None) -> str:
     return url
 
 
-def _rows(sql: str, params=()) -> list[tuple]:
-    try:
-        return db.execute_sql(sql, params).fetchall()
-    except Exception:
-        db.rollback()  # guild_* missing: the bot has not been updated yet
-        return []
-
-
 def _now() -> datetime:
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
@@ -71,7 +63,7 @@ def _now() -> datetime:
 def guild_meta(server_id: int) -> dict | None:
     """What the bot knows of the server right now, or None when it never copied it (old bot, or never there)."""
     def load():
-        rows = _rows("SELECT owner_id, locale, bot_permissions, bot_top_role_position, member_count, bot_present, synced_at, "
+        rows = safe_rows("SELECT owner_id, locale, bot_permissions, bot_top_role_position, member_count, bot_present, synced_at, "
                      "members_synced_at FROM guild_meta WHERE server_id = %s", (int(server_id),))
         if not rows:
             return None
@@ -85,7 +77,7 @@ def guild_meta(server_id: int) -> dict | None:
 def is_member(user_id: int, server_id: int) -> bool:
     """Member of the server right now (the bot's live list, not "has stats there": someone who left is not)."""
     def load():
-        return bool(_rows("SELECT 1 FROM guild_members WHERE server_id = %s AND user_id = %s", (int(server_id), int(user_id))))
+        return bool(safe_rows("SELECT 1 FROM guild_members WHERE server_id = %s AND user_id = %s", (int(server_id), int(user_id))))
     return cache.get_or_set(("guild_member", int(server_id), int(user_id)), ACCESS_CACHE_SECONDS, load)
 
 
@@ -110,7 +102,7 @@ def server_role(user_id: int | str | None, server_id: int) -> str | None:
         return None
     if meta["owner_id"] == uid:
         return "owner"
-    if _rows("SELECT 1 FROM server_managers WHERE server_id = %s AND user_id = %s", (int(server_id), uid)) and is_member(uid, server_id):
+    if safe_rows("SELECT 1 FROM server_managers WHERE server_id = %s AND user_id = %s", (int(server_id), uid)) and is_member(uid, server_id):
         return "manager"
     return None
 
@@ -122,7 +114,7 @@ def managed_servers(user_id: int | str | None) -> list[dict]:
     uid = int(user_id)
 
     def load():
-        rows = _rows(
+        rows = safe_rows(
             "SELECT m.server_id, s.servername, s.avatar, m.bot_present, "
             "CASE WHEN m.owner_id = %s THEN 'owner' ELSE 'manager' END "
             "FROM guild_meta m LEFT JOIN servers s ON s.server_id = m.server_id "
@@ -135,14 +127,14 @@ def managed_servers(user_id: int | str | None) -> list[dict]:
 
 
 def channels(server_id: int) -> list[dict]:
-    rows = _rows("SELECT channel_id, name, kind, category, can_view, can_send, can_embed, can_attach FROM guild_channels "
+    rows = safe_rows("SELECT channel_id, name, kind, category, can_view, can_send, can_embed, can_attach FROM guild_channels "
                  "WHERE server_id = %s ORDER BY position, name", (int(server_id),))
     return [{"id": str(cid), "name": name, "kind": kind, "category": cat or "", "can_view": v, "can_send": s,
              "can_embed": e, "can_attach": a} for cid, name, kind, cat, v, s, e, a in rows]
 
 
 def roles(server_id: int) -> list[dict]:
-    rows = _rows("SELECT role_id, name, color, position, managed, assignable, dangerous, permissions FROM guild_roles "
+    rows = safe_rows("SELECT role_id, name, color, position, managed, assignable, dangerous, permissions FROM guild_roles "
                  "WHERE server_id = %s ORDER BY position DESC", (int(server_id),))
     # dangerous: moderation rights (may be given, with a warning); admin: the Administrator permission (never given)
     return [{"id": str(rid), "name": name, "color": f"#{int(color or 0):06x}" if color else None, "position": pos,
@@ -181,7 +173,7 @@ PRIVATE_CACHE_SECONDS = 20
 def private_server_ids() -> frozenset:
     """Servers in private mode (re-read every 20 seconds: a change shows up everywhere within that time)."""
     def load():
-        return frozenset(int(sid) for sid, in _rows("SELECT server_id FROM server_settings WHERE private"))
+        return frozenset(int(sid) for sid, in safe_rows("SELECT server_id FROM server_settings WHERE private"))
     return cache.get_or_set(("private_servers",), PRIVATE_CACHE_SECONDS, load)
 
 
@@ -251,7 +243,7 @@ def save_private(server_id: int, private: bool, by: int) -> bool:
 
 # ------------------------------------------------------------------------------------------------ settings
 def get_settings(server_id: int) -> dict:
-    rows = _rows("SELECT timezone, private, updated_at, updated_by FROM server_settings WHERE server_id = %s", (int(server_id),))
+    rows = safe_rows("SELECT timezone, private, updated_at, updated_by FROM server_settings WHERE server_id = %s", (int(server_id),))
     if not rows:
         return {"timezone": DEFAULT_TIMEZONE, "private": False, "updated_at": None, "updated_by": None}
     tz, private, at, by = rows[0]
@@ -313,7 +305,7 @@ LEVELUP_DEFAULTS = {"enabled": False, "channel_id": None, "same_channel": False,
 
 
 def get_levelup(server_id: int) -> dict:
-    rows = _rows("SELECT enabled, channel_id, same_channel, message, mention, min_level, every, with_card, updated_at "
+    rows = safe_rows("SELECT enabled, channel_id, same_channel, message, mention, min_level, every, with_card, updated_at "
                  "FROM server_levelup WHERE server_id = %s", (int(server_id),))
     if not rows:
         return dict(LEVELUP_DEFAULTS)
@@ -383,7 +375,7 @@ REPORT_TEST_COOLDOWN = 120  # seconds between two tests of a server (the bot han
 def get_reports(server_id: int) -> dict:
     out = {kind: {"enabled": False, "channel_id": None, "hour": REPORT_DEFAULTS[kind]["hour"], "weekday": REPORT_DEFAULTS[kind]["weekday"],
                   "mention_role_id": None, "updated_at": None} for kind in REPORT_KINDS}
-    for kind, enabled, channel, hour, weekday, role, at in _rows(
+    for kind, enabled, channel, hour, weekday, role, at in safe_rows(
             "SELECT kind, enabled, channel_id, hour, weekday, mention_role_id, updated_at FROM server_reports WHERE server_id = %s",
             (int(server_id),)):
         if kind in out:
@@ -443,7 +435,7 @@ def request_report_test(server_id: int, kind: str, by: int) -> str | None:
         return "error"
     if not get_reports(server_id)[kind]["channel_id"]:
         return "channel"
-    recent = _rows("SELECT 1 FROM report_requests WHERE server_id = %s AND created_at > %s",
+    recent = safe_rows("SELECT 1 FROM report_requests WHERE server_id = %s AND created_at > %s",
                    (int(server_id), _now() - timedelta(seconds=REPORT_TEST_COOLDOWN)))
     if recent:
         return "wait"
@@ -458,7 +450,7 @@ def request_report_test(server_id: int, kind: str, by: int) -> str | None:
 
 def report_history(server_id: int, limit: int = 12) -> list[dict]:
     """Last reports sent and tests asked, newest first (for the Reports tab)."""
-    rows = _rows(
+    rows = safe_rows(
         "SELECT * FROM (SELECT sent_at AS at, kind, period_start::text AS period, ok, detail, FALSE AS test, FALSE AS pending "
         "FROM report_runs WHERE server_id = %s "
         "UNION ALL SELECT created_at, kind, NULL, ok, detail, TRUE, done_at IS NULL AND created_at > %s FROM report_requests WHERE server_id = %s) x "
@@ -494,13 +486,13 @@ def get_roles_settings(server_id: int) -> dict:
     """The automatic roles of a server: switches and rules (each with its tiers), in the order of the page."""
     sid = int(server_id)
     out = {"enabled": False, "remove_unmet": True, "updated_at": None, "rules": []}
-    rows = _rows("SELECT enabled, keep_highest, remove_unmet, updated_at FROM server_roles WHERE server_id = %s", (sid,))
+    rows = safe_rows("SELECT enabled, keep_highest, remove_unmet, updated_at FROM server_roles WHERE server_id = %s", (sid,))
     old_keep = False
     if rows:
         enabled, old_keep, remove, at = rows[0]
         out.update(enabled=bool(enabled), remove_unmet=bool(remove), updated_at=at)
     ladders = {}
-    for ladder_id, keep, role, match, conditions in _rows(
+    for ladder_id, keep, role, match, conditions in safe_rows(
             "SELECT l.id, l.keep_highest, t.role_id, t.match, t.conditions FROM server_role_ladders l "
             "JOIN server_role_tiers t ON t.ladder_id = l.id WHERE l.server_id = %s ORDER BY l.position, l.id, t.position, t.id", (sid,)):
         if ladder_id not in ladders:
@@ -511,7 +503,7 @@ def get_roles_settings(server_id: int) -> dict:
             ladders[ladder_id]["tiers"].append(tier)
     if not out["rules"]:
         # Rules of web 3.46.0 not yet turned into tiers by the bot: shown as one rule, as they worked
-        old = [t for t in (_tier(r, m, c) for r, m, c in _rows(
+        old = [t for t in (_tier(r, m, c) for r, m, c in safe_rows(
             "SELECT role_id, match, conditions FROM server_role_rules WHERE server_id = %s ORDER BY position, id", (sid,))) if t]
         if old:
             out["rules"].append({"keep_highest": bool(old_keep), "tiers": old})
@@ -632,7 +624,7 @@ def role_member_metrics(server_id: int) -> list[list]:
 
     def load():
         sid = int(server_id)
-        rows = _rows(
+        rows = safe_rows(
             "WITH m AS (SELECT user_id FROM guild_members WHERE server_id = %s "
             "  AND user_id NOT IN (SELECT user_id FROM users WHERE is_bot)), "
             "live AS (SELECT user_id, SUM(GREATEST(0, EXTRACT(EPOCH FROM (NOW() - joined_at))))::BIGINT AS sec FROM voice_sessions "
@@ -657,14 +649,14 @@ def role_member_metrics(server_id: int) -> list[list]:
 
 def role_grant_counts(server_id: int) -> dict[str, int]:
     """{role id: members who have it from the bot} on this server."""
-    return {str(role): int(n) for role, n in _rows(
+    return {str(role): int(n) for role, n in safe_rows(
         "SELECT role_id, COUNT(*) FROM role_grants WHERE server_id = %s GROUP BY role_id", (int(server_id),))}
 
 
 # ------------------------------------------------------------------------------------------------ managers
 def managers(server_id: int) -> list[dict]:
     """The owner's chosen managers, with their name on the server; those who left are flagged."""
-    rows = _rows(
+    rows = safe_rows(
         "SELECT sm.user_id, sm.added_at, COALESCE(gm.username, u.username), gm.display_name, COALESCE(gm.avatar, u.avatar), gm.user_id IS NOT NULL "
         "FROM server_managers sm LEFT JOIN guild_members gm ON gm.server_id = sm.server_id AND gm.user_id = sm.user_id "
         "LEFT JOIN users u ON u.user_id = sm.user_id WHERE sm.server_id = %s ORDER BY sm.added_at", (int(server_id),))
@@ -677,7 +669,7 @@ def search_members(server_id: int, query: str, limit: int = 8) -> list[dict]:
     q = (query or "").strip()[:40]
     if not q:
         return []
-    rows = _rows(
+    rows = safe_rows(
         "SELECT user_id, display_name, username, avatar FROM guild_members gm WHERE server_id = %s "
         "AND (display_name ILIKE %s OR username ILIKE %s) "
         "AND NOT EXISTS (SELECT 1 FROM server_managers sm WHERE sm.server_id = gm.server_id AND sm.user_id = gm.user_id) "
@@ -742,7 +734,7 @@ def log_action(server_id: int, feature: str, action: str, actor: int | None = No
 def journal(server_id: int, limit: int = 200) -> list[dict]:
     """Last lines of the server's journal. People are named by their Discord username (unique, clear), with their
     nickname on this server as a tooltip."""
-    rows = _rows(
+    rows = safe_rows(
         "SELECT l.created_at, l.feature, l.action, l.ok, l.detail, "
         "l.actor_id, COALESCE(ga.username, ua.username), ga.display_name, "
         "l.target_id, COALESCE(gt.username, ut.username), gt.display_name FROM server_feature_log l "

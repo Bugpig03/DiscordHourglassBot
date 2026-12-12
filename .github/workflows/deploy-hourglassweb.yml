@@ -36,6 +36,13 @@ jobs:
           cache: pip
           cache-dependency-path: web/requirements.txt
 
+      # Imports et variables inutilisés, noms non définis... (règles dans web/ruff.toml)
+      - name: Vérifier le code
+        working-directory: web
+        run: |
+          pip install ruff==0.17.7
+          ruff check .
+
       - name: Tester le site
         working-directory: web
         env:

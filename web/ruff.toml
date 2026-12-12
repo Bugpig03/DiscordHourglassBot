@@ -1,0 +1,9 @@
+# Code checked by GitHub Actions before each web image (deploy-hourglassweb.yml): real mistakes only, not style.
+# F: unused imports and variables, undefined names. E4/E7/E9: syntax and statement errors. B: common traps.
+line-length = 120
+extend-exclude = ["migrations"]
+
+[lint]
+select = ["E4", "E7", "E9", "F", "B"]
+# E712: peewee queries need "== True"; E731/E741/B905: style.
+ignore = ["E712", "E731", "E741", "B905"]
