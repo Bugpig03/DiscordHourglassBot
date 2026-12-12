@@ -128,11 +128,6 @@ html body .sm-fix { background: #717cf8; color: #fff; }
 .tl-suggest li.is-active, .tl-suggest li:hover { background: var(--ar-panel-2, #191a24); color: var(--hgl-strong, #fff); }
 .tl-suggest .tl-suggest-empty { color: var(--ar-dim, #72767d); cursor: default; }
 
-/* Coming in the next versions */
-.sm-soon { display: flex; align-items: flex-start; gap: 16px; }
-.sm-soon-icon { display: grid; place-items: center; flex: none; width: 46px; height: 46px; background: rgba(var(--hgl-ink, 255, 255, 255), 0.05); color: var(--ar-dim, #72767d); clip-path: var(--cut-s, none); }
-.sm-soon .hg-card-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-
 /* Journal */
 .sm-table-wrap { overflow-x: auto; }
 .sm-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
@@ -176,10 +171,6 @@ html body .sm-fix { background: #717cf8; color: #fff; }
 .sm-label { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0; color: var(--ar-dim, #72767d); font: 700 0.72rem/1 var(--ar-display, sans-serif); letter-spacing: 0.12em; text-transform: uppercase; }
 .sm-counter { font-family: var(--ar-body, sans-serif); letter-spacing: 0; text-transform: none; color: var(--ar-dim, #72767d); }
 .sm-field .sm-select, .sm-field .hg-select-btn { width: 100%; max-width: 460px; }
-.sm-radio, .sm-check { display: flex; align-items: flex-start; gap: 10px; color: var(--hgl-d0d2d8, #d0d2d8); font-size: 0.9rem; cursor: pointer; }
-.sm-radio input, .sm-check input { accent-color: #717cf8; margin-top: 3px; }
-.sm-radio span, .sm-check span { display: flex; flex-direction: column; gap: 2px; }
-.sm-radio small { color: var(--ar-dim, #72767d); font-size: 0.78rem; }
 .sm-row-fields { flex-direction: row; flex-wrap: wrap; gap: 14px 26px; align-items: center; }
 .sm-inline { display: inline-flex; align-items: center; gap: 10px; color: var(--hgl-d0d2d8, #d0d2d8); font-size: 0.9rem; }
 .sm-number { width: 80px; padding: 8px 10px; background: var(--ar-panel, #14151e); border: 1px solid var(--ar-line, #242631); color: var(--hgl-strong, #fff); font: inherit; }

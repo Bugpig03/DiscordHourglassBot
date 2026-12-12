@@ -43,7 +43,7 @@ _FILES = {
     ("inter", 700, False): "Inter-Bold.ttf",
 }
 
-# Website palette (Néo Arène: static/css/arene.css + neo-arene.css): near-black background, quiet panels
+# Website palette (Néo Arène: static/css/arene.css): near-black background, quiet panels
 BG = "#0b0b13"
 BG_2 = "#0e0f16"
 PANEL = "#16171f"

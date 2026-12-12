@@ -111,52 +111,6 @@
         transform: translateY(0);
     }
 }
-/* Mode and Scale Toggle Button Group */
-.chart-btn-group {
-    display: inline-flex;
-    background: rgba(var(--hgl-ink, 255, 255, 255), 0.05);
-    padding: 3px;
-    border-radius: 10px;
-    border: 1px solid rgba(var(--hgl-ink, 255, 255, 255), 0.08);
-    gap: 3px;
-}
-.chart-toggle-btn {
-    background: transparent;
-    border: 1px solid transparent;
-    color: var(--hgl-a3a6b0, #a3a6b0);
-    font-size: 0.8rem;
-    font-weight: 600;
-    padding: 5px 12px;
-    border-radius: 7px;
-    cursor: pointer;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-    white-space: nowrap;
-}
-.chart-toggle-btn:hover {
-    color: var(--hgl-strong, #ffffff);
-    background: rgba(var(--hgl-ink, 255, 255, 255), 0.07);
-}
-.chart-toggle-btn.active {
-    background: rgba(113, 124, 248, 0.18);
-    color: var(--hgl-717cf8, #717cf8);
-    border: 1px solid rgba(113, 124, 248, 0.35);
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
-}
-.chart-toggle-btn.active-teal {
-    background: rgba(20, 184, 166, 0.2);
-    color: var(--hgl-2dd4bf, #2dd4bf);
-    border: 1px solid rgba(20, 184, 166, 0.4);
-}
-.chart-toggle-btn.active-purple {
-    background: rgba(168, 85, 247, 0.2);
-    color: var(--hgl-c084fc, #c084fc);
-    border: 1px solid rgba(168, 85, 247, 0.4);
-}
-.chart-toggle-btn.active-amber {
-    background: rgba(245, 158, 11, 0.2);
-    color: var(--hgl-fbbf24, #fbbf24);
-    border: 1px solid rgba(245, 158, 11, 0.4);
-}
 
 /* ==========================================================================
    Analytics v3.11: header, 30-day cards, cards with one chart each, rankings
@@ -173,9 +127,6 @@
 .an-sub {
     margin: 6px 0 0;
     color: var(--hgl-a3a6b0, #a3a6b0);
-}
-.an-kpis {
-    margin-bottom: 10px;
 }
 .an-delta {
     font-size: 0.8rem;
@@ -224,12 +175,6 @@
 .an-chart-lg { height: 420px; }
 .an-chart-md { height: 340px; }
 .an-chart-sm { height: 230px; }
-
-.an-badges {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-}
 .an-badge {
     padding: 4px 12px;
     border-radius: 20px;
@@ -238,7 +183,6 @@
     white-space: nowrap;
 }
 .an-badge-blue { background: rgba(113, 124, 248, 0.15); color: var(--hgl-717cf8, #717cf8); border: 1px solid rgba(113, 124, 248, 0.4); }
-.an-badge-indigo { background: rgba(129, 140, 248, 0.15); color: var(--hgl-a5b4fc, #a5b4fc); border: 1px solid rgba(129, 140, 248, 0.4); }
 .an-punch-head { flex-wrap: wrap; }
 .an-badge-live { background: rgba(177, 168, 245, 0.12); color: var(--hgl-e0dbff, #e0dbff); border: 1px solid rgba(177, 168, 245, 0.4); display: inline-flex; align-items: center; gap: 7px; }
 .an-badge-live i { width: 7px; height: 7px; border-radius: 50%; background: #b1a8f5; box-shadow: 0 0 0 0 rgba(177, 168, 245, 0.7); animation: an-live-pulse 1.8s ease-out infinite; }
@@ -258,51 +202,6 @@
     margin: 22px 0 10px;
     padding-top: 18px;
     border-top: 1px solid rgba(var(--hgl-ink, 255, 255, 255), 0.06);
-}
-.an-subtitle {
-    color: var(--hgl-e3e5e8, #e3e5e8);
-    font-weight: 700;
-}
-.an-legend {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    color: var(--hgl-9a9da7, #9a9da7);
-    font-size: 0.78rem;
-}
-.an-legend i {
-    width: 12px;
-    height: 12px;
-    border-radius: 3px;
-    display: inline-block;
-}
-.an-punch {
-    position: relative;
-    min-height: 200px;
-    overflow-x: auto;
-    padding-bottom: 6px;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(var(--hgl-ink, 255, 255, 255), 0.15) transparent;
-}
-.an-punch-grid {
-    display: grid;
-    grid-template-columns: 76px repeat(24, minmax(18px, 1fr));
-    gap: 4px;
-    min-width: 620px;
-    align-items: center;
-}
-.an-punch-hour {
-    text-align: left;
-    font-size: 0.72rem;
-    color: var(--hgl-9a9da7, #9a9da7);
-    font-weight: 600;
-}
-.an-punch-day {
-    font-size: 0.8rem;
-    font-weight: 700;
-    color: var(--hgl-a3a6b0, #a3a6b0);
-    text-align: right;
-    padding-right: 10px;
 }
 
 .an-grid-2 {
@@ -396,24 +295,8 @@
 .an-card[data-ranking] .an-rank {
     margin-bottom: 16px;
 }
-.an-card[data-ranking] .an-more {
-    margin-top: auto;
-    align-self: flex-start;
-}
 .an-rank-item img.is-member {
     border-radius: 50%;
-}
-.an-more {
-    display: inline-block;
-    margin-top: 14px;
-    padding: 8px 14px;
-    color: var(--hgl-717cf8, #717cf8);
-    font-weight: 700;
-    font-size: 0.88rem;
-    text-decoration: none;
-}
-.an-more:hover {
-    text-decoration: underline;
 }
 
 @media (max-width: 900px) {
@@ -454,24 +337,6 @@
 
 /* Phones: the four 30-day cards stay in a compact 2x2 grid */
 @media (max-width: 600px) {
-    .an-kpis {
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: 10px !important;
-    }
-    .an-kpis .dashboard-kpi-card {
-        padding: 12px !important;
-        min-height: 0;
-    }
-    .an-kpis .dashboard-kpi-icon {
-        display: none;
-    }
-    .an-kpis .dashboard-kpi-label {
-        font-size: 0.68rem;
-    }
-    .an-kpis .dashboard-kpi-val {
-        font-size: 1.4rem !important;
-        margin: 6px 0 4px;
-    }
     .an-delta {
         font-size: 0.7rem;
     }

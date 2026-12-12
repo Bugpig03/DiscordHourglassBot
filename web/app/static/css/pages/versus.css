@@ -253,7 +253,6 @@
   color: var(--hgl-strong, #fff);
 }
 .vs-card-title svg { color: var(--ar-accent, #717cf8); flex-shrink: 0; }
-.vs-card-desc { margin: 6px 0 0; font-size: 0.86rem; color: var(--vs-muted); }
 
 .vs-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.85rem; color: var(--hgl-e3e5e8, #e3e5e8); min-width: 0; }
 .vs-legend > span { display: inline-flex; align-items: center; gap: 7px; min-width: 0; max-width: 220px; }

@@ -43,7 +43,6 @@
     {# Arène theme: its selectors start with "html body" so they win over the page stylesheets loaded later #}
     <link rel="preload" href="{{ url_for('static', filename='fonts/chakra-petch-700-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/arene.css', v=asset_version('css/arene.css')) }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/neo-arene.css', v=asset_version('css/neo-arene.css')) }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/charts.css', v=asset_version('css/charts.css')) }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/light.css', v=asset_version('css/light.css')) }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/mobile-menu.css', v=asset_version('css/mobile-menu.css')) }}">
