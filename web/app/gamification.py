@@ -191,7 +191,7 @@ def badge_values(stats: dict[str, Any]) -> tuple[dict[str, Any], dict | None]:
     # from the database for the member (cached, see functions.get_user_best_streak)
     best_streak = stats.get("best_streak")
     if best_streak is None and str(stats.get("user_id") or "").isdigit():
-        from app.functions import get_user_best_streak
+        from app.stats.activity import get_user_best_streak
         best_streak = get_user_best_streak(int(stats["user_id"]))
 
     values = {

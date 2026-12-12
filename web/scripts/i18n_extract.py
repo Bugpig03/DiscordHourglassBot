@@ -56,7 +56,7 @@ def collect() -> list[tuple[str, str, str]]:
             found.append((js_text(m.group(1)), js_text(m.group(2)), os.path.relpath(path, APP)))
 
     from app import gamification, profile_gallery, profile_records, profile_settings
-    from app.functions import format_presence
+    from app.stats.presence import format_presence
     data = []
     seen_titles = set()
     for level in range(1, 120):

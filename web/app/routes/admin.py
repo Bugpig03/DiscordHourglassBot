@@ -627,7 +627,7 @@ def compute_admin_data(lang: str = "fr", days: int = DEFAULT_PERIOD) -> dict:
     for day, status, hits in status_rows:
         by_status.setdefault(int(status), {})[day] = int(hits)
     top_404 = _rows("SELECT path_key, SUM(hits) FROM web_status_daily WHERE status = 404 AND day >= %s GROUP BY path_key ORDER BY 2 DESC LIMIT 50", (win[0],))
-    from app.routes.graphs import LAST_REFRESH
+    from app.pages.analytics import LAST_REFRESH
     from app import config as app_config
     health = {
         "labels": [_day_label(d, lang) for d in win],

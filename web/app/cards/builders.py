@@ -13,13 +13,13 @@ from peewee import fn
 from app.cache import TTLCache, cache
 from app.cards import design as d
 from app.database import Servers, Stats, Users, db
-from app.functions import (
+from app.stats.presence import get_server_live_status
+from app.stats.progression import get_daily_hours_diff
+from app.stats.totals import (
     get_activity_sum_last_X_days,
-    get_daily_hours_diff,
     get_global_nb_server,
     get_global_nb_user,
     get_server_avatar_url,
-    get_server_live_status,
     get_server_rank,
     get_server_raw_join_date,
     get_total_message_by_server_id,
@@ -207,7 +207,7 @@ def member_card(user_id: int, server_id: int | None = None, lang: str = "en", pu
 
 
 def _member_card(user_id: int, server_id: int | None, lang: str, public: bool = False) -> str:
-    from app.routes.user_profile import load_user_profile_stats  # the profile page's own figures
+    from app.pages.profile import load_user_profile_stats
 
     user = Users.get_or_none(Users.user_id == user_id)
     if not user:
@@ -410,7 +410,7 @@ def versus_card(user1_id: int, user2_id: int, server_id: int | None = None, lang
 
 
 def _versus_card(user1_id: int, user2_id: int, server_id: int | None, lang: str) -> str:
-    from app.routes.versus import compare_user_metrics, load_user_versus_data  # the /versus page's own figures
+    from app.pages.versus import compare_user_metrics, load_user_versus_data
 
     u1, u2 = Users.get_or_none(Users.user_id == user1_id), Users.get_or_none(Users.user_id == user2_id)
     if not u1 or not u2:
@@ -521,12 +521,12 @@ def _period_label(period: str, lang: str) -> str:
 
 
 def _top_card(metric: str, period: str, server_id: int | None, lang: str) -> str:
-    from app.routes.top import RANKING_CACHE_SECONDS, _compute_user_ranking, without_bots  # the /members ranking
+    from app.stats.rankings import RANKING_CACHE_SECONDS, compute_user_ranking, without_bots
 
     site_period = PERIODS[period]
     scope_key = str(server_id) if server_id else "all"
     rows = cache.get_or_set(("members", site_period, scope_key), RANKING_CACHE_SECONDS,
-                            lambda: _compute_user_ranking(site_period, scope_key))
+                            lambda: compute_user_ranking(site_period, scope_key))
     rows = without_bots(rows)  # real members only, like the default view of the Members page
     field = "messages" if metric == "messages" else "seconds"
     top = sorted((r for r in rows if (r.get(field) or 0) > 0), key=lambda r: -r[field])[:10]

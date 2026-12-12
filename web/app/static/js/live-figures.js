@@ -17,7 +17,7 @@
     const fmt = (v, d = 0) => Number(v || 0).toLocaleString(HG.locale || document.documentElement.lang || 'fr-FR',
         { minimumFractionDigits: d, maximumFractionDigits: d });
 
-    // the exact voice time at the start of a hover text (app/functions.py ConvertSecondsToTime)
+    // the exact voice time at the start of a hover text (app/formatting.py ConvertSecondsToTime)
     const EXACT = /^[\d\s.,'\u00a0\u202f]+ h \d+ min \d+ s/;
     const exact = s => `${fmt(Math.floor(s / 3600))} h ${Math.floor(s % 3600 / 60)} min ${Math.floor(s % 60)} s`;
     function retip(host, secs) {

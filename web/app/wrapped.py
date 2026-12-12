@@ -18,7 +18,7 @@ from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from app.database import db
-from app.functions import LEGACY_IMPORT_AT
+from app.stats.progression import LEGACY_IMPORT_AT
 
 TZ_NAME = "Europe/Paris"
 TZ = ZoneInfo(TZ_NAME)
@@ -56,7 +56,7 @@ def is_open(year: int, now: datetime | None = None) -> bool:
 # ------------------------------------------------------------------------------------------------ every member
 def _population(year: int) -> dict[int, tuple[float, int, int]]:
     """{user_id: (voice seconds, messages, active days)} of every member over the year (bots left out)."""
-    from app.functions import get_bot_user_ids
+    from app.stats.totals import get_bot_user_ids
 
     start, end = year_bounds(year)
     voice: dict[int, float] = defaultdict(float)

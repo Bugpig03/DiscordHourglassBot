@@ -100,12 +100,12 @@ def create_app():
     @app.before_request
     def _open_month_totals_scope():
         """One request computes each per-month total once (charts, cumulative curves and records share it)."""
-        from app.functions import open_month_totals_scope
+        from app.stats.progression import open_month_totals_scope
         open_month_totals_scope()
 
     @app.teardown_request
     def _close_month_totals_scope(exc):
-        from app.functions import close_month_totals_scope
+        from app.stats.progression import close_month_totals_scope
         close_month_totals_scope()
 
     @app.before_request
@@ -178,7 +178,7 @@ def create_app():
 
     def bot_tag(user_id) -> Markup:
         """{{ bot_tag(user.user_id) }} after a member name: a small "BOT" tag on Discord bots and apps."""
-        from app.functions import is_bot_user
+        from app.stats.totals import is_bot_user
         if not is_bot_user(user_id):
             return Markup("")
         return Markup('<span class="bot-tag" title="{}">BOT</span>').format(tr("Bot ou application Discord", "Discord bot or app"))
@@ -219,7 +219,7 @@ def create_app():
     @app.context_processor
     def inject_i18n():
         """Inject current language, detected timezone, and translation helper into all templates."""
-        from app.functions import get_user_timezone
+        from app.formatting import get_user_timezone
         lang = current_lang()
         return {
             "current_lang": lang,
@@ -284,7 +284,7 @@ def create_app():
     @app.template_filter("exact_time")
     def exact_time(seconds):
         """Voice time to the second ("1 564 h 47 min 12 s"), shown on hover of the rounded hours."""
-        from app.functions import ConvertSecondsToTime
+        from app.formatting import ConvertSecondsToTime
         return ConvertSecondsToTime(seconds or 0)
 
     @app.template_filter("num")
@@ -314,28 +314,28 @@ def create_app():
     @app.template_filter("date_localized")
     def filter_date_localized(dt):
         """Format a datetime into localized date based on current language cookie and user timezone."""
-        from app.functions import format_date_localized
+        from app.formatting import format_date_localized
         lang = current_lang()
         return format_date_localized(dt, lang=lang)
 
     @app.template_filter("date_heure_localized")
     def filter_date_heure_localized(dt):
         """Format a datetime into localized date and time based on current language cookie and user timezone."""
-        from app.functions import format_date_heure_localized
+        from app.formatting import format_date_heure_localized
         lang = current_lang()
         return format_date_heure_localized(dt, lang=lang)
 
     @app.template_filter("date_fr")
     def filter_date_fr(dt):
         """Legacy filter alias redirecting to localized date formatter."""
-        from app.functions import format_date_localized
+        from app.formatting import format_date_localized
         lang = current_lang()
         return format_date_localized(dt, lang=lang)
 
     @app.template_filter("date_heure_fr")
     def filter_date_heure_fr(dt):
         """Legacy filter alias redirecting to localized datetime formatter."""
-        from app.functions import format_date_heure_localized
+        from app.formatting import format_date_heure_localized
         lang = current_lang()
         return format_date_heure_localized(dt, lang=lang)
 

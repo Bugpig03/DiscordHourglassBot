@@ -8,11 +8,11 @@ from flask import Blueprint, jsonify
 
 from app.cache import cache
 from app.database import Servers, Users
-from app.functions import (
-    format_date_localized,
+from app.formatting import format_date_localized
+from app.stats.presence import get_server_live_status
+from app.stats.totals import (
     get_global_nb_server,
     get_server_activity_sum_last_X_days,
-    get_server_live_status,
     get_server_rank,
     get_server_raw_join_date,
     get_total_message_by_server_id,
@@ -35,7 +35,7 @@ def _lang() -> str:
 
 
 def _user_card(user_id: int, lang: str) -> dict | None:
-    from app.routes.user_profile import load_user_profile_stats  # the profile page's own figures
+    from app.pages.profile import load_user_profile_stats
 
     user = Users.get_or_none(Users.user_id == user_id)
     if not user:

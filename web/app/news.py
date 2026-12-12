@@ -198,7 +198,7 @@ def live(english: bool, limit: int = 10) -> list[dict]:
 
 def _day(a: dict, english: bool) -> str:
     """The publication day of an article, in the visitor's language (Paris time: the panel is shared by everyone)."""
-    from app.functions import format_date_localized
+    from app.formatting import format_date_localized
     when = a.get("publish_at") or a.get("created_at")
     if not when:
         return ""

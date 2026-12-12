@@ -6,12 +6,8 @@ from app.database import Servers, VoiceSessions
 from app.pixel_icons import name_for_lucide, pixel_svg
 from app.i18n import day_month_year, format_number, month_year, tr
 from app.server_admin import is_private
-from app.functions import (
-    get_month_abbr,
-    get_monthly_hours_diff,
-    get_monthly_messages_diff,
-    to_user_timezone,
-)
+from app.formatting import get_month_abbr, to_user_timezone
+from app.stats.progression import get_monthly_hours_diff, get_monthly_messages_diff
 
 MAX_PINNED_RECORDS = 4
 DEFAULT_PINNED_RECORDS = ["longest_session", "best_month_voice", "best_month_messages", "top_companion"]

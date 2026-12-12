@@ -1,16 +1,20 @@
 import json
 from datetime import datetime, timedelta, timezone
 from flask import Blueprint, render_template
-from peewee import fn, SQL
-from app.database import db, Users, Servers, Stats, MessageEvents, LiveServerStatus
-from app.functions import (
-    format_date_heure_localized, ConvertSecondsToTime, _get_activity_delta,
-    get_daily_activity_last_30_days, get_partial_period,
-)
+from app.database import db, Servers, Stats
+from app.formatting import ConvertSecondsToTime
+from app.stats.community import get_daily_activity_last_30_days
+from app.stats.progression import get_partial_period
+from app.stats.totals import get_activity_delta, site_totals
 from app.i18n import current_lang, day_month, format_number, month_abbr, tr
 from app.cache import cache
-from app.routes.top import (
-    RANKING_CACHE_SECONDS, SERVER_SORT_KEYS, USER_SORT_KEYS, _compute_server_ranking, _compute_user_ranking, rank_with_moves,
+from app.stats.rankings import (
+    RANKING_CACHE_SECONDS,
+    SERVER_SORT_KEYS,
+    USER_SORT_KEYS,
+    compute_server_ranking,
+    compute_user_ranking,
+    rank_with_moves,
     without_bots,
 )
 
@@ -24,14 +28,14 @@ def _podium(kind: str, limit: int) -> list[dict]:
     """Top members ("members") or servers ("servers") by voice time over the last 30 days, messages breaking ties."""
     if kind == "members":
         rows = cache.get_or_set(("members", PODIUM_PERIOD, "all"), RANKING_CACHE_SECONDS,
-                                lambda: _compute_user_ranking(PODIUM_PERIOD, "all"))
+                                lambda: compute_user_ranking(PODIUM_PERIOD, "all"))
         # Real members only: Discord bots and apps (and Hourglass itself) are left out
         rows = rank_with_moves([r for r in without_bots(rows) if int(r["user_id"]) != HOURGLASS_BOT_ID], USER_SORT_KEYS["hours"])
     else:
         from app.server_admin import private_server_ids
         private = private_server_ids()  # a 30-day ranking is a detail of the server: private ones stay out
         rows = cache.get_or_set(("servers", PODIUM_PERIOD), RANKING_CACHE_SECONDS,
-                                lambda: _compute_server_ranking(PODIUM_PERIOD))
+                                lambda: compute_server_ranking(PODIUM_PERIOD))
         rows = rank_with_moves([r for r in rows if int(r["server_id"]) not in private], SERVER_SORT_KEYS["hours"])
     podium = []
     for r in rows:
@@ -73,7 +77,7 @@ def _top_voters(limit: int = 3) -> list[dict]:
 
 def _voice_now_podium(limit: int = 3) -> list[dict]:
     """The servers with the most people in voice right now (live, refreshed every 20 seconds)."""
-    from app.routes.top import voice_now_by_server
+    from app.stats.rankings import voice_now_by_server
 
     from app.server_admin import private_server_ids
     private = private_server_ids()  # live data of a private server stays with its members
@@ -89,9 +93,9 @@ def _voice_now_podium(limit: int = 3) -> list[dict]:
 def _hero_live() -> dict:
     """The "Live" panel of the header: people in voice now and on how many servers, people online (latest bot
     snapshot, under an hour old) and the all-time record of people in voice at once (cached 10 minutes)."""
-    from app.functions import get_voice_record
-    from app.routes.graphs import live_voice_count
-    from app.routes.top import voice_now_by_server
+    from app.stats.presence import get_voice_record
+    from app.stats.presence import live_voice_count
+    from app.stats.rankings import voice_now_by_server
 
     online = None
     try:
@@ -112,20 +116,6 @@ def _hero_live() -> dict:
             "record": record["count"] if record else None, "record_date": record_date}
 
 
-def _totals() -> dict:
-    """The all-time figures of the home page and of the Analyses page: voice time (sessions still open included, and
-    how many there are, so the page can make it grow until the next reading), messages, members and servers."""
-    from app.live import open_sessions
-    open_secs, open_count = open_sessions()
-    return {
-        "voice_secs": int(Stats.select(fn.SUM(Stats.seconds)).scalar() or 0) + open_secs,
-        "in_voice_sessions": open_count,
-        "messages": int(Stats.select(fn.SUM(Stats.messages)).scalar() or 0),
-        "users": Users.select().count(),
-        "servers": Servers.select().count(),  # every server Hourglass has ever tracked
-    }
-
-
 @home_bp.route("/api/live/home", methods=["GET"])
 def api_live_home():
     """The live figures of the home page and of the all-time line of the Analyses page (app/live.py)."""
@@ -133,7 +123,7 @@ def api_live_home():
 
     def compute() -> dict:
         live = _hero_live()
-        return dict(_totals(), in_voice=live["voice"], voice_servers=live["servers"], online=live["online"])
+        return dict(site_totals(), in_voice=live["voice"], voice_servers=live["servers"], online=live["online"])
 
     return respond(("home",), compute)
 
@@ -196,7 +186,7 @@ def load_dashboard_stats() -> dict:
     lang = current_lang()
 
     # All-time totals
-    t = _totals()
+    t = site_totals()
     nb_users, nb_servers, nb_messages, total_voice_secs = t["users"], t["servers"], t["messages"], t["voice_secs"]
     nb_profiles = Stats.select().count()
     nb_people = _people_on_servers()
@@ -205,7 +195,7 @@ def load_dashboard_stats() -> dict:
     nb_voice_hours_str = format_number(total_voice_secs / 3600, 1) + " h"
 
     # 30-Day Activity Delta
-    delta_30d = _get_activity_delta(30)
+    delta_30d = get_activity_delta(30)
     time_30d = ConvertSecondsToTime(delta_30d["seconds"])
     messages_30d = delta_30d["messages"]
     hours_30d_num = round(delta_30d["seconds"] / 3600.0, 1)

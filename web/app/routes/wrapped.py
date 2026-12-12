@@ -10,7 +10,7 @@
 
 from datetime import datetime
 
-from flask import Blueprint, abort, current_app, redirect, render_template, request, url_for
+from flask import Blueprint, abort, redirect, render_template, request, url_for
 
 from app import wrapped as wr
 from app.auth import get_current_user
@@ -93,7 +93,7 @@ def view(w: dict, viewer_id: int | None) -> dict:
         longest["server"] = server(longest["server"])["name"]
     from datetime import date as _date
 
-    from app.functions import format_date_localized, get_month_abbr
+    from app.formatting import format_date_localized, get_month_abbr
     lang = current_lang()
     label = lambda iso: format_date_localized(datetime.combine(_date.fromisoformat(iso), datetime.min.time()), lang)
     best_day = dict(w["best_day"], label=label(w["best_day"]["date"])) if w.get("best_day") else None
@@ -139,7 +139,7 @@ def member(year: int, identifier: str):
     if not user_id:
         abort(404)
     target = Users.get_or_none(Users.user_id == user_id)
-    from app.functions import get_bot_user_ids
+    from app.stats.totals import get_bot_user_ids
     if not target or str(user_id) in {str(b) for b in get_bot_user_ids()}:
         abort(404)   # bots have no Wrapped
     viewer = get_current_user()
@@ -165,7 +165,7 @@ def member(year: int, identifier: str):
 def og(year: int, user_id: int):
     """The recap as an image: link previews and the download button. Only once the year is open (admins: ?preview=1)."""
     from app.cards import builders
-    from app.routes.cards import _lang, _og_png
+    from app.cards.http import og_png, request_lang
     from app.timeline import private_user_ids
 
     if year not in wr.OPEN_AT or (not wr.is_open(year) and not _preview(get_current_user())):
@@ -174,9 +174,9 @@ def og(year: int, user_id: int):
         abort(404)
     if not Users.get_or_none(Users.user_id == user_id):
         abort(404)
-    lang = _lang()
+    lang = request_lang()
     styles = personalities(lang)
     target = Users.get_or_none(Users.user_id == user_id)
     member_info = {"name": target.username or f"#{user_id}", "avatar": target.avatar}
-    return _og_png(("wrapped", year, user_id, lang),
+    return og_png(("wrapped", year, user_id, lang),
                    lambda: builders.wrapped_card(view(wr.get(user_id, year), None), member_info, lang, styles))

@@ -16,7 +16,8 @@ from datetime import date
 
 from app.cache import cache
 from app.database import db
-from app.functions import LEGACY_IMPORT_AT, get_bot_user_ids
+from app.stats.progression import LEGACY_IMPORT_AT
+from app.stats.totals import get_bot_user_ids
 from app.i18n import month_year
 
 log = logging.getLogger(__name__)

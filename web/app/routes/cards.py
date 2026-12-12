@@ -17,16 +17,12 @@ from flask import Blueprint, Response, abort, current_app, jsonify, request
 
 from app.cards import builders
 from app.cards.design import to_png
+from app.cards.http import og_png, request_lang
 
 cards_bp = Blueprint("cards", __name__)
 log = logging.getLogger(__name__)
 
 PNG_CACHE_SECONDS = 120
-OG_CACHE_SECONDS = 600
-
-
-def _lang() -> str:
-    return builders.card_lang(request.args.get("lang"))
 
 
 def _int_arg(name: str) -> int | None:
@@ -63,7 +59,7 @@ def internal_member_card():
     user_id, server_id = _int_arg("user"), _int_arg("server")
     if not user_id:
         abort(400)
-    lang = _lang()
+    lang = request_lang()
     return _png(("member", user_id, server_id, lang), lambda: builders.member_card(user_id, server_id, lang))
 
 
@@ -74,7 +70,7 @@ def internal_levelup_card():
     user_id, server_id, level = _int_arg("user"), _int_arg("server"), _int_arg("level")
     if not user_id or not server_id:
         abort(400)
-    lang = _lang()
+    lang = request_lang()
     return _png(("levelup", user_id, server_id, level, lang), lambda: builders.levelup_card(user_id, server_id, level, lang))
 
 
@@ -84,7 +80,7 @@ def internal_versus_card():
     u1, u2, server_id = _int_arg("u1"), _int_arg("u2"), _int_arg("server")
     if not u1 or not u2:
         abort(400)
-    lang = _lang()
+    lang = request_lang()
     return _png(("versus", u1, u2, server_id, lang), lambda: builders.versus_card(u1, u2, server_id, lang))
 
 
@@ -92,7 +88,7 @@ def internal_versus_card():
 def internal_top_card():
     _check_token()
     metric, period, server_id = request.args.get("type", "voice"), request.args.get("period", "all"), _int_arg("server")
-    lang = _lang()
+    lang = request_lang()
     return _png(("top", metric, period, server_id, lang), lambda: builders.top_card(metric, period, server_id, lang))
 
 
@@ -102,7 +98,7 @@ def internal_server_card():
     server_id = _int_arg("server")
     if not server_id:
         abort(400)
-    lang = _lang()
+    lang = request_lang()
     return _png(("server", server_id, lang), lambda: builders.server_card(server_id, lang))
 
 
@@ -113,7 +109,7 @@ def _svg(build, max_age: int = 180) -> Response:
     try:
         svg, status = build(), 200
     except builders.CardNotFound as e:
-        svg, status = builders.not_found_card(str(e), _lang()), 404
+        svg, status = builders.not_found_card(str(e), request_lang()), 404
     resp = Response(svg, mimetype="image/svg+xml", status=status)
     resp.headers["Cache-Control"] = f"public, max-age={max_age}" if status == 200 else "no-store"
     return resp
@@ -138,57 +134,47 @@ def _user_or_404(identifier: str) -> int:
 @cards_bp.route("/api/card/user/<username>")
 @cards_bp.route("/api/card/allstats/<username>")
 def svg_member_card(username: str):
-    return _svg(lambda: builders.member_card(_user_or_404(username), lang=_lang(), public=True))
+    return _svg(lambda: builders.member_card(_user_or_404(username), lang=request_lang(), public=True))
 
 
 @cards_bp.route("/api/card/user/<username>/server/<int:server_id>")
 @cards_bp.route("/api/card/stats/<username>/<int:server_id>")
 def svg_member_server_card(username: str, server_id: int):
-    return _svg(lambda: builders.member_card(_user_or_404(username), _public_server(server_id), _lang(), public=True))
+    return _svg(lambda: builders.member_card(_user_or_404(username), _public_server(server_id), request_lang(), public=True))
 
 
 @cards_bp.route("/api/card/versus/<user1>/<user2>")
 def svg_versus_card(user1: str, user2: str):
-    return _svg(lambda: builders.versus_card(_user_or_404(user1), _user_or_404(user2), _public_server(_int_arg("server")), _lang()))
+    return _svg(lambda: builders.versus_card(_user_or_404(user1), _user_or_404(user2), _public_server(_int_arg("server")), request_lang()))
 
 
 @cards_bp.route("/api/card/top/server/<int:server_id>")
 @cards_bp.route("/api/card/server/<int:server_id>/top")
 def svg_server_top_card(server_id: int):
-    return _svg(lambda: builders.top_card(request.args.get("type", "voice"), request.args.get("period", "all"), _public_server(server_id), _lang()))
+    return _svg(lambda: builders.top_card(request.args.get("type", "voice"), request.args.get("period", "all"), _public_server(server_id), request_lang()))
 
 
 @cards_bp.route("/api/card/top")
 @cards_bp.route("/api/card/top/global")
 @cards_bp.route("/api/card/alltop")
 def svg_global_top_card():
-    return _svg(lambda: builders.top_card(request.args.get("type", "voice"), request.args.get("period", "all"), lang=_lang()))
+    return _svg(lambda: builders.top_card(request.args.get("type", "voice"), request.args.get("period", "all"), lang=request_lang()))
 
 
 @cards_bp.route("/api/card/server/<int:server_id>")
 def svg_server_card(server_id: int):
     from app.server_admin import is_private
-    return _svg(lambda: builders.server_card(server_id, _lang(), locked=is_private(server_id)))
+    return _svg(lambda: builders.server_card(server_id, request_lang(), locked=is_private(server_id)))
 
 
 @cards_bp.route("/api/card/commands")
 @cards_bp.route("/api/card/help")
 @cards_bp.route("/api/card/aide")
 def svg_help_card():
-    return _svg(lambda: builders.help_card(_lang()), max_age=3600)
+    return _svg(lambda: builders.help_card(request_lang()), max_age=3600)
 
 
-# ---------------------------------------------------------------------------
-# PNG for link previews (og:image)
-# ---------------------------------------------------------------------------
-def _og_png(key: tuple, build) -> Response:
-    try:
-        png = builders.card_cache.get_or_set(("og_png",) + key, OG_CACHE_SECONDS, lambda: to_png(build()))
-    except builders.CardNotFound:
-        abort(404)
-    resp = Response(png, mimetype="image/png")
-    resp.headers["Cache-Control"] = f"public, max-age={OG_CACHE_SECONDS}"
-    return resp
+# PNG for link previews (og:image): og_png (app/cards/http.py)
 
 
 def levelup_signature(user_id: int, server_id: int, level: int) -> str:
@@ -205,8 +191,8 @@ def public_levelup_card(user_id: int, server_id: int, level: int):
         abort(404)
     if not hmac.compare_digest(request.args.get("sig", ""), levelup_signature(user_id, server_id, level)):
         abort(404)
-    lang = _lang()
-    return _og_png(("levelup", user_id, server_id, level, lang), lambda: builders.levelup_card(user_id, server_id, level, lang))
+    lang = request_lang()
+    return og_png(("levelup", user_id, server_id, level, lang), lambda: builders.levelup_card(user_id, server_id, level, lang))
 
 
 def report_signature(server_id: int, kind: str, period: str) -> str:
@@ -228,28 +214,28 @@ def public_report_card(server_id: int, kind: str, period: str):
         start = date.fromisoformat(period)
     except ValueError:
         abort(404)
-    lang = _lang()
-    return _og_png(("report", server_id, kind, period, lang), lambda: builders.report_card(server_id, kind, start, lang))
+    lang = request_lang()
+    return og_png(("report", server_id, kind, period, lang), lambda: builders.report_card(server_id, kind, start, lang))
 
 
 @cards_bp.route("/og/member/<int:user_id>.png")
 def og_member_card(user_id: int):
-    lang = _lang()
-    return _og_png(("member", user_id, lang), lambda: builders.member_card(user_id, lang=lang, public=True))
+    lang = request_lang()
+    return og_png(("member", user_id, lang), lambda: builders.member_card(user_id, lang=lang, public=True))
 
 
 @cards_bp.route("/og/server/<int:server_id>.png")
 def og_server_card(server_id: int):
-    lang = _lang()
+    lang = request_lang()
     from app.server_admin import is_private
     locked = is_private(server_id)
-    return _og_png(("server", server_id, lang, locked), lambda: builders.server_card(server_id, lang, locked=locked))
+    return og_png(("server", server_id, lang, locked), lambda: builders.server_card(server_id, lang, locked=locked))
 
 
 @cards_bp.route("/og/versus/<int:user1>/<int:user2>.png")
 def og_versus_card(user1: int, user2: int):
-    lang, server_id = _lang(), _int_arg("server")
+    lang, server_id = request_lang(), _int_arg("server")
     from app.server_admin import is_private
     if server_id and is_private(server_id):
         abort(404)
-    return _og_png(("versus", user1, user2, server_id, lang), lambda: builders.versus_card(user1, user2, server_id, lang))
+    return og_png(("versus", user1, user2, server_id, lang), lambda: builders.versus_card(user1, user2, server_id, lang))

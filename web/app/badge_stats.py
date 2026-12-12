@@ -21,7 +21,8 @@ from datetime import date, datetime, timedelta, timezone
 from peewee import DatabaseError
 
 from app.database import db
-from app.functions import LEGACY_IMPORT_AT, get_bot_user_ids
+from app.stats.progression import LEGACY_IMPORT_AT
+from app.stats.totals import get_bot_user_ids
 from app.gamification import BADGE_DEFS, _family_badge, badge_values, xp_for_level, XP_PER_VOTE
 
 log = logging.getLogger(__name__)

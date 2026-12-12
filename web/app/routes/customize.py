@@ -13,7 +13,7 @@ from app.profile_records import (
     featured_badges,
 )
 from app.profile_gallery import BANNERS, banner_url, gallery
-from app.routes.user_profile import load_profile_extras, load_user_charts_data, load_user_profile_stats
+from app.pages.profile import load_profile_extras, load_user_charts_data, load_user_profile_stats
 from app.profile_settings import (
     BACKGROUND_COLORS,
     BACKGROUND_HEX,
