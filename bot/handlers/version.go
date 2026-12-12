@@ -10,9 +10,9 @@ import (
 
 // Version, BuildDate and Commit are set at build time by the Dockerfile (-ldflags -X, from the git tag and the
 // GitHub Actions run); Version keeps this value for a local build. It stays on the first CHANGELOG entry
-// (TestParseChangelog): a technical version without patch note (e.g. bot-v3.15.1) only changes the tag.
+// (TestParseChangelog).
 var (
-	Version   = "3.15.0"
+	Version   = "3.15.3"
 	BuildDate = "" // RFC 3339, e.g. 2026-11-05T17:42:38.000Z
 	Commit    = ""
 	StartedAt = time.Now()

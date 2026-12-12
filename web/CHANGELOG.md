@@ -1,5 +1,14 @@
 # Hourglass - WEB APP - CHANGELOG
 
+## Version 3.57.5 - Coulisses du Site - 12/12/2026
+- **Modification** : la version affichée en bas du site est toujours celle qui est en ligne.
+- **Modification** : versions 3.57.1 à 3.57.5, des travaux en coulisses pour un site plus fiable, sans changement visible :
+  - **3.57.1** : chaque page du site est testée automatiquement avant chaque mise en ligne, et la base de données se met à jour toute seule au démarrage du site et du bot.
+  - **3.57.2** : les tables de la base ne sont plus créées que par ces mises à jour.
+  - **3.57.3** : le code des statistiques et des pages est rangé par thème.
+  - **3.57.4** : un seul système de traduction pour tout le site, et 22 traductions harmonisées dans les autres langues.
+  - **3.57.5** : feuilles de style allégées de 2 200 lignes inutilisées, et les deux thèmes réunis en un seul fichier.
+
 ## Version 3.57.0 - Chiffres en Direct - 08/12/2026
 - **Ajout** : les chiffres se mettent à jour tout seuls, sans recharger la page, sur l'accueil (avec l'encart « En direct »), la page d'un serveur (avec les présences), le profil d'un membre et les lignes « Depuis toujours » et « 30 derniers jours » des Analyses (avec leurs tendances).
 - **Ajout** : les heures en vocal avancent en continu avec les membres en vocal, au dixième d'heure, et le temps exact affiché au survol avance avec elles, à la seconde.

@@ -11,12 +11,33 @@ from dotenv import load_dotenv
 load_dotenv()
 
 
+def running_version() -> tuple[str, str] | None:
+    """Version and build day of the image that runs, given by GitHub Actions from the git tag (Dockerfile build
+    arguments WEB_VERSION and WEB_BUILD_DATE); None outside such an image (local run, tests)."""
+    version = os.environ.get("WEB_VERSION", "").strip()
+    if not re.fullmatch(r"\d+\.\d+\.\d+[0-9A-Za-z.\-]*", version):
+        return None
+    built = os.environ.get("WEB_BUILD_DATE", "").strip()
+    day = ""
+    try:
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        day = datetime.fromisoformat(built.replace("Z", "+00:00")).astimezone(ZoneInfo("Europe/Paris")).strftime("%d/%m/%Y")
+    except (ValueError, KeyError):
+        pass
+    return version, day
+
+
 def load_app_version() -> tuple[str, str]:
-    """Extract latest version and release date automatically from CHANGELOG.md.
+    """Version shown by the site (footer): the one of the running image when GitHub Actions built it, otherwise the
+    latest entry of CHANGELOG.md (local run). A technical version without a CHANGELOG entry still shows its number.
 
     Returns a tuple (version, date) like ('2.7.5', '07/10/2026').
     Falls back gracefully if the changelog file is not found.
     """
+    running = running_version()
+    if running:
+        return running
     base_dir = os.path.dirname(os.path.abspath(__file__))
     candidate_paths = [
         os.path.join(base_dir, "..", "CHANGELOG.md"),

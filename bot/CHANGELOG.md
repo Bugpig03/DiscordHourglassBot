@@ -1,5 +1,11 @@
 # Hourglass - Discord BOT - CHANGELOG
 
+## Version 3.15.3 - Coulisses du Bot - 12/12/2026
+
+- **Modification** : versions 3.15.1 et 3.15.2, des travaux en coulisses, sans changement visible :
+  - **3.15.1** : le bot met à jour la base de données tout seul à son démarrage, avec les mêmes fichiers que le site.
+  - **3.15.2** : le bot ne crée plus de tables lui-même, tout passe par ces mises à jour.
+
 ## Version 3.15.0 - Actus sur Discord - 05/12/2026
 
 - **Ajout** : les actus du site sont postées sur le serveur Discord officiel.

@@ -216,10 +216,10 @@ def create_app():
             return 0
 
     def app_version_label() -> str:
-        """Footer: "version 3.57.3 - 12/12/2026", read from the CHANGELOG (same text in every language)."""
+        """Footer: "version 3.57.5 - 12/12/2026", the version that runs (config.load_app_version), same in every language."""
         from app.config import load_app_version
         ver, date = load_app_version()
-        return f"version {ver} - {date}"
+        return f"version {ver} - {date}" if date else f"version {ver}"
 
     @app.context_processor
     def inject_i18n():

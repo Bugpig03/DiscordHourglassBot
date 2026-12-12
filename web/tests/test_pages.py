@@ -85,6 +85,18 @@ class Pages(unittest.TestCase):
                 self.assertIn(r.status_code, (301, 302, 308), f"{url} -> {r.status_code}")
                 self.assertTrue(r.headers["Location"].startswith(target), f"{url} -> {r.headers['Location']}")
 
+    def test_footer_version(self):
+        """The footer shows the version of the running image (Dockerfile arguments), else the CHANGELOG's latest."""
+        import os
+        from app.config import load_app_version
+        changelog_version = load_app_version()[0]
+        self.assertIn(f"version {changelog_version}", self.client.get("/").get_data(as_text=True))
+        os.environ.update(WEB_VERSION="9.8.7", WEB_BUILD_DATE="2026-12-12T23:30:00.000Z")
+        try:
+            self.assertIn("version 9.8.7 - 13/12/2026", self.client.get("/").get_data(as_text=True))  # Paris time
+        finally:
+            os.environ.pop("WEB_VERSION"); os.environ.pop("WEB_BUILD_DATE")
+
     def test_live_figures(self):
         d = self.client.get("/api/live/home").get_json()
         for key in ("voice_secs", "in_voice_sessions", "messages", "users", "servers"):

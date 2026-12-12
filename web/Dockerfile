@@ -13,6 +13,12 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copier le code source de l'application
 COPY . /app
 
+# Version et date de construction affichées en bas du site (passées par GitHub Actions depuis le tag ;
+# build local : la dernière entrée du CHANGELOG)
+ARG WEB_VERSION=""
+ARG BUILD_DATE=""
+ENV WEB_VERSION=$WEB_VERSION WEB_BUILD_DATE=$BUILD_DATE
+
 EXPOSE 5002
 
 # Lancement en production : d'abord les migrations de la base (database/migrations, copiées dans web/migrations par

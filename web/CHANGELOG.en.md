@@ -3,6 +3,15 @@
 English version of the changelog, posted with the French one in the patch notes of the official Discord server.
 Older versions only exist in French (CHANGELOG.md).
 
+## Version 3.57.5 - Behind the Scenes - 12/12/2026
+- **Changed**: the version shown at the bottom of the site is always the one that is online.
+- **Changed**: versions 3.57.1 to 3.57.5, work behind the scenes for a more reliable site, with no visible change:
+  - **3.57.1**: every page of the site is tested automatically before each release, and the database updates itself when the site and the bot start.
+  - **3.57.2**: the database tables are only created by these updates.
+  - **3.57.3**: the code of the statistics and of the pages is sorted by theme.
+  - **3.57.4**: one translation system for the whole site, and 22 translations made consistent in the other languages.
+  - **3.57.5**: stylesheets lighter by 2,200 unused lines, and the two themes joined in a single file.
+
 ## Version 3.57.0 - Live Figures - 08/12/2026
 - **Added**: the figures update on their own, without reloading the page, on the home page (with the “Live” panel), a server page (with the presences), a member’s profile and the “All time” and “Last 30 days” lines of the Analytics (with their trends).
 - **Added**: the voice hours keep going with the members in voice, to a tenth of an hour, and the exact time shown on hover follows them to the second.

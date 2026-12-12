@@ -3,6 +3,12 @@
 English version of the changelog, posted with the French one in the patch notes of the official Discord server.
 Older versions only exist in French (CHANGELOG.md).
 
+## Version 3.15.3 - Behind the Scenes - 12/12/2026
+
+- **Changed**: versions 3.15.1 and 3.15.2, work behind the scenes, with no visible change:
+  - **3.15.1**: the bot updates the database by itself when it starts, from the same files as the website.
+  - **3.15.2**: the bot no longer creates tables itself, everything goes through these updates.
+
 ## Version 3.15.0 - News on Discord - 05/12/2026
 
 - **Added**: the website news are posted on the official Discord server.
