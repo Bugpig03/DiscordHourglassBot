@@ -11,14 +11,14 @@ member once an hour, under a database lock so the Gunicorn workers never do it t
 """
 
 import logging
-import threading
 import time
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, timedelta
 
 from peewee import DatabaseError
 
 from app.cache import cache
-from app.database import db
+from app.background import start_periodic
+from app.database import db, utc_now
 
 log = logging.getLogger(__name__)
 
@@ -97,14 +97,10 @@ CURRENT_ACTIVITY = """
 SELECT user_id, SUM(duration_seconds) FROM voice_sessions WHERE joined_at >= %s AND duration_seconds > 0 GROUP BY user_id
 """
 
-_thread_started = False
-
 
 def _has_bot_column() -> bool:
     row = db.execute_sql("SELECT 1 FROM information_schema.columns WHERE table_name = 'users' AND column_name = 'is_bot'").fetchone()
     return bool(row)
-
-
 
 
 def refresh(force: bool = False) -> bool:
@@ -112,7 +108,7 @@ def refresh(force: bool = False) -> bool:
 
     Returns True when this worker did the work (False: another one holds the lock or did it less than an hour ago).
     """
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = utc_now()
     today = now.date()
     with db.connection_context():
         with db.atomic():
@@ -165,18 +161,5 @@ def get_best_records(user_id: int | str) -> dict | None:
 
 def init_best_records(app) -> None:
     """The history backfill and the hourly refresh run in a background thread."""
-    global _thread_started
-    if _thread_started or app.config.get("TESTING"):
-        return
-    _thread_started = True
-
-    def loop():
-        time.sleep(FIRST_RUN_DELAY_SECONDS)
-        while True:
-            try:
-                refresh()
-            except Exception as e:  # never break the worker for the records
-                log.warning("Best records refresh failed: %s", e)
-            time.sleep(REFRESH_SECONDS)
-
-    threading.Thread(target=loop, name="best-records", daemon=True).start()
+    if not app.config.get("TESTING"):
+        start_periodic("best-records", REFRESH_SECONDS, refresh, first_delay=FIRST_RUN_DELAY_SECONDS)

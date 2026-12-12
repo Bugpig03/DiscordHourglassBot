@@ -20,18 +20,14 @@ from app.stats.totals import (
     get_user_count_by_server_id,
     is_bot_user,
 )
-from app.gamification import calculate_user_badges, calculate_user_xp_and_level, member_votes
-from app.profile_records import featured_badges
-from app.profile_settings import get_profile_settings, resolve_layout, resolve_profile_theme
+from app.profile.gamification import calculate_user_badges, calculate_user_xp_and_level, member_votes
+from app.profile.records import featured_badges
+from app.profile.settings import get_profile_settings, resolve_layout, resolve_profile_theme
 from app.i18n import current_lang, tr
 
 hovercard_bp = Blueprint("hovercard", __name__)
 
 HOVER_CACHE_SECONDS = 120
-
-
-def _lang() -> str:
-    return current_lang()
 
 
 def _user_card(user_id: int, lang: str) -> dict | None:
@@ -93,15 +89,15 @@ def _server_card(server_id: int, lang: str) -> dict | None:
 
 @hovercard_bp.route("/api/hover/user/<int:user_id>", methods=["GET"])
 def hover_user(user_id: int):
-    lang = _lang()
+    lang = current_lang()
     data = cache.get_or_set(("hover_user", user_id, lang), HOVER_CACHE_SECONDS, lambda: _user_card(user_id, lang))
     return (jsonify(data), 200) if data else (jsonify({"error": "not_found"}), 404)
 
 
 @hovercard_bp.route("/api/hover/server/<int:server_id>", methods=["GET"])
 def hover_server(server_id: int):
-    lang = _lang()
-    from app.server_admin import can_see_server
+    lang = current_lang()
+    from app.servers.management import can_see_server
 
     data = cache.get_or_set(("hover_server", server_id, lang), HOVER_CACHE_SECONDS, lambda: _server_card(server_id, lang))
     if not data:

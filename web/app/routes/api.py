@@ -2,9 +2,9 @@
 
 from flask import Blueprint, jsonify, request
 from peewee import fn, JOIN
-from app.analytics_tracking import record_search
+from app.admin.audience import record_search
 from app.database import Servers, Users, Stats
-from app.gamification import calculate_user_xp_and_level
+from app.profile.gamification import calculate_user_xp_and_level
 from app.topgg_votes import vote_totals
 
 api_bp = Blueprint("api", __name__)
@@ -28,7 +28,7 @@ def get_users():
 @api_bp.route("/api/servers", methods=["GET"])
 def get_servers():
     """Retrieve all servers with their IDs, names, and icon URLs."""
-    from app.server_admin import private_server_ids
+    from app.servers.management import private_server_ids
     private = private_server_ids()
     servers = Servers.select(Servers.server_id, Servers.servername, Servers.avatar)
     data = [
@@ -62,7 +62,7 @@ def get_server(server_id: int):
     """Retrieve details for a single server by server ID."""
     try:
         server = Servers.get(Servers.server_id == server_id)
-        from app.server_admin import is_private
+        from app.servers.management import is_private
         return jsonify({
             "server_id": server.server_id,
             "servername": server.servername,
@@ -120,7 +120,7 @@ def get_stats(user_id: int | None, server_id: int | None):
             })
 
         # Case 3: Precise stats for a user on a specific server (a private server: for its members only)
-        from app.server_admin import can_see_server
+        from app.servers.management import can_see_server
         if not can_see_server(server_id):
             return jsonify({"error": "Stats not found"}), 404
         stat = Stats.get((Stats.user_id == user_id) & (Stats.server_id == server_id))
@@ -188,7 +188,7 @@ def search_global():
             .order_by(Servers.servername)
             .limit(limit)
         )
-        from app.server_admin import private_server_ids
+        from app.servers.management import private_server_ids
         private = private_server_ids()
         servers_data = [
             {

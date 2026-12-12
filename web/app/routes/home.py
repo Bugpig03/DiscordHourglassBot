@@ -1,7 +1,7 @@
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from flask import Blueprint, render_template
-from app.database import db, Servers, Stats
+from app.database import db, Servers, Stats, utc_now
 from app.formatting import ConvertSecondsToTime
 from app.stats.community import get_daily_activity_last_30_days
 from app.stats.progression import get_partial_period
@@ -32,7 +32,7 @@ def _podium(kind: str, limit: int) -> list[dict]:
         # Real members only: Discord bots and apps (and Hourglass itself) are left out
         rows = rank_with_moves([r for r in without_bots(rows) if int(r["user_id"]) != HOURGLASS_BOT_ID], USER_SORT_KEYS["hours"])
     else:
-        from app.server_admin import private_server_ids
+        from app.servers.management import private_server_ids
         private = private_server_ids()  # a 30-day ranking is a detail of the server: private ones stay out
         rows = cache.get_or_set(("servers", PODIUM_PERIOD), RANKING_CACHE_SECONDS,
                                 lambda: compute_server_ranking(PODIUM_PERIOD))
@@ -56,10 +56,10 @@ VOTERS_CACHE_SECONDS = 60
 def _top_voters(limit: int = 3) -> list[dict]:
     """Members with the most top.gg votes over the last 30 days (number of votes, like the Supporter badge);
     whoever got there first wins a tie. Bots and private profiles are left out."""
-    from app.timeline import hidden_user_ids
+    from app.tools.timeline import hidden_user_ids
 
     def compute() -> list[dict]:
-        since = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=30)
+        since = utc_now() - timedelta(days=30)
         try:
             rows = db.execute_sql(
                 "SELECT v.user_id, COUNT(*), u.username, u.avatar FROM topgg_votes v LEFT JOIN users u ON u.user_id = v.user_id "
@@ -79,7 +79,7 @@ def _voice_now_podium(limit: int = 3) -> list[dict]:
     """The servers with the most people in voice right now (live, refreshed every 20 seconds)."""
     from app.stats.rankings import voice_now_by_server
 
-    from app.server_admin import private_server_ids
+    from app.servers.management import private_server_ids
     private = private_server_ids()  # live data of a private server stays with its members
     live = sorted(((sid, n) for sid, n in voice_now_by_server().items() if n > 0 and sid not in private), key=lambda x: -x[1])[:limit]
     if not live:
@@ -141,10 +141,10 @@ def home():
 @home_bp.route("/supports", methods=["GET"])
 def supports():
     """Help page in tabs: get started, commands, progression, badges, website, server management, FAQ, links."""
-    from app.gamification import XP_PER_VOTE, badge_ladders, title_ladder
+    from app.profile.gamification import XP_PER_VOTE, badge_ladders, title_ladder
     from app.i18n import current_lang
     from app.topgg_votes import VOTE_URL
-    from app.server_admin import MAX_MANAGERS, permission_texts
+    from app.servers.management import MAX_MANAGERS, permission_texts
     lang = current_lang()
     return render_template("supports.html", titles=title_ladder(lang), badge_ladders=badge_ladders(lang),
                            xp_per_vote=XP_PER_VOTE, vote_url=VOTE_URL, perms=permission_texts(lang),

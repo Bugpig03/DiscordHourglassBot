@@ -28,14 +28,15 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 
 from itsdangerous import URLSafeTimedSerializer  # noqa: E402
 
-from app import analytics_tracking, create_app, security_log  # noqa: E402
+from app import create_app  # noqa: E402
+from app.admin import audience as analytics_tracking  # noqa: E402
+from app.admin import security_log  # noqa: E402
 from app.auth import _safe_redirect_target, get_discord_redirect_uri  # noqa: E402
 from app.database import db  # noqa: E402
-from app.translations import TRANSLATIONS  # noqa: E402
 
 app = create_app()
-analytics_tracking._enabled = False  # attacks of the run are not visits
-security_log._enabled = False        # nor journal entries
+analytics_tracking.enabled = False  # attacks of the run are not visits
+security_log.enabled = False        # nor journal entries
 
 
 @app.route("/__security_check_boom")
@@ -122,7 +123,7 @@ def access(anon):
     if not owner:
         check("Access", "Voice sessions shown to their owner only", None, "no voice session in this database")
         return
-    label = TRANSLATIONS["fr"].get("channels.th_duration", "Durée")
+    label = "Durée"  # heading of the voice sessions table (French: the default language)
     seen = {who: label in c.get(f"/profile/{owner}").get_data(as_text=True)
             for who, c in (("owner", client(user=owner)), ("other member", member), ("visitor", anon))}
     check("Access", "Voice sessions shown to their owner only", seen == {"owner": True, "other member": False, "visitor": False}, seen)

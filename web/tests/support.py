@@ -10,10 +10,7 @@ Run from web/:  python -m unittest discover -s tests -t .
 
 import os
 import sys
-import warnings
 
-# datetime.utcnow() is still used across the site: its deprecation notice would hide the test results
-warnings.filterwarnings("ignore", message=r"datetime\.datetime\.utcnow", category=DeprecationWarning)
 
 WEB = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, WEB)

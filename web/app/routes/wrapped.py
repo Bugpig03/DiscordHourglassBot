@@ -1,4 +1,4 @@
-"""Hourglass Wrapped pages (computation in app/wrapped.py).
+"""Hourglass Wrapped pages (computation in app/tools/wrapped.py).
 
 - /wrapped                      -> the latest year: the signed-in member's own Wrapped, or the year's page
 - /wrapped/<year>               -> the signed-in member's Wrapped, or a page to sign in (countdown before it opens)
@@ -12,7 +12,7 @@ from datetime import datetime
 
 from flask import Blueprint, abort, redirect, render_template, request, url_for
 
-from app import wrapped as wr
+from app.tools import wrapped as wr
 from app.auth import get_current_user
 from app.database import Channels, Servers, Users
 from app.i18n import current_lang, tr
@@ -53,8 +53,8 @@ def personalities(lang: str) -> dict:
 
 def view(w: dict, viewer_id: int | None) -> dict:
     """Names, avatars and privacy applied to a stored Wrapped (servers, channels and friends are kept as ids)."""
-    from app.server_admin import hidden_servers
-    from app.timeline import hidden_user_ids
+    from app.servers.management import hidden_servers
+    from app.tools.timeline import hidden_user_ids
 
     hidden_srv = hidden_servers()
     hidden_users = hidden_user_ids()
@@ -149,7 +149,7 @@ def member(year: int, identifier: str):
     preview = _preview(viewer)
     if not wr.is_open(year) and not preview:
         return render_template("wrapped.html", year=year, member=member_info, opens_at=wr.OPEN_AT[year], open=False, w=None, is_owner=is_owner)
-    from app.timeline import private_user_ids
+    from app.tools.timeline import private_user_ids
     if user_id in private_user_ids() and not is_owner:
         return render_template("wrapped.html", year=year, member=member_info, open=True, w=None, private=True, is_owner=False), 403
     w = view(wr.get(user_id, year), viewer_id)
@@ -166,7 +166,7 @@ def og(year: int, user_id: int):
     """The recap as an image: link previews and the download button. Only once the year is open (admins: ?preview=1)."""
     from app.cards import builders
     from app.cards.http import og_png, request_lang
-    from app.timeline import private_user_ids
+    from app.tools.timeline import private_user_ids
 
     if year not in wr.OPEN_AT or (not wr.is_open(year) and not _preview(get_current_user())):
         abort(404)

@@ -17,7 +17,7 @@ def admin_required(view):
     @wraps(view)
     def wrapper(*args, **kwargs):
         from flask import request
-        from app.security_log import record
+        from app.admin.security_log import record
         user = get_current_user()
         if not is_admin():
             record("admin_denied", "connecté" if user else "visiteur", user_id=user.get("id") if user else None)

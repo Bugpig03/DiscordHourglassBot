@@ -12,7 +12,7 @@ from datetime import datetime, timedelta, timezone
 from flask import current_app
 from peewee import fn
 
-from app.database import Servers, Stats, Users, db
+from app.database import Servers, Stats, Users, db, utc_now
 from app.formatting import get_user_timezone, sql_timezone
 from app.i18n import day_month, day_month_year, month_year, tr
 from app.stats.activity import get_hourly_activity_distribution, get_hourly_punchcard_data
@@ -151,7 +151,7 @@ def _refresh_in_background(app, key: tuple[str, str], delay: float = 0) -> None:
             started = time.monotonic()
             _store(key, _compute_outside_request(app, key))
             elapsed_ms = (time.monotonic() - started) * 1000
-            LAST_REFRESH.update({"key": list(key), "at": datetime.now(timezone.utc).replace(tzinfo=None).isoformat(timespec="seconds"), "ms": round(elapsed_ms)})
+            LAST_REFRESH.update({"key": list(key), "at": utc_now().isoformat(timespec="seconds"), "ms": round(elapsed_ms)})
             # Visitors never wait for this, but a slow refresh means the database needs attention
             (log.warning if elapsed_ms > 2000 else log.info)("Analytics cache %s refreshed in %.0f ms", key, elapsed_ms)
         except Exception:
@@ -302,7 +302,7 @@ def _daily_active(lang: str) -> dict:
     tz = sql_timezone(get_user_timezone())
     today = datetime.now(timezone.utc).astimezone(_tzinfo(get_user_timezone())).date()
     start = today - timedelta(days=ACTIVE_DAYS - 1)
-    cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=ACTIVE_DAYS + 1)
+    cutoff = utc_now() - timedelta(days=ACTIVE_DAYS + 1)
     rows = db.execute_sql(
         "WITH ev AS ("
         f" SELECT user_id, (joined_at AT TIME ZONE 'UTC' AT TIME ZONE '{tz}')::date AS d FROM voice_sessions WHERE joined_at >= %s"
@@ -344,7 +344,7 @@ def _session_lengths() -> dict:
     """
     edges = [m * 60 for m in SESSION_BUCKETS]
     case = " ".join(f"WHEN duration_seconds < {e} THEN {i}" for i, e in enumerate(edges))
-    since = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=SESSION_DAYS)
+    since = utc_now() - timedelta(days=SESSION_DAYS)
     filters = (f"joined_at >= %s AND left_at IS NOT NULL AND duration_seconds >= {SESSION_MIN_SECONDS} "
                "AND NOT COALESCE(is_legacy, FALSE) AND user_id <> %s")
     rows = db.execute_sql(
@@ -408,7 +408,7 @@ def _movers(lang: str) -> dict:
             rows = db.execute_sql("SELECT server_id, servername, avatar FROM servers WHERE server_id = ANY(%s)", (ids,)).fetchall()
         return {int(i): (n, a) for i, n, a in rows}
 
-    from app.server_admin import private_server_ids
+    from app.servers.management import private_server_ids
     private = private_server_ids()
 
     def entries(kind: str, rows, value, extra) -> list[dict]:
@@ -460,7 +460,7 @@ def _movers(lang: str) -> dict:
 def compute_graphs_data(lang: str = "fr") -> dict:
     """All analytics of the page, grouped by tab (Tendances, Rythme, Communauté)."""
     # Summary cards: last 30 days compared with the 30 days before
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = utc_now()
     current = window_activity(now - timedelta(days=30))
     previous = window_activity(now - timedelta(days=60), now - timedelta(days=30))
 

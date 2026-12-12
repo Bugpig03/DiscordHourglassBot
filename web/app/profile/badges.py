@@ -13,17 +13,17 @@ snapshots, top.gg votes); a tier the history cannot date keeps the day it was fi
 """
 
 import logging
-import threading
 import time
 from collections import defaultdict, deque
 from datetime import date, datetime, timedelta, timezone
 
 from peewee import DatabaseError
 
-from app.database import db
+from app.background import start_periodic
+from app.database import db, utc_now
 from app.stats.progression import LEGACY_IMPORT_AT
 from app.stats.totals import get_bot_user_ids
-from app.gamification import BADGE_DEFS, _family_badge, badge_values, xp_for_level, XP_PER_VOTE
+from app.profile.gamification import BADGE_DEFS, _family_badge, badge_values, xp_for_level, XP_PER_VOTE
 
 log = logging.getLogger(__name__)
 
@@ -36,8 +36,6 @@ RANK_HISTORY_START = IMPORT_DAY
 
 DEFS = {d[0]: d for d in BADGE_DEFS}
 THRESHOLDS = {d[0]: d[7] for d in BADGE_DEFS}
-
-_thread_started = False
 
 
 # ------------------------------------------------------------------------------
@@ -253,7 +251,7 @@ def _raw_values(badge: str, value) -> tuple:
 # ------------------------------------------------------------------------------
 def compute(now: datetime | None = None) -> tuple[list, list]:
     """(value rows, tier rows) of every member, from the profile's own badge code."""
-    now = now or datetime.now(timezone.utc).replace(tzinfo=None)
+    now = now or utc_now()
     data = _inputs(now)
     hist = _history()
     value_rows, tier_rows = [], []
@@ -304,7 +302,7 @@ def refresh(force: bool = False) -> bool:
     """Recompute every member's tiers and days. True when this worker did it (False: locked or done < 1 h ago)."""
     from psycopg2.extras import execute_values
 
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = utc_now()
     today = now.date()
     with db.connection_context():
         with db.atomic():
@@ -345,18 +343,5 @@ def refresh(force: bool = False) -> bool:
 
 def init_badge_stats(app) -> None:
     """The first fill and the hourly refresh run in a background thread."""
-    global _thread_started
-    if _thread_started or app.config.get("TESTING"):
-        return
-    _thread_started = True
-
-    def loop():
-        time.sleep(FIRST_RUN_DELAY_SECONDS)
-        while True:
-            try:
-                refresh()
-            except Exception as e:  # never break the worker for the badge pages
-                log.warning("Badge tiers refresh failed: %s", e)
-            time.sleep(REFRESH_SECONDS)
-
-    threading.Thread(target=loop, name="badge-stats", daemon=True).start()
+    if not app.config.get("TESTING"):
+        start_periodic("badge-stats", REFRESH_SECONDS, refresh, first_delay=FIRST_RUN_DELAY_SECONDS)

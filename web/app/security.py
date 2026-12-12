@@ -176,7 +176,7 @@ def init_security(app) -> None:
         allowed, retry_after, rule = limiter.check()
         if allowed:
             return None
-        from app.security_log import record
+        from app.admin.security_log import record
         record("rate_limited", request.method, path=rule)  # one row per source and rule each minute
         from app.i18n import tr
         message = tr("Trop de requêtes, réessayez dans quelques secondes.", "Too many requests, please retry in a few seconds.")
@@ -205,7 +205,7 @@ def init_security(app) -> None:
     @app.route("/csp-report", methods=["POST"])
     def csp_report():
         """Browsers report blocked scripts here (old report-uri JSON and Reporting API lists); 204 either way."""
-        from app.security_log import record
+        from app.admin.security_log import record
         if (request.content_length or 0) > 16384:
             return "", 413
         payload = request.get_json(force=True, silent=True)

@@ -7,7 +7,7 @@ from app.auth import can_view_user_sessions
 from app.cache import cache
 from app.formatting import ConvertSecondsToTime, format_date_localized, get_user_timezone
 from app.i18n import day_month, month_year, tr
-from app.profile_records import build_records, query_record_sources
+from app.profile.records import build_records, query_record_sources
 from app.stats.activity import get_recent_voice_sessions, get_user_best_streak, get_user_companions_since, get_user_favorite_voice_channels, get_user_heatmap_data, get_user_voice_companions
 from app.stats.presence import get_user_active_voice, get_user_presence
 from app.stats.progression import estimated_months, get_daily_hours_diff, get_daily_hours_progression, get_daily_messages_diff, get_daily_messages_progression, get_first_of_month_hours_sum, get_first_of_month_messages_sum, get_monthly_hours_diff, get_monthly_messages_diff, get_partial_period
@@ -174,7 +174,7 @@ def _build_public_user_charts(user_id: int, user_servers_stats: list[dict], lang
 
     # 5. User's servers distribution doughnut (Top 10 servers by time spent + Autres); private servers are one
     # "Private servers" slice, for every visitor (this chart is shared by all of them)
-    from app.server_admin import private_server_ids
+    from app.servers.management import private_server_ids
     private = private_server_ids()
     public_servers = [s for s in user_servers_stats if int(s["server_id"]) not in private]
     private_hours = round(sum(s["time_spent"] for s in user_servers_stats if int(s["server_id"]) in private), 1)

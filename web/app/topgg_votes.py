@@ -15,7 +15,6 @@ import hmac
 import json
 import logging
 import os
-import threading
 import time
 from datetime import datetime, timedelta, timezone
 
@@ -24,7 +23,8 @@ from flask import Blueprint, current_app, jsonify, request
 from peewee import DatabaseError
 
 from app.cache import cache
-from app.database import db
+from app.background import start_periodic
+from app.database import db, utc_now
 
 log = logging.getLogger(__name__)
 
@@ -43,7 +43,6 @@ INSERT = ("INSERT INTO topgg_votes (user_id, created_at, expires_at, weight, sou
           "ON CONFLICT (user_id, created_at) DO NOTHING")
 
 webhooks_bp = Blueprint("webhooks", __name__)
-_thread_started = False
 
 
 def _parse_time(value) -> datetime | None:
@@ -92,7 +91,7 @@ def user_votes(user_id) -> dict:
             db.rollback()
             return empty
         total, last, expires = row
-        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        now = utc_now()
         expires = expires or (last + timedelta(hours=12) if last else None)
         return {"total": int(total or 0), "last": last, "active": bool(expires and expires > now), "next": expires}
 
@@ -149,7 +148,7 @@ def _signature_ok(secret: str, raw: bytes) -> bool:
 @webhooks_bp.route("/webhooks/topgg", methods=["POST"])
 def topgg_webhook():
     """Vote notifications from top.gg (v1 vote.create / webhook.test, or legacy v0 upvote / test)."""
-    from app.security_log import record as security_event
+    from app.admin.security_log import record as security_event
     secret = (current_app.config.get("TOPGG_WEBHOOK_SECRET") or os.environ.get("TOPGG_WEBHOOK_SECRET", "")).strip()
     raw = request.get_data(cache=False)
     if not secret or not _signature_ok(secret, raw):
@@ -224,19 +223,6 @@ def sync_history(force: bool = False) -> int:
 
 
 def init_topgg_votes(app) -> None:
-    global _thread_started
     app.register_blueprint(webhooks_bp)
-    if _thread_started or app.config.get("TESTING"):
-        return
-    _thread_started = True
-
-    def loop():
-        time.sleep(60)
-        while True:
-            try:
-                sync_history()
-            except Exception as e:  # never break the worker for the votes
-                log.warning("top.gg votes sync failed: %s", e)
-            time.sleep(SYNC_SECONDS)
-
-    threading.Thread(target=loop, name="topgg-votes", daemon=True).start()
+    if not app.config.get("TESTING"):
+        start_periodic("topgg-votes", SYNC_SECONDS, sync_history, first_delay=60)

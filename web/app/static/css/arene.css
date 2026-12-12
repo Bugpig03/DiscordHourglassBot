@@ -1225,7 +1225,7 @@ html body .top-form .top-filter-group > .page-search-bar {
 html body .top-form .top-search-group,
 html body .top-form .top-server-filter-group { flex: 1 1 340px; min-width: min(340px, 100%); }
 
-/* --------------------------------------------------------------- pixel-art icons (app/pixel_icons.py)
+/* --------------------------------------------------------------- pixel-art icons (app/icons/pixel.py)
    Filled 9 x 9 drawings in currentColor: the old rules that colored line icons with "stroke" now set
    "color", and no outline may be added around the pixels. */
 html body svg[data-px] {

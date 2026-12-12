@@ -38,7 +38,7 @@ def _check_token() -> None:
     given = request.headers.get("X-Card-Token", "")
     if not expected or not hmac.compare_digest(given.encode(), expected.encode()):
         if expected:  # a wrong or missing token while the bot route is enabled: someone posing as the bot
-            from app.security_log import record
+            from app.admin.security_log import record
             record("card_token_fail", "jeton absent" if not given else "jeton faux")
         abort(404)
 
@@ -117,7 +117,7 @@ def _svg(build, max_age: int = 180) -> Response:
 
 def _public_server(server_id: int | None) -> int | None:
     """A server for a public card: a private one is "not found" (its details are for its members only)."""
-    from app.server_admin import is_private
+    from app.servers.management import is_private
 
     if server_id and is_private(server_id):
         raise builders.CardNotFound("server")
@@ -163,7 +163,7 @@ def svg_global_top_card():
 
 @cards_bp.route("/api/card/server/<int:server_id>")
 def svg_server_card(server_id: int):
-    from app.server_admin import is_private
+    from app.servers.management import is_private
     return _svg(lambda: builders.server_card(server_id, request_lang(), locked=is_private(server_id)))
 
 
@@ -227,7 +227,7 @@ def og_member_card(user_id: int):
 @cards_bp.route("/og/server/<int:server_id>.png")
 def og_server_card(server_id: int):
     lang = request_lang()
-    from app.server_admin import is_private
+    from app.servers.management import is_private
     locked = is_private(server_id)
     return og_png(("server", server_id, lang, locked), lambda: builders.server_card(server_id, lang, locked=locked))
 
@@ -235,7 +235,7 @@ def og_server_card(server_id: int):
 @cards_bp.route("/og/versus/<int:user1>/<int:user2>.png")
 def og_versus_card(user1: int, user2: int):
     lang, server_id = request_lang(), _int_arg("server")
-    from app.server_admin import is_private
+    from app.servers.management import is_private
     if server_id and is_private(server_id):
         abort(404)
     return og_png(("versus", user1, user2, server_id, lang), lambda: builders.versus_card(user1, user2, server_id, lang))

@@ -32,6 +32,10 @@ db = PooledPostgresqlDatabase(
 )
 
 
+def utc_now() -> datetime:
+    """Now, as the naive UTC datetimes the database stores."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
 log = logging.getLogger(__name__)
 
 
@@ -211,11 +215,10 @@ class UserProfileSettings(BaseModel):
     featured_badges = TextField(default="[]")
     pinned_records = TextField(default="[]")
     layout = TextField(default="{}")
-    updated_at = DateTimeField(default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    updated_at = DateTimeField(default=utc_now)
 
     class Meta:
         table_name = "user_profile_settings"
-
 
 
 def init_app(app):

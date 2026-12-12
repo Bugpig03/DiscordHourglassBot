@@ -6,7 +6,7 @@ from flask import Blueprint, jsonify, render_template, request
 
 from app.auth import get_current_user
 from app.i18n import current_lang
-from app.timeline import (
+from app.tools.timeline import (
     DEFAULT_TOP, MAX_PICKS, METRICS, TOPS, build_timeline, hidden_user_ids, parse_month, search_members,
     server_exists, timeline_servers,
 )
@@ -21,7 +21,7 @@ def _server_arg() -> int | None:
         server_id = int(request.args.get("srv") or 0)
     except (TypeError, ValueError):
         return None
-    from app.server_admin import can_see_server
+    from app.servers.management import can_see_server
     # A private server the visitor is not a member of: the race covers every server instead
     return server_id if server_id and server_exists(server_id) and can_see_server(server_id) else None
 
@@ -38,7 +38,7 @@ def _picks_arg() -> list[int]:
 
 
 def _visible_servers() -> list[dict]:
-    from app.server_admin import hidden_servers
+    from app.servers.management import hidden_servers
     hidden = hidden_servers()
     return [s for s in timeline_servers() if int(s["id"]) not in hidden]
 

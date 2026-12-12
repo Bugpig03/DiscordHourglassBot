@@ -1,10 +1,10 @@
 """Totals, ranks and dates of a member or a server, names and avatars, and the Discord bot accounts."""
 
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 from peewee import SQL, fn
 
-from app.database import MessageEvents, Servers, Stats, Users, VoiceSessions
+from app.database import MessageEvents, Servers, Stats, Users, VoiceSessions, utc_now
 from app.formatting import format_date_localized
 
 
@@ -99,7 +99,7 @@ def get_activity_delta(days: int, user_id: int | None = None, server_id: int | N
     Queries granular voice_sessions and message_events directly (schema v3),
     providing real-time accuracy without dependency on historical routine snapshots.
     """
-    now = datetime.utcnow()
+    now = utc_now()
     since_days = now - timedelta(days=days)
 
     try:

@@ -17,9 +17,9 @@ from flask import (
 from app.config import Config
 from app.database import Stats
 from app.security import valid_csrf
-from app.profile_settings import remember_discord_identity
-from app.analytics_tracking import record_login
-from app.security_log import record as security_event
+from app.profile.settings import remember_discord_identity
+from app.admin.audience import record_login
+from app.admin.security_log import record as security_event
 from app.i18n import tr
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/auth")
@@ -137,7 +137,7 @@ def can_view_server_private_data(server_id: int | str) -> bool:
 
     # Member right now: the bot's live member list, else the server list Discord gave at login. Having stats on
     # the server is not enough any more (web 3.48.0): someone who left it no longer sees its live data.
-    from app.server_admin import viewer_is_member
+    from app.servers.management import viewer_is_member
     return viewer_is_member(int_server_id)
 
 

@@ -55,7 +55,10 @@ def collect() -> list[tuple[str, str, str]]:
         for m in JS_CALL.finditer(text):
             found.append((js_text(m.group(1)), js_text(m.group(2)), os.path.relpath(path, APP)))
 
-    from app import gamification, profile_gallery, profile_records, profile_settings
+    from app.profile import gamification
+    from app.profile import gallery as profile_gallery
+    from app.profile import records as profile_records
+    from app.profile import settings as profile_settings
     from app.stats.presence import format_presence
     data = []
     seen_titles = set()
@@ -92,13 +95,19 @@ def load(name: str) -> dict:
 ADMIN_ONLY = ("admin.html", "admin.js", "admin.py", "admin_news.js", "admin_patchnotes.js")
 
 
+def admin_only(where: str) -> bool:
+    """A file of the admin page: one of ADMIN_ONLY, or any module of app/admin/ (its figures, journal, audience)."""
+    where = where.replace("\\", "/")
+    return where.endswith(ADMIN_ONLY) or where.startswith("admin/")
+
+
 def update() -> dict:
     found = collect()
     sources: dict[str, set] = {}
     for fr, _en, where in found:
         sources.setdefault(fr, set()).add(where)
     global ADMIN_PHRASES
-    ADMIN_PHRASES = {fr for fr, places in sources.items() if all(w.endswith(ADMIN_ONLY) for w in places)}
+    ADMIN_PHRASES = {fr for fr, places in sources.items() if all(admin_only(w) for w in places)}
     old = load("_phrases.json")
     by_fr = {pair[0]: pid for pid, pair in old.items()}
     english = {}

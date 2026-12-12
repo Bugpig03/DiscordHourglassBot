@@ -22,7 +22,7 @@ import requests
 from PIL import Image, ImageFont, ImageOps
 
 from app.i18n import day_month_year, format_number
-from app.pixel_icons import INNER as PIXEL_INNER, VIEWBOXES as PIXEL_VIEWBOXES
+from app.icons.pixel import INNER as PIXEL_INNER, VIEWBOXES as PIXEL_VIEWBOXES
 
 log = logging.getLogger(__name__)
 

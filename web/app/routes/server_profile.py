@@ -10,7 +10,7 @@ from app.cache import cache
 from app.database import Stats
 from app.formatting import get_user_timezone
 from app.i18n import current_lang, day_month
-from app.server_admin import can_see_server, is_private, server_role
+from app.servers.management import can_see_server, is_private, server_role
 from app.stats.activity import get_hourly_punchcard_data
 from app.stats.totals import get_server_activity_sum_last_X_days, get_server_avatar_url, get_servername_by_server_id, get_total_message_by_server_id, get_total_seconds_by_server_id
 from app.pages.server import (
@@ -66,7 +66,7 @@ def server(server_id: str):
         ("punchcard", int(server_id), lang, get_user_timezone()), SERVER_CACHE_SECONDS, lambda: get_hourly_punchcard_data(server_id)
     )
 
-    from app.reports import latest_starts, server_timezone
+    from app.servers.reports import latest_starts, server_timezone
     report_links = {kind: url_for("server_profile.report", server_id=int(server_id), kind=kind, period=start.isoformat())
                     for kind, start in latest_starts(int(server_id), server_timezone(int(server_id))).items()}
 
@@ -122,7 +122,7 @@ REPORT_PAGE_CACHE_SECONDS = 600
 
 def _owner_id(server_id) -> int:
     """Owner of the server as Discord reports it to the bot (0 when the bot never copied the server)."""
-    from app.server_admin import guild_meta
+    from app.servers.management import guild_meta
     meta = guild_meta(int(server_id))
     return meta["owner_id"] if meta else 0
 
@@ -133,8 +133,8 @@ def report(server_id: str, kind: str, period: str):
     top 10 and an interactive chart. A private server follows the rules of its server page."""
     from datetime import date as _date
     from zoneinfo import ZoneInfo
-    from app.cards.builders import _period_text
-    from app.reports import KINDS, compute_report, period_bounds, previous_start, server_timezone
+    from app.cards.builders.report import _period_text
+    from app.servers.reports import KINDS, compute_report, period_bounds, previous_start, server_timezone
 
     if kind not in KINDS:
         abort(404)

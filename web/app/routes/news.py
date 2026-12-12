@@ -1,4 +1,4 @@
-"""News links (articles written in the admin, app/news.py). The news are read in the dialog of every page
+"""News links (articles written in the admin, app/announcements/news.py). The news are read in the dialog of every page
 (partials/news_dialog.html), there is no news page:
 
 - /news               -> the home page with the dialog open on the news list (link of the Discord posts' footer)
@@ -9,7 +9,7 @@
 
 from flask import Blueprint, Response, abort, redirect, url_for
 
-from app import news
+from app.announcements import news
 
 news_bp = Blueprint("news", __name__)
 

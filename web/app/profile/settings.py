@@ -7,13 +7,12 @@ the profile falls back to the default look.
 
 import json
 import logging
-from datetime import datetime, timezone
 
 from peewee import DatabaseError
 
-from app.database import db, UserProfileSettings
-from app.gamification import normalize_badge_ids
-from app.profile_gallery import BANNERS, banner_url as gallery_banner_url
+from app.database import db, UserProfileSettings, utc_now
+from app.profile.gamification import normalize_badge_ids
+from app.profile.gallery import BANNERS, banner_url as gallery_banner_url
 
 log = logging.getLogger(__name__)
 
@@ -154,7 +153,7 @@ def save_profile_settings(user_id: int, values: dict) -> bool:
         getattr(UserProfileSettings, key): json.dumps(value) if isinstance(value, (list, dict)) else value
         for key, value in values.items()
     }
-    fields[UserProfileSettings.updated_at] = datetime.now(timezone.utc).replace(tzinfo=None)
+    fields[UserProfileSettings.updated_at] = utc_now()
     try:
         (UserProfileSettings
          .insert(user_id=user_id, **{f.name: v for f, v in fields.items()})

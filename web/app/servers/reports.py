@@ -138,7 +138,7 @@ def _delta(cur: float, prev: float) -> float | None:
 def compute_report(server_id: int, kind: str, start: date, tz_name: str, top_size: int = 5) -> dict:
     """Everything the report card (top 5) and the report page (top 10) show (see the module docstring)."""
     from app.stats.totals import get_bot_user_ids
-    from app.timeline import hidden_user_ids
+    from app.tools.timeline import hidden_user_ids
 
     if not re.fullmatch(r"[A-Za-z0-9_+\-/]+", tz_name or ""):  # the zone name goes into the SQL text
         tz_name = "Europe/Paris"

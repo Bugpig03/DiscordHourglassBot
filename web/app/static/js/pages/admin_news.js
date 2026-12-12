@@ -1,4 +1,4 @@
-/* Admin > Actus: the news articles of the home page panel (app/news.py).
+/* Admin > Actus: the news articles of the home page panel (app/announcements/news.py).
    A list (status, views, Discord), an editor in French and English with a live preview, the cover upload, and the
    Discord channel where the bot posts an article on demand. Loaded the first time the section is opened. */
 (function () {

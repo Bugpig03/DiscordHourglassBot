@@ -12,9 +12,9 @@ with its CHANGELOG entry. How it works:
 import logging
 import os
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
-from app.database import db, safe_rows
+from app.database import db, safe_rows, utc_now
 
 log = logging.getLogger(__name__)
 
@@ -24,10 +24,6 @@ REGISTERED_ENTRIES = 40      # newest CHANGELOG entries written at startup (a ve
 TEST_COOLDOWN_SECONDS = 60
 
 HEADER = re.compile(r"^##\s+Version\s+([0-9][0-9A-Za-z.\-]*)\s+-\s+(.*?)\s+-\s+(\d{2}/\d{2}/\d{4})\s*$")
-
-
-def _now() -> datetime:
-    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 def parse_changelog(text: str) -> list[dict]:
@@ -52,8 +48,8 @@ def parse_changelog(text: str) -> list[dict]:
 
 
 def _changelog_path(name: str = "CHANGELOG.md") -> str | None:
-    base = os.path.dirname(os.path.abspath(__file__))
-    for path in (os.path.join(base, "..", name), os.path.join(base, name)):
+    web = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # web/app/announcements -> web
+    for path in (os.path.join(web, name), os.path.join(os.path.dirname(os.path.abspath(__file__)), name)):
         if os.path.isfile(path):
             return path
     return None
@@ -117,7 +113,7 @@ def get_settings() -> dict:
 
 def save_settings(form: dict, by: int) -> str | None:
     """None when saved, else "server", "channel" or "error". Turning them on starts from now: nothing old is posted."""
-    from app import server_admin as sa
+    from app.servers import management as sa
 
     enabled = form.get("enabled") == "1"
     server = form.get("server_id") or ""
@@ -135,7 +131,7 @@ def save_settings(form: dict, by: int) -> str | None:
     known_roles = {r["id"] for r in sa.roles(int(server)) if not r["managed"]} if server else set()
     role = role if role in known_roles else ""
     before = get_settings()
-    since = before["since"] if before["enabled"] and enabled and before["since"] else (_now() if enabled else None)
+    since = before["since"] if before["enabled"] and enabled and before["since"] else (utc_now() if enabled else None)
     try:
         db.execute_sql(
             "INSERT INTO patchnote_settings (id, enabled, server_id, channel_id, scope, mention_role_id, since, updated_at, updated_by) "
@@ -144,7 +140,7 @@ def save_settings(form: dict, by: int) -> str | None:
             "mention_role_id = EXCLUDED.mention_role_id, since = EXCLUDED.since, updated_at = EXCLUDED.updated_at, "
             "updated_by = EXCLUDED.updated_by",
             (enabled, int(server) if server else None, int(channel) if channel else None, scope, int(role) if role else None,
-             since, _now(), int(by)))
+             since, utc_now(), int(by)))
     except Exception:
         db.rollback()
         return "error"
@@ -159,7 +155,7 @@ def request_post(component: str) -> str | None:
     settings = get_settings()
     if not (settings["server_id"] and settings["channel_id"]):
         return "settings"
-    if safe_rows("SELECT 1 FROM patchnotes WHERE requested_at > %s", (_now() - timedelta(seconds=TEST_COOLDOWN_SECONDS),)):
+    if safe_rows("SELECT 1 FROM patchnotes WHERE requested_at > %s", (utc_now() - timedelta(seconds=TEST_COOLDOWN_SECONDS),)):
         return "wait"
     latest = safe_rows("SELECT id FROM patchnotes WHERE component = %s ORDER BY id DESC LIMIT 1", (component,))
     # a test of a baseline entry is a deliberate post: it stops being baseline
@@ -167,7 +163,7 @@ def request_post(component: str) -> str | None:
         return "none"
     try:
         db.execute_sql("UPDATE patchnotes SET requested_at = %s, posted_at = NULL, ok = NULL, detail = NULL, baseline = FALSE WHERE id = %s",
-                       (_now(), latest[0][0]))
+                       (utc_now(), latest[0][0]))
     except Exception:
         db.rollback()
         return "none"
@@ -197,7 +193,7 @@ def history(limit: int = 15) -> list[dict]:
         "SELECT component, version, title, created_at, requested_at, posted_at, ok, detail FROM patchnotes "
         "WHERE NOT baseline AND (posted_at IS NOT NULL OR requested_at IS NOT NULL OR (%s AND created_at >= %s)) "
         "ORDER BY COALESCE(posted_at, requested_at, created_at) DESC LIMIT %s",
-        (bool(settings["enabled"] and settings["since"]), settings["since"] or _now(), limit))
+        (bool(settings["enabled"] and settings["since"]), settings["since"] or utc_now(), limit))
     return [{"component": c, "version": v, "title": t, "created_at": ca.isoformat(timespec="seconds") if ca else None,
              "posted_at": pa.isoformat(timespec="seconds") if pa else None, "requested": bool(ra),
              "requested_at": ra.isoformat(timespec="seconds") if ra else None, "ok": ok, "detail": detail or ""}

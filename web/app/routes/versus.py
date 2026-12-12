@@ -36,7 +36,7 @@ def versus():
             .limit(300)
         )
     ]
-    from app.server_admin import hidden_servers
+    from app.servers.management import hidden_servers
     hidden = hidden_servers()
     all_servers = [
         {"id": str(row.server_id), "name": row.servername or tr("Serveur {id}", "Server {id}", id=row.server_id)}
@@ -127,7 +127,7 @@ def render_servers_versus(lang: str, all_users: list[str], all_servers: list[dic
     s1_query = request.args.get("s1", "").strip()
     s2_query = request.args.get("s2", "").strip()
 
-    from app.server_admin import hidden_servers
+    from app.servers.management import hidden_servers
     hidden = hidden_servers()
     top_two = [row for row in
                Stats.select(Stats.server_id, fn.SUM(Stats.seconds).alias("tot"))

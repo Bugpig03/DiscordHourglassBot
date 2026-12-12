@@ -6,12 +6,12 @@ CSRF) and written to the server's journal.
 
 from flask import Blueprint, abort, jsonify, make_response, redirect, render_template, request, url_for
 
-from app import server_admin as sa
+from app.servers import management as sa
 from app.auth import get_current_user
 from app.database import Servers
 from app.i18n import current_lang
 from app.security import valid_csrf
-from app.security_log import record as security_event
+from app.admin.security_log import record as security_event
 
 server_manage_bp = Blueprint("server_manage", __name__)
 
@@ -93,7 +93,7 @@ def manage(server_id: int):
 
 def _report_links(server_id: int) -> dict:
     """Web page of the last finished period of each report."""
-    from app.reports import latest_starts, server_timezone
+    from app.servers.reports import latest_starts, server_timezone
 
     return {kind: url_for("server_profile.report", server_id=int(server_id), kind=kind, period=start.isoformat())
             for kind, start in latest_starts(int(server_id), server_timezone(int(server_id))).items()}
@@ -118,7 +118,7 @@ def save_levels(server_id: int):
 def _preview_member(server_id: int, user_id: int) -> dict | None:
     """Member shown in the announcement preview: the visitor when they are active here, else the most active one."""
     from app.database import Stats, Users
-    from app.gamification import calculate_user_xp_and_level
+    from app.profile.gamification import calculate_user_xp_and_level
 
     stat = Stats.get_or_none((Stats.user_id == user_id) & (Stats.server_id == server_id))
     if not stat:
@@ -173,7 +173,7 @@ def test_report(server_id: int, kind: str):
 def reports_card_preview(server_id: int, kind: str):
     """The report as it would be posted now (last finished period)."""
     from app.cards import builders
-    from app.reports import KINDS, last_period_start, server_timezone
+    from app.servers.reports import KINDS, last_period_start, server_timezone
 
     _access(server_id)
     if kind not in KINDS:

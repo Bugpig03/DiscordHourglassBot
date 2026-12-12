@@ -12,12 +12,12 @@ import ipaddress
 import logging
 import re
 import threading
-import time
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 
 from flask import request
-from app.database import db
+from app.background import HourlyWarning, OncePerDay, start_periodic
+from app.database import db, utc_now
 
 log = logging.getLogger(__name__)
 
@@ -50,9 +50,9 @@ SCAN_RE = re.compile(
 _lock = threading.Lock()
 _buffer: Counter = Counter()  # (minute, kind, ip, path, user_id, detail) -> hits
 _dropped = 0
-_thread_started = False
-_last_cleanup_day = None
-_last_error_log = 0.0
+_cleanup = OncePerDay()
+enabled = True  # scripts/security_check.py switches it off: its attacks are not journal entries
+_write_warning = HourlyWarning(log)
 
 
 def short_ip(ip: str | None) -> str | None:
@@ -81,7 +81,7 @@ def _request_ip() -> str | None:
 def record(kind: str, detail: str | None = None, user_id: int | str | None = None, path: str | None = None) -> None:
     """Note a security event of the current request (memory only; written within 30 s)."""
     global _dropped
-    if kind not in KINDS:
+    if not enabled or kind not in KINDS:
         return
     try:
         path = path if path is not None else request.full_path.rstrip("?")
@@ -103,22 +103,12 @@ def is_scan(path: str) -> bool:
 
 
 def _start_flusher() -> None:
-    global _thread_started
-    if _thread_started:
-        return
-    _thread_started = True
-
-    def loop():
-        while True:
-            time.sleep(FLUSH_INTERVAL_SECONDS)
-            flush()
-
-    threading.Thread(target=loop, name="security-journal-flush", daemon=True).start()
+    start_periodic("security-journal-flush", FLUSH_INTERVAL_SECONDS, flush)
 
 
 def flush() -> None:
     """Write the buffered events (every 30 s, or directly by tests)."""
-    global _dropped, _last_error_log
+    global _dropped
     with _lock:
         rows = [(*key, hits) for key, hits in _buffer.items()]
         dropped = _dropped
@@ -133,22 +123,17 @@ def flush() -> None:
                 db.cursor().executemany(
                     "INSERT INTO web_security_events (at, kind, ip, path, user_id, detail, hits) VALUES (%s, %s, %s, %s, %s, %s, %s)", rows)
         except Exception as e:  # never break the worker for the journal
-            if time.monotonic() - _last_error_log > 3600:
-                log.warning("Security events could not be written (dropped): %s", e)
-                _last_error_log = time.monotonic()
+            _write_warning.warn("Security events could not be written (dropped): %s", e)
     _cleanup_once_a_day()
 
 
 def _cleanup_once_a_day() -> None:
-    global _last_cleanup_day
-    today = datetime.now(timezone.utc).date()
-    if _last_cleanup_day == today:
+    if not _cleanup.due():
         return
-    _last_cleanup_day = today
     try:
         with db.connection_context():
             db.execute_sql("DELETE FROM web_security_events WHERE at < %s",
-                           (datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=RETENTION_DAYS),))
+                           (utc_now() - timedelta(days=RETENTION_DAYS),))
     except Exception as e:
         log.warning("Security journal cleanup failed: %s", e)
 

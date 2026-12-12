@@ -4,9 +4,9 @@ import json
 
 from app.database import Servers, Stats, Users
 from app.formatting import ConvertSecondsToTime
-from app.gamification import calculate_user_badges, calculate_user_xp_and_level, member_votes
+from app.profile.gamification import calculate_user_badges, calculate_user_xp_and_level, member_votes
 from app.i18n import label, tr
-from app.profile_settings import get_profile_settings, resolve_profile_theme
+from app.profile.settings import get_profile_settings, resolve_profile_theme
 from app.pages.server import load_users_from_server
 from app.stats.progression import get_first_of_month_hours_sum
 from app.stats.totals import get_activity_sum_last_X_days, get_global_nb_server, get_global_nb_user, get_global_rank_by_user_id_seconds, get_server_activity_sum_last_X_days, get_server_avatar_url, get_server_join_date, get_server_rank, get_total_message_by_server_id, get_total_message_by_user_id, get_total_seconds_by_server_id, get_total_seconds_by_user_id, get_user_avatar_url, get_user_count_by_server_id, get_user_join_date, get_user_rank_in_server, get_user_raw_join_date, get_user_servers_stats
@@ -20,7 +20,7 @@ def get_common_servers(user_id1: int, user_id2: int) -> list[dict]:
     if not common_ids:
         return []
 
-    from app.server_admin import hidden_servers
+    from app.servers.management import hidden_servers
     common_ids = set(common_ids) - hidden_servers()  # private servers the visitor is not a member of
     if not common_ids:
         return []
@@ -58,7 +58,7 @@ def resolve_user(query: str) -> Users | None:
 def resolve_server(query: str) -> Servers | None:
     """Find a server the visitor may compare: by exact server ID or name contains query (a private server only
     for its members)."""
-    from app.server_admin import can_see_server
+    from app.servers.management import can_see_server
 
     srv = _find_server(query)
     return srv if srv and can_see_server(srv.server_id) else None

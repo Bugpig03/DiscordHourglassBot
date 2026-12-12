@@ -33,7 +33,7 @@ SERVERS_PER_PAGE = 20
 @top_bp.route("/members", methods=["GET"])
 def top_users():
     """Members page: ranking by voice/messages/XP/top.gg votes, A–Z or arrival date, with search, period and server filters."""
-    from app.server_admin import hidden_servers
+    from app.servers.management import hidden_servers
 
     users, total_pages = load_users()
     hidden = hidden_servers()
@@ -87,7 +87,7 @@ def load_users() -> tuple[list[dict], int]:
     if not str(server_id).isdigit():
         server_id = "all"
     if server_id != "all":
-        from app.server_admin import can_see_server
+        from app.servers.management import can_see_server
         if not can_see_server(server_id):
             server_id = "all"  # private server, visitor not a member: no ranking on it
     if period not in PERIOD_MAP:
@@ -139,7 +139,7 @@ def load_servers() -> tuple[list[dict], int]:
     page = request.args.get("page", 1, type=int)
     search_query = request.args.get("q", "").strip()
 
-    from app.server_admin import hidden_servers
+    from app.servers.management import hidden_servers
 
     results = cache.get_or_set(("servers", period), RANKING_CACHE_SECONDS, lambda: compute_server_ranking(period))
     # Private servers the visitor may not see: listed with a padlock and their totals in the all-time list only;

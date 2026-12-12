@@ -4,17 +4,17 @@ from flask import Blueprint, abort, redirect, render_template, request, url_for
 
 from app.auth import get_current_user
 from app.database import Users
-from app.gamification import calculate_user_xp_and_level, calculate_user_badges, member_votes
-from app.profile_records import (
+from app.profile.gamification import calculate_user_xp_and_level, calculate_user_badges, member_votes
+from app.profile.records import (
     DEFAULT_PINNED_RECORDS,
     MAX_FEATURED_BADGES,
     MAX_PINNED_RECORDS,
     RECORD_CATALOG,
     featured_badges,
 )
-from app.profile_gallery import BANNERS, banner_url, gallery
+from app.profile.gallery import BANNERS, banner_url, gallery
 from app.pages.profile import load_profile_extras, load_user_charts_data, load_user_profile_stats
-from app.profile_settings import (
+from app.profile.settings import (
     BACKGROUND_COLORS,
     BACKGROUND_HEX,
     DISCORD_ACCENT,
@@ -28,7 +28,7 @@ from app.profile_settings import (
     save_profile_settings,
 )
 from app.security import valid_csrf
-from app.security_log import record as security_event
+from app.admin.security_log import record as security_event
 from app.i18n import current_lang, tr
 
 customize_bp = Blueprint("customize", __name__)

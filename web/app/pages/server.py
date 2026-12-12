@@ -8,7 +8,7 @@ from peewee import JOIN, fn
 from app.cache import cache
 from app.database import Servers, Stats, UserPresence, Users, VoiceSessions
 from app.formatting import ConvertSecondsToTime, get_user_timezone
-from app.gamification import calculate_user_xp_and_level
+from app.profile.gamification import calculate_user_xp_and_level
 from app.i18n import day_month, month_year, tr
 from app.stats.activity import get_hourly_activity_distribution, get_recent_voice_sessions, get_server_channels_messages_breakdown, get_server_channels_voice_breakdown
 from app.stats.presence import format_presence, get_server_live_status

@@ -11,11 +11,11 @@ The list of managers and the private mode are the owner's only.
 """
 
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 from zoneinfo import available_timezones
 
 from app.cache import cache
-from app.database import db, safe_rows
+from app.database import db, safe_rows, utc_now
 
 log = logging.getLogger(__name__)
 
@@ -53,10 +53,6 @@ def invite_url(server_id: int | str | None = None) -> str:
     if server_id:
         url += f"&guild_id={int(server_id)}&disable_guild_select=true"
     return url
-
-
-def _now() -> datetime:
-    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 # ------------------------------------------------------------------------------------------------ the bot's copy
@@ -231,7 +227,7 @@ def save_private(server_id: int, private: bool, by: int) -> bool:
         db.execute_sql(
             "INSERT INTO server_settings (server_id, private, updated_at, updated_by) VALUES (%s, %s, %s, %s) "
             "ON CONFLICT (server_id) DO UPDATE SET private = EXCLUDED.private, updated_at = EXCLUDED.updated_at, "
-            "updated_by = EXCLUDED.updated_by", (int(server_id), bool(private), _now(), int(by)))
+            "updated_by = EXCLUDED.updated_by", (int(server_id), bool(private), utc_now(), int(by)))
     except Exception:
         db.rollback()
         return False
@@ -266,7 +262,7 @@ def save_timezone(server_id: int, tz: str, by: int) -> bool:
         db.execute_sql(
             "INSERT INTO server_settings (server_id, timezone, updated_at, updated_by) VALUES (%s, %s, %s, %s) "
             "ON CONFLICT (server_id) DO UPDATE SET timezone = EXCLUDED.timezone, updated_at = EXCLUDED.updated_at, "
-            "updated_by = EXCLUDED.updated_by", (int(server_id), tz, _now(), int(by)))
+            "updated_by = EXCLUDED.updated_by", (int(server_id), tz, utc_now(), int(by)))
     except Exception:
         db.rollback()
         return False
@@ -348,7 +344,7 @@ def save_levelup(server_id: int, form: dict, by: int) -> str | None:
             "min_level = EXCLUDED.min_level, every = EXCLUDED.every, with_card = EXCLUDED.with_card, "
             "updated_at = EXCLUDED.updated_at, updated_by = EXCLUDED.updated_by",
             (int(server_id), values["enabled"], values["channel_id"], values["same_channel"], values["message"], values["mention"],
-             values["min_level"], values["every"], values["with_card"], _now(), int(by)))
+             values["min_level"], values["every"], values["with_card"], utc_now(), int(by)))
     except Exception:
         db.rollback()
         return "error"
@@ -414,7 +410,7 @@ def save_reports(server_id: int, form: dict, by: int) -> str | None:
                 "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT (server_id, kind) DO UPDATE SET enabled = EXCLUDED.enabled, "
                 "channel_id = EXCLUDED.channel_id, hour = EXCLUDED.hour, weekday = EXCLUDED.weekday, mention_role_id = EXCLUDED.mention_role_id, "
                 "updated_at = EXCLUDED.updated_at, updated_by = EXCLUDED.updated_by",
-                (int(server_id), kind, enabled, channel, hour, weekday, role, _now(), int(by)))
+                (int(server_id), kind, enabled, channel, hour, weekday, role, utc_now(), int(by)))
     except Exception:
         db.rollback()
         return "error"
@@ -436,12 +432,12 @@ def request_report_test(server_id: int, kind: str, by: int) -> str | None:
     if not get_reports(server_id)[kind]["channel_id"]:
         return "channel"
     recent = safe_rows("SELECT 1 FROM report_requests WHERE server_id = %s AND created_at > %s",
-                   (int(server_id), _now() - timedelta(seconds=REPORT_TEST_COOLDOWN)))
+                   (int(server_id), utc_now() - timedelta(seconds=REPORT_TEST_COOLDOWN)))
     if recent:
         return "wait"
     try:
         db.execute_sql("INSERT INTO report_requests (server_id, kind, requested_by, created_at) VALUES (%s, %s, %s, %s)",
-                       (int(server_id), kind, int(by), _now()))
+                       (int(server_id), kind, int(by), utc_now()))
     except Exception:
         db.rollback()
         return "error"
@@ -455,7 +451,7 @@ def report_history(server_id: int, limit: int = 12) -> list[dict]:
         "FROM report_runs WHERE server_id = %s "
         "UNION ALL SELECT created_at, kind, NULL, ok, detail, TRUE, done_at IS NULL AND created_at > %s FROM report_requests WHERE server_id = %s) x "
         "ORDER BY at DESC LIMIT %s",
-        (int(server_id), _now() - timedelta(hours=1), int(server_id), limit))
+        (int(server_id), utc_now() - timedelta(hours=1), int(server_id), limit))
     return [{"at": at, "kind": kind, "period": period, "ok": ok, "detail": detail, "test": test, "pending": pending}
             for at, kind, period, ok, detail, test, pending in rows]
 
@@ -594,7 +590,7 @@ def save_roles(server_id: int, form: dict, by: int) -> str | None:
                 "INSERT INTO server_roles (server_id, enabled, remove_unmet, updated_at, updated_by) VALUES (%s, %s, %s, %s, %s) "
                 "ON CONFLICT (server_id) DO UPDATE SET enabled = EXCLUDED.enabled, remove_unmet = EXCLUDED.remove_unmet, "
                 "updated_at = EXCLUDED.updated_at, updated_by = EXCLUDED.updated_by",
-                (sid, enabled, remove, _now(), int(by)))
+                (sid, enabled, remove, utc_now(), int(by)))
             db.execute_sql("DELETE FROM server_role_tiers WHERE server_id = %s", (sid,))
             db.execute_sql("DELETE FROM server_role_ladders WHERE server_id = %s", (sid,))
             db.execute_sql("DELETE FROM server_role_rules WHERE server_id = %s", (sid,))  # web 3.46.0 rows, replaced
@@ -620,7 +616,7 @@ def role_member_metrics(server_id: int) -> list[list]:
     """Activity of each member of the server as the rules read it, without who they are (live preview of the Roles
     tab): [voice hours in total, voice hours over 30 days, messages, messages over 30 days, level on the server].
     Same reading as the bot (database/roles.go)."""
-    from app.gamification import calculate_user_xp_and_level
+    from app.profile.gamification import calculate_user_xp_and_level
 
     def load():
         sid = int(server_id)
@@ -694,7 +690,7 @@ def add_manager(server_id: int, user_id: int, by: int) -> str | None:
         return "full"
     try:
         db.execute_sql("INSERT INTO server_managers (server_id, user_id, added_by, added_at) VALUES (%s, %s, %s, %s) "
-                       "ON CONFLICT DO NOTHING", (int(server_id), int(user_id), int(by), _now()))
+                       "ON CONFLICT DO NOTHING", (int(server_id), int(user_id), int(by), utc_now()))
     except Exception:
         db.rollback()
         return "error"
@@ -725,7 +721,7 @@ def log_action(server_id: int, feature: str, action: str, actor: int | None = No
     try:
         db.execute_sql("INSERT INTO server_feature_log (server_id, created_at, feature, action, actor_id, target_id, ok, detail) "
                        "VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
-                       (int(server_id), _now(), feature[:16], action[:32], actor, target, ok, (detail or None) and detail[:500]))
+                       (int(server_id), utc_now(), feature[:16], action[:32], actor, target, ok, (detail or None) and detail[:500]))
     except Exception:
         db.rollback()
         log.warning("Server journal line not written (%s %s)", feature, action)

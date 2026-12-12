@@ -58,7 +58,7 @@ Application web moderne permettant de visualiser et d'analyser en temps réel le
 ## 📜 Historique des Versions Précédentes (Version 2.4 - 05/09/2026)
 
 ### 1. ⚡ Système de Gamification en Temps Réel (Niveaux & XP)
-- **Moteur d'Expérience** (`app/gamification.py`) :
+- **Moteur d'Expérience** (`app/profile/gamification.py`) :
   - **Formule** : $1\text{ minute en vocal} = 1\text{ XP}$, $1\text{ message} = 5\text{ XP}$.
   - **Courbe quadratique** : $\text{Niveau} = \lfloor\sqrt{\text{XP} / 100}\rfloor + 1$.
   - Paliers progressifs avec calcul du pourcentage de complétion du niveau en cours.

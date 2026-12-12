@@ -10,7 +10,7 @@ from app.config import Config
 from app.database import init_app
 from app.security import init_security
 from app.i18n import LANGUAGES, BY_CODE, WEEKDAYS_SHORT, current_lang, normalize_lang, tr, js_catalog, format_number as i18n_format_number
-from app.flags import flag_svg
+from app.icons.flags import flag_svg
 from app.routes.home import home_bp
 from app.routes.top import top_bp
 from app.routes.users import users_bp
@@ -28,14 +28,14 @@ from app.routes.customize import customize_bp
 from app.routes.admin import admin_bp
 from app.routes.wrapped import wrapped_bp
 from app.routes.news import news_bp
-from app.analytics_tracking import init_tracking
-from app.security_log import init_security_log
-from app.best_records import init_best_records
-from app.badge_stats import init_badge_stats
+from app.admin.audience import init_tracking
+from app.admin.security_log import init_security_log
+from app.profile.best_records import init_best_records
+from app.profile.badges import init_badge_stats
 from app.topgg_votes import init_topgg_votes
-from app.admin import is_admin
-from app.server_admin import invite_url as bot_invite_url, managed_servers
-from app.pixel_icons import pixel_svg
+from app.admin.access import is_admin
+from app.servers.management import invite_url as bot_invite_url, managed_servers
+from app.icons.pixel import pixel_svg
 from app.auth import (
     auth_bp,
     get_current_user,
@@ -90,10 +90,10 @@ def create_app():
 
     # The tables come from database/migrations, applied before the site starts (web/migrate.py)
     # News articles (home page panel, admin "Actus"): the first articles
-    from app.news import init_news
+    from app.announcements.news import init_news
     init_news()
     # Patch notes on the official Discord server: this version's CHANGELOG entries for the bot to post
-    from app.patchnotes import init_patchnotes
+    from app.announcements.patchnotes import init_patchnotes
     init_patchnotes()
 
     @app.before_request
@@ -115,7 +115,7 @@ def create_app():
             session.permanent = True
             # Sessions opened before v3.25.1 never stored the Discord name of the account: once per session
             if not session.get("identity_saved"):
-                from app.analytics_tracking import remember_identity
+                from app.admin.audience import remember_identity
                 user = session["user"]
                 remember_identity(user.get("id"), user.get("username"), user.get("avatar"))
                 session["identity_saved"] = True
@@ -171,7 +171,7 @@ def create_app():
     def news_panel():
         """The news dialog of every page (articles, latest versions), in the visitor's language."""
         from app.i18n import current_lang
-        from app.news import panel
+        from app.announcements.news import panel
         return panel(current_lang() != "fr")
     app.jinja_env.globals['news_panel'] = news_panel  # {% set np = news_panel() %}
 
@@ -204,7 +204,7 @@ def create_app():
     app.jinja_env.globals['short_date'] = short_date
 
     # Wrapped: the latest year with one, and whether it is open (links of the account menu and the profiles)
-    from app import wrapped as _wrapped
+    from app.tools import wrapped as _wrapped
     app.jinja_env.globals['wrapped_year'] = max(_wrapped.OPEN_AT)
     app.jinja_env.globals['wrapped_open'] = lambda: _wrapped.is_open(max(_wrapped.OPEN_AT))
 

@@ -16,7 +16,7 @@ import re
 import unicodedata
 from datetime import datetime, timedelta, timezone
 
-from app.database import db, safe_rows
+from app.database import db, safe_rows, utc_now
 
 TAGS = ("announce", "event", "feature", "maintenance")
 STATUSES = ("draft", "published")
@@ -27,10 +27,6 @@ POST_COOLDOWN_SECONDS = 60
 COLUMNS = ("id", "slug", "tag", "title_fr", "title_en", "summary_fr", "summary_en", "body_fr", "body_en", "cover_id",
            "button_fr", "button_en", "button_url", "pinned", "in_bar", "status", "publish_at", "expire_at", "views",
            "created_at", "updated_at", "discord_requested_at", "discord_posted_at", "discord_ok", "discord_detail")
-
-
-def _now() -> datetime:
-    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 def init_news() -> None:
@@ -83,7 +79,7 @@ def _insert_seed(seed: tuple) -> None:
             "INSERT INTO news_articles (slug, tag, pinned, publish_at, title_fr, title_en, summary_fr, summary_en, body_fr, body_en, "
             "button_fr, button_en, button_url, in_bar, status, expire_at) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, "
             "FALSE, 'published', %s) ON CONFLICT (slug) DO NOTHING",
-            (slug, tag, pinned, _now() - timedelta(minutes=minutes), *texts, url, SEEDS_EXPIRE))
+            (slug, tag, pinned, utc_now() - timedelta(minutes=minutes), *texts, url, SEEDS_EXPIRE))
     except Exception:
         db.rollback()
 
@@ -166,7 +162,7 @@ def get_by_slug(slug: str) -> dict | None:
 
 
 def is_live(a: dict, now: datetime | None = None) -> bool:
-    now = now or _now()
+    now = now or utc_now()
     if a["status"] != "published":
         return False
     if a["publish_at"] and datetime.fromisoformat(a["publish_at"]) > now:
@@ -183,7 +179,7 @@ def localized(a: dict, english: bool) -> dict:
 
 def live(english: bool, limit: int = 10) -> list[dict]:
     """Published articles shown now, pinned first, newest first (the home page panel)."""
-    now = _now()
+    now = utc_now()
     out = [localized(a, english) for a in all_articles() if is_live(a, now)]
     return out[:limit]
 
@@ -202,7 +198,7 @@ def panel(english: bool) -> dict:
     versions of the site and the bot, and a key that changes with the newest of them (the "something new" dot).
     Kept a minute; forgotten at once when an article is saved or deleted."""
     from app.cache import cache
-    from app.patchnotes import recent
+    from app.announcements.patchnotes import recent
 
     def build() -> dict:
         try:
@@ -264,14 +260,14 @@ def save(form: dict, by: int) -> tuple[int | None, str | None]:
     if publish_at and expire_at and expire_at <= publish_at:
         return None, "dates"
     if status == "published" and not publish_at:
-        publish_at = _now()
+        publish_at = utc_now()
     values = {
         "tag": tag, "title_fr": title_fr, "title_en": (form.get("title_en") or "").strip()[:160],
         "summary_fr": (form.get("summary_fr") or "").strip()[:300], "summary_en": (form.get("summary_en") or "").strip()[:300],
         "body_fr": (form.get("body_fr") or "").strip()[:20000], "body_en": (form.get("body_en") or "").strip()[:20000],
         "cover_id": cover_id, "button_fr": (form.get("button_fr") or "").strip()[:60], "button_en": (form.get("button_en") or "").strip()[:60],
         "button_url": url, "pinned": form.get("pinned") == "1", "status": status,
-        "publish_at": publish_at, "expire_at": expire_at, "updated_at": _now(), "updated_by": int(by),
+        "publish_at": publish_at, "expire_at": expire_at, "updated_at": utc_now(), "updated_by": int(by),
     }
     article_id = form.get("id")
     try:
@@ -346,8 +342,8 @@ def get_settings() -> dict:
 
 def save_settings(form: dict, by: int) -> str | None:
     """The channel where the bot posts the articles. None when saved, else "server", "channel" or "error"."""
-    from app import patchnotes as pn
-    from app import server_admin as sa
+    from app.announcements import patchnotes as pn
+    from app.servers import management as sa
 
     server = form.get("server_id") or ""
     channel = form.get("channel_id") or ""
@@ -365,7 +361,7 @@ def save_settings(form: dict, by: int) -> str | None:
             "INSERT INTO news_settings (id, server_id, channel_id, mention_role_id, updated_at, updated_by) VALUES (1, %s, %s, %s, %s, %s) "
             "ON CONFLICT (id) DO UPDATE SET server_id = EXCLUDED.server_id, channel_id = EXCLUDED.channel_id, "
             "mention_role_id = EXCLUDED.mention_role_id, updated_at = EXCLUDED.updated_at, updated_by = EXCLUDED.updated_by",
-            (int(server) if server else None, int(channel) if channel else None, int(role) if role else None, _now(), int(by)))
+            (int(server) if server else None, int(channel) if channel else None, int(role) if role else None, utc_now(), int(by)))
     except Exception:
         db.rollback()
         return "error"
@@ -382,11 +378,11 @@ def request_post(article_id: int) -> str | None:
         return "error"
     if a["status"] != "published":
         return "draft"
-    if safe_rows("SELECT 1 FROM news_articles WHERE discord_requested_at > %s", (_now() - timedelta(seconds=POST_COOLDOWN_SECONDS),)):
+    if safe_rows("SELECT 1 FROM news_articles WHERE discord_requested_at > %s", (utc_now() - timedelta(seconds=POST_COOLDOWN_SECONDS),)):
         return "wait"
     try:
         db.execute_sql("UPDATE news_articles SET discord_requested_at = %s, discord_posted_at = NULL, discord_ok = NULL, "
-                       "discord_detail = NULL WHERE id = %s", (_now(), int(article_id)))
+                       "discord_detail = NULL WHERE id = %s", (utc_now(), int(article_id)))
     except Exception:
         db.rollback()
         return "error"

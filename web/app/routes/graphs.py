@@ -1,6 +1,6 @@
 """Data visualization and analytics graph routes."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 
 from flask import Blueprint, jsonify, render_template
 
@@ -8,6 +8,7 @@ from app.formatting import get_user_timezone
 from app.i18n import current_lang
 from app.stats.presence import LIVE_VOICE_CACHE_SECONDS, live_voice_count
 from app.pages.analytics import get_cached_graphs_data, warm_graphs_cache, window_activity
+from app.database import utc_now
 
 graphs_bp = Blueprint("graphs", __name__)
 
@@ -44,7 +45,7 @@ def api_live_graphs():
     from app.stats.totals import site_totals
 
     def compute() -> dict:
-        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        now = utc_now()
         cur = window_activity(now - timedelta(days=30))
         prev = window_activity(now - timedelta(days=60), now - timedelta(days=30))
         return dict(site_totals(), voice_30d_secs=cur["seconds"], in_voice_30d_sessions=cur["sessions"],

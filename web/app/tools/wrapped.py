@@ -147,7 +147,7 @@ def _activity_before(user_id: int, moment: datetime) -> tuple[float, int]:
 
 def _prestige(user_id: int, year: int) -> tuple[int, int] | None:
     """Prestige at the start and at the end of the year (voice, messages and top.gg votes up to then)."""
-    from app.gamification import calculate_user_xp_and_level
+    from app.profile.gamification import calculate_user_xp_and_level
     from app.topgg_votes import vote_counts
 
     start, end = year_bounds(year)

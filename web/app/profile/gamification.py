@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from app.i18n import format_number, tr
-from app.pixel_icons import pixel_svg
+from app.icons.pixel import pixel_svg
 
 
 # Titles by level (v3.30.0): (from level, French, English, color group). Round levels, ranking words of
@@ -210,7 +210,7 @@ def badge_values(stats: dict[str, Any]) -> tuple[dict[str, Any], dict | None]:
     # ever reached are stored (best_records), and the badge keeps the higher tier of now and of that record
     records = stats.get("best_records")
     if records is None and str(stats.get("user_id") or "").isdigit():
-        from app.best_records import get_best_records
+        from app.profile.best_records import get_best_records
         records = get_best_records(int(stats["user_id"]))
     if records:
         # Best of now and of the record: a better (lower) spot wins, at the same spot the most hours count

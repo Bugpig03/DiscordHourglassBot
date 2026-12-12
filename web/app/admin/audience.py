@@ -24,7 +24,8 @@ from zoneinfo import ZoneInfo
 from flask import g, request
 from peewee import DatabaseError
 
-from app.database import db
+from app.background import HourlyWarning, OncePerDay, start_periodic
+from app.database import db, utc_now
 from app.i18n import current_lang
 
 log = logging.getLogger(__name__)
@@ -66,9 +67,9 @@ _visitors: dict[tuple, tuple[bool, str]] = {}           # (day, hash) -> (is_mob
 _active_accounts: set[tuple] = set()                    # (day, user_id) of logged-in members browsing the site
 _pending_searches: dict[str, tuple[str, float, object]] = {}  # visitor -> (term, last_seen, day)
 _salts: dict[object, str] = {}
-_thread_started = False
-_last_cleanup_day = None
-_last_error_log = 0.0
+_cleanup = OncePerDay()
+enabled = True  # scripts/security_check.py switches it off: its attacks are not visits
+_write_warning = HourlyWarning(log)
 
 
 def _today():
@@ -76,17 +77,7 @@ def _today():
 
 
 def _start_flusher() -> None:
-    global _thread_started
-    if _thread_started:
-        return
-    _thread_started = True
-
-    def loop():
-        while True:
-            time.sleep(FLUSH_INTERVAL_SECONDS)
-            flush()
-
-    threading.Thread(target=loop, name="audience-flush", daemon=True).start()
+    start_periodic("audience-flush", FLUSH_INTERVAL_SECONDS, flush)
 
 
 # ------------------------------------------------------------------------------
@@ -140,6 +131,8 @@ def _referrer_domain() -> str | None:
 
 def record_response(response) -> None:
     """after_request hook: count real page views and error statuses."""
+    if not enabled:
+        return
     status = response.status_code
     path = request.path
     if status in (404, 429, 500):
@@ -188,7 +181,7 @@ def record_response(response) -> None:
 
 def record_search(term: str) -> None:
     """Live search sends one request per keystroke: keep only the last term of each typing burst."""
-    if _is_bot():
+    if not enabled or _is_bot():
         return
     term = " ".join(term.lower().split())[:40]
     if len(term) < 2:
@@ -211,7 +204,9 @@ def record_search(term: str) -> None:
 
 def record_login(user_id: int | str, username: str | None = None, avatar: str | None = None) -> None:
     """A Discord login (rare): written immediately, with the Discord name and avatar of the account."""
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    if not enabled:
+        return
+    now = utc_now()
     try:
         db.execute_sql(
             "INSERT INTO web_accounts (user_id, first_login_at, last_login_at, login_count, username, avatar) "
@@ -227,7 +222,7 @@ def record_login(user_id: int | str, username: str | None = None, avatar: str | 
 
 def remember_identity(user_id: int | str, username: str | None, avatar: str | None) -> None:
     """Store the Discord name and avatar of an account already logged in (sessions opened before v3.25.1)."""
-    if not username:
+    if not enabled or not username:
         return
     try:
         db.execute_sql("UPDATE web_accounts SET username = %s, avatar = %s WHERE user_id = %s AND username IS NULL",
@@ -258,7 +253,6 @@ _UPSERTS = {
 
 def flush(settle_all: bool = False) -> None:
     """Write the in-memory counters to the database (called every minute, or directly by tests)."""
-    global _last_error_log
     now = time.monotonic()
     with _lock:
         for who, (term, seen, day) in list(_pending_searches.items()):
@@ -290,18 +284,14 @@ def flush(settle_all: bool = False) -> None:
                         visitors,
                     )
     except Exception as e:  # never break the worker for statistics
-        if time.monotonic() - _last_error_log > 3600:
-            log.warning("Audience statistics could not be written (dropped this minute): %s", e)
-            _last_error_log = time.monotonic()
+        _write_warning.warn("Audience statistics could not be written (dropped this minute): %s", e)
     _cleanup_once_a_day()
 
 
 def _cleanup_once_a_day() -> None:
-    global _last_cleanup_day
     today = _today()
-    if _last_cleanup_day == today:
+    if not _cleanup.due(today):
         return
-    _last_cleanup_day = today
     try:
         with db.connection_context():
             db.execute_sql("DELETE FROM web_daily_salt WHERE day < %s", (today,))

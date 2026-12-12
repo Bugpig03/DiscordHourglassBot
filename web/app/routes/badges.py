@@ -1,5 +1,5 @@
 """Badge pages (/badge/<id>): how rare each tier is, who holds it and since when, the latest unlocks and who is
-about to climb. Opened from a badge on a profile; reads the tables filled every hour by app.badge_stats.
+about to climb. Opened from a badge on a profile; reads the tables filled every hour by app.profile.badges.
 
 Members with a private profile or hidden badges count in the rarity but are never named.
 """
@@ -9,12 +9,12 @@ from datetime import date
 
 from flask import Blueprint, abort, render_template, request
 
-from app.badge_stats import DEFS, IMPORT_DAY
+from app.profile.badges import DEFS, IMPORT_DAY
 from app.cache import cache
 from app.database import db
-from app.gamification import TIERS, _current_text, _threshold_text, pixel_svg
+from app.profile.gamification import TIERS, _current_text, _threshold_text, pixel_svg
 from app.i18n import current_lang, day_month_year, label, tr
-from app.profile_settings import resolve_layout
+from app.profile.settings import resolve_layout
 
 badges_bp = Blueprint("badges", __name__)
 
@@ -152,7 +152,7 @@ def badge_page(badge_id: str):
             "SELECT server_id, servername FROM servers WHERE server_id IN (SELECT DISTINCT server_id FROM stats) "
             "ORDER BY LOWER(servername)").fetchall()])
     # Private servers the visitor is not a member of: neither offered nor accepted (their member list stays theirs)
-    from app.server_admin import hidden_servers
+    from app.servers.management import hidden_servers
     hidden = hidden_servers()
     servers = [s for s in servers if s["id"] not in hidden]
     if server_id is not None and not any(s["id"] == server_id for s in servers):

@@ -5,10 +5,10 @@ from peewee import JOIN, fn
 
 from app.auth import can_view_user_presence
 from app.database import Stats, Users
-from app.gamification import build_badge_overview, calculate_user_badges, calculate_user_xp_and_level
+from app.profile.gamification import build_badge_overview, calculate_user_badges, calculate_user_xp_and_level
 from app.i18n import current_lang, tr
-from app.profile_records import featured_badges, pinned_records
-from app.profile_settings import get_profile_settings, resolve_layout, resolve_profile_theme
+from app.profile.records import featured_badges, pinned_records
+from app.profile.settings import get_profile_settings, resolve_layout, resolve_profile_theme
 from app.stats.totals import get_activity_sum_last_X_days, get_total_message_by_user_id
 from app.topgg_votes import VOTE_URL, user_votes, vote_totals
 from app.pages.profile import load_profile_extras, load_user_charts_data, load_user_profile_stats
@@ -154,7 +154,7 @@ def profile(username: str):
 
     # Private servers the visitor is not a member of: name, icon and padlock only, at the end of the list; the
     # member's own totals, level and badges above do not change
-    from app.server_admin import hidden_servers
+    from app.servers.management import hidden_servers
     hidden = hidden_servers()
     if hidden:
         shown, locked = [], []

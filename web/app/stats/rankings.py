@@ -5,8 +5,8 @@ from datetime import datetime, timedelta
 from peewee import JOIN, SQL, fn
 
 from app.cache import cache
-from app.database import MessageEvents, Servers, Stats, Users, VoiceSessions
-from app.gamification import calculate_user_xp_and_level
+from app.database import MessageEvents, Servers, Stats, Users, VoiceSessions, utc_now
+from app.profile.gamification import calculate_user_xp_and_level
 from app.stats.totals import get_bot_user_ids
 from app.topgg_votes import CACHE_SECONDS as VOTES_CACHE_SECONDS, vote_counts
 
@@ -189,7 +189,7 @@ def server_arrivals() -> dict:
 def _vote_counts(period: str) -> dict:
     """Votes of every member in the period, and in the same window N days earlier (rank movement)."""
     def compute():
-        now = datetime.utcnow()
+        now = utc_now()
         days, shift = PERIOD_MAP.get(period), timedelta(days=move_days(period))
         start = now - timedelta(days=days) if days else None
         return vote_counts(start, start - shift if start else None, now - shift)
@@ -235,7 +235,7 @@ def _add_previous(results: list[dict], key: str, period: str, server_id: str = "
     """Fill prev_seconds / prev_messages: the figures of each row move_days() ago."""
     search_day = PERIOD_MAP.get(period)
     shift = move_days(period)
-    now = datetime.utcnow()
+    now = utc_now()
     group_by = "user_id" if key == "user_id" else "server_id"
     if search_day:
         voice, msgs = _activity_maps(group_by, now - timedelta(days=search_day + shift), now - timedelta(days=shift), server_id)
@@ -292,7 +292,7 @@ def compute_user_ranking(period: str, server_id: str) -> list[dict]:
 
     # Fast batch aggregation when a period filter is requested
     if search_day:
-        now = datetime.utcnow()
+        now = utc_now()
         since_days = now - timedelta(days=search_day)
 
         voice_q = (
@@ -398,7 +398,7 @@ def _prestige_map() -> dict:
                   db.execute_sql("SELECT user_id, SUM(seconds), SUM(messages) FROM stats GROUP BY user_id").fetchall()}
         votes = vote_totals()
         # What was earned over the last move_days: removed to get the prestige XP back then (rank movement)
-        now = datetime.utcnow()
+        now = utc_now()
         since = now - timedelta(days=move_days("all"))
         recent_voice, recent_msgs = _activity_maps("user_id", since, None, "all")
         recent_votes = vote_counts(since, None, now)
@@ -427,7 +427,7 @@ def compute_server_ranking(period: str) -> list[dict]:
     )
 
     if search_day:
-        now = datetime.utcnow()
+        now = utc_now()
         since_days = now - timedelta(days=search_day)
 
         voice_q = (
