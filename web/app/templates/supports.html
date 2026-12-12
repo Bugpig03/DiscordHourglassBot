@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{{ t('supports.title') }}{% endblock %}
+{% block title %}{{ tr('Documentation & Support - Hourglass', 'Documentation & Support - Hourglass') }}{% endblock %}
 
 {% macro tip(text) %}<span class="help-info" data-tip="{{ text }}" tabindex="0" role="note" aria-label="{{ text }}">?</span>{% endmacro %}
 
@@ -137,11 +137,11 @@
     <div class="hg-card help-card">
         <h2 class="help-card-title">{{ pixel_icon('zap', 20) }}<span>{{ tr('Gagner de l’XP', 'Earning XP') }}</span></h2>
         <div class="help-xp">
-            <div class="help-xp-item is-cyan">{{ pixel_icon('mic', 18) }}<b>{{ t('supports.xp_voice_rate') }}</b><span>{{ t('supports.xp_voice_title') }}</span></div>
-            <div class="help-xp-item is-blurple">{{ pixel_icon('chat', 18) }}<b>{{ t('supports.xp_msg_rate') }}</b><span>{{ t('supports.xp_msg_title') }}</span></div>
+            <div class="help-xp-item is-cyan">{{ pixel_icon('mic', 18) }}<b>{{ tr('+1 XP / minute', '+1 XP / minute') }}</b><span>{{ tr('Temps en vocal', 'Voice Time') }}</span></div>
+            <div class="help-xp-item is-blurple">{{ pixel_icon('chat', 18) }}<b>{{ tr('+1 XP / message', '+1 XP / message') }}</b><span>{{ tr('Messages écrits', 'Chat Messages') }}</span></div>
             <div class="help-xp-item is-pink">{{ pixel_icon('heart', 18) }}<b>{{ tr('+{n} XP / vote', '+{n} XP / vote', n=xp_per_vote) }}</b><span>{{ tr('Votes pour Hourglass', 'Votes for Hourglass') }} {{ tip(tr('Chaque vote pour Hourglass sur top.gg vous rapporte {n} XP, soit autant que {n} minutes en vocal. On peut voter toutes les 12 heures. Les votes comptent pour votre prestige (tous serveurs), pas pour le niveau d’un serveur, et font aussi monter le badge Soutien.', 'Each vote for Hourglass on top.gg awards {n} XP, as much as {n} minutes in voice. You can vote every 12 hours. Votes count for your prestige (all servers), not for the level on one server, and also raise the Supporter badge.', n=xp_per_vote)) }}</span>{% if vote_url %}<a href="{{ vote_url }}" target="_blank" rel="noopener">{{ tr('Voter sur top.gg ↗', 'Vote on top.gg ↗') }}</a>{% endif %}</div>
         </div>
-        <p class="help-note">{{ t('supports.xp_curve_desc') }}</p>
+        <p class="help-note">{{ tr("La formule de niveau est progressive : Niveau = √(XP / 100) + 1. Plus le niveau est élevé, plus le palier d'XP suivant est exigeant.", 'The leveling formula is progressive: Level = √(XP / 100) + 1. Higher levels require progressively more XP to level up.') }}</p>
     </div>
 
     <div class="hg-card help-card" id="prestige">
@@ -286,9 +286,9 @@
 <section id="tab-liens" class="graphs-tab-pane help-pane" data-pane="liens" hidden>
     <div class="help-tiles">
         <div class="help-tile is-blurple">
-            <div class="help-tile-head"><span class="help-tile-icon">{{ pixel_icon('discord', 18) }}</span><h3>{{ t('supports.discord_title') }}</h3></div>
-            <p>{{ t('supports.discord_desc') }}</p>
-            <a class="help-tile-link" href="https://discord.gg/WU3mTwkGZV" target="_blank" rel="noopener noreferrer">{{ t('supports.discord_btn') }} ↗</a>
+            <div class="help-tile-head"><span class="help-tile-icon">{{ pixel_icon('discord', 18) }}</span><h3>{{ tr('Serveur Discord Officiel', 'Official Discord Server') }}</h3></div>
+            <p>{{ tr('Rejoignez la communauté Discord officielle de Hourglass pour signaler des bugs, proposer des suggestions ou demander la gestion/suppression de vos données.', 'Join the official Hourglass Discord community to report bugs, suggest features, or request the management/deletion of your data.') }}</p>
+            <a class="help-tile-link" href="https://discord.gg/WU3mTwkGZV" target="_blank" rel="noopener noreferrer">{{ tr('Rejoindre le serveur Discord', 'Join Discord Server') }} ↗</a>
         </div>
         {% if vote_url %}
         <div class="help-tile is-pink">
@@ -298,14 +298,14 @@
         </div>
         {% endif %}
         <div class="help-tile is-cyan">
-            <div class="help-tile-head"><span class="help-tile-icon">{{ pixel_icon('terminal', 18) }}</span><h3>{{ t('supports.api_title') }}</h3></div>
-            <p>{{ t('supports.api_desc') }}</p>
-            <a class="help-tile-link" href="https://github.com/Bugpig03/DiscordHourglassBot/blob/main/web/API.md" target="_blank" rel="noopener noreferrer">{{ t('supports.api_btn') }}</a>
+            <div class="help-tile-head"><span class="help-tile-icon">{{ pixel_icon('terminal', 18) }}</span><h3>{{ tr('API', 'API') }}</h3></div>
+            <p>{{ tr("Ce bot propose une API publique, sans clé afin de récupérer des données (stats) via des endpoints. Vous pouvez utiliser l'API en vous aidant de la documentation.", 'This bot provides a public, keyless REST API to retrieve data (stats) via endpoints. You can use the API with the help of the documentation.') }}</p>
+            <a class="help-tile-link" href="https://github.com/Bugpig03/DiscordHourglassBot/blob/main/web/API.md" target="_blank" rel="noopener noreferrer">{{ tr("Consulter la documentation de l'API →", 'View API documentation →') }}</a>
         </div>
         <div class="help-tile is-green">
-            <div class="help-tile-head"><span class="help-tile-icon">{{ pixel_icon('book', 18) }}</span><h3>{{ t('supports.source_title') }}</h3></div>
-            <p>{{ t('supports.source_desc') }}</p>
-            <a class="help-tile-link" href="https://github.com/Bugpig03/DiscordHourglassBot" target="_blank" rel="noopener noreferrer">{{ t('supports.source_btn') }}</a>
+            <div class="help-tile-head"><span class="help-tile-icon">{{ pixel_icon('book', 18) }}</span><h3>{{ tr('Code Source & Contribution', 'Source Code & Contributing') }}</h3></div>
+            <p>{{ tr('Le projet Hourglass est entièrement open source. Vous pouvez inspecter le code, ouvrir une issue ou proposer une pull request.', 'The Hourglass project is fully open source. You can inspect the code, open an issue, or submit a pull request.') }}</p>
+            <a class="help-tile-link" href="https://github.com/Bugpig03/DiscordHourglassBot" target="_blank" rel="noopener noreferrer">{{ tr('Consulter le dépôt GitHub →', 'View GitHub Repository →') }}</a>
         </div>
         <div class="help-tile is-purple">
             <div class="help-tile-head"><span class="help-tile-icon">{{ pixel_icon('shield', 18) }}</span><h3>{{ tr('Confidentialité et conditions', 'Privacy and terms') }}</h3></div>

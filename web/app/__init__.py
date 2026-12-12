@@ -9,7 +9,6 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from app.config import Config
 from app.database import init_app
 from app.security import init_security
-from app.translations import get_text
 from app.i18n import LANGUAGES, BY_CODE, WEEKDAYS_SHORT, current_lang, normalize_lang, tr, js_catalog, format_number as i18n_format_number
 from app.flags import flag_svg
 from app.routes.home import home_bp
@@ -216,6 +215,12 @@ def create_app():
         except OSError:
             return 0
 
+    def app_version_label() -> str:
+        """Footer: "version 3.57.3 - 12/12/2026", read from the CHANGELOG (same text in every language)."""
+        from app.config import load_app_version
+        ver, date = load_app_version()
+        return f"version {ver} - {date}"
+
     @app.context_processor
     def inject_i18n():
         """Inject current language, detected timezone, and translation helper into all templates."""
@@ -245,7 +250,7 @@ def create_app():
             "can_view_user_sessions": can_view_user_sessions,
             "can_view_user_presence": can_view_user_presence,
             "can_view_server_private_data": can_view_server_private_data,
-            "t": lambda key, **kwargs: get_text(key, lang=lang, **kwargs)
+            "app_version_label": app_version_label,
         }
 
     @app.route("/favicon.ico")

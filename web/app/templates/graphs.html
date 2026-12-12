@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 
-{% block title %}{{ t('graphs.title') }}{% endblock %}
+{% block title %}{{ tr('Graphiques & Statistiques - Hourglass', 'Graphs & Statistics - Hourglass') }}{% endblock %}
 
-{% macro loading() %}<div class="chart-loading-overlay"><div class="chart-spinner-ring"></div><span class="chart-spinner-text">{{ t('graphs.loading') }}</span></div>{% endmacro %}
+{% macro loading() %}<div class="chart-loading-overlay"><div class="chart-spinner-ring"></div><span class="chart-spinner-text">{{ tr('Chargement des analyses...', 'Loading analytics...') }}</span></div>{% endmacro %}
 
 {% macro fact(id, label, tone) %}
 <span class="profile-fact an-fact t-{{ tone }}" id="fact-{{ id }}"><b id="kpi-{{ id }}"><span class="kpi-skeleton"></span></b> {{ label }} <span class="an-delta" id="delta-{{ id }}"></span></span>

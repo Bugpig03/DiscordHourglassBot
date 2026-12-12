@@ -271,7 +271,7 @@
                         </div>
                         <div class="profile-level-body">
                             <div class="profile-level-line">
-                                <strong>{{ t('profile.level_badge', level=xp.level) }}</strong>
+                                <strong>{{ tr('Prestige {level}', 'Prestige {level}', level=xp.level) }}</strong>
                                 <span class="user-level-pct">{{ xp.progress_percent | num(1) }} %</span>
                             </div>
                             <div class="user-xp-bar-bg"><div class="user-xp-bar-fill" style="width: {{ xp.progress_percent }}%;"></div></div>

@@ -26,17 +26,17 @@
                     <span class="medium-bold-text text-overflow nomargin" style="font-size: 1.05rem;">
                         {{ user.username }}
                     </span>{{ owner_tag(user.user_id, server_owner_id) }}{{ bot_tag(user.user_id) }}
-                    <span class="user-level-tag {% if user.level >= 40 %}tier-master{% elif user.level >= 20 %}tier-veteran{% elif user.level >= 10 %}tier-adept{% else %}tier-novice{% endif %}" data-tip="{{ tr('Niveau sur ce serveur · prestige {p}', 'Level on this server · prestige {p}', p=user.prestige) }}">{{ t('common.level_tag', level=user.level) }}</span>
+                    <span class="user-level-tag {% if user.level >= 40 %}tier-master{% elif user.level >= 20 %}tier-veteran{% elif user.level >= 10 %}tier-adept{% else %}tier-novice{% endif %}" data-tip="{{ tr('Niveau sur ce serveur · prestige {p}', 'Level on this server · prestige {p}', p=user.prestige) }}">{{ tr('Nv. {level}', 'Lv. {level}', level=user.level) }}</span>
                 </div>
             </div>
 
             <!-- User Metrics Badges -->
             <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                 <span class="hours-fixed" style="font-size: 0.85rem; padding: 4px 12px;" data-tip="{{ user.formatted_time }}">
-                    <svg width="13" height="13" style="vertical-align: -2px; margin-right: 4px;" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="clock"><path d="M2 0h5v1h-5zM1 1h1v1h-1zM7 1h1v1h-1zM0 2h1v1h-1zM4 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM4 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM4 4h3v1h-3zM8 4h1v1h-1zM0 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM1 7h1v1h-1zM7 7h1v1h-1zM2 8h5v1h-5z"/></svg>{{ user.time_spent | thousands_fr }} {{ t('top.hours_unit') }}
+                    <svg width="13" height="13" style="vertical-align: -2px; margin-right: 4px;" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="clock"><path d="M2 0h5v1h-5zM1 1h1v1h-1zM7 1h1v1h-1zM0 2h1v1h-1zM4 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM4 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM4 4h3v1h-3zM8 4h1v1h-1zM0 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM1 7h1v1h-1zM7 7h1v1h-1zM2 8h5v1h-5z"/></svg>{{ user.time_spent | thousands_fr }} {{ tr('h', 'h') }}
                 </span>
                 <span class="messages-fixed" style="font-size: 0.85rem; padding: 4px 12px;">
-                    <svg width="13" height="13" style="vertical-align: -2px; margin-right: 4px;" aria-hidden="true" viewBox="0 -1 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="chat"><path d="M0 0h9v1h-9zM0 1h1v1h-1zM8 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM8 3h1v1h-1zM0 4h9v1h-9zM1 5h2v1h-2zM1 6h1v1h-1z"/></svg>{{ user.messages_count | thousands_fr }} {{ t('top.msgs_unit') }}
+                    <svg width="13" height="13" style="vertical-align: -2px; margin-right: 4px;" aria-hidden="true" viewBox="0 -1 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="chat"><path d="M0 0h9v1h-9zM0 1h1v1h-1zM8 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM8 3h1v1h-1zM0 4h9v1h-9zM1 5h2v1h-2zM1 6h1v1h-1z"/></svg>{{ user.messages_count | thousands_fr }} {{ tr('msgs', 'msgs') }}
                 </span>
             </div>
 

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{{ t('home.title') }}{% endblock %}
+{% block title %}{{ tr('Hourglass - Dashboard & Statistiques Discord', 'Hourglass - Dashboard & Discord Analytics') }}{% endblock %}
 
 {% block content %}
 {% set tag_names = {'announce': tr('Annonce', 'Announcement'), 'event': tr('Événement', 'Event'), 'feature': tr('Nouveauté', 'New feature'), 'maintenance': tr('Maintenance', 'Maintenance')} %}
@@ -14,19 +14,19 @@
 <!-- 1. Header (Néo Arène): who we are on the left, what happens right now on the right -->
 <section class="gray-box small-border-radius home-hero" data-live-url="{{ url_for('home.api_live_home') }}" data-live-sessions="{{ stats.in_voice_sessions }}">
     <div class="home-hero-main">
-        <span class="home-hero-status"><span class="hero-pulse-dot" aria-hidden="true"></span>{{ t('home.online_since') }}</span>
+        <span class="home-hero-status"><span class="hero-pulse-dot" aria-hidden="true"></span>{{ tr('Bot en ligne depuis le 28/04/2024', 'Bot online since 04/28/2024') }}</span>
         <h1 class="home-hero-title">Hourglass</h1>
         <p class="home-hero-sub">{{ tr('Le temps passé ensemble sur Discord, mesuré.', 'Time spent together on Discord, measured.') }}
-            <span class="home-hero-info" data-tip="{{ t('home.welcome_desc') }}" tabindex="0" role="note" aria-label="{{ t('home.welcome_desc') }}">?</span></p>
+            <span class="home-hero-info" data-tip="{{ tr("Hourglass analyse l'activité de vos serveurs Discord : suivi en temps réel du temps passé en vocal, volume des messages, membres actifs et visualisations graphiques avancées.", "Hourglass analyzes your Discord servers' activity: real-time voice time tracking, message volume analytics, active member rankings, and advanced data visualizations.") }}" tabindex="0" role="note" aria-label="{{ tr("Hourglass analyse l'activité de vos serveurs Discord : suivi en temps réel du temps passé en vocal, volume des messages, membres actifs et visualisations graphiques avancées.", "Hourglass analyzes your Discord servers' activity: real-time voice time tracking, message volume analytics, active member rankings, and advanced data visualizations.") }}">?</span></p>
         <div class="home-hero-actions">
             <a class="btn-hero-discord" href="{{ bot_invite_url }}" target="_blank" rel="noopener noreferrer">
                 <svg width="20" height="20" aria-hidden="true" viewBox="0 -0.5 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="discord"><path d="M1 0h2v1h-2zM6 0h2v1h-2zM0 1h9v1h-9zM0 2h9v1h-9zM0 3h2v1h-2zM3 3h3v1h-3zM7 3h2v1h-2zM0 4h2v1h-2zM3 4h3v1h-3zM7 4h2v1h-2zM0 5h9v1h-9zM0 6h3v1h-3zM6 6h3v1h-3zM1 7h1v1h-1zM7 7h1v1h-1z"/></svg>
-                <span>{{ t('home.invite_btn') }}</span>
+                <span>{{ tr('Inviter le bot sur Discord', 'Invite the bot on Discord') }}</span>
             </a>
             <a class="btn-hero-secondary btn-hero-vote" href="https://top.gg/bot/1210665993328926750/vote" target="_blank" rel="noopener noreferrer">
                 {{ pixel_icon('heart', 18) }}<span>{{ tr('Voter sur top.gg', 'Vote on top.gg') }}</span>
             </a>
-            <a class="home-hero-link" href="{{ url_for('top.top_users') }}">{{ t('home.explore_btn') }} ›</a>
+            <a class="home-hero-link" href="{{ url_for('top.top_users') }}">{{ tr('Explorer les classements', 'Explore Leaderboards') }} ›</a>
         </div>
     </div>
 
@@ -68,8 +68,8 @@
 <section class="gray-box small-border-radius hg-card home-card">
     <div class="hg-card-head">
         <div>
-            <h2 class="hg-card-title">{{ t('home.recent_activity_title') }}</h2>
-            <p class="hg-card-desc">{{ t('home.recent_activity_subtitle') }}</p>
+            <h2 class="hg-card-title">{{ tr('Activité récente de la communauté', 'Recent Community Activity') }}</h2>
+            <p class="hg-card-desc">{{ tr('Suivi jour par jour des heures en vocal et du volume de messages sur les 30 derniers jours.', 'Day-by-day voice hours and message volume tracked over the last 30 days.') }}</p>
         </div>
         <a href="{{ url_for('graphs.graphs') }}" class="home-card-link">{{ tr('Analyses complètes', 'Full Analytics') }} ›</a>
     </div>
@@ -91,7 +91,7 @@
                     <svg width="16" height="16" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="user"><path d="M3 0h3v1h-3zM2 1h5v1h-5zM2 2h5v1h-5zM3 3h3v1h-3zM2 5h5v1h-5zM1 6h7v1h-7zM0 7h9v1h-9zM0 8h9v1h-9z"/></svg>
                 </div>
                 <div class="podium-card-heading">
-                    <h3 class="podium-card-title">{{ t('home.podium_users_title') }}</h3>
+                    <h3 class="podium-card-title">{{ tr('Top Membres les plus actifs', 'Top Most Active Members') }}</h3>
                     <span class="podium-card-period">{{ tr('30 derniers jours', 'Last 30 days') }}</span>
                 </div>
             </div>
@@ -125,7 +125,7 @@
                     <svg width="16" height="16" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="servers"><path d="M0 0h9v1h-9zM0 1h1v1h-1zM2 1h1v1h-1zM8 1h1v1h-1zM0 2h9v1h-9zM0 4h9v1h-9zM0 5h1v1h-1zM2 5h1v1h-1zM8 5h1v1h-1zM0 6h9v1h-9zM3 8h3v1h-3z"/></svg>
                 </div>
                 <div class="podium-card-heading">
-                    <h3 class="podium-card-title">{{ t('home.podium_servers_title') }}</h3>
+                    <h3 class="podium-card-title">{{ tr('Top Serveurs les plus actifs', 'Top Most Active Servers') }}</h3>
                     <span class="podium-card-period">{{ tr('30 derniers jours', 'Last 30 days') }}</span>
                 </div>
             </div>

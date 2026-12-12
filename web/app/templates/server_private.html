@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {# A private server seen by someone who is not one of its members: its name, its icon, a padlock and its totals. #}
-{% block title %}{{ t('server_profile.title', servername=server.servername) }}{% endblock %}
+{% block title %}{{ tr('Serveur {servername} - Statistiques - Hourglass', 'Server {servername} - Analytics - Hourglass', servername=server.servername) }}{% endblock %}
 {% block meta_description %}{{ tr('{server} : serveur privé suivi par Hourglass.', '{server}: private server tracked by Hourglass.', server=server.servername) }}{% endblock %}
 {% block og_image %}{{ url_for('cards.og_server_card', server_id=server.server_id, lang=current_lang, _external=True) }}{% endblock %}
 {% block og_card %}summary_large_image{% endblock %}
@@ -25,14 +25,14 @@
             <div class="home-stats-box tone-voice">
                 <div class="home-stats-icon">{{ pixel_icon('hourglass', 22) }}</div>
                 <div class="home-stats-content">
-                    <span class="home-stats-label">{{ t('server_profile.total_voice') }}</span>
-                    <span class="home-stats-value">{{ server.total_hours | num(1) }} {{ t('top.hours_unit') }}</span>
+                    <span class="home-stats-label">{{ tr('Temps total en vocal', 'Total voice time') }}</span>
+                    <span class="home-stats-value">{{ server.total_hours | num(1) }} {{ tr('h', 'h') }}</span>
                 </div>
             </div>
             <div class="home-stats-box tone-msg">
                 <div class="home-stats-icon">{{ pixel_icon('chat', 22) }}</div>
                 <div class="home-stats-content">
-                    <span class="home-stats-label">{{ t('server_profile.total_messages') }}</span>
+                    <span class="home-stats-label">{{ tr('Total des messages', 'Total messages') }}</span>
                     <span class="home-stats-value">{{ server.total_messages | num }}</span>
                 </div>
             </div>

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{{ t('profile.disambiguation_title', username=username) }} - Hourglass{% endblock %}
+{% block title %}{{ tr('Plusieurs profils trouvés pour « {username} »', "Multiple profiles found for '{username}'", username=username) }} - Hourglass{% endblock %}
 
 {% block content %}
 <div style="max-width: 900px; margin: 0 auto; padding: 10px 0 40px;">
@@ -8,7 +8,7 @@
     <div style="margin-bottom: 20px;">
         <a href="{{ url_for('top.top_users') }}" class="link-clean" style="color: var(--hgl-a3a6b0, #a3a6b0); font-size: 0.9rem; display: inline-flex; align-items: center; gap: 6px; transition: color 0.2s;">
             <svg width="15" height="15" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="arrow_left"><path d="M3 1h1v1h-1zM2 2h2v1h-2zM1 3h2v1h-2zM0 4h9v1h-9zM1 5h2v1h-2zM2 6h2v1h-2zM3 7h1v1h-1z"/></svg>
-            <span>{{ t('profile.disambiguation_back') }}</span>
+            <span>{{ tr('Retour aux classements', 'Back to Leaderboards') }}</span>
         </a>
     </div>
 
@@ -20,10 +20,10 @@
             </div>
             <div>
                 <h1 style="color: var(--hgl-strong, #ffffff); font-size: 1.5rem; font-weight: 700; margin: 0 0 6px 0;">
-                    {{ t('profile.disambiguation_title', username=username) }}
+                    {{ tr('Plusieurs profils trouvés pour « {username} »', "Multiple profiles found for '{username}'", username=username) }}
                 </h1>
                 <p style="color: var(--hgl-a3a6b0, #a3a6b0); font-size: 0.95rem; line-height: 1.5; margin: 0;">
-                    {{ t('profile.disambiguation_desc') }}
+                    {{ tr('Plusieurs comptes Discord partagent ce pseudo dans la base de données. Sélectionnez le profil que vous souhaitez consulter :', 'Multiple Discord accounts share this username in the database. Select which profile you wish to view:') }}
                 </p>
             </div>
         </div>
@@ -61,7 +61,7 @@
                         <div style="text-align: right;">
                             <div style="font-size: 0.78rem; text-transform: uppercase; color: var(--hgl-9a9da7, #9a9da7); font-weight: 700; letter-spacing: 0.5px;">
                                 <svg width="12" height="12" style="vertical-align: -1px; margin-right: 3px;" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="clock"><path d="M2 0h5v1h-5zM1 1h1v1h-1zM7 1h1v1h-1zM0 2h1v1h-1zM4 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM4 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM4 4h3v1h-3zM8 4h1v1h-1zM0 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM1 7h1v1h-1zM7 7h1v1h-1zM2 8h5v1h-5z"/></svg>
-                                {{ t('top.hours_unit') }}
+                                {{ tr('h', 'h') }}
                             </div>
                             <div style="font-size: 1.15rem; font-weight: 800; color: #717cf8;">
                                 {{ u.total_hours | thousands_fr }} h
@@ -73,7 +73,7 @@
                         <div style="text-align: right;">
                             <div style="font-size: 0.78rem; text-transform: uppercase; color: var(--hgl-9a9da7, #9a9da7); font-weight: 700; letter-spacing: 0.5px;">
                                 <svg width="12" height="12" style="vertical-align: -1px; margin-right: 3px;" aria-hidden="true" viewBox="0 -1 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="chat"><path d="M0 0h9v1h-9zM0 1h1v1h-1zM8 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM8 3h1v1h-1zM0 4h9v1h-9zM1 5h2v1h-2zM1 6h1v1h-1z"/></svg>
-                                {{ t('top.msgs_unit') }}
+                                {{ tr('msgs', 'msgs') }}
                             </div>
                             <div style="font-size: 1.15rem; font-weight: 800; color: var(--hgl-e3e5e8, #e3e5e8);">
                                 {{ u.total_messages | thousands_fr }}
@@ -82,7 +82,7 @@
                     </div>
 
                     <a href="{{ url_for('user_profile.profile', username=u.user_id) }}" class="btn-versus-action" style="padding: 10px 20px; font-size: 0.92rem; text-decoration: none;">
-                        <span>{{ t('profile.disambiguation_view_btn') }}</span>
+                        <span>{{ tr('Consulter ce profil', 'View this profile') }}</span>
                         <svg width="14" height="14" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="arrow_right"><path d="M5 1h1v1h-1zM5 2h2v1h-2zM6 3h2v1h-2zM0 4h9v1h-9zM6 5h2v1h-2zM5 6h2v1h-2zM5 7h1v1h-1z"/></svg>
                     </a>
                 </div>

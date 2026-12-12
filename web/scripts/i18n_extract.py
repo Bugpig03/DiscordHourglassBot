@@ -8,7 +8,7 @@ The admin page is only used by the site owner: its phrases are not asked for (th
 Phrases are the inline pairs tr('Français', 'English') of the templates and Python code, T(...) / HG.tr(...) of
 the scripts, and the French / English data tables (badges, records, gallery, colors, presence, level titles).
 An id (p0001…) stays attached to its French text; a new phrase gets the next free id, a phrase that left the
-code is dropped. Keys are those of app/translations.py.
+code is dropped.
 """
 import ast
 import glob
@@ -43,7 +43,7 @@ def collect() -> list[tuple[str, str, str]]:
     found = []
     for path in sorted(glob.glob(os.path.join(APP, "**", "*.py"), recursive=True)) + sorted(
             glob.glob(os.path.join(APP, "templates", "**", "*.html"), recursive=True)):
-        if path.endswith(("i18n.py", "translations.py")):
+        if path.endswith("i18n.py"):
             continue
         text = open(path, encoding="utf-8").read()
         for m in PY_CALL.finditer(text):
@@ -124,23 +124,8 @@ def update() -> dict:
     return phrases
 
 
-def used_keys() -> list[str]:
-    """Keys of translations.py that some template, script or module still names (the others are never shown)."""
-    from app.translations import TRANSLATIONS
-    source = ""
-    for pattern in ("**/*.html", "**/*.py", "static/js/**/*.js"):
-        for path in glob.glob(os.path.join(APP, pattern), recursive=True):
-            if not path.endswith("translations.py"):
-                source += open(path, encoding="utf-8").read()
-    return [key for key in TRANSLATIONS["en"] if re.search(rf"""['"]{re.escape(key)}['"]""", source) and key != "footer.version"]
-
-
 def todo(lang: str, phrases: dict) -> None:
-    from app.translations import TRANSLATIONS
     done = load(f"{lang}.json")
-    for key in used_keys():
-        if key not in done:
-            print(json.dumps([key, TRANSLATIONS["fr"].get(key, ""), TRANSLATIONS["en"][key]], ensure_ascii=False))
     for pid, (fr, en) in phrases.items():
         if pid not in done and fr not in ADMIN_PHRASES:
             print(json.dumps([pid, fr, en], ensure_ascii=False))
@@ -148,9 +133,8 @@ def todo(lang: str, phrases: dict) -> None:
 
 def coverage(phrases: dict) -> None:
     from app.i18n import CODES
-    wanted = set(used_keys()) | {pid for pid, (fr, _en) in phrases.items() if fr not in ADMIN_PHRASES}
-    from app.translations import TRANSLATIONS
-    english = {**TRANSLATIONS["en"], **{pid: en for pid, (_fr, en) in phrases.items()}}
+    wanted = {pid for pid, (fr, _en) in phrases.items() if fr not in ADMIN_PHRASES}
+    english = {pid: en for pid, (_fr, en) in phrases.items()}
     holes = re.compile(r"\{\w+\}|%d")
     for lang in CODES:
         if lang in ("fr", "en"):

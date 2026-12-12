@@ -1,43 +1,43 @@
 {% extends "base.html" %}
 
-{% block title %}{{ t('servers_page.title') }}{% endblock %}
+{% block title %}{{ tr('Serveurs - Hourglass', 'Servers - Hourglass') }}{% endblock %}
 
 {% block content %}
 {% from "partials/pagination.html" import pagination with context %}
 <div class="members-page-header">
-    <h1 class="big-bold-text nomargin" data-ghost="#1">{{ t('servers_page.heading') }}</h1>
+    <h1 class="big-bold-text nomargin" data-ghost="#1">{{ tr('Serveurs', 'Servers') }}</h1>
 </div>
 
 <form method="GET" action="{{ url_for('top.top_servers') }}" id="top-filter-form" class="top-form" data-live-form>
     <div class="top-filter-group top-search-group">
-        <label for="topSearchInput" class="top-label">{{ t('top.search_label')|trim(' :：') }}</label>
+        <label for="topSearchInput" class="top-label">{{ tr('Recherche :', 'Search:')|trim(' :：') }}</label>
         <div class="page-search-bar top-search-bar">
             <svg class="page-search-icon" width="16" height="16" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="search"><path d="M2 0h3v1h-3zM1 1h1v1h-1zM5 1h1v1h-1zM0 2h1v1h-1zM6 2h1v1h-1zM0 3h1v1h-1zM6 3h1v1h-1zM0 4h1v1h-1zM6 4h1v1h-1zM1 5h1v1h-1zM5 5h1v1h-1zM2 6h3v1h-3zM6 6h1v1h-1zM6 7h2v1h-2zM7 8h2v1h-2z"/><path d="M2 1h3v1h-3zM1 2h5v1h-5zM1 3h5v1h-5zM1 4h5v1h-5zM2 5h3v1h-3z" opacity="0.3"/></svg>
-            <input type="text" id="topSearchInput" name="q" data-live-search value="{{ request.args.get('q', '') }}" placeholder="{{ t('servers_page.search_placeholder') }}" class="page-search-input" autocomplete="off" spellcheck="false">
+            <input type="text" id="topSearchInput" name="q" data-live-search value="{{ request.args.get('q', '') }}" placeholder="{{ tr('Rechercher un serveur…', 'Search a server…') }}" class="page-search-input" autocomplete="off" spellcheck="false">
         </div>
     </div>
 
     <div class="top-filter-group">
-        <label for="top-filter-period" class="top-label">{{ t('top.period_label')|trim(' :：') }}</label>
+        <label for="top-filter-period" class="top-label">{{ tr('Période :', 'Period:')|trim(' :：') }}</label>
         <select name="period" id="top-filter-period" class="top-select">
-            <option value="24h" {% if request.args.get('period') == '24h' %}selected{% endif %}>{{ t('top.period_24h') }}</option>
-            <option value="7d" {% if request.args.get('period') == '7d' %}selected{% endif %}>{{ t('top.period_7d') }}</option>
-            <option value="15d" {% if request.args.get('period') == '15d' %}selected{% endif %}>{{ t('top.period_15d') }}</option>
-            <option value="1m" {% if request.args.get('period') == '1m' %}selected{% endif %}>{{ t('top.period_1m') }}</option>
-            <option value="6m" {% if request.args.get('period') == '6m' %}selected{% endif %}>{{ t('top.period_6m') }}</option>
-            <option value="1y" {% if request.args.get('period') == '1y' %}selected{% endif %}>{{ t('top.period_1y') }}</option>
-            <option value="all" {% if request.args.get('period') == 'all' or not request.args.get('period') %}selected{% endif %}>{{ t('top.period_all') }}</option>
+            <option value="24h" {% if request.args.get('period') == '24h' %}selected{% endif %}>{{ tr('24 heures', '24 hours') }}</option>
+            <option value="7d" {% if request.args.get('period') == '7d' %}selected{% endif %}>{{ tr('7 jours', '7 days') }}</option>
+            <option value="15d" {% if request.args.get('period') == '15d' %}selected{% endif %}>{{ tr('15 jours', '15 days') }}</option>
+            <option value="1m" {% if request.args.get('period') == '1m' %}selected{% endif %}>{{ tr('1 mois', '1 month') }}</option>
+            <option value="6m" {% if request.args.get('period') == '6m' %}selected{% endif %}>{{ tr('6 mois', '6 months') }}</option>
+            <option value="1y" {% if request.args.get('period') == '1y' %}selected{% endif %}>{{ tr('1 an', '1 year') }}</option>
+            <option value="all" {% if request.args.get('period') == 'all' or not request.args.get('period') %}selected{% endif %}>{{ tr('Toujours', 'All time') }}</option>
         </select>
     </div>
 
     <div class="top-filter-group">
-        <label for="top-filter-sort" class="top-label">{{ t('top.sort_label')|trim(' :：') }}</label>
+        <label for="top-filter-sort" class="top-label">{{ tr('Trier par :', 'Sort by:')|trim(' :：') }}</label>
         <select name="sort_by" id="top-filter-sort" class="top-select">
-            <option value="hours" {% if request.args.get('sort_by') == 'hours' or not request.args.get('sort_by') %}selected{% endif %}>{{ t('top.sort_hours') }}</option>
-            <option value="messages" {% if request.args.get('sort_by') == 'messages' %}selected{% endif %}>{{ t('top.sort_messages') }}</option>
+            <option value="hours" {% if request.args.get('sort_by') == 'hours' or not request.args.get('sort_by') %}selected{% endif %}>{{ tr('Heures en vocal', 'Voice hours') }}</option>
+            <option value="messages" {% if request.args.get('sort_by') == 'messages' %}selected{% endif %}>{{ tr('Nombre de messages', 'Message count') }}</option>
             <option value="voice_now" {% if request.args.get('sort_by') == 'voice_now' %}selected{% endif %}>{{ tr('En vocal maintenant', 'In voice right now') }}</option>
             <option value="members" {% if request.args.get('sort_by') == 'members' %}selected{% endif %}>{{ tr('Le plus de membres', 'Most members') }}</option>
-            <option value="name" {% if request.args.get('sort_by') == 'name' %}selected{% endif %}>{{ t('top.sort_name') }}</option>
+            <option value="name" {% if request.args.get('sort_by') == 'name' %}selected{% endif %}>{{ tr('Nom (A–Z)', 'Name (A–Z)') }}</option>
             <option value="arrival_old" {% if request.args.get('sort_by') == 'arrival_old' %}selected{% endif %}>{{ tr('Arrivée : plus anciens', 'Arrival: oldest first') }}</option>
             <option value="arrival_new" {% if request.args.get('sort_by') == 'arrival_new' %}selected{% endif %}>{{ tr('Arrivée : plus récents', 'Arrival: newest first') }}</option>
         </select>
@@ -79,15 +79,15 @@
                      class="small-pp border-server" alt="avatar">
                 <span class="username-fixed">{{ server.servername }}</span>
                 {% if server.locked %}<span class="arrival-tag private-tag" data-tip="{{ tr('Serveur privé : seuls ses membres voient ses détails.', 'Private server: only its members see its details.') }}">{{ pixel_icon('lock', 12) }}{{ tr('Privé', 'Private') }}</span>{% endif %}
-                {% if server.is_bot_present == False %}<span class="server-untracked-badge" data-tip="{{ t('servers.bot_inactive_tooltip') }}">{{ t('servers.bot_inactive') }}</span>{% endif %}
+                {% if server.is_bot_present == False %}<span class="server-untracked-badge" data-tip="{{ tr("Le bot n'est plus présent sur ce serveur (statistiques historiques conservées)", 'The bot left this server (historical stats are preserved)') }}">{{ tr('Non suivi', 'Not tracked') }}</span>{% endif %}
                 {% if server.voice_now is defined %}<span class="arrival-tag voice-now-tag{% if server.voice_now %} is-live{% endif %}" data-tip="{{ tr('{n} personne(s) en vocal en ce moment', '{n} people in voice right now', n=server.voice_now) }}"><i class="live-dot" aria-hidden="true"></i>{{ tr('{n} en vocal', '{n} in voice', n=server.voice_now) }}</span>{% endif %}
                 {% if server.members is defined %}<span class="arrival-tag members-tag" data-tip="{{ tr('{n} membres suivis par Hourglass', '{n} members tracked by Hourglass', n=server.members | num) }}">{{ pixel_icon('users', 12) }}{{ server.members | num }}</span>{% endif %}
                 {% if server.arrival is defined %}<span class="arrival-tag" data-tip="{{ tr('Suivi par Hourglass depuis le {date}', 'Tracked by Hourglass since {date}', date=short_date(server.arrival)) if server.arrival else tr('Aucune activité enregistrée', 'No recorded activity') }}">{{ pixel_icon('calendar', 12) }}{{ short_date(server.arrival) if server.arrival else '—' }}</span>{% endif %}
                 <span class="hours-fixed" data-tip="{{ server.seconds | exact_time }}">
-                    <svg width="13" height="13" style="vertical-align: -2px; margin-right: 4px;" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="clock"><path d="M2 0h5v1h-5zM1 1h1v1h-1zM7 1h1v1h-1zM0 2h1v1h-1zM4 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM4 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM4 4h3v1h-3zM8 4h1v1h-1zM0 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM1 7h1v1h-1zM7 7h1v1h-1zM2 8h5v1h-5z"/></svg>{{ (server.seconds / 3600) | num(1) }} {{ t('top.hours_unit') }}
+                    <svg width="13" height="13" style="vertical-align: -2px; margin-right: 4px;" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="clock"><path d="M2 0h5v1h-5zM1 1h1v1h-1zM7 1h1v1h-1zM0 2h1v1h-1zM4 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM4 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM4 4h3v1h-3zM8 4h1v1h-1zM0 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM1 7h1v1h-1zM7 7h1v1h-1zM2 8h5v1h-5z"/></svg>{{ (server.seconds / 3600) | num(1) }} {{ tr('h', 'h') }}
                 </span>
                 <span class="messages-fixed">
-                    <svg width="13" height="13" style="vertical-align: -2px; margin-right: 4px;" aria-hidden="true" viewBox="0 -1 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="chat"><path d="M0 0h9v1h-9zM0 1h1v1h-1zM8 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM8 3h1v1h-1zM0 4h9v1h-9zM1 5h2v1h-2zM1 6h1v1h-1z"/></svg>{{ server.messages | thousands_fr }} {{ t('top.msgs_unit') }}
+                    <svg width="13" height="13" style="vertical-align: -2px; margin-right: 4px;" aria-hidden="true" viewBox="0 -1 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="chat"><path d="M0 0h9v1h-9zM0 1h1v1h-1zM8 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM8 3h1v1h-1zM0 4h9v1h-9zM1 5h2v1h-2zM1 6h1v1h-1z"/></svg>{{ server.messages | thousands_fr }} {{ tr('msgs', 'msgs') }}
                 </span>
             </div>
         </a>
@@ -98,7 +98,7 @@
     {{ pagination(request.args.get('page', 1)|int(1), total_pages) }}
 {% else %}
     <div class="gray-box small-border-radius center" style="padding: 40px 20px;">
-        <p class="medium-text gray">{{ t('top.no_servers') }}</p>
+        <p class="medium-text gray">{{ tr('Aucun serveur trouvé pour ces critères de filtre.', 'No servers found matching these filter criteria.') }}</p>
     </div>
 {% endif %}
 

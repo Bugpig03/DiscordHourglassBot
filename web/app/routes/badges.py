@@ -13,7 +13,7 @@ from app.badge_stats import DEFS, IMPORT_DAY
 from app.cache import cache
 from app.database import db
 from app.gamification import TIERS, _current_text, _threshold_text, pixel_svg
-from app.i18n import current_lang, day_month_year, tr
+from app.i18n import current_lang, day_month_year, label, tr
 from app.profile_settings import resolve_layout
 
 badges_bp = Blueprint("badges", __name__)
@@ -72,11 +72,6 @@ def _order(kind: str) -> str:
     if kind == "hybrid":
         return "v.tier DESC, v.progress DESC, v.value DESC"
     return "v.tier DESC, v.value DESC"
-
-
-def label(fr: str, en: str) -> tuple[str, str]:
-    """A French / English pair of a data table (found by scripts/i18n_extract.py, like tr())."""
-    return fr, en
 
 
 # What counts for each badge, in a sentence (shown with the tiers to unlock)

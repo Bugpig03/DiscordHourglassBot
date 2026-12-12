@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{{ t('user_profile.title', username=stats.username) }}{% endblock %}
+{% block title %}{{ tr('Profil de {username} - Hourglass', "{username}'s Profile - Hourglass", username=stats.username) }}{% endblock %}
 {# A private profile shows visitors its level and totals only: its badges stay out of the preview too #}
 {% block meta_description %}{% if layout.visible.tab_badges %}{{ tr('Prestige {level} · {hours} h en vocal · {messages} messages · {badges}/{total} badges sur Hourglass.', 'Prestige {level} · {hours} h in voice · {messages} messages · {badges}/{total} badges on Hourglass.', level=gamification.xp_info.level, hours=stats.total_time_hours | num(1), messages=stats.total_message | num, badges=gamification.unlocked_count, total=gamification.total_badges) }}{% else %}{{ tr('Prestige {level} · {hours} h en vocal · {messages} messages sur Hourglass.', 'Prestige {level} · {hours} h in voice · {messages} messages on Hourglass.', level=gamification.xp_info.level, hours=stats.total_time_hours | num(1), messages=stats.total_message | num) }}{% endif %}{% endblock %}
 {# Preview image: the member's stat card (the same one the bot posts), large under the text #}
@@ -66,7 +66,7 @@
                 <div class="profile-hero-meta">
                     <span class="profile-hero-title">{{ tr(gamification.xp_info.title_fr, gamification.xp_info.title_en) }}</span>
                     <span class="profile-hero-sep" aria-hidden="true">•</span>
-                    <span>{{ t('user_profile.member_since') }} {{ stats.join_date }}</span>
+                    <span>{{ tr('Membre depuis le', 'Member since') }} {{ stats.join_date }}</span>
                     <span class="profile-hero-sep" aria-hidden="true">•</span>
                     <button type="button" class="profile-hero-id" data-copy-id="{{ stats.user_id }}" data-tip="{{ tr('Copier l’identifiant Discord ({id})', 'Copy the Discord ID ({id})', id=stats.user_id) }}" data-done="{{ tr('Identifiant copié', 'ID copied') }}">ID</button>
                     {% if votes.total %}
@@ -99,9 +99,9 @@
                     {{ pixel_icon('sparkle', 16) }}<span>{{ tr('Wrapped {y}', 'Wrapped {y}', y=wrapped_year) }}</span>
                 </a>
                 {% endif %}
-                <a href="{{ url_for('versus.versus', u1=stats.user_id) }}" class="btn-versus-action" title="{{ t('profile.versus_btn') }}">
+                <a href="{{ url_for('versus.versus', u1=stats.user_id) }}" class="btn-versus-action" title="{{ tr('Duel / Versus', 'Duel / Versus') }}">
                     <svg width="17" height="17" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="swords"><path d="M0 0h2v1h-2zM7 0h2v1h-2zM0 1h3v1h-3zM6 1h3v1h-3zM1 2h3v1h-3zM5 2h3v1h-3zM2 3h5v1h-5zM3 4h3v1h-3zM2 5h5v1h-5zM1 6h3v1h-3zM5 6h3v1h-3zM0 7h2v1h-2zM7 7h2v1h-2zM0 8h1v1h-1zM8 8h1v1h-1z"/></svg>
-                    <span>{{ t('profile.versus_btn') }}</span>
+                    <span>{{ tr('Duel / Versus', 'Duel / Versus') }}</span>
                 </a>
             </div>
         </div>
@@ -114,8 +114,8 @@
             </div>
             <div class="profile-level-body">
                 <div class="profile-level-line">
-                    <span><strong>{{ t('profile.level_badge', level=gamification.xp_info.level) }}</strong> <span class="gray"{% if gamification.xp_info.vote_xp %} data-tip="{{ tr('Dont {n} XP de votes sur top.gg', 'Including {n} XP from top.gg votes', n=gamification.xp_info.vote_xp | thousands_fr) }}"{% endif %}>· {{ gamification.xp_info.total_xp | thousands_fr }} XP</span></span>
-                    <span class="gray profile-level-next"><span class="profile-level-target">{{ t('profile.next_level_label', target=(gamification.xp_info.next_level_target_xp | thousands_fr)) }} · </span><span class="user-level-pct">{{ gamification.xp_info.progress_percent | num(1) }} %</span></span>
+                    <span><strong>{{ tr('Prestige {level}', 'Prestige {level}', level=gamification.xp_info.level) }}</strong> <span class="gray"{% if gamification.xp_info.vote_xp %} data-tip="{{ tr('Dont {n} XP de votes sur top.gg', 'Including {n} XP from top.gg votes', n=gamification.xp_info.vote_xp | thousands_fr) }}"{% endif %}>· {{ gamification.xp_info.total_xp | thousands_fr }} XP</span></span>
+                    <span class="gray profile-level-next"><span class="profile-level-target">{{ tr('Prochain prestige à {target} XP', 'Next prestige at {target} XP', target=(gamification.xp_info.next_level_target_xp | thousands_fr)) }} · </span><span class="user-level-pct">{{ gamification.xp_info.progress_percent | num(1) }} %</span></span>
                 </div>
                 <div class="user-xp-bar-bg">
                     <div class="user-xp-bar-fill" style="width: {{ gamification.xp_info.progress_percent }}%;"></div>
@@ -124,7 +124,7 @@
         </div>
         <!-- Key figures: one line of plain text -->
         <div class="profile-facts" data-live-url="{{ url_for('user_profile.api_live_user', user_id=stats.user_id) }}" data-live-sessions="{{ stats.live_sessions }}">
-            <span class="profile-fact t-rank">{% if stats.rank and stats.rank is number %}<b>#{{ stats.rank }}</b> {{ tr('sur {n} membres', 'of {n} members', n=stats.total_user | num) }}{% else %}<b>{{ t('user_profile.unranked') }}</b>{% endif %}</span>
+            <span class="profile-fact t-rank">{% if stats.rank and stats.rank is number %}<b>#{{ stats.rank }}</b> {{ tr('sur {n} membres', 'of {n} members', n=stats.total_user | num) }}{% else %}<b>{{ tr('Non classé', 'Unranked') }}</b>{% endif %}</span>
             <span class="profile-fact t-voice" data-tip="{{ stats.total_seconds | exact_time }}"><b data-live-hours="voice_secs" data-secs="{{ stats.total_seconds }}">{{ stats.total_time_hours | num(1) }} h</b> {{ tr('en vocal', 'in voice') }}</span>
             <span class="profile-fact t-msg"><b data-live="messages">{{ stats.total_message | num }}</b> {{ tr('messages', 'messages') }}</span>
             <span class="profile-fact t-voice" data-tip="{{ stats.total_time_last_30d | exact_time }}"><b data-live-hours="voice_30d_secs" data-secs="{{ stats.total_time_last_30d }}">{{ (stats.total_time_last_30d / 3600) | num(1) }} h</b> {{ tr('ces 30 derniers jours', 'in the last 30 days') }}</span>
@@ -137,25 +137,25 @@
         <div class="graphs-tabs" role="tablist">
             <button class="graphs-tab-btn active" data-tab="tab-activity" data-call="switchUserProfileTab" data-arg="tab-activity">
                 <svg width="15" height="15" aria-hidden="true" viewBox="0.5 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="flame"><path d="M4 0h1v1h-1zM3 1h2v1h-2zM3 2h3v1h-3zM7 2h1v1h-1zM2 3h4v1h-4zM7 3h1v1h-1zM1 4h8v1h-8zM1 5h3v1h-3zM5 5h4v1h-4zM1 6h2v1h-2zM6 6h3v1h-3zM1 7h2v1h-2zM6 7h2v1h-2zM2 8h5v1h-5z"/></svg>
-                <span class="tab-text"><span class="tab-title">{{ t('user_profile.tab_activity') }}</span><small class="tab-desc">{{tr('Vitrine, séries, calendrier', 'Showcase, streaks, calendar')}}</small></span>
+                <span class="tab-text"><span class="tab-title">{{ tr('Activité', 'Activity') }}</span><small class="tab-desc">{{tr('Vitrine, séries, calendrier', 'Showcase, streaks, calendar')}}</small></span>
             </button>
             {% if layout.visible.tab_charts %}
             <button class="graphs-tab-btn" data-tab="tab-charts" data-call="switchUserProfileTab" data-arg="tab-charts">
                 <svg width="15" height="15" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="chart"><path d="M7 0h2v1h-2zM7 1h2v1h-2zM4 2h2v1h-2zM7 2h2v1h-2zM4 3h2v1h-2zM7 3h2v1h-2zM1 4h2v1h-2zM4 4h2v1h-2zM7 4h2v1h-2zM1 5h2v1h-2zM4 5h2v1h-2zM7 5h2v1h-2zM1 6h2v1h-2zM4 6h2v1h-2zM7 6h2v1h-2zM1 7h2v1h-2zM4 7h2v1h-2zM7 7h2v1h-2zM0 8h9v1h-9z"/></svg>
-                <span class="tab-text"><span class="tab-title">{{ t('user_profile.tab_graphs') }}</span><small class="tab-desc">{{tr('Évolution et répartition', 'Trends and breakdown')}}</small></span>
+                <span class="tab-text"><span class="tab-title">{{ tr('Graphiques', 'Graphs') }}</span><small class="tab-desc">{{tr('Évolution et répartition', 'Trends and breakdown')}}</small></span>
             </button>
             {% endif %}
             {% if layout.visible.tab_servers %}
             <button class="graphs-tab-btn" data-tab="tab-servers" data-call="switchUserProfileTab" data-arg="tab-servers">
                 <svg width="15" height="15" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="servers"><path d="M0 0h9v1h-9zM0 1h1v1h-1zM2 1h1v1h-1zM8 1h1v1h-1zM0 2h9v1h-9zM0 4h9v1h-9zM0 5h1v1h-1zM2 5h1v1h-1zM8 5h1v1h-1zM0 6h9v1h-9zM3 8h3v1h-3z"/></svg>
-                <span class="tab-text"><span class="tab-title">{{ t('user_profile.tab_servers') }}</span><small class="tab-desc">{{tr('Ses serveurs et classements', 'Servers and rankings')}}</small></span>
+                <span class="tab-text"><span class="tab-title">{{ tr('Serveurs fréquentés', 'Frequent Servers') }}</span><small class="tab-desc">{{tr('Ses serveurs et classements', 'Servers and rankings')}}</small></span>
                 {% if stats.user_servers_stats %}<span class="tab-badge">{{ stats.user_servers_stats | length }}</span>{% endif %}
             </button>
             {% endif %}
             {% if layout.visible.tab_badges %}
             <button class="graphs-tab-btn" data-tab="tab-badges" data-call="switchUserProfileTab" data-arg="tab-badges">
                 <svg width="15" height="15" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="trophy"><path d="M0 0h9v1h-9zM0 1h1v1h-1zM2 1h5v1h-5zM8 1h1v1h-1zM0 2h1v1h-1zM2 2h5v1h-5zM8 2h1v1h-1zM1 3h7v1h-7zM2 4h5v1h-5zM3 5h3v1h-3zM4 6h1v1h-1zM3 7h3v1h-3zM1 8h7v1h-7z"/></svg>
-                <span class="tab-text"><span class="tab-title">{{ t('user_profile.tab_badges') }}</span><small class="tab-desc">{{tr('Débloqués et à venir', 'Unlocked and upcoming')}}</small></span>
+                <span class="tab-text"><span class="tab-title">{{ tr('Badges', 'Badges') }}</span><small class="tab-desc">{{tr('Débloqués et à venir', 'Unlocked and upcoming')}}</small></span>
                 <span class="tab-badge">{{ gamification.unlocked_count }}/{{ gamification.total_badges }}</span>
             </button>
             {% endif %}
@@ -439,14 +439,14 @@
             <div>
                 <div class="medium-bold-text" style="color: var(--hgl-strong, #ffffff); font-size: 1.2rem; display: flex; align-items: center; gap: 8px;">
                     <svg width="18" height="18" style="color: var(--accent);" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="clock"><path d="M2 0h5v1h-5zM1 1h1v1h-1zM7 1h1v1h-1zM0 2h1v1h-1zM4 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM4 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM4 4h3v1h-3zM8 4h1v1h-1zM0 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM1 7h1v1h-1zM7 7h1v1h-1zM2 8h5v1h-5z"/></svg>
-                    <span>{{ t('channels.recent_sessions_title') }}</span>
+                    <span>{{ tr('Journal des Sessions Récentes', 'Recent Voice Sessions Log') }}</span>
                 </div>
-                <div class="small-text gray" style="margin-top: 4px;">{{ t('channels.recent_sessions_desc') }}</div>
+                <div class="small-text gray" style="margin-top: 4px;">{{ tr('Dernières sessions vocales enregistrées en direct avec horodatage et salon', 'Live stream of recent voice sessions with timestamps and channel names') }}</div>
             </div>
             {% if charts.can_view_sessions %}
             <span style="background: rgba(34, 197, 94, 0.15); color: var(--hgl-4ade80, #4ade80); border: 1px solid rgba(34, 197, 94, 0.35); padding: 4px 12px; border-radius: 2px; font-size: 0.82rem; font-weight: bold; display: inline-flex; align-items: center; gap: 6px;">
                 <svg width="11" height="11" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="lock"><path d="M2 0h5v1h-5zM1 1h1v1h-1zM7 1h1v1h-1zM1 2h1v1h-1zM7 2h1v1h-1zM0 3h9v1h-9zM0 4h9v1h-9zM0 5h4v1h-4zM5 5h4v1h-4zM0 6h4v1h-4zM5 6h4v1h-4zM0 7h9v1h-9zM0 8h9v1h-9z"/></svg>
-                <span>{{ t('privacy.visible_only_by_you') }}</span>
+                <span>{{ tr('Visible uniquement par vous', 'Visible only by you') }}</span>
             </span>
             {% endif %}
         </div>
@@ -457,11 +457,11 @@
                 <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem;">
                     <thead>
                         <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.08); color: var(--hgl-9a9da7, #9a9da7); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em;">
-                            <th style="padding: 10px 14px;">{{ t('channels.th_server') }}</th>
-                            <th style="padding: 10px 14px;">{{ t('channels.th_channel') }}</th>
-                            <th style="padding: 10px 14px;">{{ t('channels.th_date') }}</th>
-                            <th style="padding: 10px 14px;">{{ t('channels.th_duration') }}</th>
-                            <th style="padding: 10px 14px; text-align: right;">{{ t('channels.th_status') }}</th>
+                            <th style="padding: 10px 14px;">{{ tr('Serveur', 'Server') }}</th>
+                            <th style="padding: 10px 14px;">{{ tr('Salon', 'Channel') }}</th>
+                            <th style="padding: 10px 14px;">{{ tr('Début', 'Joined At') }}</th>
+                            <th style="padding: 10px 14px;">{{ tr('Durée', 'Duration') }}</th>
+                            <th style="padding: 10px 14px; text-align: right;">{{ tr('Statut', 'Status') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -478,7 +478,7 @@
                             <td style="padding: 12px 14px; color: var(--hgl-a3a6b0, #a3a6b0); font-size: 0.85rem;">
                                 <span style="font-weight: 600; color: var(--hgl-e3e5e8, #e3e5e8);">{{ session.joined_at_str }}</span>
                                 {% if session.is_legacy %}
-                                <div style="font-size: 0.72rem; color: var(--hgl-9a9da7, #9a9da7); margin-top: 2px;">{{ t('channels.legacy_date_note') }}</div>
+                                <div style="font-size: 0.72rem; color: var(--hgl-9a9da7, #9a9da7); margin-top: 2px;">{{ tr('Date seule (Snapshot journalier)', 'Date only (Daily snapshot)') }}</div>
                                 {% endif %}
                             </td>
                             <td style="padding: 12px 14px; color: var(--accent); font-weight: 700;">
@@ -488,15 +488,15 @@
                                 {% if session.is_active %}
                                 <span style="background: rgba(34, 197, 94, 0.2); color: var(--hgl-4ade80, #4ade80); border: 1px solid #22c55e; border-radius: 2px; padding: 3px 9px; font-size: 0.76rem; font-weight: 700; display: inline-flex; align-items: center; gap: 5px;">
                                     <span style="width: 6px; height: 6px; border-radius: 50%; background: #22c55e; display: inline-block;"></span>
-                                    {{ t('channels.status_live') }}
+                                    {{ tr('En direct', 'Live') }}
                                 </span>
                                 {% elif session.is_legacy %}
                                 <span style="background: rgba(163, 166, 176, 0.12); color: var(--hgl-a3a6b0, #a3a6b0); border: 1px solid rgba(163, 166, 176, 0.25); border-radius: 2px; padding: 3px 9px; font-size: 0.76rem; font-weight: 600;">
-                                    {{ t('channels.status_legacy') }}
+                                    {{ tr('Archive (Historique)', 'Archive (Legacy)') }}
                                 </span>
                                 {% else %}
                                 <span style="background: rgba(255, 255, 255, 0.06); color: var(--hgl-a3a6b0, #a3a6b0); border-radius: 2px; padding: 3px 9px; font-size: 0.76rem; font-weight: 600;">
-                                    {{ t('channels.status_ended') }}
+                                    {{ tr('Terminée', 'Ended') }}
                                 </span>
                                 {% endif %}
                             </td>
@@ -507,7 +507,7 @@
             </div>
             {% else %}
             <div style="padding: 30px; text-align: center; color: var(--hgl-9a9da7, #9a9da7);">
-                {{ t('channels.no_sessions') }}
+                {{ tr('Aucune session vocale récente enregistrée.', 'No recent voice sessions recorded.') }}
             </div>
             {% endif %}
         {% else %}
@@ -518,21 +518,21 @@
                 </div>
                 {% if not is_authenticated %}
                 <div style="font-size: 1.15rem; font-weight: 700; color: var(--hgl-f2f3f5, #f2f3f5); margin-bottom: 6px;">
-                    {{ t('privacy.user_sessions_locked_title') }}
+                    {{ tr('Journal des sessions confidentiel', 'Confidential Session Log') }}
                 </div>
                 <div class="small-text gray" style="max-width: 520px; margin: 0 auto 18px; line-height: 1.5;">
-                    {{ t('privacy.user_sessions_locked_desc') }}
+                    {{ tr("Ces données détaillées d'activité sont privées. Connectez-vous avec votre compte Discord pour consulter votre propre historique de sessions.", 'Detailed voice activity is private. Log in with your Discord account to view your own session history.') }}
                 </div>
                 <a href="{{ url_for('auth.login', next=request.path) }}" class="btn-versus-action" style="background: #5865F2; color: #ffffff; border: none; padding: 9px 20px; font-weight: 700; border-radius: 2px; display: inline-flex; align-items: center; gap: 8px;">
                     <svg width="16" height="16" aria-hidden="true" viewBox="0 -0.5 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="discord"><path d="M1 0h2v1h-2zM6 0h2v1h-2zM0 1h9v1h-9zM0 2h9v1h-9zM0 3h2v1h-2zM3 3h3v1h-3zM7 3h2v1h-2zM0 4h2v1h-2zM3 4h3v1h-3zM7 4h2v1h-2zM0 5h9v1h-9zM0 6h3v1h-3zM6 6h3v1h-3zM1 7h1v1h-1zM7 7h1v1h-1z"/></svg>
-                    <span>{{ t('auth.login') }}</span>
+                    <span>{{ tr('Se connecter avec Discord', 'Sign in with Discord') }}</span>
                 </a>
                 {% else %}
                 <div style="font-size: 1.15rem; font-weight: 700; color: var(--hgl-f2f3f5, #f2f3f5); margin-bottom: 6px;">
-                    {{ t('privacy.user_sessions_other_title') }}
+                    {{ tr('Données de sessions protégées', 'Protected Session Data') }}
                 </div>
                 <div class="small-text gray" style="max-width: 520px; margin: 0 auto; line-height: 1.5;">
-                    {{ t('privacy.user_sessions_other_desc') }}
+                    {{ tr("Par respect pour la vie privée de ce membre, le détail précis de ses sessions vocales n'est visible que par lui-même.", "To respect this member's privacy, detailed voice session logs are only visible to them.") }}
                 </div>
                 {% endif %}
             </div>
@@ -601,9 +601,9 @@
     {% if layout.hidden.tab_servers %}<div class="layout-pane-tag">{{ hidden_tag('tab_servers') }}</div>{% endif %}
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 12px;">
         <div class="big-bold-text nomargin" style="font-size: 1.25rem;">
-            {{ t('user_profile.servers_heading') }} ({{ stats.user_servers_stats|length }})
+            {{ tr('Serveurs fréquentés', 'Servers activity') }} ({{ stats.user_servers_stats|length }})
         </div>
-        <span class="small-text gray">{{ t('user_profile.ranked_by_voice') }}</span>
+        <span class="small-text gray">{{ tr('Classés par temps passé en vocal', 'Ranked by time spent in voice') }}</span>
     </div>
 
     {% if stats.user_servers_stats %}
@@ -620,7 +620,7 @@
                             <div style="min-width: 0;">
                                 <div class="medium-bold-text nomargin text-overflow" style="font-size: 1.1rem;">{{ server.server_name }}</div>
                                 {% if not server.locked %}<div class="small-text gray nomargin" style="font-size: 0.85rem; margin-top: 3px;">
-                                    {{ t('user_profile.joined_at') }} {{ server.joined_at }}
+                                    {{ tr('Rejoint le', 'Joined on') }} {{ server.joined_at }}
                                 </div>{% endif %}
                             </div>
                         </div>
@@ -630,15 +630,15 @@
                         <span class="arrival-tag private-tag" data-tip="{{ tr('Serveur privé : seuls ses membres voient l’activité de chacun dessus.', 'Private server: only its members see everyone’s activity on it.') }}">{{ pixel_icon('lock', 12) }}{{ tr('Privé', 'Private') }}</span>
                         {% else %}
                         <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                            <span class="user-level-tag {% if server.level >= 40 %}tier-master{% elif server.level >= 20 %}tier-veteran{% elif server.level >= 10 %}tier-adept{% else %}tier-novice{% endif %}" data-tip="{{ tr('Niveau sur ce serveur', 'Level on this server') }}">{{ t('common.level_tag', level=server.level) }}</span>
+                            <span class="user-level-tag {% if server.level >= 40 %}tier-master{% elif server.level >= 20 %}tier-veteran{% elif server.level >= 10 %}tier-adept{% else %}tier-novice{% endif %}" data-tip="{{ tr('Niveau sur ce serveur', 'Level on this server') }}">{{ tr('Nv. {level}', 'Lv. {level}', level=server.level) }}</span>
                             <span style="background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 2px; padding: 4px 12px; font-weight: 700; font-size: 0.85rem;">
-                                {{ t('user_profile.server_rank', rank=server.rank, total=server.nb_user) }}
+                                {{ tr('Rang #{rank} / {total}', 'Rank #{rank} / {total}', rank=server.rank, total=server.nb_user) }}
                             </span>
                             <span class="hours-fixed" style="font-size: 0.85rem; padding: 4px 12px;" data-tip="{{ server.seconds | exact_time }}">
-                                <svg width="13" height="13" style="vertical-align: -2px; margin-right: 4px;" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="clock"><path d="M2 0h5v1h-5zM1 1h1v1h-1zM7 1h1v1h-1zM0 2h1v1h-1zM4 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM4 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM4 4h3v1h-3zM8 4h1v1h-1zM0 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM1 7h1v1h-1zM7 7h1v1h-1zM2 8h5v1h-5z"/></svg>{{ server.time_spent | num(1) }} {{ t('top.hours_unit') }}
+                                <svg width="13" height="13" style="vertical-align: -2px; margin-right: 4px;" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="clock"><path d="M2 0h5v1h-5zM1 1h1v1h-1zM7 1h1v1h-1zM0 2h1v1h-1zM4 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM4 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM4 4h3v1h-3zM8 4h1v1h-1zM0 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM1 7h1v1h-1zM7 7h1v1h-1zM2 8h5v1h-5z"/></svg>{{ server.time_spent | num(1) }} {{ tr('h', 'h') }}
                             </span>
                             <span class="messages-fixed" style="font-size: 0.85rem; padding: 4px 12px;">
-                                <svg width="13" height="13" style="vertical-align: -2px; margin-right: 4px;" aria-hidden="true" viewBox="0 -1 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="chat"><path d="M0 0h9v1h-9zM0 1h1v1h-1zM8 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM8 3h1v1h-1zM0 4h9v1h-9zM1 5h2v1h-2zM1 6h1v1h-1z"/></svg>{{ server.messages_count | thousands_fr }} {{ t('top.msgs_unit') }}
+                                <svg width="13" height="13" style="vertical-align: -2px; margin-right: 4px;" aria-hidden="true" viewBox="0 -1 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="chat"><path d="M0 0h9v1h-9zM0 1h1v1h-1zM8 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM8 3h1v1h-1zM0 4h9v1h-9zM1 5h2v1h-2zM1 6h1v1h-1z"/></svg>{{ server.messages_count | thousands_fr }} {{ tr('msgs', 'msgs') }}
                             </span>
                         </div>
                         {% endif %}
@@ -650,7 +650,7 @@
         </div>
     {% else %}
         <div class="gray-box small-border-radius center" style="padding: 35px 20px;">
-            <p class="medium-text gray">{{ t('user_profile.no_servers') }}</p>
+            <p class="medium-text gray">{{ tr("Cet utilisateur n'est actif sur aucun serveur pour l'instant.", 'This user has no recorded activity on any server yet.') }}</p>
         </div>
     {% endif %}
 </div>
@@ -667,7 +667,7 @@
     <section class="gray-box small-border-radius bd-summary">
         <div class="bd-summary-main">
             <div>
-                <h2 class="bd-summary-title">{{ t('profile.badges_section_title') }}</h2>
+                <h2 class="bd-summary-title">{{ tr('Succès & Badges Débloqués', 'Achievements & Badges') }}</h2>
                 <div class="bd-summary-count"><strong>{{ ov.tiers_done }}</strong> / {{ ov.tiers_total }} {{tr('paliers atteints', 'tiers reached')}} · {{ ov.unlocked }} / {{ ov.total }} {{ tr('badges', 'badges') }} · {{ ov.percent }} %</div>
             </div>
             <div class="granularity-toggle-group bd-filter" role="group" aria-label="{{tr('Filtrer les badges', 'Filter badges')}}">

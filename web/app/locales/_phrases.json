@@ -1325,7 +1325,7 @@
  ],
  "p0409": [
   "Serveurs fréquentés",
-  "Servers joined"
+  "Frequent Servers"
  ],
  "p0410": [
   "Fidélité",
@@ -3133,7 +3133,7 @@
  ],
  "p0913": [
   "Début",
-  "Start"
+  "Joined At"
  ],
  "p0914": [
   "Fin",
@@ -4361,7 +4361,7 @@
  ],
  "p1294": [
   "Se connecter",
-  "Sign in"
+  "Login"
  ],
  "p1295": [
   "Mode privé : tu vois ces stats parce que tu es membre du serveur. Les autres visiteurs ne voient que le total d’heures et de messages.",
@@ -4509,7 +4509,7 @@
  ],
  "p1332": [
   "Ouvrir",
-  "Open"
+  "Select"
  ],
  "p1333": [
   "Aide et documentation",
@@ -6418,5 +6418,585 @@
  "p1842": [
   "Épingler celle-ci retire l’épingle de « {t} ».",
   "Pinning this one unpins “{t}”."
+ ],
+ "p1843": [
+  "Temps vocal total",
+  "Total Voice Time"
+ ],
+ "p1844": [
+  "Volume de messages",
+  "Message Volume"
+ ],
+ "p1845": [
+  "Prestige & Expérience",
+  "Prestige & Experience"
+ ],
+ "p1846": [
+  "Activité (30 derniers jours)",
+  "Activity (last 30 days)"
+ ],
+ "p1847": [
+  "Rang sur ce serveur",
+  "Rank on this server"
+ ],
+ "p1848": [
+  "Classement global",
+  "Global Rank"
+ ],
+ "p1849": [
+  "Nombre de serveurs",
+  "Tracked Servers"
+ ],
+ "p1850": [
+  "Chargement des analyses...",
+  "Loading analytics..."
+ ],
+ "p1851": [
+  "Connexion à Discord...",
+  "Connecting with Discord..."
+ ],
+ "p1852": [
+  "Validation en cours auprès de Discord, redirection...",
+  "Validating credentials with Discord, redirecting..."
+ ],
+ "p1853": [
+  "Accueil",
+  "Home"
+ ],
+ "p1854": [
+  "BOT",
+  "BOT"
+ ],
+ "p1855": [
+  "Rechercher (Ctrl+K)...",
+  "Search (Ctrl+K)..."
+ ],
+ "p1856": [
+  "Inviter le bot Hourglass sur votre serveur",
+  "Invite Hourglass Bot to your server"
+ ],
+ "p1857": [
+  "Inviter",
+  "Invite"
+ ],
+ "p1858": [
+  "Mon Profil",
+  "My Profile"
+ ],
+ "p1859": [
+  "Déconnexion",
+  "Log out"
+ ],
+ "p1860": [
+  "Aide & commandes",
+  "Help & commands"
+ ],
+ "p1861": [
+  "Politique de confidentialité",
+  "Privacy Policy"
+ ],
+ "p1862": [
+  "Conditions d'utilisation",
+  "Terms of Service"
+ ],
+ "p1863": [
+  "Serveur Discord & Données",
+  "Discord Support & Data"
+ ],
+ "p1864": [
+  "Hourglass Bot - propulsé par SnoutLabs",
+  "Hourglass Bot - powered by SnoutLabs"
+ ],
+ "p1865": [
+  "Tapez le nom d'un utilisateur ou d'un serveur...",
+  "Type a user or server name..."
+ ],
+ "p1866": [
+  "Naviguer",
+  "Navigate"
+ ],
+ "p1867": [
+  "Prestige {level}",
+  "Prestige {level}"
+ ],
+ "p1868": [
+  "Graphiques & Statistiques - Hourglass",
+  "Graphs & Statistics - Hourglass"
+ ],
+ "p1869": [
+  "Hourglass - Dashboard & Statistiques Discord",
+  "Hourglass - Dashboard & Discord Analytics"
+ ],
+ "p1870": [
+  "Bot en ligne depuis le 28/04/2024",
+  "Bot online since 04/28/2024"
+ ],
+ "p1871": [
+  "Hourglass analyse l'activité de vos serveurs Discord : suivi en temps réel du temps passé en vocal, volume des messages, membres actifs et visualisations graphiques avancées.",
+  "Hourglass analyzes your Discord servers' activity: real-time voice time tracking, message volume analytics, active member rankings, and advanced data visualizations."
+ ],
+ "p1872": [
+  "Inviter le bot sur Discord",
+  "Invite the bot on Discord"
+ ],
+ "p1873": [
+  "Explorer les classements",
+  "Explore Leaderboards"
+ ],
+ "p1874": [
+  "Activité récente de la communauté",
+  "Recent Community Activity"
+ ],
+ "p1875": [
+  "Suivi jour par jour des heures en vocal et du volume de messages sur les 30 derniers jours.",
+  "Day-by-day voice hours and message volume tracked over the last 30 days."
+ ],
+ "p1876": [
+  "Top Membres les plus actifs",
+  "Top Most Active Members"
+ ],
+ "p1877": [
+  "Top Serveurs les plus actifs",
+  "Top Most Active Servers"
+ ],
+ "p1878": [
+  "Connexion - Hourglass",
+  "Login - Hourglass"
+ ],
+ "p1879": [
+  "Connexion",
+  "Login"
+ ],
+ "p1880": [
+  "Connectez-vous avec votre compte Discord pour accéder à votre espace.",
+  "Log in with your Discord account to access your dashboard."
+ ],
+ "p1881": [
+  "Connecté :",
+  "Logged in as:"
+ ],
+ "p1882": [
+  "Authentification sécurisée via Discord OAuth2",
+  "Secure authentication via Discord OAuth2"
+ ],
+ "p1883": [
+  "Nv. {level}",
+  "Lv. {level}"
+ ],
+ "p1884": [
+  "h",
+  "h"
+ ],
+ "p1885": [
+  "Hourglass - Politique de Confidentialité & RGPD",
+  "Hourglass - Privacy Policy & GDPR"
+ ],
+ "p1886": [
+  "Politique de Confidentialité & Protection des Données (RGPD)",
+  "Privacy Policy & Data Protection (GDPR)"
+ ],
+ "p1887": [
+  "Transparence totale sur la collecte, l'utilisation et la suppression de vos données personnelles sur Hourglass.",
+  "Full transparency on personal data collection, usage, and deletion on Hourglass."
+ ],
+ "p1888": [
+  "Dernière mise à jour : 1er novembre 2026",
+  "Last updated: November 1, 2026"
+ ],
+ "p1889": [
+  "Serveur {servername} - Statistiques - Hourglass",
+  "Server {servername} - Analytics - Hourglass"
+ ],
+ "p1890": [
+  "Temps total en vocal",
+  "Total voice time"
+ ],
+ "p1891": [
+  "Total des messages",
+  "Total messages"
+ ],
+ "p1892": [
+  "Bot actif depuis le",
+  "Bot active since"
+ ],
+ "p1893": [
+  "Le bot n'est plus présent sur ce serveur (statistiques historiques conservées)",
+  "The bot left this server (historical stats are preserved)"
+ ],
+ "p1894": [
+  "Non suivi",
+  "Not tracked"
+ ],
+ "p1895": [
+  "Duel / Versus",
+  "Duel / Versus"
+ ],
+ "p1896": [
+  "Membres actifs sur ce serveur ({count})",
+  "Active members on this server ({count})"
+ ],
+ "p1897": [
+  "Rechercher un membre sur ce serveur...",
+  "Search a member on this server..."
+ ],
+ "p1898": [
+  "Période :",
+  "Period:"
+ ],
+ "p1899": [
+  "24 heures",
+  "24 hours"
+ ],
+ "p1900": [
+  "15 jours",
+  "15 days"
+ ],
+ "p1901": [
+  "1 mois",
+  "1 month"
+ ],
+ "p1902": [
+  "6 mois",
+  "6 months"
+ ],
+ "p1903": [
+  "1 an",
+  "1 year"
+ ],
+ "p1904": [
+  "Trier par :",
+  "Sort by:"
+ ],
+ "p1905": [
+  "Nombre de messages",
+  "Message count"
+ ],
+ "p1906": [
+  "Nom (A–Z)",
+  "Name (A–Z)"
+ ],
+ "p1907": [
+  "Aucun membre correspondant à « {query} » sur ce serveur.",
+  "No member matching \"{query}\" on this server."
+ ],
+ "p1908": [
+  "Aucun membre actif enregistré sur ce serveur.",
+  "No active members recorded on this server."
+ ],
+ "p1909": [
+  "Part des membres les plus actifs",
+  "Share of most active members"
+ ],
+ "p1910": [
+  "Distribution du temps vocal entre les 10 principaux contributeurs",
+  "Distribution of voice time among top 10 contributors"
+ ],
+ "p1911": [
+  "Top 10 + Autres",
+  "Top 10 + Others"
+ ],
+ "p1912": [
+  "Journal des Sessions Récentes",
+  "Recent Voice Sessions Log"
+ ],
+ "p1913": [
+  "Dernières sessions vocales enregistrées en direct avec horodatage et salon",
+  "Live stream of recent voice sessions with timestamps and channel names"
+ ],
+ "p1914": [
+  "Durée",
+  "Duration"
+ ],
+ "p1915": [
+  "Date seule (Snapshot journalier)",
+  "Date only (Daily snapshot)"
+ ],
+ "p1916": [
+  "Archive (Historique)",
+  "Archive (Legacy)"
+ ],
+ "p1917": [
+  "Terminée",
+  "Ended"
+ ],
+ "p1918": [
+  "Aucune session vocale récente enregistrée.",
+  "No recent voice sessions recorded."
+ ],
+ "p1919": [
+  "Sessions réservées aux membres du serveur",
+  "Sessions restricted to server members"
+ ],
+ "p1920": [
+  "L'historique des sessions vocales de ce serveur est réservé à ses membres connectés. Connectez-vous avec un compte Discord présent sur ce serveur pour le consulter.",
+  "Voice session history for this server is restricted to its members. Log in with a Discord account in this server to view."
+ ],
+ "p1921": [
+  "Votre compte Discord n'est pas présent sur ce serveur.",
+  "Your Discord account is not a member of this server."
+ ],
+ "p1922": [
+  "Documentation & Support - Hourglass",
+  "Documentation & Support - Hourglass"
+ ],
+ "p1923": [
+  "+1 XP / minute",
+  "+1 XP / minute"
+ ],
+ "p1924": [
+  "+1 XP / message",
+  "+1 XP / message"
+ ],
+ "p1925": [
+  "Messages écrits",
+  "Chat Messages"
+ ],
+ "p1926": [
+  "La formule de niveau est progressive : Niveau = √(XP / 100) + 1. Plus le niveau est élevé, plus le palier d'XP suivant est exigeant.",
+  "The leveling formula is progressive: Level = √(XP / 100) + 1. Higher levels require progressively more XP to level up."
+ ],
+ "p1927": [
+  "Serveur Discord Officiel",
+  "Official Discord Server"
+ ],
+ "p1928": [
+  "Rejoignez la communauté Discord officielle de Hourglass pour signaler des bugs, proposer des suggestions ou demander la gestion/suppression de vos données.",
+  "Join the official Hourglass Discord community to report bugs, suggest features, or request the management/deletion of your data."
+ ],
+ "p1929": [
+  "Rejoindre le serveur Discord",
+  "Join Discord Server"
+ ],
+ "p1930": [
+  "API",
+  "API"
+ ],
+ "p1931": [
+  "Ce bot propose une API publique, sans clé afin de récupérer des données (stats) via des endpoints. Vous pouvez utiliser l'API en vous aidant de la documentation.",
+  "This bot provides a public, keyless REST API to retrieve data (stats) via endpoints. You can use the API with the help of the documentation."
+ ],
+ "p1932": [
+  "Consulter la documentation de l'API →",
+  "View API documentation →"
+ ],
+ "p1933": [
+  "Code Source & Contribution",
+  "Source Code & Contributing"
+ ],
+ "p1934": [
+  "Le projet Hourglass est entièrement open source. Vous pouvez inspecter le code, ouvrir une issue ou proposer une pull request.",
+  "The Hourglass project is fully open source. You can inspect the code, open an issue, or submit a pull request."
+ ],
+ "p1935": [
+  "Consulter le dépôt GitHub →",
+  "View GitHub Repository →"
+ ],
+ "p1936": [
+  "Hourglass - Conditions Générales d'Utilisation",
+  "Hourglass - Terms of Service"
+ ],
+ "p1937": [
+  "Conditions Générales d'Utilisation",
+  "Terms of Service"
+ ],
+ "p1938": [
+  "Règles d'utilisation du bot Discord et du dashboard web Hourglass.",
+  "Rules and conditions for using Hourglass Discord Bot and Web Dashboard."
+ ],
+ "p1939": [
+  "Dernière mise à jour : 4 octobre 2026",
+  "Last updated: October 4, 2026"
+ ],
+ "p1940": [
+  "Serveurs - Hourglass",
+  "Servers - Hourglass"
+ ],
+ "p1941": [
+  "Recherche :",
+  "Search:"
+ ],
+ "p1942": [
+  "Rechercher un serveur…",
+  "Search a server…"
+ ],
+ "p1943": [
+  "Aucun serveur trouvé pour ces critères de filtre.",
+  "No servers found matching these filter criteria."
+ ],
+ "p1944": [
+  "Membres - Hourglass",
+  "Members - Hourglass"
+ ],
+ "p1945": [
+  "Rechercher un membre…",
+  "Search a member…"
+ ],
+ "p1946": [
+  "Serveur :",
+  "Server:"
+ ],
+ "p1947": [
+  "Prestige & XP",
+  "Prestige & XP"
+ ],
+ "p1948": [
+  "Aucun utilisateur trouvé pour ces critères de filtre.",
+  "No users found matching these filter criteria."
+ ],
+ "p1949": [
+  "Plusieurs profils trouvés pour « {username} »",
+  "Multiple profiles found for '{username}'"
+ ],
+ "p1950": [
+  "Retour aux classements",
+  "Back to Leaderboards"
+ ],
+ "p1951": [
+  "Plusieurs comptes Discord partagent ce pseudo dans la base de données. Sélectionnez le profil que vous souhaitez consulter :",
+  "Multiple Discord accounts share this username in the database. Select which profile you wish to view:"
+ ],
+ "p1952": [
+  "Consulter ce profil",
+  "View this profile"
+ ],
+ "p1953": [
+  "Profil de {username} - Hourglass",
+  "{username}'s Profile - Hourglass"
+ ],
+ "p1954": [
+  "Membre depuis le",
+  "Member since"
+ ],
+ "p1955": [
+  "Prochain prestige à {target} XP",
+  "Next prestige at {target} XP"
+ ],
+ "p1956": [
+  "Visible uniquement par vous",
+  "Visible only by you"
+ ],
+ "p1957": [
+  "Journal des sessions confidentiel",
+  "Confidential Session Log"
+ ],
+ "p1958": [
+  "Ces données détaillées d'activité sont privées. Connectez-vous avec votre compte Discord pour consulter votre propre historique de sessions.",
+  "Detailed voice activity is private. Log in with your Discord account to view your own session history."
+ ],
+ "p1959": [
+  "Données de sessions protégées",
+  "Protected Session Data"
+ ],
+ "p1960": [
+  "Par respect pour la vie privée de ce membre, le détail précis de ses sessions vocales n'est visible que par lui-même.",
+  "To respect this member's privacy, detailed voice session logs are only visible to them."
+ ],
+ "p1961": [
+  "Classés par temps passé en vocal",
+  "Ranked by time spent in voice"
+ ],
+ "p1962": [
+  "Rejoint le",
+  "Joined on"
+ ],
+ "p1963": [
+  "Rang #{rank} / {total}",
+  "Rank #{rank} / {total}"
+ ],
+ "p1964": [
+  "Cet utilisateur n'est actif sur aucun serveur pour l'instant.",
+  "This user has no recorded activity on any server yet."
+ ],
+ "p1965": [
+  "Succès & Badges Débloqués",
+  "Achievements & Badges"
+ ],
+ "p1966": [
+  "Hourglass - Mode Versus (Duel Joueurs & Serveurs)",
+  "Hourglass - Versus Mode (Player & Server Duels)"
+ ],
+ "p1967": [
+  "Comparez les performances en direct entre deux joueurs ou deux serveurs Discord.",
+  "Compare live stats and performance curves between two Discord users or servers."
+ ],
+ "p1968": [
+  "Vainqueur",
+  "Winner"
+ ],
+ "p1969": [
+  "Joueur vs Joueur",
+  "Player vs Player"
+ ],
+ "p1970": [
+  "Serveur vs Serveur",
+  "Server vs Server"
+ ],
+ "p1971": [
+  "Pseudo ou ID Joueur 1...",
+  "Username or ID of Player 1..."
+ ],
+ "p1972": [
+  "Inverser",
+  "Swap"
+ ],
+ "p1973": [
+  "Pseudo ou ID Joueur 2...",
+  "Username or ID of Player 2..."
+ ],
+ "p1974": [
+  "Serveur 1",
+  "Server 1"
+ ],
+ "p1975": [
+  "Nom ou ID Serveur 1...",
+  "Name or ID of Server 1..."
+ ],
+ "p1976": [
+  "Serveur 2",
+  "Server 2"
+ ],
+ "p1977": [
+  "Nom ou ID Serveur 2...",
+  "Name or ID of Server 2..."
+ ],
+ "p1978": [
+  "Lancer le Duel",
+  "Start Duel"
+ ],
+ "p1979": [
+  "Serveurs en commun :",
+  "Shared servers:"
+ ],
+ "p1980": [
+  "Global (Tous les serveurs)",
+  "Global (All servers)"
+ ],
+ "p1981": [
+  "Aucun serveur en commun (statistiques globales)",
+  "No shared servers (global stats)"
+ ],
+ "p1982": [
+  "Duel sur le serveur : {server_name}",
+  "Duel on server: {server_name}"
+ ],
+ "p1983": [
+  "Égalité parfaite",
+  "Perfect Tie"
+ ],
+ "p1984": [
+  "Évolution comparative du temps vocal",
+  "Comparative voice time progression"
+ ],
+ "p1985": [
+  "Évolution comparative du temps vocal serveur",
+  "Comparative server voice time progression"
+ ],
+ "p1986": [
+  "Superposition temporelle des heures cumulées pour visualiser la domination",
+  "Time-series superposition of cumulative hours showing domination"
+ ],
+ "p1987": [
+  "Sélectionnez deux adversaires valides pour lancer la comparaison.",
+  "Select two valid opponents to start the comparison."
  ]
 }

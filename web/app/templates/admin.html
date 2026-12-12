@@ -15,7 +15,7 @@
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js" defer></script>
     <script src="{{ url_for('static', filename='js/charts.js', v=asset_version('js/charts.js')) }}" defer></script>
 </head>
-{% macro loading() %}<div class="chart-loading-overlay"><div class="chart-spinner-ring"></div><span class="chart-spinner-text">{{ t('graphs.loading') }}</span></div>{% endmacro %}
+{% macro loading() %}<div class="chart-loading-overlay"><div class="chart-spinner-ring"></div><span class="chart-spinner-text">{{ tr('Chargement des analyses...', 'Loading analytics...') }}</span></div>{% endmacro %}
 {% macro nav(tab, icon, label, badge=None) %}
 <button type="button" class="adm-nav-item" data-tab="{{ tab }}">{{ pixel_icon(icon, 16) }}<span class="adm-nav-label">{{ label }}</span>{% if badge %}<span class="adm-nav-badge" id="{{ badge }}" hidden></span>{% endif %}</button>
 {% endmacro %}

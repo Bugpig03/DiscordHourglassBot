@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{{ t('privacy.title') }}{% endblock %}
+{% block title %}{{ tr('Hourglass - Politique de Confidentialité & RGPD', 'Hourglass - Privacy Policy & GDPR') }}{% endblock %}
 
 {% block content %}
 <div class="legal-container">
@@ -9,9 +9,9 @@
         <div class="legal-icon-badge">
             <svg width="32" height="32" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="shield"><path d="M4 0h1v1h-1zM2 1h2v1h-2zM5 1h2v1h-2zM0 2h2v1h-2zM7 2h2v1h-2zM0 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM8 4h1v1h-1zM1 5h1v1h-1zM7 5h1v1h-1zM1 6h1v1h-1zM7 6h1v1h-1zM2 7h1v1h-1zM6 7h1v1h-1zM3 8h3v1h-3z"/></svg>
         </div>
-        <h1 class="legal-title">{{ t('privacy.heading') }}</h1>
-        <p class="legal-subtitle">{{ t('privacy.subtitle') }}</p>
-        <div class="legal-badge-updated">{{ t('privacy.last_updated') }}</div>
+        <h1 class="legal-title">{{ tr('Politique de Confidentialité & Protection des Données (RGPD)', 'Privacy Policy & Data Protection (GDPR)') }}</h1>
+        <p class="legal-subtitle">{{ tr("Transparence totale sur la collecte, l'utilisation et la suppression de vos données personnelles sur Hourglass.", 'Full transparency on personal data collection, usage, and deletion on Hourglass.') }}</p>
+        <div class="legal-badge-updated">{{ tr('Dernière mise à jour : 1er novembre 2026', 'Last updated: November 1, 2026') }}</div>
     </div>
 
     {% if current_lang != 'fr' %}

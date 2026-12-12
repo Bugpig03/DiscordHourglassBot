@@ -1,12 +1,12 @@
 """Site languages: the list, the visitor's language, translation helpers and localized formats.
 
-Two kinds of text are translated:
-- keys of translations.py (t('nav.home')), written in French and English there;
-- inline pairs tr('Texte français', 'English text'), where the French text identifies the phrase.
+Every text is a pair written where it is used: tr('Texte français', 'English text') in the templates and the
+Python code, T(...) / HG.tr(...) in the scripts, label('…', '…') for a pair kept to be shown later. The French
+text identifies the phrase.
 
-French and English live in the code. Every other language has one file app/locales/<code>.json that maps
-a key, or the id of a phrase (p0001, listed with its French and English text in app/locales/_phrases.json),
-to its translation. A missing translation falls back to English.
+French and English live in the code. Every other language has one file app/locales/<code>.json that maps the id
+of a phrase (p0001, listed with its French and English text in app/locales/_phrases.json, kept up to date by
+scripts/i18n_extract.py) to its translation. A missing translation falls back to English.
 """
 import json
 import os
@@ -92,7 +92,7 @@ def phrase_ids() -> dict[str, str]:
 
 @lru_cache(maxsize=None)
 def catalog(lang: str) -> dict[str, str]:
-    """Translations of one language other than French and English (key or phrase id -> text)."""
+    """Translations of one language other than French and English (phrase id -> text)."""
     if lang in ("fr", "en"):
         return {}
     try:
@@ -125,6 +125,12 @@ def tr(fr: str, en: str, lang: str | None = None, **kwargs) -> str:
         pid = phrase_ids().get(fr)
         text = catalog(lang).get(pid, en) if pid else en
     return _format(text, kwargs)
+
+
+def label(fr: str, en: str) -> tuple[str, str]:
+    """A French / English pair kept for later, translated with tr(*pair) where it is shown (found by
+    scripts/i18n_extract.py like tr())."""
+    return fr, en
 
 
 @lru_cache(maxsize=None)

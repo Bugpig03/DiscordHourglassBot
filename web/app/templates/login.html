@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{{ t('auth.page_title') }}{% endblock %}
+{% block title %}{{ tr('Connexion - Hourglass', 'Login - Hourglass') }}{% endblock %}
 
 {% block content %}
 <div class="auth-page-container" style="max-width: 440px; margin: 60px auto 90px; padding: 0 16px;">
@@ -15,10 +15,10 @@
 
         <!-- Heading & Short Subtitle -->
         <h1 class="big-bold-text" style="font-size: 1.6rem; margin: 0 0 8px; color: var(--hgl-strong, #ffffff); letter-spacing: -0.3px;">
-            {{ t('auth.heading') }}
+            {{ tr('Connexion', 'Login') }}
         </h1>
         <p class="small-text gray" style="margin: 0 0 28px; line-height: 1.5; font-size: 0.92rem;">
-            {{ t('auth.subheading') }}
+            {{ tr('Connectez-vous avec votre compte Discord pour accéder à votre espace.', 'Log in with your Discord account to access your dashboard.') }}
         </p>
 
         {% if current_user %}
@@ -27,18 +27,18 @@
             <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 14px;">
                 <img src="{{ current_user.avatar }}" alt="avatar" style="width: 42px; height: 42px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(88, 101, 242, 0.5);">
                 <div style="min-width: 0;">
-                    <div class="micro-text gray" style="text-transform: uppercase; font-weight: 700; color: #818cf8;">{{ t('auth.logged_in_as') }}</div>
+                    <div class="micro-text gray" style="text-transform: uppercase; font-weight: 700; color: #818cf8;">{{ tr('Connecté :', 'Logged in as:') }}</div>
                     <div style="font-weight: 700; font-size: 1rem; color: var(--hgl-strong, #ffffff); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ current_user.username }}</div>
                 </div>
             </div>
             <div style="display: flex; gap: 8px;">
                 <a href="{{ url_for('user_profile.profile', username=(current_user.username or current_user.id)) }}" class="btn-versus-action" style="flex: 1; text-align: center; background: #5865F2; color: #ffffff; border: none; padding: 7px 12px; font-size: 0.85rem; font-weight: 700; border-radius: 2px;">
-                    {{ t('auth.my_profile') }}
+                    {{ tr('Mon Profil', 'My Profile') }}
                 </a>
                 <form method="post" action="{{ url_for('auth.logout') }}" style="display: contents;">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button type="submit" class="btn-versus-action" style="background: rgba(239, 68, 68, 0.12); color: #f87171; border-color: rgba(239, 68, 68, 0.3); padding: 7px 14px; font-size: 0.85rem; font-weight: 600; border-radius: 2px;">
-                    {{ t('auth.logout') }}
+                    {{ tr('Déconnexion', 'Log out') }}
                 </button>
                 </form>
             </div>
@@ -57,12 +57,12 @@
            data-call="startDiscordLogin"
            style="display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 48px; background: #5865F2; color: #ffffff; text-decoration: none; font-size: 0.96rem; font-weight: 700; border-radius: 2px; box-shadow: 0 6px 20px rgba(88, 101, 242, 0.35); border: 1px solid rgba(255, 255, 255, 0.18); transition: all 0.2s ease;" data-hover="discord-login">
             <svg width="22" height="22" aria-hidden="true" viewBox="0 -0.5 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="discord"><path d="M1 0h2v1h-2zM6 0h2v1h-2zM0 1h9v1h-9zM0 2h9v1h-9zM0 3h2v1h-2zM3 3h3v1h-3zM7 3h2v1h-2zM0 4h2v1h-2zM3 4h3v1h-3zM7 4h2v1h-2zM0 5h9v1h-9zM0 6h3v1h-3zM6 6h3v1h-3zM1 7h1v1h-1zM7 7h1v1h-1z"/></svg>
-            <span>{{ t('auth.oauth_button') }}</span>
+            <span>{{ tr('Se connecter avec Discord', 'Sign in with Discord') }}</span>
         </a>
 
         <!-- Simple OAuth2 mention -->
         <div class="micro-text gray" style="margin-top: 22px; font-size: 0.8rem; opacity: 0.75;">
-            {{ t('auth.security_notice') }}
+            {{ tr('Authentification sécurisée via Discord OAuth2', 'Secure authentication via Discord OAuth2') }}
         </div>
         {% endif %}
 

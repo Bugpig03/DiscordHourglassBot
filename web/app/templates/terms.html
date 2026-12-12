@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{{ t('terms.title') }}{% endblock %}
+{% block title %}{{ tr("Hourglass - Conditions Générales d'Utilisation", 'Hourglass - Terms of Service') }}{% endblock %}
 
 {% block content %}
 <div class="legal-container">
@@ -9,9 +9,9 @@
         <div class="legal-icon-badge">
             <svg width="32" height="32" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="coin"><path d="M2 0h5v1h-5zM1 1h1v1h-1zM4 1h1v1h-1zM7 1h1v1h-1zM0 2h1v1h-1zM3 2h3v1h-3zM8 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM3 4h3v1h-3zM8 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM3 6h3v1h-3zM8 6h1v1h-1zM1 7h1v1h-1zM4 7h1v1h-1zM7 7h1v1h-1zM2 8h5v1h-5z"/></svg>
         </div>
-        <h1 class="legal-title">{{ t('terms.heading') }}</h1>
-        <p class="legal-subtitle">{{ t('terms.subtitle') }}</p>
-        <div class="legal-badge-updated">{{ t('terms.last_updated') }}</div>
+        <h1 class="legal-title">{{ tr("Conditions Générales d'Utilisation", 'Terms of Service') }}</h1>
+        <p class="legal-subtitle">{{ tr("Règles d'utilisation du bot Discord et du dashboard web Hourglass.", 'Rules and conditions for using Hourglass Discord Bot and Web Dashboard.') }}</p>
+        <div class="legal-badge-updated">{{ tr('Dernière mise à jour : 4 octobre 2026', 'Last updated: October 4, 2026') }}</div>
     </div>
 
     {% if current_lang != 'fr' %}

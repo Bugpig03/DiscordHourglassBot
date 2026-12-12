@@ -5,7 +5,7 @@ import json
 from app.database import Servers, Stats, Users
 from app.formatting import ConvertSecondsToTime
 from app.gamification import calculate_user_badges, calculate_user_xp_and_level, member_votes
-from app.i18n import tr
+from app.i18n import label, tr
 from app.profile_settings import get_profile_settings, resolve_profile_theme
 from app.pages.server import load_users_from_server
 from app.stats.progression import get_first_of_month_hours_sum
@@ -195,7 +195,7 @@ def load_server_versus_data(server: Servers, lang: str = "fr") -> dict:
     }
 
 
-def _compare(key: str, label_key: str, v1, v2, higher_is_better: bool = True, is_float: bool = False, unit: str = "") -> dict:
+def _compare(key: str, label: tuple[str, str], v1, v2, higher_is_better: bool = True, is_float: bool = False, unit: str = "") -> dict:
     """One category of the duel: winner, gap, and the share of the bar each side holds.
 
     For a rank (lower is better) the bar is shared in proportion to 1 / rank, so the better spot holds the
@@ -219,7 +219,8 @@ def _compare(key: str, label_key: str, v1, v2, higher_is_better: bool = True, is
     diff = abs(v1 - v2) if numeric else 0
     return {
         "key": key,
-        "label_key": label_key,
+        "label_fr": label[0],
+        "label_en": label[1],
         "v1": v1,
         "v2": v2,
         "diff": round(diff, 1) if is_float else diff,
@@ -250,27 +251,27 @@ def compare_user_metrics(u1: dict, u2: dict) -> dict:
     """Evaluate metric comparisons between two users and declare category winners."""
     is_server = u1.get("is_server_scoped", False)
     metrics = [
-        _compare("hours", "versus.stat_voice", u1["hours"], u2["hours"], is_float=True, unit="h"),
-        _compare("messages", "versus.stat_messages", u1["messages"], u2["messages"]),
-        _compare("level", "versus.stat_level", u1["level"], u2["level"]),
-        _compare("activity_30d", "versus.stat_activity_30d", u1["activity_30d_hours"], u2["activity_30d_hours"], is_float=True, unit="h"),
-        _compare("rank", "versus.stat_server_rank" if is_server else "versus.stat_rank", u1["rank"], u2["rank"], higher_is_better=False),
+        _compare("hours", label("Temps vocal total", "Total Voice Time"), u1["hours"], u2["hours"], is_float=True, unit="h"),
+        _compare("messages", label("Volume de messages", "Message Volume"), u1["messages"], u2["messages"]),
+        _compare("level", label("Prestige & Expérience", "Prestige & Experience"), u1["level"], u2["level"]),
+        _compare("activity_30d", label("Activité (30 derniers jours)", "Activity (last 30 days)"), u1["activity_30d_hours"], u2["activity_30d_hours"], is_float=True, unit="h"),
+        _compare("rank", label("Rang sur ce serveur", "Rank on this server") if is_server else label("Classement global", "Global Rank"), u1["rank"], u2["rank"], higher_is_better=False),
     ]
     # Badges and servers belong to the member as a whole: compared only in the all-servers duel
     if not is_server:
-        metrics.append(_compare("badges", "versus.stat_badges", u1["unlocked_badges"], u2["unlocked_badges"]))
-        metrics.append(_compare("servers", "versus.stat_servers", u1["servers_count"], u2["servers_count"]))
+        metrics.append(_compare("badges", label("Paliers de badges", "Badge tiers"), u1["unlocked_badges"], u2["unlocked_badges"]))
+        metrics.append(_compare("servers", label("Nombre de serveurs", "Tracked Servers"), u1["servers_count"], u2["servers_count"]))
     return _scoreboard(metrics)
 
 
 def compare_server_metrics(s1: dict, s2: dict) -> dict:
     """Evaluate metric comparisons between two servers and declare category winners."""
     return _scoreboard([
-        _compare("hours", "versus.stat_voice", s1["hours"], s2["hours"], is_float=True, unit="h"),
-        _compare("messages", "versus.stat_messages", s1["messages"], s2["messages"]),
-        _compare("activity_30d", "versus.stat_activity_30d", s1["activity_30d_hours"], s2["activity_30d_hours"], is_float=True, unit="h"),
-        _compare("members", "versus.stat_members", s1["members_count"], s2["members_count"]),
-        _compare("rank", "versus.stat_rank", s1["rank"], s2["rank"], higher_is_better=False),
+        _compare("hours", label("Temps vocal total", "Total Voice Time"), s1["hours"], s2["hours"], is_float=True, unit="h"),
+        _compare("messages", label("Volume de messages", "Message Volume"), s1["messages"], s2["messages"]),
+        _compare("activity_30d", label("Activité (30 derniers jours)", "Activity (last 30 days)"), s1["activity_30d_hours"], s2["activity_30d_hours"], is_float=True, unit="h"),
+        _compare("members", label("Membres actifs", "Active Members"), s1["members_count"], s2["members_count"]),
+        _compare("rank", label("Classement global", "Global Rank"), s1["rank"], s2["rank"], higher_is_better=False),
     ])
 
 

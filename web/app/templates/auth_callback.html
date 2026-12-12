@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{{ t('auth.callback_loading') }}{% endblock %}
+{% block title %}{{ tr('Connexion à Discord...', 'Connecting with Discord...') }}{% endblock %}
 
 {% block content %}
 <div class="auth-page-container" style="max-width: 440px; margin: 60px auto 90px; padding: 0 16px; text-align: center;">
@@ -15,10 +15,10 @@
         </div>
 
         <h2 class="big-bold-text" style="font-size: 1.25rem; margin: 0 0 6px; color: var(--hgl-strong, #ffffff);">
-            {{ t('auth.callback_loading') }}
+            {{ tr('Connexion à Discord...', 'Connecting with Discord...') }}
         </h2>
         <p class="small-text gray" style="margin: 0; line-height: 1.5; font-size: 0.88rem;">
-            {{ t('auth.callback_desc') }}
+            {{ tr('Validation en cours auprès de Discord, redirection...', 'Validating credentials with Discord, redirecting...') }}
         </p>
     </div>
 </div>
