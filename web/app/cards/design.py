@@ -273,6 +273,10 @@ def _cached(key: tuple, build) -> str | None:
     return value
 
 
+# Formats Discord serves; Pillow refuses anything else.
+REMOTE_FORMATS = ("PNG", "JPEG", "WEBP", "GIF")
+
+
 def remote_square(url: str | None, size: int) -> str | None:
     """Avatar or server icon (Discord CDN), cropped square and resized to size x size."""
     if not url:
@@ -283,7 +287,7 @@ def remote_square(url: str | None, size: int) -> str | None:
     def build():
         resp = requests.get(url, timeout=2.5)
         resp.raise_for_status()
-        img = Image.open(io.BytesIO(resp.content))
+        img = Image.open(io.BytesIO(resp.content), formats=REMOTE_FORMATS)
         img.seek(0)  # animated avatars: first frame
         return _data_uri(ImageOps.fit(img.convert("RGBA"), (size, size), Image.LANCZOS))
 

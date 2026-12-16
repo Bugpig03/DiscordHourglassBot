@@ -22,6 +22,8 @@ TAGS = ("announce", "event", "feature", "maintenance")
 STATUSES = ("draft", "published")
 MAX_IMAGE_BYTES = 3 * 1024 * 1024
 IMAGE_TYPES = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif"}
+# Pillow only opens the declared format: a TIFF or PDF renamed .png is refused.
+IMAGE_FORMATS = {"image/png": "PNG", "image/jpeg": "JPEG", "image/webp": "WEBP", "image/gif": "GIF"}
 POST_COOLDOWN_SECONDS = 60
 
 COLUMNS = ("id", "slug", "tag", "title_fr", "title_en", "summary_fr", "summary_en", "body_fr", "body_en", "cover_id",
@@ -313,7 +315,7 @@ def store_image(data: bytes, mime: str) -> tuple[int | None, str | None]:
         from io import BytesIO
 
         from PIL import Image
-        with Image.open(BytesIO(data)) as img:
+        with Image.open(BytesIO(data), formats=[IMAGE_FORMATS[mime]]) as img:
             width, height = img.size
             img.verify()
     except Exception:
