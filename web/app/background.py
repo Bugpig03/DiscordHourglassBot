@@ -17,7 +17,7 @@ _lock = threading.Lock()
 
 def start_periodic(name: str, every: float, job, first_delay: float | None = None) -> bool:
     """Run job() every `every` seconds in a daemon thread, the first time after `first_delay` (default: `every`).
-    An exception is logged and the next run still happens. False when this job already runs in this worker."""
+    An exception is logged and the next run still happens. The database connection is released after each run. False when this job already runs in this worker."""
     with _lock:
         if name in _started:
             return False
@@ -30,10 +30,23 @@ def start_periodic(name: str, every: float, job, first_delay: float | None = Non
                 job()
             except Exception as e:  # never break the worker for a background job
                 log.warning("Background job %s failed: %s", name, e)
+            finally:
+                _release_connection()
             time.sleep(every)
 
     threading.Thread(target=loop, name=name, daemon=True).start()
     return True
+
+
+def _release_connection() -> None:
+    """Give the thread's connection back to the pool between two runs: a job that sleeps for an hour must not keep
+    one of the worker's 8 connections (PostgreSQL refused new clients when every job held its own)."""
+    try:
+        from app.database import db
+        if not db.is_closed():
+            db.close()
+    except Exception as e:
+        log.warning("Background job connection not released: %s", e)
 
 
 class OncePerDay:

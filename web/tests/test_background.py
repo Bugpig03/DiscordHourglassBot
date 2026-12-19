@@ -22,6 +22,24 @@ class Background(unittest.TestCase):
         self.assertTrue(ran.wait(5))
         self.assertFalse(start_periodic("test-job", 60, ran.set, first_delay=0))
 
+    def test_connection_released_between_runs(self):
+        """A job that sleeps between runs must not keep one of the pool's connections (PostgreSQL ran out of clients)."""
+        from app.background import start_periodic
+        from app.database import db
+
+        closed_at_start = []
+        done = threading.Event()
+
+        def job():
+            closed_at_start.append(db.is_closed())
+            db.execute_sql("SELECT 1")
+            if len(closed_at_start) == 2:
+                done.set()
+
+        start_periodic("test-connection", 0.05, job, first_delay=0)
+        self.assertTrue(done.wait(5))
+        self.assertEqual(closed_at_start[:2], [True, True])
+
     def test_once_per_day(self):
         from app.background import OncePerDay
 

@@ -23,8 +23,9 @@ func New(connStr string) (*DB, error) {
 		return nil, fmt.Errorf("erreur configuration pgxpool: %w", err)
 	}
 
-	config.MaxConns = 25
-	config.MinConns = 5
+	// The PostgreSQL server is shared with other services: keep few connections (10 at most, 2 kept open)
+	config.MaxConns = 10
+	config.MinConns = 2
 	config.MaxConnLifetime = 30 * time.Minute
 	config.MaxConnIdleTime = 5 * time.Minute
 	config.AfterConnect = func(ctx context.Context, conn *pgx.Conn) error {
