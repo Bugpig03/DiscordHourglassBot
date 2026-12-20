@@ -335,7 +335,6 @@ html body .dashboard-chart-box,
 html body .legal-card,
 html body .versus-selector-box,
 html body .versus-common-servers-wrapper,
-html body .cz-panel,
 html body .adm-tile,
 html body .adm-stat,
 html body .stats-box,
@@ -385,8 +384,6 @@ html body .dashboard-kpi-card:not(.ar-cut)::after { display: none; }
 html body .home-stats-icon,
 html body .podium-card-icon,
 html body .legal-icon-badge,
-html body .cz-row-head-icon,
-html body .cz-list-icon,
 html body .profile-record-icon,
 html body .profile-showcase-icon {
   border-radius: 0;
@@ -402,8 +399,7 @@ html body .active-server-badge,
 html body .tab-badge,
 html body .search-item-badge,
 html body .layout-pane-tag,
-html body .layout-hidden-tag,
-html body .cz-chip {
+html body .layout-hidden-tag {
   border-radius: 0;
   clip-path: var(--slant);
   border-color: transparent;
@@ -539,7 +535,6 @@ html body .podium-card-more {
 }
 
 html body .top-select,
-html body .cz-select,
 html body .page-search-bar,
 html body .top-server-search-bar,
 html body .versus-input-group input,
@@ -645,9 +640,7 @@ html body .top-tab-btn.active svg { color: #fff; stroke: currentColor; }
 html body .podium-item,
 html body .an-rank-item,
 html body .search-result-item,
-html body .hover-row,
-html body .cz-list-item,
-html body .cz-row {
+html body .hover-row {
   border-radius: 0;
 }
 html body .podium-item { background: var(--ar-panel-2); clip-path: var(--cut-s); border: 0; }
@@ -763,37 +756,9 @@ html body :is(.cz-switch, .top-switch-input):checked { background: var(--ar-acce
 html body :is(.cz-switch, .top-switch-input):checked::after { transform: translateX(16px); background: #fff; }
 html body :is(.cz-switch, .top-switch-input):hover:not(:checked) { background: rgba(163, 166, 176, 0.34); }
 /* Record checkboxes of the showcase: the same slanted square, with a check mark */
-html body .cz-list-item input[type="checkbox"] {
-  appearance: none;
-  -webkit-appearance: none;
-  position: relative;
-  flex-shrink: 0;
-  width: 22px;
-  height: 18px;
-  margin: 0;
-  background: rgba(163, 166, 176, 0.22);
-  clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-html body .cz-list-item input[type="checkbox"]:hover:not(:checked):not(:disabled) { background: rgba(163, 166, 176, 0.34); }
-html body .cz-list-item input[type="checkbox"]:checked { background: var(--ar-accent); }
-html body .cz-list-item input[type="checkbox"]:checked::after {
-  content: "";
-  position: absolute;
-  left: 8px;
-  top: 3px;
-  width: 5px;
-  height: 9px;
-  border: solid #fff;
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
-}
-html body .cz-list-item input[type="checkbox"]:disabled { cursor: not-allowed; }
-html body .cz-list-item input[type="checkbox"]:focus-visible { outline: none; box-shadow: inset 0 0 0 2px rgba(var(--hgl-ink, 255, 255, 255), 0.85); }
 /* The clip-path hides an outline: keyboard focus shows as a light inner edge instead */
 html body :is(.cz-switch, .top-switch-input):focus-visible { outline: none; box-shadow: inset 0 0 0 2px rgba(var(--hgl-ink, 255, 255, 255), 0.85); }
-html body :is(.cz-color-fill, .cz-color-discord, .cz-more, .cz-cancel) { clip-path: var(--cut-s); border-radius: 0; }
+html body :is(.cz-color-fill, .cz-color-discord, .cz-cancel) { clip-path: var(--cut-s); border-radius: 0; }
 
 /* --------------------------------------------------------------- tables */
 html body .adm-table th {
@@ -915,7 +880,6 @@ html body .profile-vitrine-server { border-radius: 0; clip-path: var(--cut-s); }
 
 /* Customization page */
 html body .cz-panel-intro,
-html body .cz-row-icon,
 html body .cz-preview-frame,
 html body .cz-current,
 html body .cz-counter,
@@ -924,7 +888,6 @@ html body .hg-split-item {
   border-radius: 0;
 }
 html body .cz-preview-frame { clip-path: var(--cut-m); }
-html body .cz-row-icon { clip-path: var(--cut-s); }
 html body .cz-current,
 html body .cz-counter {
   clip-path: var(--slant);
@@ -1066,13 +1029,11 @@ html body .bd-tier-icon,
 html body .bd-family-icon,
 html body .bd-rarity,
 html body .bd-summary,
-html body .profile-showcase-icon,
-html body .cz-chip-icon {
+html body .profile-showcase-icon {
   border-radius: 0;
 }
 html body .bd-family-icon,
-html body .profile-showcase-icon,
-html body .cz-chip-icon { clip-path: var(--cut-s); }
+html body .profile-showcase-icon { clip-path: var(--cut-s); }
 html body .bd-tier-check { border-radius: 0; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); box-shadow: none; }
 
 /* Ranking rows on phones: compact rank column, the movement under the rank, more room for the name */
@@ -1450,7 +1411,6 @@ html body .bd-family-tier {
 /* Legend: solid violet, glowing frame */
 html body .bd-family-tier.rarity-legend { background: #b07cff; color: #0b0b13; }
 html body .profile-showcase-item.rarity-legend,
-html body .cz-chip.rarity-legend,
 html body .bd-family:has(.bd-family-tier.rarity-legend) {
   box-shadow: 0 0 16px rgba(176, 124, 255, 0.25), inset 0 0 0 1px rgba(176, 124, 255, 0.55);
 }
@@ -1458,7 +1418,6 @@ html body .bd-family:has(.bd-family-tier.rarity-legend) {
 /* Mythic: holographic name, frame and icon */
 html body .bd-family-tier.rarity-mythic { background: var(--holo); background-size: 300% 100%; color: #0b0b13; }
 html body .rarity-mythic .profile-showcase-rarity,
-html body .cz-chip.rarity-mythic .cz-chip-name,
 html body .bd-tier.rarity-mythic.is-unlocked .bd-tier-name {
   background: var(--holo);
   background-size: 300% 100%;
@@ -1467,13 +1426,11 @@ html body .bd-tier.rarity-mythic.is-unlocked .bd-tier-name {
   color: transparent;
 }
 html body .profile-showcase-item.rarity-mythic,
-html body .cz-chip.rarity-mythic,
 html body .bd-family:has(.bd-family-tier.rarity-mythic) {
   border-color: transparent;
   box-shadow: 0 0 18px rgba(var(--hgl-ink, 255, 255, 255), 0.12), inset 0 0 0 1px rgba(var(--hgl-ink, 255, 255, 255), 0.35);
 }
 html body .profile-showcase-item.rarity-mythic .profile-showcase-icon,
-html body .cz-chip.rarity-mythic .cz-chip-icon,
 html body .bd-tier.rarity-mythic.is-unlocked .bd-tier-icon {
   background: var(--holo);
   background-size: 300% 100%;
@@ -1481,9 +1438,7 @@ html body .bd-tier.rarity-mythic.is-unlocked .bd-tier-icon {
   border-color: transparent;
 }
 @media (prefers-reduced-motion: no-preference) {
-  html body :is(.bd-family-tier.rarity-mythic, .rarity-mythic .profile-showcase-rarity, .cz-chip.rarity-mythic .cz-chip-name,
-    .bd-tier.rarity-mythic.is-unlocked .bd-tier-name, .profile-showcase-item.rarity-mythic .profile-showcase-icon,
-    .cz-chip.rarity-mythic .cz-chip-icon, .bd-tier.rarity-mythic.is-unlocked .bd-tier-icon) {
+  html body :is(.bd-family-tier.rarity-mythic, .rarity-mythic .profile-showcase-rarity, .bd-tier.rarity-mythic.is-unlocked .bd-tier-name, .profile-showcase-item.rarity-mythic .profile-showcase-icon, .bd-tier.rarity-mythic.is-unlocked .bd-tier-icon) {
     animation: ar-holo 4s linear infinite;
   }
 }
@@ -1690,10 +1645,7 @@ html body .bd-family-head { flex-wrap: wrap; row-gap: 6px; }
 html body .bd-family-name { min-width: 0; overflow-wrap: anywhere; }
 /* Straight corners (Arène): boxes that still kept a radius from the page stylesheets. A cut box with a radius
    showed rounded corners on its two uncut sides (home podium cards). */
-html body :is(.dashboard-podium-card, .pager-pages, .punch-cell, .page-search-clear, .legal-num, .legal-step-item,
-  .adm-stat, .adm-notice, .adm-search, .adm-tile, .cz-notice, .cz-tabs, .cz-tab,
-  .cz-select, .cz-chip-body, .cz-list-item, .cz-savebar, .btn-customize-save, .cz-panel-intro, .cz-gallery-item,
-  .cz-preview-frame, .cz-row-icon) {
+html body :is(.dashboard-podium-card, .pager-pages, .punch-cell, .page-search-clear, .legal-num, .legal-step-item, .adm-stat, .adm-notice, .adm-search, .adm-tile, .cz-notice, .cz-tabs, .cz-tab, .cz-savebar, .btn-customize-save, .cz-panel-intro, .cz-gallery-item, .cz-preview-frame) {
   border-radius: 0;
 }
 
@@ -2049,9 +2001,7 @@ html body .profile-record { background: var(--ar-panel-2); }
 html body .profile-banner { background-color: var(--ar-panel); }
 html body .hovercard,
 html body .nav-dropdown-menu,
-html body .tl-suggest,
-html body .cz-select,
-html body .cz-gallery-item { background: var(--ar-panel); }
+html body .tl-suggest { background: var(--ar-panel); }
 @media (max-width: 1024px) { html body .app-nav-menu { background: var(--ar-panel); } }
 html body .top-select { background-color: var(--ar-panel-2); }
 html body .status-indicator-badge { border-color: var(--ar-panel); }

@@ -315,33 +315,17 @@
   "Fond de la page",
   "Page background"
  ],
- "p0110": [
-  "Ta vitrine apparaît sous ton en-tête : c’est ta sélection personnelle.",
-  "Your showcase appears under your header: it is your personal selection."
- ],
  "p0111": [
   "Serveur favori",
   "Favorite server"
- ],
- "p0112": [
-  "Affiché dans ta vitrine avec ton rang et ton temps vocal.",
-  "Shown in your showcase with your rank and voice time."
  ],
  "p0113": [
   "Aucun",
   "None"
  ],
- "p0114": [
-  "Choisis jusqu’à 3 badges. Sans choix, tes 3 plus hauts paliers sont affichés.",
-  "Pick up to 3 badges. Without a choice, your 3 highest tiers are shown."
- ],
  "p0115": [
   "Tu n’as pas encore débloqué de badge.",
   "You have not unlocked any badge yet."
- ],
- "p0116": [
-  "Jusqu’à 4 records. Sans choix, une sélection par défaut est affichée.",
-  "Up to 4 records. Without a choice, a default selection is shown."
  ],
  "p0117": [
   "Pas encore assez d’activité pour établir des records.",
@@ -350,26 +334,6 @@
  "p0118": [
   "Profil privé",
   "Private profile"
- ],
- "p0120": [
-  "Blocs visibles par les visiteurs",
-  "Blocks visible to visitors"
- ],
- "p0121": [
-  "Tu vois toujours tous tes blocs ; les blocs masqués portent la mention « Masqué aux visiteurs ».",
-  "You always see all your blocks; hidden ones are tagged \"Hidden from visitors\"."
- ],
- "p0122": [
-  "En-tête et résumé",
-  "Header and summary"
- ],
- "p0123": [
-  "Onglet Activité",
-  "Activity tab"
- ],
- "p0124": [
-  "Autres onglets",
-  "Other tabs"
  ],
  "p0125": [
   "Modifications non enregistrées",
@@ -1918,18 +1882,6 @@
  "p0567": [
   "Afficher",
   "Show"
- ],
- "p0568": [
-  "Image en haut de ton profil.",
-  "Picture at the top of your profile."
- ],
- "p0569": [
-  "Voir les {n} autres",
-  "Show the {n} others"
- ],
- "p0570": [
-  "Afficher moins",
-  "Show less"
  ],
  "p0572": [
   "Couleur derrière toute ta page.",
@@ -6217,7 +6169,7 @@
  ],
  "p1788": [
   "Terminé",
-  "Ended"
+  "Done"
  ],
  "p1789": [
   "Épinglé",
@@ -6998,5 +6950,121 @@
  "p1987": [
   "Sélectionnez deux adversaires valides pour lancer la comparaison.",
   "Select two valid opponents to start the comparison."
+ ],
+ "p1988": [
+  "Visible par tous",
+  "Visible to everyone"
+ ],
+ "p1989": [
+  "Image en haut de ton profil",
+  "Picture at the top of your profile"
+ ],
+ "p1990": [
+  "Pas de bannière",
+  "No banner"
+ ],
+ "p1991": [
+  "Changer de bannière",
+  "Change banner"
+ ],
+ "p1992": [
+  "Retirer la bannière",
+  "Remove the banner"
+ ],
+ "p1993": [
+  "Ta vitrine apparaît sous ton en-tête. Les emplacements vides se remplissent tout seuls avec tes meilleurs éléments, marqués « auto ».",
+  "Your showcase appears under your header. Empty slots fill themselves with your best items, tagged “auto”."
+ ],
+ "p1994": [
+  "Affiché avec ton rang et ton temps vocal",
+  "Shown with your rank and voice time"
+ ],
+ "p1995": [
+  "Déplacer à gauche",
+  "Move left"
+ ],
+ "p1996": [
+  "Déplacer à droite",
+  "Move right"
+ ],
+ "p1997": [
+  "auto",
+  "auto"
+ ],
+ "p1998": [
+  "Clique pour ajouter ou retirer",
+  "Click to add or remove"
+ ],
+ "p1999": [
+  "Autres blocs visibles par les visiteurs",
+  "Other blocks visible to visitors"
+ ],
+ "p2000": [
+  "Choisir une bannière",
+  "Choose a banner"
+ ],
+ "p2001": [
+  "Thèmes",
+  "Themes"
+ ],
+ "p2002": [
+  "Toutes",
+  "All"
+ ],
+ "p2003": [
+  "Sélection",
+  "Selected"
+ ],
+ "p2004": [
+  "Utiliser cette bannière",
+  "Use this banner"
+ ],
+ "p2005": [
+  "Voir comme",
+  "View as"
+ ],
+ "p2006": [
+  "Un visiteur",
+  "A visitor"
+ ],
+ "p2007": [
+  "Nature",
+  "Nature"
+ ],
+ "p2008": [
+  "Espace",
+  "Space"
+ ],
+ "p2009": [
+  "Rétro et jeux",
+  "Retro and games"
+ ],
+ "p2010": [
+  "Japon et animé",
+  "Japan and anime"
+ ],
+ "p2011": [
+  "Tech et abstrait",
+  "Tech and abstract"
+ ],
+ "p2012": [
+  "Village enneigé",
+  "Snowy village"
+ ],
+ "p2013": [
+  "Lac gelé",
+  "Frozen lake"
+ ],
+ "p2014": [
+  "Flocons",
+  "Snowflakes"
+ ],
+ "p2015": [
+  "Hiver pixel",
+  "Pixel winter"
+ ],
+ "p2016": [
+  "Hiver",
+  "Winter"
  ]
 }

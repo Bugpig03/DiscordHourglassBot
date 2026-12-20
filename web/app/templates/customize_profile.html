@@ -2,13 +2,22 @@
 
 {% block title %}{{tr('Personnaliser mon profil', 'Customize my profile')}} - Hourglass{% endblock %}
 
-{% macro switch(name, value, checked, label, desc=None) %}
-<label class="cz-switch-row">
-    <span class="cz-switch-text">
-        <span class="cz-switch-label">{{ label }}</span>
-        {% if desc %}<span class="cz-switch-desc">{{ desc }}</span>{% endif %}
-    </span>
-    <input type="checkbox" class="cz-switch" name="{{ name }}" value="{{ value }}" {% if checked %}checked{% endif %}>
+{# Section title of a settings block, with an optional note on the right #}
+{% macro block_head(icon, title, desc=None) %}
+<div class="cz-block-head">
+    <span class="cz-block-icon">{{ pixel_icon(icon, 16) }}</span>
+    <h2 class="cz-block-title">{{ title }}</h2>
+    {% if desc %}<span class="cz-block-desc">{{ desc }}</span>{% endif %}
+    {{ caller() }}
+</div>
+{% endmacro %}
+
+{# "Visible to everyone / Hidden from visitors" toggle of a profile block (checked = visible) #}
+{% macro eye_toggle(key, checked) %}
+<label class="cz-eye">
+    <input type="checkbox" name="layout_visible" value="{{ key }}" {% if checked %}checked{% endif %}>
+    <span class="cz-eye-on">{{ pixel_icon('eye', 14) }}{{ tr('Visible par tous', 'Visible to everyone') }}</span>
+    <span class="cz-eye-off">{{ pixel_icon('eye_off', 14) }}{{ tr('Masqué aux visiteurs', 'Hidden from visitors') }}</span>
 </label>
 {% endmacro %}
 
@@ -38,61 +47,37 @@
     {{tr('Hourglass ne t’a pas encore vu sur un serveur : ton profil apparaîtra dès que tu auras passé du temps en vocal ou envoyé des messages là où le bot est présent.', 'Hourglass has not seen you on a server yet: your profile will appear once you spend time in voice or send messages where the bot is present.')}}
 </div>
 {% else %}
-<div class="cz-layout">
+{% set hidden = settings.layout.hidden or [] %}
+<div class="cz-layout" data-panel="appearance">
     <form method="post" class="cz-form" id="customizeForm">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
         <div class="cz-tabs" role="tablist">
             <button type="button" class="cz-tab active" role="tab" data-panel="appearance">{{ pixel_icon('palette', 14) }}<span>{{tr('Apparence', 'Appearance')}}</span></button>
-            <button type="button" class="cz-tab" role="tab" data-panel="highlights">{{ pixel_icon('pin', 14) }}<span>{{tr('Vitrine', 'Showcase')}}</span></button>
-            <button type="button" class="cz-tab" role="tab" data-panel="privacy">{{ pixel_icon('lock', 14) }}<span>{{tr('Confidentialité', 'Privacy')}}</span></button>
+            <button type="button" class="cz-tab" role="tab" data-panel="showcase">{{ pixel_icon('pin', 14) }}<span>{{tr('Vitrine', 'Showcase')}}</span></button>
         </div>
 
         <!-- ============================ Apparence ============================ -->
-        <!-- Top to bottom, in the order they appear on the profile: banner, color, page background -->
-        <section class="gray-box small-border-radius cz-panel" data-panel="appearance">
-            <div class="cz-row">
-                <div class="cz-row-head cz-row-head-icon">
-                    <span class="cz-row-icon">{{ pixel_icon('image', 18) }}</span>
-                    <div class="cz-row-text">
-                        <h2 class="cz-row-title">{{tr('Bannière', 'Banner')}}</h2>
-                        <p class="cz-row-desc">{{tr('Image en haut de ton profil.', 'Picture at the top of your profile.')}}</p>
+        <!-- In the order they appear on the profile: banner, color, page background -->
+        <div class="cz-panel" data-panel="appearance">
+            <section class="cz-block">
+                {% call block_head('image', tr('Bannière', 'Banner'), tr('Image en haut de ton profil', 'Picture at the top of your profile')) %}{% endcall %}
+                <div class="cz-banner">
+                    <div class="cz-banner-current">
+                        <img id="bannerCurrentImg" src="{{ theme.banner_url or '' }}" alt="" {% if not theme.show_banner %}hidden{% endif %}>
+                        <span class="cz-banner-empty" id="bannerCurrentEmpty" {% if theme.show_banner %}hidden{% endif %}>{{ tr('Pas de bannière', 'No banner') }}</span>
                     </div>
-                    <span class="cz-current" data-current="banner">{{ current_banner }}</span>
+                    <div class="cz-banner-side">
+                        <span class="cz-banner-name" id="bannerName">{{ current_banner }}</span>
+                        <button type="button" class="cz-btn" id="bannerOpen" aria-haspopup="dialog">{{ pixel_icon('image', 14) }}{{ tr('Changer de bannière', 'Change banner') }}</button>
+                        <button type="button" class="cz-link" id="bannerRemove" {% if not theme.show_banner %}hidden{% endif %}>{{ tr('Retirer la bannière', 'Remove the banner') }}</button>
+                    </div>
                 </div>
-                {# "None" is the first tile; the others are folded behind "Show the N others" #}
-                {% set banner_shown = 6 %}
-                <div class="cz-gallery cz-gallery-banners" id="bannerGallery">
-                    <label class="cz-gallery-item cz-gallery-none">
-                        <input type="radio" name="banner_image" value="" data-label="{{tr('Aucune', 'None')}}" {% if theme.banner_mode == 'none' %}checked{% endif %}>
-                        <span class="cz-gallery-empty">{{ pixel_icon('close', 14) }}</span>
-                        <span class="cz-gallery-name">{{tr('Aucune', 'None')}}</span>
-                    </label>
-                    {% for item in banner_gallery %}
-                    <label class="cz-gallery-item {% if loop.index >= banner_shown %}is-extra{% endif %}">
-                        <input type="radio" name="banner_image" value="{{ item.key }}" data-full="{{ item.url }}" data-label="{{ item.label }}" {% if theme.banner_mode == 'image' and theme.banner_image == item.key %}checked{% endif %}>
-                        <img src="{{ item.thumb }}" alt="" loading="lazy">
-                        <span class="cz-gallery-name">{{ item.label }}</span>
-                    </label>
-                    {% endfor %}
-                </div>
-                {% set banner_hidden = banner_gallery | length - banner_shown + 1 %}
-                {% if banner_hidden > 0 %}
-                <button type="button" class="cz-more" id="bannerMore" hidden
-                        data-more="{{ tr('Voir les {n} autres', 'Show the {n} others') | replace('{n}', banner_hidden | string) }}"
-                        data-less="{{tr('Afficher moins', 'Show less')}}">{{ pixel_icon('chevron_down', 12) }}<span></span></button>
-                {% endif %}
-            </div>
+            </section>
 
-            <div class="cz-row">
-                <div class="cz-row-head cz-row-head-icon">
-                    <span class="cz-row-icon">{{ pixel_icon('palette', 18) }}</span>
-                    <div class="cz-row-text">
-                        <h2 class="cz-row-title">{{tr('Couleur du profil', 'Profile color')}}</h2>
-                        <p class="cz-row-desc">{{tr('Prestige, onglets, calendrier et graphiques.', 'Prestige, tabs, calendar and charts.')}}</p>
-                    </div>
-                    <span class="cz-current" data-current="accent_color">{{ current_accent }}</span>
-                </div>
+            <section class="cz-block">
+                {% call block_head('palette', tr('Couleur du profil', 'Profile color')) %}<span class="cz-current" data-current="accent_color">{{ current_accent }}</span>{% endcall %}
+                <p class="cz-block-note">{{tr('Prestige, onglets, calendrier et graphiques.', 'Prestige, tabs, calendar and charts.')}}</p>
                 <div class="cz-colors">
                     {% for color in palette %}
                     <label class="cz-color" data-tip="{{ color.label }}">
@@ -109,17 +94,11 @@
                     <span class="cz-color-discord-text">{{tr('Couleur de mon profil Discord', 'My Discord profile color')}}</span>
                 </label>
                 {% endif %}
-            </div>
+            </section>
 
-            <div class="cz-row">
-                <div class="cz-row-head cz-row-head-icon">
-                    <span class="cz-row-icon">{{ pixel_icon('panel', 18) }}</span>
-                    <div class="cz-row-text">
-                        <h2 class="cz-row-title">{{tr('Fond de la page', 'Page background')}}</h2>
-                        <p class="cz-row-desc">{{tr('Couleur derrière toute ta page.', 'Color behind your whole page.')}}</p>
-                    </div>
-                    <span class="cz-current" data-current="background_color">{{ current_background }}</span>
-                </div>
+            <section class="cz-block">
+                {% call block_head('panel', tr('Fond de la page', 'Page background')) %}<span class="cz-current" data-current="background_color">{{ current_background }}</span>{% endcall %}
+                <p class="cz-block-note">{{tr('Couleur derrière toute ta page.', 'Color behind your whole page.')}}</p>
                 <div class="cz-colors cz-colors-bg">
                     <label class="cz-color cz-color-none" data-tip="{{tr('Aucun', 'None')}}">
                         <input type="radio" name="background_color" value="" data-hex="" data-label="{{tr('Aucun', 'None')}}" {% if not theme.background_color %}checked{% endif %}>
@@ -134,109 +113,158 @@
                     </label>
                     {% endfor %}
                 </div>
-            </div>
-        </section>
+            </section>
+        </div>
 
         <!-- ============================= Vitrine ============================= -->
-        <section class="gray-box small-border-radius cz-panel" data-panel="highlights">
-            <p class="cz-panel-intro">{{tr('Ta vitrine apparaît sous ton en-tête : c’est ta sélection personnelle.', 'Your showcase appears under your header: it is your personal selection.')}}</p>
-            <div class="cz-row">
-                <div class="cz-row-head">
-                    <h2 class="cz-row-title">{{tr('Serveur favori', 'Favorite server')}}</h2>
-                    <p class="cz-row-desc">{{tr('Affiché dans ta vitrine avec ton rang et ton temps vocal.', 'Shown in your showcase with your rank and voice time.')}}</p>
-                </div>
-                <select name="favorite_server_id" id="favoriteServer" class="cz-select">
-                    <option value="" data-name="">{{tr('Aucun', 'None')}}</option>
+        <div class="cz-panel" data-panel="showcase">
+            <p class="cz-panel-intro">{{tr('Ta vitrine apparaît sous ton en-tête. Les emplacements vides se remplissent tout seuls avec tes meilleurs éléments, marqués « auto ».', 'Your showcase appears under your header. Empty slots fill themselves with your best items, tagged “auto”.')}}</p>
+
+            <section class="cz-block">
+                {% call block_head('servers', tr('Serveur favori', 'Favorite server'), tr('Affiché avec ton rang et ton temps vocal', 'Shown with your rank and voice time')) %}{% endcall %}
+                <div class="cz-servers cz-scroll" role="radiogroup" aria-label="{{tr('Serveur favori', 'Favorite server')}}">
+                    <label class="cz-server">
+                        <input type="radio" name="favorite_server_id" value="" {% if not settings.favorite_server_id %}checked{% endif %}>
+                        <span class="cz-server-icon is-none">{{ pixel_icon('close', 14) }}</span>
+                        <span class="cz-server-text"><span class="cz-server-name">{{tr('Aucun', 'None')}}</span></span>
+                    </label>
                     {% for srv in servers %}
-                    <option value="{{ srv.server_id }}" data-name="{{ srv.server_name }}" data-avatar="{{ srv.avatar or url_for('static', filename='icons/server.png') }}" data-meta="#{{ srv.rank }} · {{ srv.time_spent | num(1) }} h" {% if settings.favorite_server_id == srv.server_id %}selected{% endif %}>{{ srv.server_name }} ({{ srv.time_spent | num(1) }} h)</option>
-                    {% endfor %}
-                </select>
-            </div>
-
-            <div class="cz-row" id="badgePicker" data-max="{{ max_badges }}">
-                <div class="cz-row-head">
-                    <h2 class="cz-row-title">{{ tr('Badges', 'Badges') }} <span class="cz-counter" data-counter></span></h2>
-                    <p class="cz-row-desc">{{tr('Choisis jusqu’à 3 badges. Sans choix, tes 3 plus hauts paliers sont affichés.', 'Pick up to 3 badges. Without a choice, your 3 highest tiers are shown.')}}</p>
-                </div>
-                {% if badges %}
-                <div class="cz-chips">
-                    {% for badge in badges %}
-                    <label class="cz-chip rarity-{{ badge.rarity }}" data-tip="{{ badge.description }}">
-                        <input type="checkbox" name="featured_badges" value="{{ badge.id }}" {% if badge.id in settings.featured_badges %}checked{% endif %}>
-                        <span class="cz-chip-body">
-                            <span class="cz-chip-icon">{{ badge.icon | safe }}</span>
-                            <span class="cz-chip-name">{{ badge.name }} · {{ badge.tier_label }}</span>
+                    <label class="cz-server">
+                        <input type="radio" name="favorite_server_id" value="{{ srv.server_id }}" data-name="{{ srv.server_name }}"
+                               data-avatar="{{ srv.avatar or url_for('static', filename='icons/server.png') }}"
+                               data-meta="#{{ srv.rank }} {{tr('sur', 'of')}} {{ srv.nb_user }} · {{ srv.time_spent | num(1) }} h"
+                               {% if settings.favorite_server_id == srv.server_id %}checked{% endif %}>
+                        <img class="cz-server-icon" src="{{ srv.avatar or url_for('static', filename='icons/server.png') }}" data-fallback="{{ url_for('static', filename='icons/server.png') }}" alt="" loading="lazy">
+                        <span class="cz-server-text">
+                            <span class="cz-server-name">{{ srv.server_name }}</span>
+                            <span class="cz-server-meta">#{{ srv.rank }} {{tr('sur', 'of')}} {{ srv.nb_user }} · {{ srv.time_spent | num(1) }} h</span>
                         </span>
-                        {# Markup copied into the preview showcase #}
-                        <template data-showcase>
-                            <div class="profile-showcase-item rarity-{{ badge.rarity }}">
-                                <span class="profile-showcase-icon">{{ badge.icon | safe }}</span>
-                                <span class="profile-showcase-text">
-                                    <span class="profile-showcase-name">{{ badge.name }}</span>
-                                    <span class="profile-showcase-rarity">{{ badge.tier_label }}</span>
-                                </span>
-                            </div>
-                        </template>
                     </label>
                     {% endfor %}
                 </div>
-                {% else %}
-                <p class="cz-row-desc">{{tr('Tu n’as pas encore débloqué de badge.', 'You have not unlocked any badge yet.')}}</p>
-                {% endif %}
-            </div>
+            </section>
 
-            <div class="cz-row" id="recordPicker" data-max="{{ max_records }}">
-                <div class="cz-row-head">
-                    <h2 class="cz-row-title">{{ tr('Records', 'Records') }} <span class="cz-counter" data-counter></span></h2>
-                    <p class="cz-row-desc">{{tr('Jusqu’à 4 records. Sans choix, une sélection par défaut est affichée.', 'Up to 4 records. Without a choice, a default selection is shown.')}}</p>
+            {# Slots: filled by customize_profile.js from the hidden inputs (the saved choice, in order) #}
+            {% set slot_texts = {'left': tr('Déplacer à gauche', 'Move left'), 'right': tr('Déplacer à droite', 'Move right'),
+                                 'remove': tr('Retirer', 'Remove'), 'choose': tr('Choisir', 'Select'), 'auto': tr('auto', 'auto')} %}
+            <section class="cz-block cz-slots-block" id="badgePicker" data-max="{{ max_badges }}" data-name="featured_badges"
+                     data-left="{{ slot_texts.left }}" data-right="{{ slot_texts.right }}" data-remove="{{ slot_texts.remove }}" data-choose="{{ slot_texts.choose }}" data-auto="{{ slot_texts.auto }}">
+                {% call block_head('trophy', tr('Badges', 'Badges')) %}<span class="cz-counter" data-counter></span>{{ eye_toggle('showcase', 'showcase' not in hidden) }}{% endcall %}
+                {% if badges %}
+                <div class="cz-slots cz-slots-3" data-slots></div>
+                <div data-inputs>{% for id in chosen_badges %}<input type="hidden" name="featured_badges" value="{{ id }}">{% endfor %}</div>
+                <div class="cz-picker" data-picker hidden>
+                    <div class="cz-picker-head"><span>{{tr('Clique pour ajouter ou retirer', 'Click to add or remove')}}</span><button type="button" class="cz-btn cz-btn-accent" data-picker-done>{{tr('Terminé', 'Done')}}</button></div>
+                    <div class="cz-options cz-scroll">
+                        {% for badge in badges %}
+                        <button type="button" class="cz-option" data-id="{{ badge.id }}" aria-pressed="false" data-tip="{{ badge.description }}">
+                            <template data-item>
+                                <div class="profile-showcase-item rarity-{{ badge.rarity }}">
+                                    <span class="profile-showcase-icon">{{ badge.icon | safe }}</span>
+                                    <span class="profile-showcase-text">
+                                        <span class="profile-showcase-name">{{ badge.name }}</span>
+                                        <span class="profile-showcase-rarity">{{ badge.tier_label }}</span>
+                                    </span>
+                                </div>
+                            </template>
+                            <span class="cz-option-icon rarity-{{ badge.rarity }}">{{ badge.icon | safe }}</span>
+                            <span class="cz-option-name">{{ badge.name }} · {{ badge.tier_label }}</span>
+                            <span class="cz-option-check">{{ pixel_icon('check', 12) }}</span>
+                        </button>
+                        {% endfor %}
+                    </div>
                 </div>
+                {% else %}
+                <p class="cz-block-note">{{tr('Tu n’as pas encore débloqué de badge.', 'You have not unlocked any badge yet.')}}</p>
+                {% endif %}
+            </section>
+
+            <section class="cz-block cz-slots-block" id="recordPicker" data-max="{{ max_records }}" data-name="pinned_records" data-order="{{ record_order | join(',') }}"
+                     data-left="{{ slot_texts.left }}" data-right="{{ slot_texts.right }}" data-remove="{{ slot_texts.remove }}" data-choose="{{ slot_texts.choose }}" data-auto="{{ slot_texts.auto }}">
+                {% call block_head('star', tr('Records', 'Records')) %}<span class="cz-counter" data-counter></span>{{ eye_toggle('records', 'records' not in hidden) }}{% endcall %}
                 {% if records %}
-                <div class="cz-list">
-                    {% for key, record in records.items() %}
-                    <label class="cz-list-item">
-                        <input type="checkbox" name="pinned_records" value="{{ key }}" {% if key in pinned_keys %}checked{% endif %}>
-                        <span class="cz-list-icon">{{ record.icon | safe }}</span>
-                        <span class="cz-list-label">{{ record.label }}</span>
-                        <span class="cz-list-value">{% if record.value is number %}{{ record.value | num(record.decimals) }}{% else %}{{ record.value }}{% endif %}{% if record.unit %} {{ record.unit }}{% endif %}</span>
-                    </label>
-                    {% endfor %}
+                <div class="cz-slots cz-slots-2" data-slots></div>
+                <div data-inputs>{% for key in chosen_records %}<input type="hidden" name="pinned_records" value="{{ key }}">{% endfor %}</div>
+                <div class="cz-picker" data-picker hidden>
+                    <div class="cz-picker-head"><span>{{tr('Clique pour ajouter ou retirer', 'Click to add or remove')}}</span><button type="button" class="cz-btn cz-btn-accent" data-picker-done>{{tr('Terminé', 'Done')}}</button></div>
+                    <div class="cz-options cz-scroll">
+                        {% for key, record in records.items() %}
+                        <button type="button" class="cz-option" data-id="{{ key }}" aria-pressed="false">
+                            <template data-item>
+                                <div class="profile-record t-{{ record.tone }}">
+                                    <span class="profile-record-icon">{{ record.icon | safe }}</span>
+                                    <span class="profile-record-label">{{ record.label }}</span>
+                                    <span class="profile-record-value">{% if record.value is number %}{{ record.value | num(record.decimals) }}{% else %}{{ record.value }}{% endif %}{% if record.unit %} <small>{{ record.unit }}</small>{% endif %}</span>
+                                    {% if record.sub %}<span class="profile-record-sub">{{ record.sub }}</span>{% endif %}
+                                </div>
+                            </template>
+                            <span class="cz-option-icon">{{ record.icon | safe }}</span>
+                            <span class="cz-option-name">{{ record.label }}</span>
+                            <span class="cz-option-value">{% if record.value is number %}{{ record.value | num(record.decimals) }}{% else %}{{ record.value }}{% endif %}{% if record.unit %} {{ record.unit }}{% endif %}</span>
+                            <span class="cz-option-check">{{ pixel_icon('check', 12) }}</span>
+                        </button>
+                        {% endfor %}
+                    </div>
                 </div>
                 {% else %}
-                <p class="cz-row-desc">{{tr('Pas encore assez d’activité pour établir des records.', 'Not enough activity yet to set records.')}}</p>
+                <p class="cz-block-note">{{tr('Pas encore assez d’activité pour établir des records.', 'Not enough activity yet to set records.')}}</p>
                 {% endif %}
-            </div>
-        </section>
+            </section>
 
-        <!-- ========================= Confidentialité ========================= -->
-        <section class="gray-box small-border-radius cz-panel" data-panel="privacy">
-            <div class="cz-row">
-                <label class="cz-switch-row cz-switch-main">
-                    <span class="cz-switch-text">
-                        <span class="cz-switch-label">{{tr('Profil privé', 'Private profile')}}</span>
-                        <span class="cz-switch-desc">{{tr('Les visiteurs ne voient que ton en-tête, ton prestige et tes totaux. Tu restes visible dans les classements, Versus et les fiches serveur.', 'Visitors only see your header, prestige and totals. You stay visible in leaderboards, Versus and server pages.')}}</span>
+            <section class="cz-block">
+                <label class="cz-private">
+                    <span class="cz-private-text">
+                        <span class="cz-block-title">{{tr('Profil privé', 'Private profile')}}</span>
+                        <span class="cz-block-note">{{tr('Les visiteurs ne voient que ton en-tête, ton prestige et tes totaux. Tu restes visible dans les classements, Versus et les fiches serveur.', 'Visitors only see your header, prestige and totals. You stay visible in leaderboards, Versus and server pages.')}}</span>
                     </span>
                     <input type="checkbox" class="cz-switch" name="layout_private" value="1" id="layoutPrivate" {% if layout.private %}checked{% endif %}>
                 </label>
-            </div>
+                <div class="cz-others" id="layoutOthers">
+                    <span class="cz-others-title">{{tr('Autres blocs visibles par les visiteurs', 'Other blocks visible to visitors')}}</span>
+                    <div class="cz-others-list">
+                        {% for key in ['streaks', 'heatmap', 'companions', 'tab_charts', 'tab_servers', 'tab_badges'] %}
+                        <label class="cz-toggle">
+                            <input type="checkbox" name="layout_visible" value="{{ key }}" {% if key not in hidden %}checked{% endif %}>
+                            <span>{{ pixel_icon('check', 11) }}{{ block_labels[key] }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+            </section>
+        </div>
 
-            <div class="cz-row {% if layout.private %}is-disabled{% endif %}" id="layoutVisibility">
-                <div class="cz-row-head">
-                    <h2 class="cz-row-title">{{tr('Blocs visibles par les visiteurs', 'Blocks visible to visitors')}}</h2>
-                    <p class="cz-row-desc">{{tr('Tu vois toujours tous tes blocs ; les blocs masqués portent la mention « Masqué aux visiteurs ».', 'You always see all your blocks; hidden ones are tagged "Hidden from visitors".')}}</p>
-                </div>
-                {% set hidden = settings.layout.hidden or [] %}
-                {% for group_label, keys in [
-                    (tr('En-tête et résumé', 'Header and summary'), ['showcase', 'records']),
-                    (tr('Onglet Activité', 'Activity tab'), ['streaks', 'heatmap', 'companions']),
-                    (tr('Autres onglets', 'Other tabs'), ['tab_charts', 'tab_servers', 'tab_badges']),
-                ] %}
-                <div class="cz-group">
-                    <div class="cz-group-title">{{ group_label }}</div>
-                    {% for key in keys %}{{ switch('layout_visible', key, key not in hidden, block_labels[key]) }}{% endfor %}
-                </div>
+        <!-- Banner picker: the radios stay in the form; the preview follows the selection, "Cancel" puts the old one back -->
+        <dialog class="cz-dialog" id="bannerDialog" aria-labelledby="bannerDialogTitle">
+            <div class="cz-dialog-head">
+                <h2 class="cz-block-title" id="bannerDialogTitle">{{ tr('Choisir une bannière', 'Choose a banner') }}</h2>
+                <button type="button" class="cz-dialog-close" data-dialog-cancel aria-label="{{ tr('Fermer', 'Close') }}">{{ pixel_icon('close', 14) }}</button>
+            </div>
+            <div class="cz-themes" role="group" aria-label="{{ tr('Thèmes', 'Themes') }}">
+                <button type="button" class="cz-theme is-active" data-theme="" aria-pressed="true">{{ tr('Toutes', 'All') }} <span>{{ banner_gallery | length }}</span></button>
+                {% for t in banner_themes %}
+                <button type="button" class="cz-theme" data-theme="{{ t.key }}" aria-pressed="false">{{ t.label }} <span>{{ t.count }}</span></button>
                 {% endfor %}
             </div>
-        </section>
+            <div class="cz-gallery cz-scroll" id="bannerGallery">
+                <label class="cz-gallery-item cz-gallery-none">
+                    <input type="radio" name="banner_image" value="" data-label="{{tr('Aucune', 'None')}}" {% if theme.banner_mode == 'none' %}checked{% endif %}>
+                    <span class="cz-gallery-empty">{{ pixel_icon('close', 14) }}</span>
+                    <span class="cz-gallery-name">{{tr('Aucune', 'None')}}</span>
+                </label>
+                {% for item in banner_gallery %}
+                <label class="cz-gallery-item" data-theme="{{ item.theme }}">
+                    <input type="radio" name="banner_image" value="{{ item.key }}" data-full="{{ item.url }}" data-label="{{ item.label }}" {% if theme.banner_mode == 'image' and theme.banner_image == item.key %}checked{% endif %}>
+                    <img src="{{ item.thumb }}" alt="" loading="lazy">
+                    <span class="cz-gallery-name">{{ item.label }}</span>
+                </label>
+                {% endfor %}
+            </div>
+            <div class="cz-dialog-foot">
+                <span class="cz-dialog-pick">{{ tr('Sélection', 'Selected') }} : <strong id="bannerPick">{{ current_banner }}</strong></span>
+                <button type="button" class="cz-cancel" data-dialog-cancel>{{ tr('Annuler', 'Cancel') }}</button>
+                <button type="button" class="cz-btn cz-btn-accent" id="bannerConfirm">{{ tr('Utiliser cette bannière', 'Use this banner') }}</button>
+            </div>
+        </dialog>
 
         <div class="cz-savebar">
             <span class="cz-dirty" id="dirtyHint" hidden>{{tr('Modifications non enregistrées', 'Unsaved changes')}}</span>
@@ -245,9 +273,15 @@
         </div>
     </form>
 
-    <!-- Live preview (same header as the profile page) -->
+    <!-- Live preview (same header and showcase as the profile page) -->
     <aside class="cz-preview" aria-label="{{tr('Aperçu', 'Preview')}}">
-        <div class="cz-preview-label">{{tr('Aperçu', 'Preview')}}</div>
+        <div class="cz-preview-bar">
+            <span class="cz-preview-label">{{tr('Aperçu', 'Preview')}}</span>
+            <div class="cz-viewas" role="group" aria-label="{{ tr('Voir comme', 'View as') }}">
+                <button type="button" class="is-active" data-viewas="me" aria-pressed="true">{{ tr('Moi', 'Me') }}</button>
+                <button type="button" data-viewas="visitor" aria-pressed="false">{{ tr('Un visiteur', 'A visitor') }}</button>
+            </div>
+        </div>
         <div id="profilePreview" class="profile-themed cz-preview-frame {% if theme.is_custom %}accent-custom{% endif %} {% if theme.background_hex %}has-backdrop{% endif %}"
              style="--accent: {{ theme.accent_hex }}; --accent-rgb: {{ theme.accent_rgb }};{% if theme.background_hex %} --backdrop-color: {{ theme.background_hex }};{% endif %}">
             <div class="gray-box small-border-radius profile-hero {% if theme.show_banner %}has-banner{% endif %}" style="margin: 0;">
@@ -279,21 +313,33 @@
                     </div>
                 </div>
             </div>
-            <div class="profile-vitrine cz-preview-vitrine">
+            {% set hidden_tag %}<span class="layout-hidden-tag">{{ pixel_icon('eye_off', 13) }}{{tr('Masqué aux visiteurs', 'Hidden from visitors')}}</span>{% endset %}
+            <div class="profile-vitrine cz-preview-vitrine cz-scroll" id="previewVitrine">
                 <div class="profile-vitrine-head">
-                    <div class="profile-vitrine-title">
-                        <svg width="16" height="16" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="pin"><path d="M3 0h3v1h-3zM2 1h5v1h-5zM2 2h5v1h-5zM2 3h5v1h-5zM1 4h7v1h-7zM0 5h9v1h-9zM4 6h1v1h-1zM4 7h1v1h-1zM4 8h1v1h-1z"/></svg>
-                        {{tr('Vitrine', 'Showcase')}}
-                    </div>
+                    <div class="profile-vitrine-title">{{ pixel_icon('pin', 16) }}{{tr('Vitrine', 'Showcase')}}</div>
                 </div>
-                <div class="profile-showcase" id="previewShowcase" data-auto="{{ showcase | map(attribute='id') | join(',') }}"></div>
-                <a class="profile-vitrine-server" id="previewFavorite" {% if not favorite_server %}hidden{% endif %}>
-                    <img src="{{ (favorite_server.avatar if favorite_server else '') or url_for('static', filename='icons/server.png') }}" alt="">
-                    <span class="profile-vitrine-server-text">
-                        <span class="profile-vitrine-server-name">{{ favorite_server.server_name if favorite_server else '' }}</span>
-                        <span class="profile-vitrine-server-meta">{% if favorite_server %}#{{ favorite_server.rank }} · {{ favorite_server.time_spent | num(1) }} h{% endif %}</span>
-                    </span>
-                </a>
+                <div class="profile-vitrine-part" data-preview="badges">
+                    <div class="profile-vitrine-label">{{ tr('Badges', 'Badges') }} {{ hidden_tag }}</div>
+                    <div class="profile-showcase" id="previewShowcase"></div>
+                </div>
+                <div class="profile-vitrine-part" data-preview="server">
+                    <div class="profile-vitrine-label">{{tr('Serveur favori', 'Favorite server')}}</div>
+                    <a class="profile-vitrine-server" id="previewFavorite">
+                        <img src="{{ url_for('static', filename='icons/server.png') }}" alt="">
+                        <span class="profile-vitrine-server-text">
+                            <span class="profile-vitrine-server-name"></span>
+                            <span class="profile-vitrine-server-meta"></span>
+                        </span>
+                    </a>
+                </div>
+                <div class="profile-vitrine-part" data-preview="records">
+                    <div class="profile-vitrine-label">{{ tr('Records', 'Records') }} {{ hidden_tag }}</div>
+                    <div class="profile-records-grid" id="previewRecords"></div>
+                </div>
+            </div>
+            <div class="gray-box small-border-radius profile-private-notice cz-preview-private" id="previewPrivate" hidden>
+                {{ pixel_icon('lock', 18) }}
+                <div class="profile-private-title">{{tr('Profil privé', 'Private profile')}}</div>
             </div>
         </div>
     </aside>

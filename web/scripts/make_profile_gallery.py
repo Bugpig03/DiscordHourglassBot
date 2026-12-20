@@ -1447,6 +1447,189 @@ def storm(w, h, rng):
     return vignette(img, 0.4)
 
 
+# ------------------------------------------------------------------------------
+# Winter themes (v3.58.0)
+# ------------------------------------------------------------------------------
+
+def _snowfall(img: np.ndarray, rng: np.random.Generator, density: int = 1500, size: float = 2.2) -> np.ndarray:
+    """Falling snow: soft white dots screened over the picture."""
+    h, w, _ = img.shape
+    snow = Image.new("L", (w, h), 0)
+    d = ImageDraw.Draw(snow)
+    for _ in range(int(w * h / density)):
+        x, y, r = rng.random() * w, rng.random() * h, rng.random() * size + 0.5
+        d.ellipse((x - r, y - r, x + r, y + r), fill=int(140 + rng.random() * 115))
+    return screen(img, "#ffffff", np.asarray(snow.filter(ImageFilter.GaussianBlur(0.7))).astype(np.float32) / 255.0)
+
+
+def winter_village(w, h, rng):
+    """Snowy village at night: rolling white hills, wooden cabins with warm windows, chimney smoke, snowfall."""
+    img = gradient(h, w, [(0, "#060a1c"), (0.55, "#18264a"), (1, "#3a4c78")])
+    img = stars(img, rng, int(w * h / 2600), max_y=0.45)
+    for k, (base, col) in enumerate([(0.62, "#8fa3c7"), (0.74, "#c3d0e6"), (0.86, "#e6edf8")]):
+        img = fill_below(img, ridge(w, rng, h * base, h * 0.05, rough=4), col, top_shade=0.25 if k < 2 else 0.12)
+    pic = to_image(img)
+    d = ImageDraw.Draw(pic)
+    glow = _glow_layer(w, h)
+    g = ImageDraw.Draw(glow)
+    smoke = Image.new("L", (w, h), 0)
+    sm = ImageDraw.Draw(smoke)
+    x = w * 0.05
+    while x < w * 0.95:
+        bw, bh = h * (0.16 + rng.random() * 0.1), h * (0.11 + rng.random() * 0.06)
+        ground = h * (0.8 + rng.random() * 0.06)
+        wall = (58 + int(rng.random() * 20), 38, 34)
+        d.rectangle((x, ground - bh, x + bw, ground), fill=wall)
+        roof = [(x - bw * 0.12, ground - bh), (x + bw / 2, ground - bh - bh * 0.75), (x + bw * 1.12, ground - bh)]
+        d.polygon(roof, fill=(34, 30, 44))
+        d.polygon([(x - bw * 0.14, ground - bh + 2), (x + bw / 2, ground - bh - bh * 0.78), (x + bw * 1.14, ground - bh + 2),
+                   (x + bw * 1.0, ground - bh - bh * 0.08), (x + bw / 2, ground - bh - bh * 0.6), (x, ground - bh - bh * 0.08)], fill=(236, 242, 252))
+        for wx in (x + bw * 0.18, x + bw * 0.6):
+            win = (wx, ground - bh * 0.62, wx + bw * 0.22, ground - bh * 0.32)
+            d.rectangle(win, fill=(255, 196, 102))
+            g.rectangle(win, fill=(255, 170, 70))
+        cx = x + bw * 0.72
+        d.rectangle((cx, ground - bh - bh * 0.55, cx + bw * 0.1, ground - bh - bh * 0.2), fill=(70, 46, 40))
+        sy = ground - bh - bh * 0.6
+        for k in range(7):
+            r = h * (0.012 + k * 0.006)
+            sx = cx + bw * 0.05 + k * h * 0.012 + math.sin(k) * h * 0.01
+            sm.ellipse((sx - r, sy - r, sx + r, sy + r), fill=int(90 - k * 10))
+            sy -= h * 0.035
+        x += bw + h * (0.25 + rng.random() * 0.45)
+    out = np.asarray(pic).astype(np.float32)
+    out = screen(out, "#9fb0cc", np.asarray(smoke.filter(ImageFilter.GaussianBlur(h * 0.015))).astype(np.float32) / 255.0)
+    out = _add_glow(out, glow, radius=h * 0.03, strength=0.8, sharp=0.2)
+    return vignette(_snowfall(out, rng), 0.3)
+
+
+def frozen_lake(w, h, rng):
+    """Frozen lake at dusk: pink and blue sky, snowy peaks mirrored in the ice, cracks and pines."""
+    img = gradient(h, w, [(0, "#1a2550"), (0.3, "#4b4f8f"), (0.5, "#d98fae"), (0.6, "#f7cdb9")])
+    img = stars(img, rng, int(w * h / 9000), max_y=0.2, glow=False)
+    shore = h * 0.6
+    yy = np.arange(h, dtype=np.float32)[:, None]
+    for base, amp, rock, light in [(0.22, 0.1, "#5b5a8e", 0.6), (0.36, 0.07, "#3d4270", 0.45)]:
+        peaks = ridge(w, rng, h * base, h * amp, rough=7)
+        mount = (yy >= peaks[None, :]) & (yy < shore)
+        cap = np.clip(1 - (yy - peaks[None, :]) / (h * 0.05), 0, 1) * mount
+        img = np.where(mount[..., None], hex_rgb(rock), img)
+        img = blend(img, "#f1e9f6", cap * light)
+    # ice: the sky and the peaks mirrored, paler, with a faint sheen
+    top = img[: int(shore)][::-1]
+    ice = blend(top.copy(), "#cfe0f2", np.full(top.shape[:2], 0.45, np.float32))
+    rows = min(h - int(shore), ice.shape[0])
+    img[int(shore): int(shore) + rows] = ice[:rows]
+    pic = to_image(img)
+    d = ImageDraw.Draw(pic)
+    for _ in range(14):
+        x, y = rng.random() * w, shore + rng.random() * (h - shore)
+        pts = [(x, y)]
+        for _ in range(int(rng.integers(3, 7))):
+            x += (rng.random() - 0.5) * h * 0.35
+            y += (rng.random() - 0.3) * h * 0.05
+            pts.append((x, y))
+        d.line(pts, fill=(236, 244, 252), width=1)
+    for side in (0, 1):
+        x = (0 if side == 0 else w * 0.78)
+        end = w * 0.22 if side == 0 else w
+        while x < end:
+            th = h * (0.2 + rng.random() * 0.14)
+            tw = th * 0.32
+            for k in range(4):
+                t = shore - th + k * th * 0.22
+                d.polygon([(x, t), (x - tw * (0.4 + k * 0.18), t + th * 0.32), (x + tw * (0.4 + k * 0.18), t + th * 0.32)], fill=(24, 34, 58))
+            x += tw * (0.7 + rng.random() * 0.7)
+    d.rectangle((0, shore - 2, w, shore + 2), fill=(240, 244, 250))
+    return vignette(np.asarray(pic).astype(np.float32), 0.3)
+
+
+def _snowflake(d: ImageDraw.ImageDraw, cx: float, cy: float, r: float, rng: np.random.Generator, width: int) -> None:
+    """Six-fold crystal with side branches (each flake generated, all different)."""
+    branches = [(0.35 + rng.random() * 0.15, 0.25 + rng.random() * 0.2), (0.6 + rng.random() * 0.15, 0.15 + rng.random() * 0.2)]
+    tilt = rng.random() * math.pi / 3
+    for k in range(6):
+        a = tilt + k * math.pi / 3
+        ex, ey = cx + math.cos(a) * r, cy + math.sin(a) * r
+        d.line((cx, cy, ex, ey), fill=255, width=width)
+        for pos, ln in branches:
+            bx, by = cx + math.cos(a) * r * pos, cy + math.sin(a) * r * pos
+            for side in (-1, 1):
+                b = a + side * math.pi / 3
+                d.line((bx, by, bx + math.cos(b) * r * ln, by + math.sin(b) * r * ln), fill=255, width=width)
+    d.ellipse((cx - width * 1.5, cy - width * 1.5, cx + width * 1.5, cy + width * 1.5), fill=255)
+
+
+def snowflakes(w, h, rng):
+    """Big glowing crystal snowflakes on a deep winter blue."""
+    img = gradient(h, w, [(0, "#071331"), (1, "#123a6b")], axis=1)
+    img = blend(img, "#1d5c9a", noise(h, w, rng, octaves=4, base=2) * 0.35)
+    layer = Image.new("L", (w, h), 0)
+    d = ImageDraw.Draw(layer)
+    for _ in range(int(w / h * 5)):
+        r = h * (0.08 + rng.random() * 0.22)
+        _snowflake(d, rng.random() * w, rng.random() * h, r, rng, max(2, int(r * 0.05)))
+    small = Image.new("L", (w, h), 0)
+    sd = ImageDraw.Draw(small)
+    for _ in range(int(w / h * 18)):
+        r = h * (0.02 + rng.random() * 0.03)
+        _snowflake(sd, rng.random() * w, rng.random() * h, r, rng, 1)
+    a = np.asarray(layer).astype(np.float32) / 255.0
+    halo = np.asarray(layer.filter(ImageFilter.GaussianBlur(h * 0.02))).astype(np.float32) / 255.0
+    img = screen(img, "#7fc8ff", halo * 0.9)
+    img = screen(img, "#e8f6ff", a)
+    img = screen(img, "#b8dcff", np.asarray(small).astype(np.float32) / 255.0 * 0.5)
+    return vignette(img, 0.35)
+
+
+def winter_pixel(w, h, rng):
+    """Pixel-art winter evening (1/8 scale): snowy pines, a lit cabin, a snowman and falling flakes."""
+    s = 8
+    pw, ph = w // s, h // s
+    sky = gradient(ph, pw, [(0, "#0d1b3e"), (0.6, "#2b4c7e"), (1, "#7aa2d6")])
+    img = np.round(sky / 18) * 18
+    for _ in range(int(pw * ph / 140)):
+        x, y = rng.integers(0, pw), rng.integers(0, int(ph * 0.45))
+        img[y, x] = hex_rgb("#e2e8f0")
+    ground = ph - int(ph * 0.22)
+    hill = (ridge(pw, rng, ground, ph * 0.04, rough=3)).astype(int)
+    for x in range(pw):
+        img[hill[x]:, x] = hex_rgb("#e8eef8")
+        img[hill[x], x] = hex_rgb("#ffffff")
+    def pine(x, base, size):
+        for k in range(size):
+            half = (k * 2) // 3 + 1
+            y = base - size * 2 + k * 2
+            img[max(0, y):y + 2, max(0, x - half):x + half + 1] = hex_rgb("#1f4d3a")
+            img[max(0, y), max(0, x - half + 1):x + half] = hex_rgb("#f4f8ff")
+        img[base - 1:base + 1, x:x + 1] = hex_rgb("#5b3a29")
+    x = 3
+    while x < pw - 3:
+        if abs(x - pw * 0.5) > pw * 0.12:
+            pine(x, hill[min(x, pw - 1)], int(rng.integers(5, 9)))
+        x += int(rng.integers(5, 11))
+    cx, cy = int(pw * 0.46), hill[int(pw * 0.5)]
+    img[cy - 8:cy, cx:cx + 14] = hex_rgb("#6b3f2a")
+    for k in range(5):
+        img[cy - 9 - k, cx - 1 + k:cx + 15 - k] = hex_rgb("#f4f8ff") if k < 2 else hex_rgb("#3b2a38")
+    img[cy - 6:cy - 3, cx + 3:cx + 6] = hex_rgb("#ffd27a")
+    img[cy - 6:cy - 3, cx + 9:cx + 12] = hex_rgb("#ffd27a")
+    img[cy - 4:cy, cx + 6:cx + 9] = hex_rgb("#3b2414")
+    sx, sy = int(pw * 0.6), hill[int(pw * 0.6)]
+    for r, yo in ((3, 3), (2, 7)):
+        for yy in range(-r, r + 1):
+            for xx in range(-r, r + 1):
+                if xx * xx + yy * yy <= r * r:
+                    img[sy - yo + yy, sx + xx] = hex_rgb("#ffffff")
+    img[sy - 8, sx - 1] = img[sy - 8, sx + 1] = hex_rgb("#111827")
+    img[sy - 7, sx + 1:sx + 3] = hex_rgb("#f97316")
+    for _ in range(int(pw * ph / 110)):
+        x, y = rng.integers(0, pw), rng.integers(0, ph)
+        if img[y, x].mean() < 200:
+            img[y, x] = hex_rgb("#ffffff")
+    return np.asarray(to_image(img).resize((w, h), Image.NEAREST)).astype(np.float32)
+
+
 THEMES = {
     "aurora": aurora,
     "nebula": nebula,
@@ -1492,11 +1675,16 @@ THEMES = {
     "lofi_rain": lofi_rain,
     "galaxy": galaxy_spiral,
     "storm": storm,
+    "winter_village": winter_village,
+    "frozen_lake": frozen_lake,
+    "snowflakes": snowflakes,
+    "winter_pixel": winter_pixel,
 }
 BANNER_THEMES = [
     "aurora", "nebula", "synthwave", "mountains", "ocean", "lowpoly", "topo", "pixel", "sakura", "ember", "circuit", "dunes",
     "neon_city", "pixel_dungeon", "arcade", "great_wave", "anime_sky", "torii", "manga", "mecha_hud", "enchanted_forest", "platformer", "vaporwave", "planet",
     "hyperspace", "code_rain", "crystal_cave", "lava_world", "snow_night", "deep_sea", "blood_moon", "block_world", "desert_ruins", "lofi_rain", "galaxy", "storm",
+    "winter_village", "frozen_lake", "snowflakes", "winter_pixel",
 ]
 
 

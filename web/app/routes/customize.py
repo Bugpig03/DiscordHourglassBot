@@ -6,13 +6,12 @@ from app.auth import get_current_user
 from app.database import Users
 from app.profile.gamification import calculate_user_xp_and_level, calculate_user_badges, member_votes
 from app.profile.records import (
-    DEFAULT_PINNED_RECORDS,
     MAX_FEATURED_BADGES,
     MAX_PINNED_RECORDS,
     RECORD_CATALOG,
-    featured_badges,
+    auto_record_order,
 )
-from app.profile.gallery import BANNERS, banner_url, gallery
+from app.profile.gallery import BANNER_THEMES, BANNERS, banner_url, gallery
 from app.pages.profile import load_profile_extras, load_user_charts_data, load_user_profile_stats
 from app.profile.settings import (
     BACKGROUND_COLORS,
@@ -68,6 +67,11 @@ def customize_profile():
     palette = [{"key": k, "hex": h, "label": label(fr, en)} for k, h, fr, en in PALETTE]
     background_colors = [{"key": k, "hex": h, "label": label(fr, en)} for k, h, fr, en in BACKGROUND_COLORS]
     banner_gallery = gallery(BANNERS, banner_url, lang)
+    banner_themes = [{"key": k, "label": label(fr, en), "count": sum(1 for b in banner_gallery if b["theme"] == k)}
+                     for k, (fr, en) in BANNER_THEMES.items()]
+    # Highest tiers first: the badges worth showing off fill the empty slots and lead the picker
+    unlocked_badges = sorted((b for b in badges if b["unlocked"]), key=lambda b: b["tier"], reverse=True)
+    unlocked_ids = {b["id"] for b in unlocked_badges}
     # Names shown next to each setting ("current choice")
     current_accent = next((c["label"] for c in palette if c["key"] == theme["accent_key"]), label("Couleur Discord", "Discord color"))
     current_banner = (next((b["label"] for b in banner_gallery if b["key"] == theme["banner_image"]), "")
@@ -84,15 +88,17 @@ def customize_profile():
         current_background=current_background,
         discord_accent=discord_accent_hex(settings),
         banner_gallery=banner_gallery,
+        banner_themes=banner_themes,
         background_colors=background_colors,
         servers=servers,
         favorite_server=favorite_server,
         xp=xp,
-        # Highest tiers first: the badges worth showing off are at the top of the picker
-        badges=sorted((b for b in badges if b["unlocked"]), key=lambda b: b["tier"], reverse=True),
-        showcase=featured_badges(badges, settings["featured_badges"]),
+        badges=unlocked_badges,
+        # Explicit choices only: the empty slots are filled on the page (and on the profile) with the best ones
+        chosen_badges=[i for i in settings["featured_badges"] if i in unlocked_ids][:MAX_FEATURED_BADGES],
         records=records,
-        pinned_keys=settings["pinned_records"] or [k for k in DEFAULT_PINNED_RECORDS if k in records],
+        record_order=auto_record_order(records),
+        chosen_records=[k for k in settings["pinned_records"] if k in records][:MAX_PINNED_RECORDS],
         layout=resolve_layout(settings, is_owner=True),
         block_labels={k: tr(fr, en, lang) for k, (fr, en) in HIDEABLE_BLOCKS.items()},
         max_badges=MAX_FEATURED_BADGES,

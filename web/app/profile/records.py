@@ -38,6 +38,13 @@ RECORD_CATALOG = {
     "active_days": ("check", "Jours actifs sur un an", "Active days in a year"),
 }
 
+# Colour code of the site on each record value: voice, messages, server, companion, streak
+RECORD_TONES = {
+    "longest_session": "voice", "best_day": "voice", "best_month_voice": "voice", "peak_hour": "voice",
+    "best_month_messages": "msg", "top_server": "server", "top_companion": "member",
+    "max_streak": "streak", "active_days": "streak",
+}
+
 
 def _svg(name: str) -> str:
     """Record icon on the website: the pixel-art version of the drawing."""
@@ -147,20 +154,27 @@ def build_records(sources: dict, stats: dict, heatmap: dict, companions: list, p
     records = {}
     for key, (icon, label_fr, label_en) in RECORD_CATALOG.items():
         if key in values:
-            records[key] = {"key": key, "icon": _svg(icon), "label": tr(label_fr, label_en, lang), "decimals": 0, "unit": "", **values[key]}
+            records[key] = {"key": key, "icon": _svg(icon), "label": tr(label_fr, label_en, lang), "decimals": 0, "unit": "",
+                            "tone": RECORD_TONES.get(key, "none"), **values[key]}
     return records
 
 
+def auto_record_order(records: dict) -> list[str]:
+    """Records that fill the empty slots, best first: the default selection, then the others of the catalog."""
+    return [k for k in DEFAULT_PINNED_RECORDS + [k for k in RECORD_CATALOG if k not in DEFAULT_PINNED_RECORDS] if k in records]
+
+
 def pinned_records(records: dict, chosen: list[str]) -> list[dict]:
-    """Records to show: the member's choice, or the default selection when nothing was chosen."""
-    keys = chosen or DEFAULT_PINNED_RECORDS
-    return [records[k] for k in keys if k in records][:MAX_PINNED_RECORDS]
+    """Records to show: the member's choice first, the empty slots filled with the default selection."""
+    keys = [k for k in chosen if k in records]
+    keys += [k for k in auto_record_order(records) if k not in keys]
+    return [records[k] for k in keys][:MAX_PINNED_RECORDS]
 
 
 def featured_badges(badges: list[dict], chosen: list[str]) -> list[dict]:
-    """Badges of the showcase: the member's choice (still unlocked), or the highest tiers by default."""
+    """Badges of the showcase: the member's choice (still unlocked) first, the empty slots filled with the highest tiers."""
     unlocked = [b for b in badges if b["unlocked"]]
-    if chosen:
-        by_id = {b["id"]: b for b in unlocked}
-        return [by_id[i] for i in chosen if i in by_id][:MAX_FEATURED_BADGES]
-    return sorted(unlocked, key=lambda b: b["tier"], reverse=True)[:MAX_FEATURED_BADGES]
+    by_id = {b["id"]: b for b in unlocked}
+    picked = [by_id[i] for i in dict.fromkeys(chosen) if i in by_id]
+    picked += [b for b in sorted(unlocked, key=lambda b: b["tier"], reverse=True) if b not in picked]
+    return picked[:MAX_FEATURED_BADGES]

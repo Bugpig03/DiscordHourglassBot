@@ -46,8 +46,32 @@ BANNERS = {
     "lofi_rain": ("Lo-fi pluie", "Lo-fi rain"),
     "galaxy": ("Galaxie", "Galaxy"),
     "storm": ("Orage", "Storm"),
+    # winter (v3.58.0)
+    "winter_village": ("Village enneigé", "Snowy village"),
+    "frozen_lake": ("Lac gelé", "Frozen lake"),
+    "snowflakes": ("Flocons", "Snowflakes"),
+    "winter_pixel": ("Hiver pixel", "Pixel winter"),
 }
 
+# Theme of each banner, for the filters of the picker (key: (label fr, label en))
+BANNER_THEMES = {
+    "winter": ("Hiver", "Winter"),
+    "nature": ("Nature", "Nature"),
+    "space": ("Espace", "Space"),
+    "retro": ("Rétro et jeux", "Retro and games"),
+    "japan": ("Japon et animé", "Japan and anime"),
+    "tech": ("Tech et abstrait", "Tech and abstract"),
+}
+BANNER_THEME_OF = {
+    "aurora": "nature", "mountains": "nature", "ocean": "nature", "dunes": "nature", "enchanted_forest": "nature",
+    "crystal_cave": "nature", "deep_sea": "nature", "desert_ruins": "nature", "storm": "nature",
+    "nebula": "space", "planet": "space", "hyperspace": "space", "lava_world": "space", "blood_moon": "space", "galaxy": "space",
+    "synthwave": "retro", "pixel": "retro", "pixel_dungeon": "retro", "arcade": "retro", "platformer": "retro",
+    "vaporwave": "retro", "block_world": "retro", "lofi_rain": "retro",
+    "sakura": "japan", "great_wave": "japan", "anime_sky": "japan", "torii": "japan", "manga": "japan", "mecha_hud": "japan",
+    "snow_night": "winter", "winter_village": "winter", "frozen_lake": "winter", "snowflakes": "winter", "winter_pixel": "winter",
+    "lowpoly": "tech", "topo": "tech", "ember": "tech", "circuit": "tech", "neon_city": "tech", "code_rain": "tech",
+}
 
 
 def banner_url(key: str | None, thumb: bool = False) -> str | None:
@@ -57,8 +81,9 @@ def banner_url(key: str | None, thumb: bool = False) -> str | None:
 
 
 def gallery(items: dict, url_fn, lang: str) -> list[dict]:
-    """Picker entries: key, label, thumbnail and full image URL."""
+    """Picker entries: key, label, thumbnail and full image URL, theme."""
     return [
-        {"key": key, "label": tr(fr, en, lang), "thumb": url_fn(key, thumb=True), "url": url_fn(key)}
+        {"key": key, "label": tr(fr, en, lang), "thumb": url_fn(key, thumb=True), "url": url_fn(key),
+         "theme": BANNER_THEME_OF.get(key, "")}
         for key, (fr, en) in items.items()
     ]

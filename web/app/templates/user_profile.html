@@ -244,12 +244,8 @@
     <div class="profile-vitrine-part">
         <div class="profile-vitrine-label">{{ tr('Records', 'Records') }} {{ hidden_tag('records') }}{% if merge_streaks %} {{ hidden_tag('streaks') }}{% endif %}</div>
         <div class="profile-records-grid">
-            {# Colour code of the site on the value: voice, messages, server, companion, streak #}
-            {% set record_tones = {'longest_session': 'voice', 'best_day': 'voice', 'best_month_voice': 'voice', 'peak_hour': 'voice',
-                                   'best_month_messages': 'msg', 'top_server': 'server', 'top_companion': 'member',
-                                   'max_streak': 'streak', 'active_days': 'streak'} %}
             {% for record in records %}
-            <div class="profile-record t-{{ record_tones.get(record.key, 'none') }}">
+            <div class="profile-record t-{{ record.tone }}">
                 <span class="profile-record-icon">{{ record.icon | safe }}</span>
                 <span class="profile-record-label">{{ record.label }}</span>
                 <span class="profile-record-value">{% if record.value is number %}{{ record.value | num(record.decimals) }}{% else %}{{ record.value }}{% endif %}{% if record.unit %} <small>{{ record.unit }}</small>{% endif %}</span>

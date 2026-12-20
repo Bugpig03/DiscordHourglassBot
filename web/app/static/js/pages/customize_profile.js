@@ -1,14 +1,16 @@
-/* Profile customization page: tabs, live preview, selection limits and unsaved-changes hint.
-   Nothing is saved until "Enregistrer". */
+/* Profile customization page: tabs, banner picker, showcase slots, live preview ("me" or "a visitor") and the
+   unsaved-changes hint. Nothing is saved until "Enregistrer". */
 (function () {
     const form = document.getElementById('customizeForm');
     const preview = document.getElementById('profilePreview');
     if (!form || !preview) return;
+    const $ = (sel, root) => (root || form).querySelector(sel);
+    const $$ = (sel, root) => [...(root || form).querySelectorAll(sel)];
 
-    // ---- Tabs (without JavaScript every panel stays visible) ----
+    // ---- Tabs ----
     const layout = form.closest('.cz-layout');
-    const tabs = [...form.querySelectorAll('.cz-tab')];
-    const panels = [...form.querySelectorAll('.cz-panel')];
+    const tabs = $$('.cz-tab');
+    const panels = $$('.cz-panel');
     function showPanel(name) {
         tabs.forEach(t => {
             const on = t.dataset.panel === name;
@@ -16,126 +18,245 @@
             t.setAttribute('aria-selected', on ? 'true' : 'false');
         });
         panels.forEach(p => p.classList.toggle('active', p.dataset.panel === name));
-        if (layout) layout.dataset.panel = name;
+        layout.dataset.panel = name;
         try { sessionStorage.setItem('hgCustomizePanel', name); } catch (e) {}
     }
     form.classList.add('cz-js');
     tabs.forEach(t => t.addEventListener('click', () => showPanel(t.dataset.panel)));
     let initial = 'appearance';
     try {
-        const saved = sessionStorage.getItem('hgCustomizePanel');
+        // Panels before v3.58.0: "highlights" and "privacy" are now both in "showcase"
+        const saved = { highlights: 'showcase', privacy: 'showcase' }[sessionStorage.getItem('hgCustomizePanel')] || sessionStorage.getItem('hgCustomizePanel');
         if (saved && panels.some(p => p.dataset.panel === saved)) initial = saved;
     } catch (e) {}
     showPanel(initial);
 
-    // ---- Live preview ----
-    const hero = preview.querySelector('.profile-hero');
-    const banner = preview.querySelector('.profile-banner');
-    const bannerImg = banner.querySelector('img');
-    const favorite = document.getElementById('previewFavorite');
-    const showcase = document.getElementById('previewShowcase');
+    const checked = name => $(`input[name="${name}"]:checked`);
 
+    // ---- Colors ----
     function hexToRgb(hex) {
         const v = parseInt(hex.slice(1), 16);
         return [(v >> 16) & 255, (v >> 8) & 255, v & 255].join(', ');
     }
-
     function applyColor() {
-        const input = form.querySelector('input[name="accent_color"]:checked');
+        const input = checked('accent_color');
         if (!input) return;
         preview.style.setProperty('--accent', input.dataset.hex);
         preview.style.setProperty('--accent-rgb', hexToRgb(input.dataset.hex));
         preview.classList.toggle('accent-custom', input.value !== 'blurple');
     }
-
-    const bannerGallery = document.getElementById('bannerGallery');
-    function applyBanner() {
-        const picture = form.querySelector('input[name="banner_image"]:checked');
-        const src = picture && picture.value ? picture.dataset.full : '';
-        banner.hidden = !src;
-        hero.classList.toggle('has-banner', !!src);
-        bannerImg.hidden = !src;
-        if (src && bannerImg.getAttribute('src') !== src) {
-            delete bannerImg.dataset.fallbackDone;
-            bannerImg.style.display = '';
-            bannerImg.src = src;
-        }
-    }
-
-    // Only the first pictures are shown; "Show the N others" unfolds the rest (open from the start when the
-    // chosen picture is one of them)
-    const bannerMore = document.getElementById('bannerMore');
-    function setGalleryOpen(open) {
-        if (!bannerMore) return;
-        bannerGallery.classList.toggle('is-expanded', open);
-        bannerMore.classList.toggle('is-open', open);
-        bannerMore.querySelector('span').textContent = open ? bannerMore.dataset.less : bannerMore.dataset.more;
-        bannerMore.setAttribute('aria-expanded', open ? 'true' : 'false');
-    }
-    if (bannerMore) {
-        bannerMore.hidden = false;
-        const chosen = bannerGallery.querySelector('input:checked');
-        setGalleryOpen(!!(chosen && chosen.closest('.is-extra')));
-        bannerMore.addEventListener('click', () => {
-            const open = !bannerGallery.classList.contains('is-expanded');
-            setGalleryOpen(open);
-            if (!open) bannerGallery.scrollIntoView({ block: 'nearest' });
-        });
-    }
-
     function applyBackground() {
-        const input = form.querySelector('input[name="background_color"]:checked');
+        const input = checked('background_color');
         const hex = input ? input.dataset.hex : '';
         preview.classList.toggle('has-backdrop', !!hex);
         if (hex) preview.style.setProperty('--backdrop-color', hex);
         else preview.style.removeProperty('--backdrop-color');
     }
 
+    // ---- Banner: current picture, then the picker window ----
+    const hero = preview.querySelector('.profile-hero');
+    const heroBanner = preview.querySelector('.profile-banner');
+    const heroBannerImg = heroBanner.querySelector('img');
+    const currentImg = document.getElementById('bannerCurrentImg');
+    const currentEmpty = document.getElementById('bannerCurrentEmpty');
+    const removeBtn = document.getElementById('bannerRemove');
+    const dialog = document.getElementById('bannerDialog');
+    const gallery = document.getElementById('bannerGallery');
+
+    function setSrc(img, src) {
+        img.hidden = !src;
+        if (src && img.getAttribute('src') !== src) {
+            delete img.dataset.fallbackDone;
+            img.style.display = '';
+            img.src = src;
+        }
+    }
+    function applyBanner() {
+        const picture = checked('banner_image');
+        const src = picture && picture.value ? picture.dataset.full : '';
+        const label = picture ? picture.dataset.label : '';
+        heroBanner.hidden = !src;
+        hero.classList.toggle('has-banner', !!src);
+        setSrc(heroBannerImg, src);
+        setSrc(currentImg, src);
+        currentEmpty.hidden = !!src;
+        removeBtn.hidden = !src;
+        document.getElementById('bannerName').textContent = label;
+        document.getElementById('bannerPick').textContent = label;
+    }
+
+    let bannerBefore = null;
+    document.getElementById('bannerOpen').addEventListener('click', () => {
+        bannerBefore = checked('banner_image');
+        dialog.showModal();
+        const chosen = checked('banner_image');
+        if (chosen) chosen.closest('label').scrollIntoView({ block: 'nearest' });
+    });
+    function cancelBanner() {
+        if (bannerBefore) { bannerBefore.checked = true; applyBanner(); refreshDirty(); }
+        bannerBefore = null;
+        if (dialog.open) dialog.close();
+    }
+    $$('[data-dialog-cancel]', dialog).forEach(b => b.addEventListener('click', cancelBanner));
+    dialog.addEventListener('cancel', e => { e.preventDefault(); cancelBanner(); });  // Escape
+    dialog.addEventListener('click', e => { if (e.target === dialog) cancelBanner(); });  // click on the backdrop
+    document.getElementById('bannerConfirm').addEventListener('click', () => { bannerBefore = null; dialog.close(); });
+    removeBtn.addEventListener('click', () => {
+        $('input[name="banner_image"][value=""]').checked = true;
+        applyBanner();
+        refreshDirty();
+    });
+    // Theme filters of the gallery
+    const themeButtons = $$('.cz-theme', dialog);
+    themeButtons.forEach(btn => btn.addEventListener('click', () => {
+        themeButtons.forEach(b => {
+            const on = b === btn;
+            b.classList.toggle('is-active', on);
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        $$('.cz-gallery-item', gallery).forEach(item => {
+            item.hidden = !!btn.dataset.theme && item.dataset.theme !== btn.dataset.theme && !item.classList.contains('cz-gallery-none');
+        });
+        gallery.scrollTop = 0;
+    }));
+
+    // ---- Favorite server ----
+    const favorite = document.getElementById('previewFavorite');
     function applyFavorite() {
-        const option = form.querySelector('#favoriteServer').selectedOptions[0];
-        favorite.hidden = !option || !option.value;
-        if (!favorite.hidden) {
-            favorite.querySelector('img').src = option.dataset.avatar;
-            favorite.querySelector('.profile-vitrine-server-name').textContent = option.dataset.name;
-            favorite.querySelector('.profile-vitrine-server-meta').textContent = option.dataset.meta;
+        const input = checked('favorite_server_id');
+        const on = !!(input && input.value);
+        favorite.closest('[data-preview]').hidden = !on;
+        if (on) {
+            favorite.querySelector('img').src = input.dataset.avatar;
+            favorite.querySelector('.profile-vitrine-server-name').textContent = input.dataset.name;
+            favorite.querySelector('.profile-vitrine-server-meta').textContent = input.dataset.meta;
         }
     }
 
-    const badgePicker = document.getElementById('badgePicker');
-    function applyShowcase() {
-        if (!badgePicker) return;
-        let boxes = [...badgePicker.querySelectorAll('input[name="featured_badges"]:checked')];
-        if (!boxes.length) {
-            // Nothing picked: the profile shows the rarest badges automatically
-            const auto = (showcase.dataset.auto || '').split(',').filter(Boolean);
-            boxes = auto.map(id => badgePicker.querySelector('input[value="' + CSS.escape(id) + '"]')).filter(Boolean);
+    // ---- Showcase slots (badges, records): explicit choices in order, the empty slots filled automatically ----
+    function slotPicker(box, previewGrid) {
+        if (!box || !box.querySelector('[data-slots]')) return null;
+        const max = parseInt(box.dataset.max, 10);
+        const slots = box.querySelector('[data-slots]');
+        const inputs = box.querySelector('[data-inputs]');
+        const picker = box.querySelector('[data-picker]');
+        const options = $$('.cz-option', box);
+        const byId = new Map(options.map(o => [o.dataset.id, o]));
+        // Auto order: the options are listed best first (badges), or data-order says it (records)
+        const autoOrder = box.dataset.order ? box.dataset.order.split(',').filter(id => byId.has(id)) : [...byId.keys()];
+        const saved = () => $$('input', inputs).map(i => i.value);
+        let chosen = saved();
+        const initialChoice = chosen.slice();
+
+        const item = id => byId.get(id).querySelector('template[data-item]').content.cloneNode(true);
+        const shown = () => chosen.concat(autoOrder.filter(id => !chosen.includes(id))).slice(0, max);
+
+        function button(cls, label, text, onClick) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = cls;
+            b.setAttribute('aria-label', label);
+            b.textContent = text;
+            b.addEventListener('click', onClick);
+            return b;
         }
-        showcase.replaceChildren(...boxes.map(b => b.closest('label').querySelector('template[data-showcase]').content.cloneNode(true)));
+        function move(i, step) {
+            const j = i + step;
+            if (j < 0 || j >= chosen.length) return;
+            [chosen[i], chosen[j]] = [chosen[j], chosen[i]];
+            update();
+        }
+        function render() {
+            const show = shown();
+            slots.replaceChildren(...show.map((id, i) => {
+                const slot = document.createElement('div');
+                const auto = i >= chosen.length;
+                slot.className = 'cz-slot' + (auto ? ' is-auto' : '');
+                slot.appendChild(item(id));
+                const tools = document.createElement('div');
+                tools.className = 'cz-slot-tools';
+                if (auto) {
+                    const tag = document.createElement('span');
+                    tag.className = 'cz-slot-auto';
+                    tag.textContent = box.dataset.auto;
+                    tools.append(tag, button('cz-slot-choose', box.dataset.choose, '+ ' + box.dataset.choose, openPicker));
+                } else {
+                    tools.append(
+                        button('cz-slot-btn', box.dataset.left, '\u2039', () => move(i, -1)),
+                        button('cz-slot-btn', box.dataset.right, '\u203a', () => move(i, 1)),
+                        button('cz-slot-btn cz-slot-remove', box.dataset.remove, '\u00d7', () => { chosen.splice(i, 1); update(); }));
+                }
+                slot.appendChild(tools);
+                return slot;
+            }));
+            options.forEach(o => {
+                const on = chosen.includes(o.dataset.id);
+                o.setAttribute('aria-pressed', on ? 'true' : 'false');
+                o.disabled = !on && chosen.length >= max;
+            });
+            box.querySelector('[data-counter]').textContent = chosen.length + ' / ' + max;
+            inputs.replaceChildren(...chosen.map(id => Object.assign(document.createElement('input'), { type: 'hidden', name: box.dataset.name, value: id })));
+            previewGrid.replaceChildren(...show.map(item));
+        }
+        function update() { render(); refreshDirty(); }
+        function openPicker() {
+            picker.hidden = false;
+            picker.scrollIntoView({ block: 'nearest' });
+        }
+        options.forEach(o => o.addEventListener('click', () => {
+            const k = chosen.indexOf(o.dataset.id);
+            if (k >= 0) chosen.splice(k, 1);
+            else if (chosen.length < max) chosen.push(o.dataset.id);
+            update();
+        }));
+        box.querySelector('[data-picker-done]').addEventListener('click', () => { picker.hidden = true; });
+        render();
+        return { reset() { chosen = initialChoice.slice(); picker.hidden = true; render(); } };
     }
+    const badgeSlots = slotPicker(document.getElementById('badgePicker'), document.getElementById('previewShowcase'));
+    const recordSlots = slotPicker(document.getElementById('recordPicker'), document.getElementById('previewRecords'));
 
-    // ---- Pickers limited to N choices: the others are disabled once the limit is reached ----
-    function applyLimit(picker) {
-        if (!picker) return;
-        const max = parseInt(picker.dataset.max, 10);
-        const boxes = [...picker.querySelectorAll('input[type="checkbox"]')];
-        const count = boxes.filter(b => b.checked).length;
-        boxes.forEach(b => { b.disabled = !b.checked && count >= max; });
-        const counter = picker.querySelector('[data-counter]');
-        if (counter) counter.textContent = count + ' / ' + max;
-    }
-    const recordPicker = document.getElementById('recordPicker');
-
-    // ---- Private mode overrides the per-block visibility ----
+    // ---- Visibility: "me" sees every block (hidden ones tagged), "a visitor" sees what visitors see ----
+    let asVisitor = false;
+    const viewButtons = [...document.querySelectorAll('[data-viewas]')];
+    viewButtons.forEach(btn => btn.addEventListener('click', () => {
+        asVisitor = btn.dataset.viewas === 'visitor';
+        viewButtons.forEach(b => {
+            b.classList.toggle('is-active', b === btn);
+            b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+        });
+        applyVisibility();
+    }));
     const privateBox = document.getElementById('layoutPrivate');
-    const visibility = document.getElementById('layoutVisibility');
+    const others = document.getElementById('layoutOthers');
+    const vitrine = document.getElementById('previewVitrine');
+    function applyVisibility() {
+        const priv = privateBox.checked;
+        others.classList.toggle('is-disabled', priv);
+        $$('.cz-slots-block').forEach(b => b.classList.toggle('is-private', priv));
+        ['badges', 'records'].forEach(part => {
+            const key = part === 'badges' ? 'showcase' : 'records';
+            const box = $(`input[name="layout_visible"][value="${key}"]`);
+            const visible = !priv && (!box || box.checked);
+            const el = vitrine.querySelector(`[data-preview="${part}"]`);
+            const empty = !el.querySelector('.profile-showcase, .profile-records-grid').children.length;
+            el.hidden = empty || (asVisitor && !visible);
+            const tag = el.querySelector('.layout-hidden-tag');
+            if (tag) tag.hidden = visible;
+        });
+        vitrine.hidden = $$('[data-preview]', vitrine).every(el => el.hidden);
+        document.getElementById('previewPrivate').hidden = !(asVisitor && priv);
+    }
 
-    // ---- Unsaved changes hint ----
+    // ---- Unsaved changes ----
     const dirtyHint = document.getElementById('dirtyHint');
     const cancel = document.getElementById('cancelChanges');
-    const initialState = new URLSearchParams(new FormData(form)).toString();
+    const snapshot = () => new URLSearchParams(new FormData(form)).toString();
+    const initialState = snapshot();
     function refreshDirty() {
-        dirtyHint.hidden = new URLSearchParams(new FormData(form)).toString() === initialState;
+        dirtyHint.hidden = snapshot() === initialState;
         cancel.hidden = dirtyHint.hidden;
+        applyVisibility();
     }
     let submitting = false;
     form.addEventListener('submit', () => { submitting = true; });
@@ -143,27 +264,21 @@
         if (!submitting && !dirtyHint.hidden) { e.preventDefault(); e.returnValue = ''; }
     });
 
-    // "Current choice" pill next to each Appearance setting
-    function setCurrent(key, text) {
-        const pill = form.querySelector(`[data-current="${key}"]`);
-        if (pill && text) pill.textContent = text;
-    }
+    // "Current choice" pill next to the colors
     function refreshCurrent() {
-        const checked = name => form.querySelector(`input[name="${name}"]:checked`);
-        setCurrent('accent_color', checked('accent_color')?.dataset.label);
-        setCurrent('background_color', checked('background_color')?.dataset.label);
-        setCurrent('banner', checked('banner_image')?.dataset.label);
+        [['accent_color', 'accent_color'], ['background_color', 'background_color']].forEach(([key, name]) => {
+            const pill = $(`[data-current="${key}"]`);
+            const input = checked(name);
+            if (pill && input) pill.textContent = input.dataset.label;
+        });
     }
 
-    form.addEventListener('change', function (e) {
+    form.addEventListener('change', e => {
         const name = e.target.name;
         if (name === 'accent_color') applyColor();
         else if (name === 'banner_image') applyBanner();
         else if (name === 'background_color') applyBackground();
         else if (name === 'favorite_server_id') applyFavorite();
-        else if (name === 'featured_badges') { applyLimit(badgePicker); applyShowcase(); }
-        else if (name === 'pinned_records') applyLimit(recordPicker);
-        else if (name === 'layout_private' && visibility) visibility.classList.toggle('is-disabled', privateBox.checked);
         refreshCurrent();
         refreshDirty();
     });
@@ -173,24 +288,18 @@
         applyBanner();
         applyBackground();
         applyFavorite();
-        applyLimit(badgePicker);
-        applyLimit(recordPicker);
-        applyShowcase();
-        if (visibility) visibility.classList.toggle('is-disabled', privateBox.checked);
         refreshCurrent();
+        applyVisibility();
     }
 
-    // "Cancel": back to the saved choices (form.reset restores what the page was rendered with)
+    // "Cancel": back to the saved choices (form.reset restores the inputs the page was rendered with)
     cancel.addEventListener('click', () => {
         form.reset();
-        const select = form.querySelector('#favoriteServer');
-        if (select) select.dispatchEvent(new Event('change', { bubbles: true }));  // redraws the custom list button
+        if (badgeSlots) badgeSlots.reset();
+        if (recordSlots) recordSlots.reset();
         applyAll();
         refreshDirty();
     });
 
-    applyLimit(badgePicker);
-    applyLimit(recordPicker);
-    applyShowcase();
-    applyFavorite();
+    applyAll();
 })();
