@@ -1598,5 +1598,21 @@
  "p2124": "Sonidos: desactivados",
  "p2125": "Cantidad a comprar",
  "p2126": "¡{name} te ha adelantado!",
- "p2127": "¡Has adelantado a {name}!"
+ "p2127": "¡Has adelantado a {name}!",
+ "p2128": "{n} s",
+ "p2129": "{n} min",
+ "p2130": "Aún no comprada",
+ "p2131": "Produce ahora",
+ "p2132": "+{n} por clic",
+ "p2133": "{n} /s",
+ "p2134": "Parte de tu producción",
+ "p2135": "Si la compras",
+ "p2136": "Niveles {a} → {b}",
+ "p2137": "Siguiente nivel",
+ "p2138": "+{n} /s",
+ "p2139": "Se amortiza en",
+ "p2140": "¡Rango {name} alcanzado: esta mejora produce ×2!",
+ "p2141": "Compra",
+ "p2142": "Nivel máximo",
+ "p2143": "Próximo rango: {name} en el nivel {n}, esta mejora produce ×2."
 }

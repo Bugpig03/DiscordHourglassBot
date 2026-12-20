@@ -703,3 +703,52 @@ html[data-theme="light"] .xm-mountains { opacity: 0.35; }
 .xm-buy-mode button.is-active { background: var(--xm-ice, #9fe7ff); color: #0b1a33; }
 .xm-buy-mode button:focus-visible { outline: 2px solid var(--ar-accent-hi); outline-offset: 2px; }
 @media (max-width: 760px) { .xm-buy-mode { margin: 0; } }
+
+/* ================================================================ v11: the whole game on one screen */
+/* Height of the game (village and shop side by side) and of its snowy ground: they follow the screen */
+.xm { --xm-h: max(600px, calc(100vh - 175px)); --xm-ground: 260px; }
+/* A compact header: tag, title, switches and timer on one line, the sentence under it */
+.xm-head { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.xm-head .xm-title { font-size: clamp(1.3rem, 2.4vw, 1.9rem); line-height: 1.1; }
+.xm-head .xm-audio { margin-left: auto; }
+.xm-head .xm-sound { padding: 5px 10px; font-size: 0.72rem; }
+.xm-head .xm-sub { order: 10; flex-basis: 100%; font-size: 0.85rem; max-width: none; }
+@media (min-width: 1000px) {
+    .xm { --xm-ground: clamp(180px, calc(var(--xm-h) * 0.3), 260px); }
+    .xm-game { display: grid; grid-template-columns: minmax(0, 1fr) 370px; gap: 12px; height: var(--xm-h); margin-top: 10px; }
+    .xm-play { min-height: 0; height: var(--xm-h); padding-top: 14px; padding-bottom: calc(var(--xm-ground) + 6px); gap: 8px; justify-content: flex-start; }
+    .xm-play .xm-hg > svg:not(.xm-hg-layer) { height: clamp(170px, calc(var(--xm-h) - var(--xm-ground) - 215px), 368px); width: auto; }
+    .xm-play .xm-hourglass { padding: 8px 20px; }
+    .xm-shop { display: flex; flex-direction: column; min-height: 0; height: var(--xm-h); padding: 12px; overflow: hidden; }
+    .xm-shop-head { margin-bottom: 10px; gap: 8px; }
+    .xm-shop-head .xm-h2 { font-size: 1rem; }
+    .xm-buy-mode { margin: 0 0 0 auto; }
+    .xm-buy-mode button { min-height: 34px; padding: 4px 12px; }
+    .xm-shop-tabs { flex-basis: 100%; }
+    .xm-shop-tabs button { flex: 1; min-height: 38px; padding: 4px 12px; font-size: 0.78rem; }
+    .xm-shop-list { grid-template-columns: minmax(0, 1fr); gap: 6px; flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; scrollbar-width: thin; }
+    .xm-item { padding: 8px 10px; }
+}
+/* The snowy ground and the mountains follow its height (the rows of the village are placed in fractions of it) */
+.xm-play .xm-scene-ground { height: var(--xm-ground); }
+.xm-mountains { bottom: calc(var(--xm-ground) - 20px); }
+
+/* Tooltip of an upgrade: what it makes now, what the next purchase adds */
+.xm-tip { position: fixed; z-index: 200; width: 290px; padding: 12px 14px; background: #0f1630; border: 1px solid rgba(159, 231, 255, 0.35);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5); color: #dbe6fa; font-size: 0.8rem; line-height: 1.4; pointer-events: none; clip-path: var(--cut-s, none); }
+.xm-tip[hidden] { display: none; }
+.xm-tip h4 { margin: 0 0 6px; color: #fff; font-family: var(--ar-display); font-size: 0.9rem; letter-spacing: 0.04em; text-transform: uppercase; }
+.xm-tip h4 em { margin-left: 6px; font-style: normal; font-size: 0.72rem; color: var(--k, #9fe7ff); }
+.xm-tip dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin: 0; }
+.xm-tip dt { color: #8ea3c8; }
+.xm-tip dd { margin: 0; text-align: right; color: #fff; font-family: var(--ar-display); font-weight: 700; font-variant-numeric: tabular-nums; }
+.xm-tip dd.is-up { color: #7fe0a8; }
+.xm-tip p { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.1); color: #c9d6ee; }
+.xm-tip p.is-tier { color: #f5c542; }
+html[data-theme="light"] .xm-tip { background: #f7f9fd; border-color: #b9c9e4; color: #2a3550; }
+html[data-theme="light"] .xm-tip h4, html[data-theme="light"] .xm-tip dd { color: #111a33; }
+html[data-theme="light"] .xm-tip dt, html[data-theme="light"] .xm-tip p { color: #4a5a7a; }
+/* The countdown keeps its width while the seconds change (the switches next to it no longer move every second) */
+.xm-timer strong { display: inline-block; min-width: 8.5em; font-variant-numeric: tabular-nums; text-align: left; }
+/* Figures with digits of the same width: the counters no longer shake while they count */
+.xm-flakes span, .xm-rates b, .xm-me b, .xm-rank-total { font-variant-numeric: tabular-nums; }

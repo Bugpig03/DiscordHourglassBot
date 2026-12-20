@@ -2929,7 +2929,7 @@
  ],
  "p0865": [
   "Maintenant",
-  "Right now"
+  "Now"
  ],
  "p0866": [
   "{n} en vocal maintenant",
@@ -7462,5 +7462,69 @@
  "p2127": [
   "Tu as dépassé {name} !",
   "You overtook {name}!"
+ ],
+ "p2128": [
+  "{n} s",
+  "{n} s"
+ ],
+ "p2129": [
+  "{n} min",
+  "{n} min"
+ ],
+ "p2130": [
+  "Pas encore achetée",
+  "Not bought yet"
+ ],
+ "p2131": [
+  "Rapporte maintenant",
+  "Makes now"
+ ],
+ "p2132": [
+  "+{n} par clic",
+  "+{n} per click"
+ ],
+ "p2133": [
+  "{n} /s",
+  "{n} /s"
+ ],
+ "p2134": [
+  "Part de ta production",
+  "Share of your production"
+ ],
+ "p2135": [
+  "Si tu l’achètes",
+  "If you buy it"
+ ],
+ "p2136": [
+  "Niveaux {a} → {b}",
+  "Levels {a} → {b}"
+ ],
+ "p2137": [
+  "Niveau suivant",
+  "Next level"
+ ],
+ "p2138": [
+  "+{n} /s",
+  "+{n} /s"
+ ],
+ "p2139": [
+  "Rentabilisé en",
+  "Pays for itself in"
+ ],
+ "p2140": [
+  "Palier {name} atteint : cette amélioration rapporte ×2 !",
+  "{name} tier reached: this upgrade makes ×2!"
+ ],
+ "p2141": [
+  "Achat",
+  "Purchase"
+ ],
+ "p2142": [
+  "Niveau maximum",
+  "Max level"
+ ],
+ "p2143": [
+  "Prochain palier : {name} au niveau {n}, production de cette amélioration ×2.",
+  "Next tier: {name} at level {n}, this upgrade makes ×2."
  ]
 }

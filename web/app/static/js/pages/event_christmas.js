@@ -480,8 +480,10 @@
         return ((h >>> 0) % 10000) / 10000;
     };
     // Five rows of depth on the snowy ground: the further back, the smaller
-    const DEPTH = [{ bottom: 222, scale: 0.6, z: 1 }, { bottom: 176, scale: 0.72, z: 2 }, { bottom: 128, scale: 0.84, z: 3 },
-        { bottom: 78, scale: 0.94, z: 4 }, { bottom: 26, scale: 1.05, z: 5 }];
+    // Bottoms in fractions of the snowy ground (its height follows the screen, see --xm-ground)
+    const DEPTH = [{ bottom: 0.854, scale: 0.6, z: 1 }, { bottom: 0.677, scale: 0.72, z: 2 }, { bottom: 0.492, scale: 0.84, z: 3 },
+        { bottom: 0.3, scale: 0.94, z: 4 }, { bottom: 0.1, scale: 1.05, z: 5 }];
+    const onGround = (f, minus) => `calc(var(--xm-ground, 260px) * ${f}${minus ? ' - ' + minus + 'px' : ''})`;
     // Each kind keeps to its own band of rows (firs at the back, then houses, snowmen, elves in front), and inside
     // a row the order is the same: a fir never covers a house, a house never covers an elf
     const ROWS = { fir_tree: [0, 1, 2], workshop: [1, 2, 3], snowman: [2, 3, 4], elf: [2, 3, 4] };
@@ -505,14 +507,14 @@
         if (spot.layer === 'ground') {
             const row = rowOf(key, i, 'row');
             thing.style.left = (3 + rand(key, i, 'x') * 94) + '%';
-            thing.style.bottom = row.bottom + 'px';
+            thing.style.bottom = onGround(row.bottom);
             thing.style.zIndex = row.z;
             thing.style.setProperty('--k', row.scale);
         } else if (spot.layer === 'walk') {
             thing.style.setProperty('--dur', (9 + rand(key, i, 'd') * 9) + 's');
             thing.style.animationDelay = (-rand(key, i, 'a') * 12) + 's';
             const lane = rowOf(key, i, 'lane');
-            thing.style.bottom = (lane.bottom - 14) + 'px';
+            thing.style.bottom = onGround(lane.bottom, 14);
             thing.style.zIndex = lane.z;
             thing.style.setProperty('--k', lane.scale);
             thing.classList.toggle('is-back', i % 2 === 1);
@@ -1271,6 +1273,111 @@
             Sound.ping(null, 0.08);
         });
     }
+
+    // ---- Tooltip of an upgrade: what it makes now (and its share of the production), what the next purchase adds,
+    // how long it takes to pay for itself, and the next tier. Same rules as the server (app/events/christmas.py).
+    function ratesOf(levels) {
+        let perClick = 1, perSecond = 0, clickMult = 1, autoMult = 1, share = 0;
+        UPG.forEach(u => {
+            const level = levels[u.key] || 0;
+            if (!level) return;
+            const boost = Math.pow(2, tierOf(level));
+            if (u.kind === 'click') perClick += u.value * level * boost;
+            else if (u.kind === 'auto') perSecond += u.value * level * boost;
+            else if (u.kind === 'click_mult') clickMult *= u.value;
+            else if (u.kind === 'auto_mult') autoMult *= u.value;
+            else if (u.kind === 'click_share') share += u.value;
+        });
+        perSecond *= autoMult;
+        return { click: perClick * clickMult + share * perSecond, second: perSecond };
+    }
+    const amount = n => (n >= 10 ? big(n) : fmtRate.format(n));
+    function duration(seconds) {
+        if (!isFinite(seconds)) return '–';
+        if (seconds < 60) return T('{n} s', '{n} s', { n: Math.max(1, Math.round(seconds)) });
+        if (seconds < 3600) return T('{n} min', '{n} min', { n: Math.round(seconds / 60) });
+        const h = Math.floor(seconds / 3600), m = Math.round((seconds % 3600) / 60);
+        return h >= 48 ? T('{n} j', '{n} d', { n: Math.round(h / 24) }) : T('{h} h {m} min', '{h} h {m} min', { h, m });
+    }
+    const tip = document.createElement('div');
+    tip.className = 'xm-tip';
+    tip.hidden = true;
+    tip.setAttribute('role', 'tooltip');
+    tip.dataset.cutSkip = '';  // rewritten often: corners.js leaves it alone
+    document.body.appendChild(tip);
+    let tipItem = null;
+    function tipHtml(item) {
+        const key = item.dataset.key, u = VALUE[key];
+        if (!u) return '';
+        const levels = game.levels, level = levels[key] || 0, once = item.classList.contains('is-once');
+        const now = ratesOf(levels), without = ratesOf({ ...levels, [key]: 0 });
+        const tier = tierOf(level);
+        const rows = [];
+        const clicky = u.kind === 'click' || u.kind === 'click_mult' || u.kind === 'click_share';
+        // What it makes now
+        if (!level) {
+            rows.push([T('Maintenant', 'Now'), T('Pas encore achetée', 'Not bought yet')]);
+        } else if (clicky) {
+            const part = now.click - without.click;
+            rows.push([T('Rapporte maintenant', 'Makes now'), T('+{n} par clic', '+{n} per click', { n: amount(part) })]);
+        } else {
+            const part = now.second - without.second;
+            const pct = now.second ? Math.round(part / now.second * 100) : 0;
+            rows.push([T('Rapporte maintenant', 'Makes now'), T('{n} /s', '{n} /s', { n: amount(part) })]);
+            rows.push([T('Part de ta production', 'Share of your production'), pct + ' %']);
+        }
+        // What the next purchase adds
+        const price = game.costs[key];
+        let notes = '';
+        if (price != null) {
+            const want = plan(key, level, price, shown().flakes, once);
+            const next = level + want.n;
+            const after = ratesOf({ ...levels, [key]: next });
+            const plusSecond = after.second - now.second, plusClick = after.click - now.click;
+            rows.push([once ? T('Si tu l’achètes', 'If you buy it') : (want.n > 1 ? T('Niveaux {a} → {b}', 'Levels {a} → {b}', { a: level, b: next }) : T('Niveau suivant', 'Next level')),
+                [plusSecond > 0 ? T('+{n} /s', '+{n} /s', { n: amount(plusSecond) }) : '', plusClick > 0.001 ? T('+{n} par clic', '+{n} per click', { n: amount(plusClick) }) : ''].filter(Boolean).join(' · ') || '–', true]);
+            if (plusSecond > 0) rows.push([T('Rentabilisé en', 'Pays for itself in'), duration(want.price / plusSecond)]);
+            if (!once && tierOf(next) > tier) {
+                notes += `<p class="is-tier">${HG.esc(T('Palier {name} atteint : cette amélioration rapporte ×2 !', '{name} tier reached: this upgrade makes ×2!', { name: TIERS[tierOf(next)].name }))}</p>`;
+            }
+        } else {
+            rows.push([T('Achat', 'Purchase'), once ? T('Acquis', 'Owned') : T('Niveau maximum', 'Max level')]);
+        }
+        if (!once) {
+            const at = TIER_AT.find(t => level < t);
+            if (at) notes += `<p>${HG.esc(T('Prochain palier : {name} au niveau {n}, production de cette amélioration ×2.', 'Next tier: {name} at level {n}, this upgrade makes ×2.', { name: TIERS[TIER_AT.indexOf(at) + 1].name, n: at }))}</p>`;
+        }
+        const tierName = tier ? `<em>${HG.esc(TIERS[tier].name)}</em>` : '';
+        return `<h4>${HG.esc(u.name)}${tierName}</h4><dl>`
+            + rows.map(([a, b, up]) => `<dt>${HG.esc(a)}</dt><dd${up ? ' class="is-up"' : ''}>${HG.esc(b)}</dd>`).join('') + `</dl>${notes}`;
+    }
+    function tipPlace() {
+        if (!tipItem) return;
+        const box = tipItem.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+        let left = box.left - w - 10;
+        if (left < 8) left = Math.min(window.innerWidth - w - 8, box.right + 10);
+        if (left + w > window.innerWidth - 8) left = Math.max(8, box.left);
+        let top = Math.min(Math.max(8, box.top + box.height / 2 - h / 2), window.innerHeight - h - 8);
+        if (left === box.left) top = box.bottom + 8 + h > window.innerHeight ? box.top - h - 8 : box.bottom + 8;
+        tip.style.left = left + 'px';
+        tip.style.top = top + 'px';
+    }
+    function tipShow(item) {
+        tipItem = item;
+        tip.style.setProperty('--k', getComputedStyle(item).getPropertyValue('--k'));
+        tip.innerHTML = tipHtml(item);
+        tip.hidden = false;
+        tipPlace();
+    }
+    function tipHide() { tipItem = null; tip.hidden = true; }
+    items.forEach(item => {
+        item.addEventListener('mouseenter', () => tipShow(item));
+        item.addEventListener('mouseleave', tipHide);
+        item.addEventListener('focus', () => tipShow(item));
+        item.addEventListener('blur', tipHide);
+    });
+    document.querySelector('.xm-shop-list')?.addEventListener('scroll', tipHide, { passive: true });
+    setInterval(() => { if (tipItem) { tip.innerHTML = tipHtml(tipItem); tipPlace(); } }, 400);
 
     // The figures move between two syncs
     setInterval(render, 200);

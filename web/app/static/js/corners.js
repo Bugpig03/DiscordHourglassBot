@@ -1,7 +1,9 @@
 /* Cut-corner outlines (Arène theme): a box cut with clip-path loses its border on the two cut corners.
    This draws the missing diagonal with the box's own border (::before top-left, ::after bottom-right, see
    arene.css "cut-corner outlines"), so the colored line runs all around without a gap.
-   Boxes are found from their computed style, including the ones added later (live lists, tabs, admin). */
+   Boxes are found from their computed style, including the ones added later (live lists, tabs, admin).
+   Areas marked data-cut-skip are left alone: they add many short-lived elements (the Christmas game), and
+   reading the style of each one would make the browser compute the whole page again and again. */
 (() => {
     const CUT_POLYGON = /^polygon\((\d+(?:\.\d+)?)px 0px, 100% 0px, 100% calc\(100% - \1px\), calc\(100% - \1px\) 100%, 0px 100%, 0px \1px\)$/;
     const SKIP = 'svg, svg *, script, style, img, canvas, input, select, textarea, option';
@@ -19,7 +21,7 @@
     };
 
     function mark(el) {
-        if (el.matches(SKIP) || el.classList.contains('ar-cut')) return;
+        if (el.matches(SKIP) || el.classList.contains('ar-cut') || el.closest('[data-cut-skip]')) return;
         const cs = getComputedStyle(el);
         const m = CUT_POLYGON.exec(cs.clipPath);
         if (!m) return;
@@ -65,7 +67,7 @@
     const start = () => {
         scan(document.body);
         new MutationObserver((records) => {
-            records.forEach((r) => r.addedNodes.forEach((n) => n.nodeType === 1 && pending.push(n)));
+            records.forEach((r) => r.addedNodes.forEach((n) => n.nodeType === 1 && !n.closest('[data-cut-skip]') && pending.push(n)));
             if (pending.length && !queued) {
                 queued = true;
                 requestAnimationFrame(flush);

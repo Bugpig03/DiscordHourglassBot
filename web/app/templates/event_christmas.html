@@ -59,7 +59,7 @@
     <div class="xm-game">
         <section class="xm-panel xm-play" id="xmPlay">
             {# The village fills the whole game area: sky, northern lights and snow behind, what was bought on the ground #}
-            <div class="xm-scene" id="xmScene" aria-label="{{ tr('Ton village de Noël', 'Your Christmas village') }}">
+            <div class="xm-scene" id="xmScene" data-cut-skip aria-label="{{ tr('Ton village de Noël', 'Your Christmas village') }}">
                 <div class="xm-scene-sky"></div>
                 <div class="xm-aurora" aria-hidden="true"></div>
                 <div class="xm-mountains" aria-hidden="true"></div>
@@ -81,7 +81,7 @@
                     <span>{{ tr('Place', 'Place') }} <b id="xmPlace">–</b> / <b id="xmPlayers">0</b></span>
                 </div>
             </div>
-            <button type="button" class="xm-hourglass" id="xmClick" aria-label="{{ tr('Cliquer sur le sablier', 'Click the hourglass') }}"><span class="xm-hg" id="xmHg">{{ sprite | safe }}</span></button>
+            <button type="button" class="xm-hourglass" id="xmClick" data-cut-skip aria-label="{{ tr('Cliquer sur le sablier', 'Click the hourglass') }}"><span class="xm-hg" id="xmHg">{{ sprite | safe }}</span></button>
             <div class="xm-combo" id="xmCombo" aria-hidden="true"></div>
             <p class="xm-hint" id="xmHint" hidden></p>
         </section>
@@ -117,7 +117,7 @@
             </div>
         </section>
     </div>
-    <div class="xm-toast" id="xmToast" role="status" hidden></div>
+    <div class="xm-toast" id="xmToast" data-cut-skip role="status" hidden></div>
     <script type="application/json" id="xmState">{{ me | tojson }}</script>
     <script type="application/json" id="xmUpgrades">{{ upgrades | tojson }}</script>
 

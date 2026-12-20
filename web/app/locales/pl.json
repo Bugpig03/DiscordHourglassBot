@@ -1598,5 +1598,21 @@
  "p2124": "Dźwięki: wyłączone",
  "p2125": "Ilość do kupienia",
  "p2126": "{name} cię wyprzedził!",
- "p2127": "Wyprzedziłeś {name}!"
+ "p2127": "Wyprzedziłeś {name}!",
+ "p2128": "{n} s",
+ "p2129": "{n} min",
+ "p2130": "Jeszcze nie kupione",
+ "p2131": "Daje teraz",
+ "p2132": "+{n} na klik",
+ "p2133": "{n} /s",
+ "p2134": "Udział w produkcji",
+ "p2135": "Jeśli kupisz",
+ "p2136": "Poziomy {a} → {b}",
+ "p2137": "Następny poziom",
+ "p2138": "+{n} /s",
+ "p2139": "Zwraca się w",
+ "p2140": "Ranga {name} osiągnięta: to ulepszenie daje ×2!",
+ "p2141": "Zakup",
+ "p2142": "Maksymalny poziom",
+ "p2143": "Następna ranga: {name} na poziomie {n}, to ulepszenie daje ×2."
 }

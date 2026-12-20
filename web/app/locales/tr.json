@@ -1598,5 +1598,21 @@
  "p2124": "Sesler: kapalı",
  "p2125": "Satın alınacak miktar",
  "p2126": "{name} seni geçti!",
- "p2127": "{name} oyuncusunu geçtin!"
+ "p2127": "{name} oyuncusunu geçtin!",
+ "p2128": "{n} sn",
+ "p2129": "{n} dk",
+ "p2130": "Henüz alınmadı",
+ "p2131": "Şu an üretim",
+ "p2132": "Tıklama başına +{n}",
+ "p2133": "{n} /sn",
+ "p2134": "Üretimindeki payı",
+ "p2135": "Satın alırsan",
+ "p2136": "Seviye {a} → {b}",
+ "p2137": "Sonraki seviye",
+ "p2138": "+{n} /sn",
+ "p2139": "Kendini amorti etme",
+ "p2140": "{name} kademesine ulaşıldı: bu geliştirme ×2 üretir!",
+ "p2141": "Satın alma",
+ "p2142": "Maksimum seviye",
+ "p2143": "Sonraki kademe: {n}. seviyede {name}, bu geliştirme ×2 üretir."
 }

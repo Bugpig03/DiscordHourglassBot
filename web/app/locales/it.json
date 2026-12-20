@@ -1598,5 +1598,21 @@
  "p2124": "Suoni: disattivati",
  "p2125": "Quantità da comprare",
  "p2126": "{name} ti ha superato!",
- "p2127": "Hai superato {name}!"
+ "p2127": "Hai superato {name}!",
+ "p2128": "{n} s",
+ "p2129": "{n} min",
+ "p2130": "Non ancora acquistato",
+ "p2131": "Rende ora",
+ "p2132": "+{n} per clic",
+ "p2133": "{n} /s",
+ "p2134": "Quota della tua produzione",
+ "p2135": "Se lo compri",
+ "p2136": "Livelli {a} → {b}",
+ "p2137": "Livello successivo",
+ "p2138": "+{n} /s",
+ "p2139": "Si ripaga in",
+ "p2140": "Grado {name} raggiunto: questo potenziamento rende ×2!",
+ "p2141": "Acquisto",
+ "p2142": "Livello massimo",
+ "p2143": "Prossimo grado: {name} al livello {n}, questo potenziamento rende ×2."
 }

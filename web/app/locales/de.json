@@ -1598,5 +1598,21 @@
  "p2124": "Geräusche: aus",
  "p2125": "Kaufmenge",
  "p2126": "{name} hat dich überholt!",
- "p2127": "Du hast {name} überholt!"
+ "p2127": "Du hast {name} überholt!",
+ "p2128": "{n} s",
+ "p2129": "{n} Min.",
+ "p2130": "Noch nicht gekauft",
+ "p2131": "Bringt jetzt",
+ "p2132": "+{n} pro Klick",
+ "p2133": "{n} /s",
+ "p2134": "Anteil deiner Produktion",
+ "p2135": "Wenn du es kaufst",
+ "p2136": "Stufen {a} → {b}",
+ "p2137": "Nächste Stufe",
+ "p2138": "+{n} /s",
+ "p2139": "Lohnt sich nach",
+ "p2140": "Rang {name} erreicht: diese Verbesserung bringt ×2!",
+ "p2141": "Kauf",
+ "p2142": "Höchststufe",
+ "p2143": "Nächster Rang: {name} auf Stufe {n}, diese Verbesserung bringt ×2."
 }
