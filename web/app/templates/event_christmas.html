@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+
+{% block title %}{{ tr('Le sablier enneigé', 'The snowy hourglass') }} - Hourglass{% endblock %}
+{% block meta_description %}{{ tr('Le sablier enneigé, l’événement de Noël d’Hourglass : clique sur le sablier, achète des améliorations et décroche un badge exclusif. Du 21 au 31 décembre.', 'The snowy hourglass, the Christmas event of Hourglass: click the hourglass, buy upgrades and earn an exclusive badge. From 21 to 31 December.') }}{% endblock %}
+
+{% macro badge_card(key, title, rarity, text) %}
+<div class="xm-badge rarity-{{ rarity }}">
+    <span class="xm-badge-icon">{{ badge_icons[key] }}</span>
+    <span class="xm-badge-text"><strong>{{ title }}</strong><small>{{ text }}</small></span>
+</div>
+{% endmacro %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/event_christmas.css', v=asset_version('css/pages/event_christmas.css')) }}">
+
+<div class="xm" id="xmRoot" data-status="{{ status }}" data-start="{{ start_iso }}" data-end="{{ end_iso }}" data-growth="{{ growth }}" data-max-level="{{ max_level }}"
+     data-csrf="{{ csrf_token() }}" data-signed="{{ '1' if current_user else '' }}">
+    <div class="xm-snow" aria-hidden="true"></div>
+
+    <header class="xm-head">
+        <span class="xm-tag">{{ pixel_icon('snowflake', 12) }}{{ tr('Événement', 'Event') }}</span>
+        <h1 class="xm-title">{{ tr('Le sablier enneigé', 'The snowy hourglass') }}</h1>
+        <p class="xm-sub">{{ tr('Clique sur le sablier pour faire tomber des flocons, achète des améliorations et grimpe au classement. Du 21 au 31 décembre.', 'Click the hourglass to make snowflakes fall, buy upgrades and climb the ranking. From 21 to 31 December.') }}</p>
+        {% if status == 'open' %}
+        {% if current_user %}
+        <div class="xm-audio">
+            <button type="button" class="xm-sound is-on" id="xmMusic" aria-pressed="true" data-on="{{ tr('Musique : activée', 'Music: on') }}" data-off="{{ tr('Musique : coupée', 'Music: off') }}">{{ pixel_icon('headphones', 14) }}<span>{{ tr('Musique : activée', 'Music: on') }}</span></button>
+            <button type="button" class="xm-sound is-on" id="xmSfx" aria-pressed="true" data-on="{{ tr('Sons : activés', 'Sounds: on') }}" data-off="{{ tr('Sons : coupés', 'Sounds: off') }}">{{ pixel_icon('bell', 14) }}<span>{{ tr('Sons : activés', 'Sounds: on') }}</span></button>
+        </div>
+        {% endif %}
+        <p class="xm-timer">{{ tr('Fin dans', 'Ends in') }} <strong data-countdown="end">…</strong></p>
+        {% endif %}
+    </header>
+
+    {% if status == 'before' %}
+    <!-- Before the 21st: countdown -->
+    <section class="xm-panel xm-soon">
+        <div class="xm-soon-sprite">{{ sprite | safe }}</div>
+        <div class="xm-soon-text">
+            <h2 class="xm-h2">{{ tr('Ouverture dans', 'Opens in') }}</h2>
+            <p class="xm-countdown" data-countdown="start">…</p>
+            <p class="xm-note">{{ tr('Le 21 décembre à minuit (heure de Paris). Connecte-toi avec Discord pour jouer.', 'On 21 December at midnight (Paris time). Log in with Discord to play.') }}</p>
+        </div>
+    </section>
+
+    {% elif status == 'open' and not current_user %}
+    <!-- Open, visitor: members only -->
+    <section class="xm-panel xm-login">
+        <div class="xm-soon-sprite">{{ sprite | safe }}</div>
+        <div class="xm-soon-text">
+            <h2 class="xm-h2">{{ tr('Connecte-toi pour jouer', 'Log in to play') }}</h2>
+            <p class="xm-note">{{ tr('Le jeu est réservé aux membres connectés avec Discord : ta partie et ta place au classement suivent ton compte.', 'The game is for members logged in with Discord: your game and your place in the ranking follow your account.') }}</p>
+            <a class="btn-hero-discord" href="{{ url_for('auth.login', next=request.path) }}">{{ pixel_icon('discord', 16) }}{{ tr('Se connecter avec Discord', 'Log in with Discord') }}</a>
+        </div>
+    </section>
+
+    {% elif status == 'open' %}
+    <!-- The game -->
+    <div class="xm-game">
+        <section class="xm-panel xm-play" id="xmPlay">
+            {# The village fills the whole game area: sky, northern lights and snow behind, what was bought on the ground #}
+            <div class="xm-scene" id="xmScene" aria-label="{{ tr('Ton village de Noël', 'Your Christmas village') }}">
+                <div class="xm-scene-sky"></div>
+                <div class="xm-aurora" aria-hidden="true"></div>
+                <div class="xm-mountains" aria-hidden="true"></div>
+                <div class="xm-warm" aria-hidden="true"></div>
+                <div class="xm-swag" aria-hidden="true"></div>
+                <div class="xm-scene-ground"></div>
+                <p class="xm-scene-empty">{{ tr('Tes achats apparaîtront ici.', 'What you buy will show up here.') }}</p>
+            </div>
+            <div class="xm-lights" aria-hidden="true">{% for i in range(18) %}<i></i>{% endfor %}</div>
+            <div class="xm-figures">
+                <div class="xm-flakes"><span id="xmFlakes">0</span><small>{{ tr('flocons', 'snowflakes') }}</small></div>
+                <div class="xm-rates">
+                    <span>{{ pixel_icon('mitten', 12) }}<b id="xmPerClick">1</b> {{ tr('par clic', 'per click') }}</span>
+                    <span>{{ pixel_icon('clock', 12) }}<b id="xmPerSecond">0</b> {{ tr('par seconde', 'per second') }}</span>
+                </div>
+                <div class="xm-boost" id="xmBoost" hidden>{{ pixel_icon('snowflake', 12) }}<b></b></div>
+                <div class="xm-me">
+                    <span>{{ tr('Récoltés', 'Collected') }} <b id="xmTotal">0</b></span>
+                    <span>{{ tr('Place', 'Place') }} <b id="xmPlace">–</b> / <b id="xmPlayers">0</b></span>
+                </div>
+            </div>
+            <button type="button" class="xm-hourglass" id="xmClick" aria-label="{{ tr('Cliquer sur le sablier', 'Click the hourglass') }}"><span class="xm-hg" id="xmHg">{{ sprite | safe }}</span></button>
+            <div class="xm-combo" id="xmCombo" aria-hidden="true"></div>
+            <p class="xm-hint" id="xmHint" hidden></p>
+        </section>
+
+        <section class="xm-panel xm-shop">
+            <div class="xm-shop-head">
+                <h2 class="xm-h2">{{ tr('Boutique', 'Shop') }}</h2>
+                <div class="xm-buy-mode" role="group" aria-label="{{ tr('Quantité à acheter', 'Amount to buy') }}">
+                    <button type="button" data-buy-mode="1" class="is-active" aria-pressed="true">×1</button>
+                    <button type="button" data-buy-mode="10" aria-pressed="false">×10</button>
+                    <button type="button" data-buy-mode="max" aria-pressed="false">{{ tr('Max', 'Max') }}</button>
+                </div>
+                <div class="xm-shop-tabs" role="tablist">
+                    <button type="button" class="is-active" role="tab" aria-selected="true" data-shop-tab="levels">{{ tr('Améliorations', 'Upgrades') }}<small>{{ tr('jusqu’au niveau 100', 'up to level 100') }}</small></button>
+                    <button type="button" role="tab" aria-selected="false" data-shop-tab="bonus">{{ tr('Bonus', 'Bonuses') }}<small>{{ tr('achat unique', 'bought once') }}</small></button>
+                </div>
+            </div>
+            <div class="xm-shop-list">
+                {% for u in upgrades %}
+                <button type="button" class="xm-item {% if u.once %}is-once{% endif %}" data-key="{{ u.key }}" data-kind="{{ u.kind }}" data-tab="{{ 'bonus' if u.once else 'levels' }}" {% if u.once %}hidden{% endif %} disabled>
+                    <span class="xm-item-icon">{{ pixel_icon(u.icon, 20) }}</span>
+                    <span class="xm-item-text">
+                        <span class="xm-item-name">{{ u.name }}</span>
+                        <span class="xm-item-what">{{ u.what }}</span>
+                        {% if not u.once %}<span class="xm-item-tier" data-tier></span>{% endif %}
+                    </span>
+                    <span class="xm-item-side">
+                        <span class="xm-item-cost">{{ pixel_icon('snowflake', 10) }}<b data-cost>…</b></span>
+                        <span class="xm-item-level" data-level></span>
+                    </span>
+                </button>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+    <div class="xm-toast" id="xmToast" role="status" hidden></div>
+    <script type="application/json" id="xmState">{{ me | tojson }}</script>
+    <script type="application/json" id="xmUpgrades">{{ upgrades | tojson }}</script>
+
+    {% else %}
+    <!-- Closed: results -->
+    <section class="xm-panel xm-soon">
+        <div class="xm-soon-sprite">{{ sprite | safe }}</div>
+        <div class="xm-soon-text">
+            <h2 class="xm-h2">{{ tr('L’événement est terminé', 'The event is over') }}</h2>
+            <p class="xm-note">{{ tr('Merci à tous les participants ! Les badges ont été ajoutés aux profils.', 'Thanks to every participant! The badges have been added to the profiles.') }}</p>
+            {% if me and me.place %}<p class="xm-note">{{ tr('Tu as fini à la place {n}.', 'You finished in place {n}.', n=me.place) }}</p>{% endif %}
+        </div>
+    </section>
+    {% endif %}
+
+    <div class="xm-bottom">
+        <section class="xm-panel xm-ranking">
+            <h2 class="xm-h2">{{ tr('Classement', 'Ranking') }} <small id="xmRankingCount">{{ tr('{n} joueurs', '{n} players', n=ranking.players) }}</small></h2>
+            <p class="xm-rank-rule">{{ tr('Classé sur le total de flocons récoltés pendant l’événement : acheter des améliorations ne fait jamais perdre de places, et le village continue de produire même page fermée.', 'Ranked on the total of snowflakes collected during the event: buying upgrades never costs places, and the village keeps producing even with the page closed.') }}</p>
+            <div class="xm-rank-head" aria-hidden="true"><span>{{ tr('Joueur', 'Player') }}</span><span>{{ tr('Total récolté', 'Total collected') }}</span></div>
+            {% macro rank_line(p, me_id) %}
+                <li class="xm-rank{% if p.rank <= 5 %} is-top{% endif %}{% if me_id and p.user_id == me_id %} is-me{% endif %}">
+                    <span class="xm-rank-place">{{ p.rank }}</span>
+                    <img src="{{ p.avatar or url_for('static', filename='images/base_avatar_big.png') }}" alt="" loading="lazy" width="32" height="32" data-fallback="{{ url_for('static', filename='images/base_avatar_big.png') }}">
+                    <a class="xm-rank-name" href="{{ url_for('user_profile.profile', username=p.user_id) }}">{{ p.name }}</a>
+                    <span class="xm-rank-score"><span class="xm-rank-total" data-total="{{ p.total }}" data-rate="{{ p.rate }}">{{ p.total | round | int | num }}</span>{% if p.rate %}<small class="xm-rank-rate" data-rate="{{ p.rate }}"></small>{% endif %}</span>
+                </li>
+            {% endmacro %}
+            {% set me_id = ranking.me.user_id if ranking.me else None %}
+            <script type="application/json" id="xmRankingData">{{ ranking | tojson }}</script>
+            <ol class="xm-rank-list" id="xmRanking">
+                {% for p in ranking.top %}{{ rank_line(p, me_id) }}
+                {% else %}
+                <li class="xm-rank-empty">{{ tr('Personne n’a encore joué.', 'Nobody has played yet.') }}</li>
+                {% endfor %}
+                {% if ranking.around %}{% if ranking.around[0].rank > ranking.top | length + 1 %}<li class="xm-rank-gap" aria-hidden="true">···</li>{% endif %}{% for p in ranking.around %}{{ rank_line(p, me_id) }}{% endfor %}{% endif %}
+            </ol>
+        </section>
+
+        <section class="xm-panel xm-badges">
+            <h2 class="xm-h2">{{ tr('Badges exclusifs', 'Exclusive badges') }}</h2>
+            <p class="xm-note">{{ tr('Ils rejoignent la nouvelle catégorie « Événements » de ton profil à la fin de l’événement, et ne seront plus jamais distribués.', 'They join the new “Events” category of your profile when the event ends, and will never be given again.') }}</p>
+            <div class="xm-badge-list">
+                {{ badge_card('participant', tr('Participant', 'Participant'), 'platinum', tr('{n} flocons récoltés ou plus', '{n} snowflakes collected or more', n=participant_min)) }}
+                {{ badge_card('top1', tr('Top 1', 'Top 1'), 'mythic', tr('1re place du classement', '1st place of the ranking')) }}
+                {{ badge_card('top2', tr('Top 2', 'Top 2'), 'legend', tr('2e place', '2nd place')) }}
+                {{ badge_card('top3', tr('Top 3', 'Top 3'), 'legend', tr('3e place', '3rd place')) }}
+                {{ badge_card('top4', tr('Top 4', 'Top 4'), 'diamond', tr('4e place', '4th place')) }}
+                {{ badge_card('top5', tr('Top 5', 'Top 5'), 'diamond', tr('5e place', '5th place')) }}
+            </div>
+        </section>
+    </div>
+</div>
+<script src="{{ url_for('static', filename='js/pages/event_christmas.js', v=asset_version('js/pages/event_christmas.js')) }}" defer></script>
+{% endblock %}

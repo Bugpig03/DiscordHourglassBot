@@ -1,0 +1,1281 @@
+/* Christmas 2026 clicker (app/events/christmas.py): the server keeps the game, this page only shows it.
+   Clicks are counted here and sent in batches; between two syncs the figures move with the production per second,
+   then the server's answer replaces them. Purchases go to the server at once. */
+(function () {
+    const root = document.getElementById('xmRoot');
+    if (!root) return;
+    const T = (fr, en, vars) => HG.tr(fr, en, vars);
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const fmt = new Intl.NumberFormat(HG.locale, { maximumFractionDigits: 0 });
+    const fmtRate = new Intl.NumberFormat(HG.locale, { maximumFractionDigits: 1 });
+    const compact = new Intl.NumberFormat(HG.locale, { notation: 'compact', maximumFractionDigits: 2 });
+    // Up to 9 999 in full, then 12,5 k / 1,2 M… (localized), so the figures stay short
+    // Big numbers: in French, « k, M, Md (milliard), billions » (the browser's « Bn » means a thousand milliards,
+    // which few people know); other languages keep their usual short forms
+    const fmt2 = new Intl.NumberFormat(HG.locale, { maximumFractionDigits: 2 });
+    const FR_UNITS = [[1e12, ' billion', ' billions'], [1e9, ' Md'], [1e6, ' M'], [1e3, ' k']];
+    const french = String(HG.locale || document.documentElement.lang || '').toLowerCase().startsWith('fr');
+    function short(n) {
+        if (!french) return compact.format(n);
+        for (const [unit, one, many] of FR_UNITS) {
+            if (n >= unit) { const v = n / unit; return fmt2.format(v) + (many && v >= 2 ? many : one); }
+        }
+        return fmt.format(Math.floor(n));
+    }
+    const big = n => (n >= 1e4 ? short(n) : fmt.format(Math.floor(n)));
+
+    // ---- Falling pixel snow behind the page ----
+    const snow = root.querySelector('.xm-snow');
+    if (snow && !reduceMotion) {
+        for (let i = 0; i < 40; i++) {
+            const f = document.createElement('i');
+            f.style.left = (Math.random() * 100) + '%';
+            f.style.animationDuration = (8 + Math.random() * 10) + 's';
+            f.style.animationDelay = (-Math.random() * 18) + 's';
+            f.style.setProperty('--s', (2 + Math.floor(Math.random() * 3)) * 2 + 'px');
+            f.style.setProperty('--drift', (Math.random() * 60 - 30) + 'px');
+            snow.appendChild(f);
+        }
+    }
+
+    // ---- Countdowns (opening, end) ----
+    function countdown(el, target) {
+        function tick() {
+            const left = Math.max(0, target - Date.now());
+            const d = Math.floor(left / 86400000), h = Math.floor(left / 3600000) % 24;
+            const m = Math.floor(left / 60000) % 60, s = Math.floor(left / 1000) % 60;
+            const pad = v => String(v).padStart(2, '0');
+            el.textContent = (d ? T('{d} j ', '{d} d ', { d }) : '') + pad(h) + ':' + pad(m) + ':' + pad(s);
+            if (left === 0) { setTimeout(() => location.reload(), 1500); return; }
+            setTimeout(tick, 1000);
+        }
+        tick();
+    }
+    document.querySelectorAll('[data-countdown]').forEach(el => {
+        countdown(el, Date.parse(el.dataset.countdown === 'start' ? root.dataset.start : root.dataset.end));
+    });
+
+    // ---- Ranking: refreshed every 20 seconds, and in between every total keeps counting with its player's production ----
+    const rankingList = document.getElementById('xmRanking');
+    const rankingCount = document.getElementById('xmRankingCount');
+    let rankingAt = performance.now();
+    const rankLine = (p, meId) => `<li class="xm-rank${p.rank <= 5 ? ' is-top' : ''}${meId && p.user_id === meId ? ' is-me' : ''}">
+            <span class="xm-rank-place">${p.rank}</span>
+            <img src="${HG.esc(p.avatar || '/static/images/base_avatar_big.png')}" alt="" loading="lazy" width="32" height="32" data-fallback="/static/images/base_avatar_big.png">
+            <a class="xm-rank-name" href="/profile/${HG.esc(p.user_id)}">${HG.esc(p.name)}</a>
+            <span class="xm-rank-score"><span class="xm-rank-total" data-total="${p.total}" data-rate="${p.rate}"></span>${p.rate ? `<small class="xm-rank-rate" data-rate="${p.rate}"></small>` : ''}</span></li>`;
+    // Overtaken, or overtaking someone: a short message naming the player who really changed side (it was below
+    // and is now above, or the other way round), between two refreshes of the ranking
+    const rankingData = (() => { try { return JSON.parse(document.getElementById('xmRankingData').textContent); } catch (e) { return null; } })();
+    const ranksOf = data => Object.fromEntries([...(data.top || []), ...(data.around || [])].map(p => [p.user_id, p]));
+    let before = rankingData ? { place: rankingData.place, ranks: ranksOf(rankingData) } : null;
+    function overtakes(data) {
+        const place = data.place, now = ranksOf(data);
+        if (before && before.place && place && place !== before.place && document.getElementById('xmState')) {
+            const worse = place > before.place;
+            const other = Object.values(now).find(p => {
+                const was = before.ranks[p.user_id];
+                if (!was || (data.me && p.user_id === data.me.user_id)) return false;
+                return worse ? (was.rank > before.place && p.rank < place) : (was.rank < before.place && p.rank > place);
+            });
+            if (other) {
+                showToast(worse ? T('{name} t’a dépassé !', '{name} overtook you!', { name: other.name })
+                    : T('Tu as dépassé {name} !', 'You overtook {name}!', { name: other.name }), worse ? '#a8322a' : '#2f8f5b', true);
+            }
+        }
+        before = { place, ranks: now };
+    }
+    function drawRanking(data) {
+        if (!rankingList || !data || !data.top.length) return;
+        const meId = data.me ? data.me.user_id : null;
+        let html = data.top.map(p => rankLine(p, meId)).join('');
+        const around = data.around || [];
+        if (around.length && around[0].rank > data.top.length + 1) html += '<li class="xm-rank-gap" aria-hidden="true">···</li>';
+        html += around.map(p => rankLine(p, meId)).join('');
+        rankingList.innerHTML = html;
+        overtakes(data);
+        rankingCount.textContent = T('{n} joueurs', '{n} players', { n: fmt.format(data.players) });
+        rankingAt = performance.now();
+        rankingList.querySelectorAll('.xm-rank-rate').forEach(el => { el.textContent = '+' + big(parseFloat(el.dataset.rate)) + '/s'; });
+        rankingTick();
+    }
+    function rankingTick() {
+        if (!rankingList) return;
+        const seconds = (performance.now() - rankingAt) / 1000;
+        rankingList.querySelectorAll('.xm-rank-total').forEach(el => {
+            const text = big(parseFloat(el.dataset.total) + (parseFloat(el.dataset.rate) || 0) * seconds);
+            if (el.textContent !== text) el.textContent = text;
+        });
+    }
+    rankingList?.querySelectorAll('.xm-rank-rate').forEach(el => { el.textContent = '+' + big(parseFloat(el.dataset.rate)) + '/s'; });
+    rankingTick();
+    if (root.dataset.status === 'open') {
+        setInterval(() => { if (!document.hidden) rankingTick(); }, 1000);
+        setInterval(() => {
+            if (document.hidden) return;
+            fetch('/sablier-enneige/ranking', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(drawRanking).catch(() => {});
+        }, 20000);
+    }
+
+    // ---- Music: "Silent Night" (Franz Gruber, 1818, public domain), arranged here as a soft lullaby: a celesta-like
+    // melody over warm chords, in a gentle reverb. Synthesized in the browser (no file). Music and sounds (clicks,
+    // purchases, bells…) have their own switch; both are on by default and the choice is kept.
+    const Sound = (() => {
+        // [note, length in eighth notes]; each bar (6 eighths) has its chord
+        const MELODY = [['G4', 3], ['A4', 1], ['G4', 2], ['E4', 6], ['G4', 3], ['A4', 1], ['G4', 2], ['E4', 6],
+            ['D5', 4], ['D5', 2], ['B4', 6], ['C5', 4], ['C5', 2], ['G4', 6],
+            ['A4', 4], ['A4', 2], ['C5', 3], ['B4', 1], ['A4', 2], ['G4', 3], ['A4', 1], ['G4', 2], ['E4', 6],
+            ['A4', 4], ['A4', 2], ['C5', 3], ['B4', 1], ['A4', 2], ['G4', 3], ['A4', 1], ['G4', 2], ['E4', 6],
+            ['D5', 4], ['D5', 2], ['F5', 3], ['D5', 1], ['B4', 2], ['C5', 6], ['E5', 6],
+            ['C5', 3], ['G4', 1], ['E4', 2], ['G4', 3], ['F4', 1], ['D4', 2], ['C4', 12]];
+        const CHORDS = { C: ['C3', 'G3', 'E4'], G: ['G2', 'D3', 'B3'], F: ['F2', 'C3', 'A3'], G7: ['G2', 'F3', 'B3'] };
+        const BARS = ['C', 'C', 'C', 'C', 'G', 'G', 'C', 'C', 'F', 'F', 'C', 'C', 'F', 'F', 'C', 'C', 'G7', 'G7', 'C', 'C', 'C', 'G7', 'C', 'C'];
+        const STEPS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+        const hz = n => 440 * Math.pow(2, (STEPS[n[0]] + (parseInt(n.slice(-1), 10) - 4) * 12 - 9) / 12);
+        const EIGHTH = 0.3;  // seconds: about 66 beats a minute, a lullaby
+        let ctx = null, room = null, music = null, sfx = null, timer = null, musicOn = false, sfxOn = true;
+        // One room (reverb) for everything; music and sounds each go in through their own volume
+        function bus() {
+            if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+            if (room) return room;
+            const out = room = ctx.createGain();
+            out.gain.value = 0.22;
+            // Reverb: a short decaying noise as the room
+            const reverb = ctx.createConvolver(), length = ctx.sampleRate * 2.6, ir = ctx.createBuffer(2, length, ctx.sampleRate);
+            for (let c = 0; c < 2; c++) {
+                const data = ir.getChannelData(c);
+                for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 3);
+            }
+            reverb.buffer = ir;
+            const wet = ctx.createGain(), dry = ctx.createGain(), tone = ctx.createBiquadFilter();
+            wet.gain.value = 0.35; dry.gain.value = 0.75;
+            tone.type = 'lowpass'; tone.frequency.value = 5200;
+            out.connect(tone); tone.connect(dry); dry.connect(ctx.destination);
+            tone.connect(reverb); reverb.connect(wet); wet.connect(ctx.destination);
+            return out;
+        }
+        function channel() { const g = ctx.createGain(); g.connect(bus()); return g; }
+        // Celesta-like note: a soft sine with a faint bell overtone, quick attack, long natural fade
+        function celesta(freq, t, volume, dest) {
+            [[1, 1, 1.6], [4, 0.06, 0.4]].forEach(([mult, level, fade]) => {
+                const o = ctx.createOscillator(), g = ctx.createGain();
+                o.frequency.value = freq * mult;
+                g.gain.setValueAtTime(0.0001, t);
+                g.gain.exponentialRampToValueAtTime(volume * level, t + 0.008);
+                g.gain.exponentialRampToValueAtTime(0.0001, t + fade);
+                o.connect(g); g.connect(dest);
+                o.start(t); o.stop(t + fade + 0.05);
+            });
+        }
+        // Warm pad: two slightly detuned triangles through a low-pass filter, slow in and out
+        function pad(freq, t, length, volume) {
+            const g = ctx.createGain(), f = ctx.createBiquadFilter();
+            f.type = 'lowpass'; f.frequency.value = 900;
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(volume, t + 0.5);
+            g.gain.setValueAtTime(volume, t + length - 0.4);
+            g.gain.linearRampToValueAtTime(0.0001, t + length + 0.3);
+            [-4, 4].forEach(cents => {
+                const o = ctx.createOscillator();
+                o.type = 'triangle';
+                o.frequency.value = freq;
+                o.detune.value = cents;
+                o.connect(f);
+                o.start(t); o.stop(t + length + 0.4);
+            });
+            f.connect(g); g.connect(music);
+        }
+        function play() {
+            const start = ctx.currentTime + 0.2;
+            let t = start;
+            MELODY.forEach(([note, eighths]) => { celesta(hz(note), t, 0.32, music); t += eighths * EIGHTH; });
+            BARS.forEach((chord, bar) => CHORDS[chord].forEach(n => pad(hz(n), start + bar * 6 * EIGHTH, 6 * EIGHTH, 0.035)));
+            timer = setTimeout(() => { if (musicOn) play(); }, (t - ctx.currentTime + 3) * 1000);
+        }
+        const SCALE = [523, 587, 659, 784, 880, 1047];  // C major pentatonic: in tune with the song
+        return {
+            get musicOn() { return musicOn; },
+            get sfxOn() { return sfxOn; },
+            get ready() { return !!ctx && ctx.state === 'running'; },
+            // Browsers only let a page play audio after a first click or key: called then
+            wake() { bus(); if (ctx.state !== 'running') ctx.resume(); },
+            startMusic() {
+                bus(); ctx.resume();
+                if (musicOn) return;
+                musicOn = true;
+                music = channel();
+                play();
+            },
+            stopMusic() {
+                musicOn = false;
+                clearTimeout(timer);
+                if (music) { const m = music; m.gain.setTargetAtTime(0, ctx.currentTime, 0.15); setTimeout(() => m.disconnect(), 800); music = null; }
+            },
+            setSfx(value) { sfxOn = value; },
+            ping(freq, volume) {
+                if (!sfxOn || !ctx || ctx.state !== 'running') return;
+                if (!sfx) sfx = channel();
+                const f = freq || SCALE[Math.floor(Math.random() * SCALE.length)];
+                celesta(f, ctx.currentTime, volume || 0.1, sfx);
+            },
+        };
+    })();
+    // Two switches: music and sounds. Both on by default (the choice is kept); the music starts at the first click
+    // or key on the page, since browsers block audio before
+    const stored = key => { try { return localStorage.getItem(key); } catch (e) { return null; } };
+    const keep = (key, value) => { try { localStorage.setItem(key, value ? '1' : '0'); } catch (e) {} };
+    let musicWanted = stored('hgXmasMusic') !== '0';
+    Sound.setSfx(stored('hgXmasSfx') !== '0');
+    const musicButton = document.getElementById('xmMusic');
+    const sfxButton = document.getElementById('xmSfx');
+    function showSwitch(btn, on) {
+        if (!btn) return;
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        btn.classList.toggle('is-on', on);
+        btn.querySelector('span').textContent = on ? btn.dataset.on : btn.dataset.off;
+    }
+    const showAll = () => { showSwitch(musicButton, musicWanted); showSwitch(sfxButton, Sound.sfxOn); };
+    musicButton?.addEventListener('click', () => {
+        musicWanted = !musicWanted;
+        keep('hgXmasMusic', musicWanted);
+        if (musicWanted) Sound.startMusic(); else Sound.stopMusic();
+        showAll();
+    });
+    sfxButton?.addEventListener('click', () => {
+        Sound.setSfx(!Sound.sfxOn);
+        keep('hgXmasSfx', Sound.sfxOn);
+        Sound.wake();
+        showAll();
+        Sound.ping(1047, 0.08);
+    });
+    if (musicButton) {
+        const firstTouch = e => {
+            if (e.target.closest && e.target.closest('#xmMusic')) return;  // that click sets the music itself
+            Sound.wake();
+            if (musicWanted && !Sound.musicOn) Sound.startMusic();
+            ['pointerdown', 'keydown'].forEach(t => document.removeEventListener(t, firstTouch, true));
+        };
+        ['pointerdown', 'keydown'].forEach(t => document.addEventListener(t, firstTouch, true));
+    }
+    showAll();
+
+    // ---- The game (open, signed in) ----
+    const stateNode = document.getElementById('xmState');
+    const button = document.getElementById('xmClick');
+    if (!stateNode || !button) return;
+    let game = JSON.parse(stateNode.textContent);
+    let pending = 0;        // clicks not sent yet
+    let predicted = 0;      // snowflakes added here since the last answer of the server
+    let lastSync = performance.now();
+    const el = id => document.getElementById(id);
+    const items = [...document.querySelectorAll('.xm-item')];
+    const hint = el('xmHint');
+
+    // Shop tabs: upgrades up to level 100, bonuses bought once (a green dot when the other tab has something to buy)
+    const shopTabs = [...document.querySelectorAll('[data-shop-tab]')];
+    let shopTab = 'levels';
+    shopTabs.forEach(btn => btn.addEventListener('click', () => {
+        shopTab = btn.dataset.shopTab;
+        shopTabs.forEach(b => { b.classList.toggle('is-active', b === btn); b.setAttribute('aria-selected', b === btn ? 'true' : 'false'); });
+        items.forEach(item => { item.hidden = item.dataset.tab !== shopTab; });
+    }));
+    function shopDots() {
+        shopTabs.forEach(btn => btn.classList.toggle('has-ready', items.some(i => i.dataset.tab === btn.dataset.shopTab && !i.disabled)));
+    }
+
+    function shown() {
+        const seconds = (performance.now() - lastSync) / 1000;
+        return { flakes: game.flakes + predicted + game.per_second * seconds, total: game.total + predicted + game.per_second * seconds };
+    }
+    // Five times a second: only the figures that changed are written (no work for the browser otherwise)
+    const setText = (node, text) => { if (node && node.textContent !== text) node.textContent = text; };
+    const parts = items.map(item => ({ cost: item.querySelector('[data-cost]'), level: item.querySelector('[data-level]'), once: item.classList.contains('is-once') }));
+    // Buy one level, ten (all must be affordable), or as many as the snowflakes pay for
+    const GROWTH = parseFloat(root.dataset.growth) || 1.14;
+    const MAX_LEVEL = parseInt(root.dataset.maxLevel, 10) || 100;
+    let buyMode = '1';
+    try { buyMode = localStorage.getItem('hgXmasBuy') || '1'; } catch (e) {}
+    const modeButtons = [...document.querySelectorAll('[data-buy-mode]')];
+    function showMode() {
+        modeButtons.forEach(b => { const on = b.dataset.buyMode === buyMode; b.classList.toggle('is-active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    }
+    modeButtons.forEach(b => b.addEventListener('click', () => {
+        buyMode = b.dataset.buyMode;
+        try { localStorage.setItem('hgXmasBuy', buyMode); } catch (e) {}
+        showMode();
+        render();
+    }));
+    showMode();
+    const baseOf = key => (UPG.find(u => u.key === key) || {}).base;
+    const costAt = (key, level) => (level >= MAX_LEVEL ? null : Math.ceil(baseOf(key) * Math.pow(GROWTH, level)));
+    // { n levels, price } for the chosen mode
+    function plan(key, level, price, flakes, once) {
+        if (price == null || once || buyMode === '1') return { n: 1, price };
+        let n = 0, total = 0;
+        const most = buyMode === '10' ? 10 : MAX_LEVEL;
+        while (n < most && level + n < MAX_LEVEL) {
+            const p = n === 0 ? price : costAt(key, level + n);
+            if (buyMode === 'max' && n > 0 && total + p > flakes) break;
+            total += p;
+            n += 1;
+            if (buyMode === 'max' && total > flakes) break;
+        }
+        return { n, price: total };
+    }
+    function render() {
+        const now = shown();
+        milestone(now.total);
+        setText(el('xmFlakes'), big(now.flakes));
+        setText(el('xmTotal'), big(now.total));
+        setText(el('xmPerClick'), big(game.per_click));
+        setText(el('xmPerSecond'), game.per_second >= 1e6 ? short(game.per_second) : fmtRate.format(game.per_second));
+        items.forEach((item, index) => {
+            const key = item.dataset.key;
+            const price = game.costs[key];
+            const level = game.levels[key] || 0;
+            const part = parts[index];
+            const want = plan(key, level, price, now.flakes, part.once);
+            setText(part.cost, price == null ? (part.once ? T('Acquis', 'Owned') : T('Max', 'Max')) : big(want.price));
+            setText(part.level, part.once ? '' : ((level ? T('niv. {n}', 'lvl {n}', { n: level }) : '') + (price != null && want.n > 1 ? ' → ' + (level + want.n) : '')));
+            item.classList.toggle('is-owned', price == null);
+            const off = price == null || now.flakes < want.price;
+            if (item.disabled !== off) item.disabled = off;
+            // An upgrade far out of reach stays blurred until the member gets close to it (the first three are always shown)
+            item.classList.toggle('is-far', index > 2 && price != null && level === 0 && now.total < price * 0.25);
+        });
+        shopDots();
+    }
+    // ---- The village: what the member bought, drawn as colored pixel sprites that move and produce ----
+    // One copy per level (capped), elves walk, the sleigh crosses the sky, chimneys smoke, and every producer
+    // shows the snowflakes it makes ("+N" rising from it).
+    const PAL = { W: '#f4f8ff', w: '#c9dcf2', K: '#1b1b24', O: '#f97316', R: '#e5483a', r: '#a8322a', G: '#2fae62',
+        g: '#1f7a45', Y: '#f5c542', y: '#c99a2e', B: '#7a4a2a', b: '#a8683c', S: '#f2c39b', L: '#6fb6ff', P: '#ff8ad8',
+        C: '#9fe7ff', F: '#ffd27a', D: '#3b2a1a', N: '#26324d', M: '#e8eefc', m: '#b9c6e2' };
+    const SPRITES = {
+        snowman: ['...KKKKK...', '...KKKKK...', '..RRRRRRR..', '...WWWWW...', '..WWKWKWW..', '..WWWOOWW..', '..WWWWWWW..',
+            '.RRRRRRRRr.', '..WWWrWWW..', '.WWWWKWWWW.', 'WWWWWWWWWWW', 'WWWWWKWWWWW', '.WWWWWWWWW.', '..wwwwwww..'],
+        elf: ['......YY.', '.....RR..', '....RRRR.', '...RRRRRR', '..SSSSSS.', '..SKSSKS.', '..SSSSSS.', '...GGGG..',
+            '..GGYGGG.', '.SGGGGGGS', '...GGGG..', '...g..g..', '..KK..KK.'],
+        fir_tree: ['......Y......', '.....YYY.....', '......G......', '.....GGG.....', '....GRGLG....', '.....GGG.....',
+            '....GGGGG....', '...GGYGGPG...', '....GGGGG....', '...GGGGGGG...', '..GLGGGRGGG..', '.GGGGGGGGGGG.',
+            '..GGYGGGLGG..', '.GGGGGGGGGGG.', 'GGGPGGGGGYGGG', '.....BBB.....', '.....BBB.....'],
+        workshop: ['..........BB...', '.....WWWWWBBW..', '...WWWWWWWWWWW.', '..WWWWWWWWWWWWW', '.WWWWWWWWWWWWWW',
+            '..bbbbbbbbbbbb.', '..bYYbbbbbbYYb.', '..bYYbbbbbbYYb.', '..bbbbbRRbbbbb.', '..bbbbbRRbbbbb.', '..bbbbbRRbbbbb.'],
+        sleigh: ['R.............R', 'RR...........RR', '.RRRRRRRRRRRRR.', '.RRYRRRRRRRYRR.', '..RRRRRRRRRRR..', '...Y.......Y...',
+            '.YYYYYYYYYYYYYY', 'Y..............'],
+        fireplace: ['....R....', '...RFR...', '..RFFFR..', '..RFYFR..', '.RFYYYFR.', '.RFYWYFR.', '..RFFFR..', '.BBBBBBB.',
+            'BB.BB.BBB'],
+        hot_chocolate: ['.w.w.w..', '........', 'RRRRRR..', 'RWRWRRRR', 'RRRRRR.R', 'RRRRRRRR', 'RRRRRR..', '.rrrr...'],
+        north_star: ['....Y....', '....Y....', '...YYY...', 'YYYYFYYYY', '.YYYYYYY.', '..YYYYY..', '..YY.YY..', '.YY...YY.',
+            '.Y.....Y.'],
+        bells: ['...GRG...', '....y....', '...YYY...', '..YYYYY..', '..YYFYY..', '..YYYYY..', '.YYYYYYY.', 'YYYYYYYYY', '....r....'],
+        mittens: ['.RRRR..', 'RRRRRR.', 'RRRRRRR', 'RRRRRRR', 'RRRRRR.', 'RRRRRR.', 'WWWWWW.', 'WWWWWW.'],
+        scarf: ['RRRR', 'WWWW', 'RRRR', 'WWWW', 'RRRR', 'WWWW', 'RRRR', 'R.R.'],
+        frost_gloves: ['.CCCC..', 'CCCCCC.', 'CCLCCCC', 'CCCCCCC', 'CCCCCC.', 'CCCCCC.', 'LLLLLL.', 'LLLLLL.'],
+    };
+    // Tiers of a repeatable upgrade (levels 25, 50, 75, 100 = max): a new color in the village and the shop, an
+    // effect that grows (glow, sparkles, rainbow) and its production doubled by the server at each one.
+    const TIER_AT = [25, 50, 75, 100];
+    const TIERS = [null,
+        { name: T('Améthyste', 'Amethyst'), main: '#b07cff', dark: '#7a4fd0' },
+        { name: T('Or', 'Gold'), main: '#f5c542', dark: '#c99a2e' },
+        { name: T('Diamant', 'Diamond'), main: '#6fb6ff', dark: '#3f86d6' },
+        { name: T('Mythique', 'Mythic'), main: '#ff8ad8', dark: '#c95fae' }];
+    const tierOf = level => TIER_AT.filter(t => level >= t).length;
+    // Glow of each tier around the village sprites (color, blur in sprite pixels)
+    const GLOW = [null, ['#b07cff', 1.2], ['#f5c542', 1.4], ['#6fb6ff', 1.6], ['#ff8ad8', 1.6]];
+    // Letters of each sprite that take the tier color (main, dark)
+    const ACCENT = { mittens: ['R', 'r'], snowman: ['R', 'r'], elf: ['G', 'g'], fir_tree: ['G', 'g'], workshop: ['b', 'B'],
+        sleigh: ['R', 'r'], north_star: ['Y', 'y'] };
+    function sprite(rows, px, key, level, shadow) {
+        const width = Math.max(...rows.map(r => r.length));
+        const t = TIERS[tierOf(level || 0)];
+        const accent = t && ACCENT[key];
+        const color = ch => (accent && ch === accent[0] ? t.main : accent && ch === accent[1] ? t.dark : PAL[ch]);
+        const paths = {};
+        const under = [];
+        rows.forEach((row, y) => [...row].forEach((ch, x) => {
+            if (!PAL[ch]) return;
+            (paths[ch] = paths[ch] || []).push(`M${x} ${y}h1v1h-1z`);
+            if (shadow) under.push(`M${x} ${y + 1}h1v1h-1z`);
+        }));
+        const body = Object.entries(paths).map(([ch, d]) => `<path fill="${color(ch)}" d="${d.join('')}"/>`).join('');
+        if (!shadow) {
+            return `<svg width="${width * px}" height="${rows.length * px}" viewBox="0 0 ${width} ${rows.length}" shape-rendering="crispEdges" aria-hidden="true">${body}</svg>`;
+        }
+        // Village sprites: the shadow and the glow of the tier are drawn in the picture, once (a CSS filter on
+        // hundreds of moving sprites would be computed again at every frame)
+        const m = 2;
+        const glow = GLOW[tierOf(level || 0)];
+        const halo = glow ? `<filter id="g" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="0" stdDeviation="${glow[1]}" flood-color="${glow[0]}" flood-opacity="0.9"/></filter>` : '';
+        return `<svg width="${(width + 2 * m) * px}" height="${(rows.length + 1 + 2 * m) * px}" viewBox="${-m} ${-m} ${width + 2 * m} ${rows.length + 1 + 2 * m}" aria-hidden="true">`
+            + halo + `<path fill="#000" fill-opacity="0.3" d="${under.join('')}" shape-rendering="crispEdges"/>`
+            + `<g shape-rendering="crispEdges"${glow ? ' filter="url(#g)"' : ''}>${body}</g></svg>`;
+    }
+    // Village copies: each sprite is drawn once as an image and shared by all its copies (hundreds of copies cost
+    // one picture each instead of a whole SVG tree each)
+    const spriteCache = new Map();
+    function spriteImg(rows, px, key, level, variant) {
+        const id = key + ':' + px + ':' + tierOf(level || 0) + ':' + (variant || '');
+        let tag = spriteCache.get(id);
+        if (!tag) {
+            const svg = sprite(rows, px, key, level, true).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
+            const width = Math.max(...rows.map(r => r.length)) * px;
+            tag = `<img class="xm-px" src="data:image/svg+xml,${encodeURIComponent(svg)}" width="${width + 4 * px}" height="${(rows.length + 5) * px}" alt="" draggable="false" decoding="async">`;
+            spriteCache.set(id, tag);
+        }
+        return tag;
+    }
+    // Shop only: the two upgrades the village shows as effects (lights, northern lights)
+    const SHOP_ONLY = {
+        garlands: ['ggg.....ggg', '..gg...gg..', '....ggg....', '.R...Y...L.', 'RRR.YYY.LLL', '.R...Y...L.'],
+        aurora: ['...........', '....CCC....', '..CCGGGPP..', '.CGG...PPL.', 'CG.......LL', 'G.........L'],
+    };
+    function spriteFit(rows, size, key, level) {
+        const width = Math.max(...rows.map(r => r.length));
+        return sprite(rows, size / Math.max(width, rows.length), key, level);
+    }
+    // Shop icons follow the tier of their upgrade; a line shows the tier and the way to the next one
+    function drawShopIcons() {
+        document.querySelectorAll('.xm-item').forEach(item => {
+            const key = item.dataset.key;
+            const rows = SPRITES[key] || SHOP_ONLY[key];
+            const level = game.levels[key] || 0;
+            const tier = tierOf(level);
+            if (rows && item.dataset.tierDrawn !== String(tier)) {
+                item.querySelector('.xm-item-icon').innerHTML = spriteFit(rows, 30, key, level);
+                item.dataset.tierDrawn = String(tier);
+                item.className = item.className.replace(/\bt-\d\b/g, '').trim() + (tier ? ' t-' + tier : '');
+            }
+            const line = item.querySelector('[data-tier]');
+            if (!line || item.classList.contains('is-once')) return;
+            const next = TIER_AT.find(t => level < t);
+            line.innerHTML = (tier ? `<em>${HG.esc(TIERS[tier].name)}</em>` : '')
+                + (next ? `<i style="--p:${Math.round(level / next * 100)}%"></i><small>${level}/${next}</small>` : `<small>${T('Niveau max', 'Max level')}</small>`);
+        });
+    }
+
+    // How the village fills: one copy every `step` levels (up to `max`), on three rows of depth
+    const LAYOUT = {
+        // Up to 100 levels: nearly one copy a level, so a finished village is packed
+        fir_tree: { step: 1, max: 70, layer: 'ground', px: 3, anim: 'twinkle' },
+        workshop: { step: 2, max: 45, layer: 'ground', px: 3, anim: 'smoke' },
+        snowman: { step: 1, max: 70, layer: 'ground', px: 3, anim: 'wobble' },
+        elf: { step: 1, max: 90, layer: 'walk', px: 3, anim: 'walk' },
+        sleigh: { step: 8, max: 12, layer: 'fly', px: 3, anim: 'fly' },
+        mittens: { step: 25, max: 4, layer: 'line', px: 3, anim: 'swing', x: 5 },
+        north_star: { step: 4, max: 25, layer: 'sky', px: 3, anim: 'twinkle' },
+        // Bonuses (bought once): big pieces of the scene, the scarf and the frost go on the hourglass itself
+        fireplace: { step: 1, max: 1, layer: 'big', px: 6, anim: 'flicker', x: 80 },
+        hot_chocolate: { step: 1, max: 1, layer: 'big', px: 6, anim: 'steam', x: 24 },
+        bells: { copies: 6, layer: 'bell', px: 3, anim: 'swing' },
+    };
+    const UPG = JSON.parse((document.getElementById('xmUpgrades') || { textContent: '[]' }).textContent);
+    const VALUE = Object.fromEntries(UPG.map(u => [u.key, u]));
+    const scene = el('xmScene');
+    // Stable pseudo-random spots (the same at each visit), spread over the whole width
+    const rand = (key, i, salt) => {
+        let h = 2166136261;
+        for (const c of key + ':' + i + ':' + salt) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+        return ((h >>> 0) % 10000) / 10000;
+    };
+    // Five rows of depth on the snowy ground: the further back, the smaller
+    const DEPTH = [{ bottom: 222, scale: 0.6, z: 1 }, { bottom: 176, scale: 0.72, z: 2 }, { bottom: 128, scale: 0.84, z: 3 },
+        { bottom: 78, scale: 0.94, z: 4 }, { bottom: 26, scale: 1.05, z: 5 }];
+    // Each kind keeps to its own band of rows (firs at the back, then houses, snowmen, elves in front), and inside
+    // a row the order is the same: a fir never covers a house, a house never covers an elf
+    const ROWS = { fir_tree: [0, 1, 2], workshop: [1, 2, 3], snowman: [2, 3, 4], elf: [2, 3, 4] };
+    const ORDER = { fir_tree: 1, workshop: 2, snowman: 3, elf: 4 };
+    const rowOf = (key, i, salt) => {
+        const rows = ROWS[key] || [0, 1, 2, 3, 4];
+        const n = rows[Math.floor(rand(key, i, salt) * rows.length)];
+        return { ...DEPTH[n], z: (n + 1) * 10 + (ORDER[key] || 0) };
+    };
+    function placeThing(thing, key, i, spot, level) {
+        const tier = tierOf(level);
+        // Only the first copies of a kind are animated: hundreds of animated sprites would make the page stutter
+        thing.className = `xm-thing l-${spot.layer} a-${spot.anim}${tier ? ' t-' + tier : ''}${i >= 10 ? ' is-calm' : ''}`;
+        if (key === 'workshop') {
+            if (thing.dataset.lit == null) thing.dataset.lit = Math.random() < litShare() ? '1' : '0';
+            thing.innerHTML = spriteImg(windows(thing.dataset.lit === '1'), spot.px, key, level, thing.dataset.lit);
+        } else {
+            thing.innerHTML = spriteImg(SPRITES[key], spot.px, key, level);
+        }
+        thing.dataset.tier = String(tier);
+        if (spot.layer === 'ground') {
+            const row = rowOf(key, i, 'row');
+            thing.style.left = (3 + rand(key, i, 'x') * 94) + '%';
+            thing.style.bottom = row.bottom + 'px';
+            thing.style.zIndex = row.z;
+            thing.style.setProperty('--k', row.scale);
+        } else if (spot.layer === 'walk') {
+            thing.style.setProperty('--dur', (9 + rand(key, i, 'd') * 9) + 's');
+            thing.style.animationDelay = (-rand(key, i, 'a') * 12) + 's';
+            const lane = rowOf(key, i, 'lane');
+            thing.style.bottom = (lane.bottom - 14) + 'px';
+            thing.style.zIndex = lane.z;
+            thing.style.setProperty('--k', lane.scale);
+            thing.classList.toggle('is-back', i % 2 === 1);
+        } else if (spot.layer === 'bell') {
+            thing.style.left = [24, 31, 38, 62, 69, 76][i % 6] + '%';  // on both sides of the counter
+            thing.style.animationDelay = (-i * 0.4) + 's';
+        } else if (spot.layer === 'big') {
+            thing.style.left = spot.x + '%';
+            thing.style.bottom = '22px';
+        } else if (spot.layer === 'fly') {
+            thing.style.top = (28 + (i * 7) % 30) + '%';
+            thing.style.setProperty('--dur', (10 + i * 2.5) + 's');
+            thing.style.animationDelay = (-i * 4) + 's';
+        } else if (spot.layer === 'sky') {
+            const x = rand(key, i, 'x') * 100;
+            thing.style.left = (x > 36 && x < 64 ? (x < 50 ? x - 16 : x + 16) : x) + '%';
+            thing.style.top = (4 + rand(key, i, 'y') * 34) + '%';
+            thing.style.setProperty('--k', 0.6 + rand(key, i, 's') * 0.6);
+            thing.style.animationDelay = (-rand(key, i, 'a') * 3) + 's';
+        } else {
+            thing.style.left = (spot.x + i * 4) + '%';
+            thing.style.animationDelay = (-(i * 0.7) % 3) + 's';
+        }
+    }
+    function drawScene(fresh) {
+        if (!scene) return;
+        let any = false;
+        Object.entries(game.levels).forEach(([key, level]) => {
+            if (!level) return;
+            any = true;
+            if (key === 'garlands') { scene.classList.add('has-garlands'); return; }
+            if (key === 'aurora') {
+                scene.classList.add('has-aurora');
+                scene.dataset.auroraTier = String(tierOf(level));
+                return;
+            }
+            const spot = LAYOUT[key];
+            if (!spot || !SPRITES[key]) return;
+            const want = spot.copies || Math.min(spot.max, Math.max(1, Math.ceil(level / spot.step)));
+            const things = [...scene.querySelectorAll(`[data-thing="${key}"]`)];
+            const tier = String(tierOf(level));
+            things.forEach((thing, i) => { if (thing.dataset.tier !== tier) placeThing(thing, key, i, spot, level); });
+            for (let i = things.length; i < want; i++) {
+                const thing = document.createElement('span');
+                thing.dataset.thing = key;
+                placeThing(thing, key, i, spot, level);
+                scene.appendChild(thing);
+                if (fresh === key) land(thing, spot);
+            }
+        });
+        scene.classList.toggle('is-empty', !any);
+        scene.classList.toggle('has-fireplace', (game.levels.fireplace || 0) > 0);
+        root.classList.toggle('has-mittens', (game.levels.mittens || 0) > 0);
+        drawHourglass();
+        drawCursor();
+        drawShopIcons();
+    }
+    // Scarf and frost gloves: drawn on the hourglass (same 25 x 36 grid as the sprite)
+    const SCARF = { R: [[9, 16], [10, 16], [13, 16], [14, 16], [8, 17], [9, 17], [12, 17], [13, 17], [16, 17], [10, 18], [11, 18], [14, 18], [15, 18],
+        [15, 20], [16, 21], [15, 23], [16, 24]], W: [[11, 16], [12, 16], [15, 16], [10, 17], [11, 17], [14, 17], [15, 17], [9, 18], [12, 18], [13, 18],
+        [16, 18], [15, 19], [16, 20], [15, 21], [15, 22], [16, 23], [15, 24], [16, 25]] };
+    const FROST = { C: [[3, 8], [4, 7], [4, 9], [5, 8], [20, 10], [21, 9], [21, 11], [22, 10], [3, 27], [4, 26], [4, 28], [5, 27], [20, 28], [21, 27],
+        [21, 29], [22, 28], [8, 21], [17, 22]], W: [[4, 8], [21, 10], [4, 27], [21, 28], [6, 10], [19, 12], [6, 25], [19, 26]] };
+    const layer = (cells, cls) => `<svg class="xm-hg-layer ${cls}" viewBox="0 0 25 36" shape-rendering="crispEdges" aria-hidden="true">`
+        + Object.entries(cells).map(([ch, list]) => `<path fill="${PAL[ch]}" d="${list.map(([x, y]) => `M${x} ${y}h1v1h-1z`).join('')}"/>`).join('') + '</svg>';
+    function drawHourglass() {
+        const hg = el('xmHg');
+        if (!hg) return;
+        [['scarf', SCARF, 'xm-hg-scarf'], ['frost_gloves', FROST, 'xm-hg-frost']].forEach(([key, cells, cls]) => {
+            const owned = (game.levels[key] || 0) > 0;
+            const node = hg.querySelector('.' + cls);
+            if (owned && !node) hg.insertAdjacentHTML('beforeend', layer(cells, cls));
+            if (!owned && node) node.remove();
+        });
+    }
+    // The mitten cursor takes the color of the Mittens tier
+    let cursorTier = -1;
+    function drawCursor() {
+        const tier = tierOf(game.levels.mittens || 0);
+        if (tier === cursorTier) return;
+        cursorTier = tier;
+        const t = TIERS[tier];
+        const main = t ? t.main : '#e5483a', dark = t ? t.dark : '#5a1712';
+        const rows = ['....dddd........', '...drrrrd.......', '..drrrrrrd......', '..drrrrrrd.dd...', '..drrrrrrddrrd..', '..drrrrrrrrrrd..',
+            '..drrrrrrrrrd...', '..drrrrrrrrd....', '..drrrrrrrrd....', '..drrrrrrrrd....', '.dwwwwwwwwwwd...', '.dwwwwwwwwwwd...', '..dddddddddd....'];
+        const fill = { d: dark, r: main, w: '#f4f8ff' };
+        const paths = Object.entries(fill).map(([k, c]) => `<path fill="${c}" d="${rows.flatMap((r, y) => [...r].map((ch, x) => (ch === k ? `M${x} ${y}h1v1h-1z` : ''))).join('')}"/>`).join('');
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 16 16" shape-rendering="crispEdges">${paths}</svg>`;
+        root.style.setProperty('--xm-cursor', `url("data:image/svg+xml,${encodeURIComponent(svg)}") 9 3, pointer`);
+    }
+
+    // A tier reached: a toast and a burst of its color
+    const seenTiers = {};
+    function tierCheck() {
+        Object.entries(game.levels).forEach(([key, level]) => {
+            const tier = tierOf(level);
+            if (seenTiers[key] != null && tier > seenTiers[key] && VALUE[key]) {
+                showToast(T('{name} : palier {tier} ! Production ×2', '{name}: {tier} tier! Output ×2', { name: VALUE[key].name, tier: TIERS[tier].name }), TIERS[tier].main);
+            }
+            seenTiers[key] = tier;
+        });
+    }
+
+    // Production made visible: every 1.2 s a producer sends its share of the snowflakes up ("+N")
+    const AUTO_MULT = () => ['bells', 'garlands', 'fireplace'].reduce((m, k) => m * ((game.levels[k] || 0) ? VALUE[k].value : 1), 1);
+    // Each producer shows, now and then, the snowflakes it made ("+N" next to it): every elf, every tree…
+    const nextPop = new WeakMap();
+    let lastBell = 0;
+    // The scene is out of view (scrolled to the shop or the ranking): its animations pause and nothing pops
+    let sceneSeen = true;
+    if (scene && 'IntersectionObserver' in window) {
+        new IntersectionObserver(entries => {
+            sceneSeen = entries[0].isIntersecting;
+            scene.classList.toggle('is-off', !sceneSeen);
+        }).observe(scene);
+    }
+    const replay = (node, frames, ms) => { if (node && node.animate) node.animate(frames, { duration: ms, easing: 'ease-in-out' }); };
+    setInterval(() => {
+        if (!scene || document.hidden || !sceneSeen || reduceMotion || !game.per_second) return;
+        const now = performance.now();
+        const live = scene.getElementsByClassName('xm-made').length;
+        if (live > 70) return;  // enough on screen at once
+        // Read phase: which producers pop now, and where they are
+        const copies = {};
+        const due = [];
+        for (const thing of scene.getElementsByClassName('xm-thing')) {
+            const key = thing.dataset.thing;
+            copies[key] = (copies[key] || 0) + 1;
+            const u = VALUE[key];
+            if (!u || u.kind !== 'auto' || due.length > 12) continue;
+            if (!nextPop.has(thing)) { nextPop.set(thing, now + Math.random() * 4000); continue; }
+            if (now < nextPop.get(thing)) continue;
+            const every = 3000 + Math.random() * 3000;
+            nextPop.set(thing, now + every);
+            due.push({ thing, u, every });
+        }
+        if (!due.length) return;
+        const sbox = scene.getBoundingClientRect();
+        const mult = AUTO_MULT();
+        due.forEach(d => { d.box = d.thing.getBoundingClientRect(); });
+        // Write phase
+        const frag = document.createDocumentFragment();
+        due.forEach(({ thing, u, every, box }) => {
+            const level = game.levels[u.key] || 0;
+            const share = u.value * level * Math.pow(2, tierOf(level)) * mult * (every / 1000) / (copies[u.key] || 1);
+            const pop = document.createElement('span');
+            pop.className = 'xm-made';
+            pop.textContent = '+' + (share >= 10 ? big(share) : fmtRate.format(share));
+            pop.style.left = (box.left - sbox.left + box.width / 2) + 'px';
+            pop.style.top = (box.top - sbox.top) + 'px';
+            pop.style.fontSize = (0.6 + parseFloat(thing.style.getPropertyValue('--k') || 1) * 0.25) + 'rem';
+            pop.addEventListener('animationend', () => pop.remove(), { once: true });
+            setTimeout(() => pop.remove(), 1600);  // in case the animation never ran
+            frag.appendChild(pop);
+        });
+        scene.appendChild(frag);
+        // Bells ring with the production (a chime at most every 2 s)
+        const bells = scene.getElementsByClassName('l-bell');
+        if (bells.length) {
+            replay(bells[Math.floor(Math.random() * bells.length)].firstElementChild,
+                [{ transform: 'rotate(0)' }, { transform: 'rotate(18deg)' }, { transform: 'rotate(-18deg)' }, { transform: 'rotate(0)' }], 500);
+            if (now - lastBell > 2000) { Sound.ping(1319, 0.04); lastBell = now; }
+        }
+    }, 300);
+    // North star: shooting stars, more often with more stars
+    (function shoot() {
+        const stars = scene ? scene.querySelectorAll('[data-thing="north_star"]').length : 0;
+        if (stars && !document.hidden && sceneSeen && !reduceMotion) {
+            const s = document.createElement('i');
+            s.className = 'xm-shoot';
+            s.style.left = (40 + Math.random() * 55) + '%';
+            s.style.top = (5 + Math.random() * 25) + '%';
+            scene.appendChild(s);
+            setTimeout(() => s.remove(), 1200);
+        }
+        setTimeout(shoot, stars ? 7000 / stars : 4000);
+    })();
+
+    // Milestones: a toast when the total passes 100 (the participant badge), 1 000, 10 000…
+    const toast = el('xmToast');
+    const MILESTONES = [100, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10];
+    let lastTotal = null;
+    function showToast(text, color, calm) {
+        toast.textContent = text;
+        toast.style.background = color || '';
+        toast.hidden = false;
+        toast.classList.remove('is-in'); void toast.offsetWidth; toast.classList.add('is-in');
+        clearTimeout(toast._t);
+        toast._t = setTimeout(() => { toast.hidden = true; }, 3500);
+        Sound.ping(calm ? 880 : 1568, calm ? 0.08 : 0.14);
+        if (!calm) bigBurst();
+    }
+    function milestone(total) {
+        if (lastTotal != null) {
+            const passed = MILESTONES.filter(m => lastTotal < m && total >= m).pop();
+            if (passed) {
+                showToast(passed === 100
+                    ? T('Badge « Participant » assuré ! Continue pour le top 5.', 'Participant badge secured! Keep going for the top 5.')
+                    : T('{n} flocons récoltés !', '{n} snowflakes collected!', { n: big(passed) }));
+            }
+        }
+        lastTotal = total;
+    }
+
+    function apply(data) {
+        if (!data || data.flakes == null) return;
+        game = data;
+        predicted = 0;
+        if (typeof goldPlan === 'function') goldPlan(data);
+        lastSync = performance.now();
+        if (data.place != null || data.players != null) {
+            el('xmPlace').textContent = data.place ? fmt.format(data.place) : '–';
+            el('xmPlayers').textContent = fmt.format(data.players || 0);
+        }
+        if (data.status && data.status !== 'open') location.reload();
+        drawScene(apply.fresh);
+        tierCheck();
+        apply.fresh = null;
+        render();
+    }
+    function post(url, body) {
+        return fetch(url, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': root.dataset.csrf },
+            body: JSON.stringify(body),
+        }).then(r => (r.status === 401 ? location.reload() : r.json()));
+    }
+
+    // Clicks: counted at once, sent every 3 seconds (and when the page is left)
+    let syncing = false;
+    function sync(force) {
+        if (syncing || (!pending && !force)) return;
+        const clicks = pending;
+        pending = 0;
+        syncing = true;
+        post('/sablier-enneige/sync', { clicks }).then(data => {
+            apply(data);
+            // The server keeps at most 15 clicks per second: the others are not counted
+            if (data && data.accepted != null && data.accepted < clicks) {
+                hint.hidden = false;
+                hint.textContent = T('Doucement ! Au-delà de 15 clics par seconde, les clics ne comptent pas.', 'Easy! Beyond 15 clicks per second, clicks do not count.');
+                clearTimeout(hint._t);
+                hint._t = setTimeout(() => { hint.hidden = true; }, 4000);
+            }
+        }).catch(() => { pending += clicks; }).finally(() => { syncing = false; });
+    }
+    setInterval(() => sync(false), 3000);
+    setInterval(() => sync(true), 30000);  // production and place, even without clicking
+    document.addEventListener('visibilitychange', () => { if (document.hidden) sync(false); });
+    window.addEventListener('pagehide', () => {
+        if (!pending) return;
+        fetch('/sablier-enneige/sync', {
+            method: 'POST', credentials: 'same-origin', keepalive: true,
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': root.dataset.csrf },
+            body: JSON.stringify({ clicks: pending }),
+        });
+    });
+
+    function burst(x, y, amount) {
+        if (reduceMotion) return;
+        const plus = document.createElement('span');
+        plus.className = 'xm-plus';
+        plus.textContent = '+' + big(amount);
+        plus.style.left = x + 'px';
+        plus.style.top = y + 'px';
+        button.appendChild(plus);
+        setTimeout(() => plus.remove(), 900);
+        for (let i = 0; i < 5; i++) {
+            const f = document.createElement('i');
+            f.className = 'xm-flake c' + (i % 4);
+            f.style.left = x + 'px';
+            f.style.top = y + 'px';
+            f.style.setProperty('--dx', (Math.random() * 120 - 60) + 'px');
+            f.style.setProperty('--dy', (-40 - Math.random() * 80) + 'px');
+            button.appendChild(f);
+            setTimeout(() => f.remove(), 800);
+        }
+    }
+    // Clicking fast shows a combo; every 50 clicks the hourglass spins with a big burst
+    const combo = el('xmCombo');
+    const recent = [];
+    let sessionClicks = 0;
+    function bigBurst() {
+        if (reduceMotion) return;
+        const box = button.getBoundingClientRect();
+        for (let i = 0; i < 16; i++) {
+            const f = document.createElement('i');
+            f.className = 'xm-flake c' + (i % 4);
+            f.style.left = box.width / 2 + 'px';
+            f.style.top = box.height / 2 + 'px';
+            const angle = (i / 16) * Math.PI * 2;
+            f.style.setProperty('--dx', Math.cos(angle) * 150 + 'px');
+            f.style.setProperty('--dy', Math.sin(angle) * 150 + 'px');
+            button.appendChild(f);
+            setTimeout(() => f.remove(), 800);
+        }
+    }
+    button.addEventListener('click', e => {
+        const t = performance.now();
+        recent.push(t);
+        while (recent.length && t - recent[0] > 1000) recent.shift();
+        if (recent.length >= 4) {
+            combo.textContent = T('Combo ×{n}', 'Combo ×{n}', { n: recent.length });
+            combo.classList.add('is-on');
+            combo.style.setProperty('--heat', Math.min(1, recent.length / 15));
+            clearTimeout(combo._t);
+            combo._t = setTimeout(() => combo.classList.remove('is-on'), 700);
+        }
+        sessionClicks += 1;
+        clickReact(recent.length);
+        const mug = scene && scene.querySelector('[data-thing="hot_chocolate"]');
+        if (mug) replay(mug.firstElementChild, [{ transform: 'none' }, { transform: 'translateY(-4px) rotate(-6deg)' }, { transform: 'none' }], 250);
+        if (sessionClicks % 50 === 0 && !reduceMotion) {
+            button.classList.remove('is-spin'); void button.offsetWidth; button.classList.add('is-spin');
+            bigBurst();
+            Sound.ping(1319, 0.12);
+        } else {
+            Sound.ping(null, 0.06);
+        }
+        pending += 1;
+        predicted += game.per_click;
+        const box = button.getBoundingClientRect();
+        const x = e.clientX ? e.clientX - box.left : box.width / 2;
+        const y = e.clientY ? e.clientY - box.top : box.height / 2;
+        burst(x, y, game.per_click);
+        button.classList.remove('is-hit');
+        void button.offsetWidth;
+        button.classList.add('is-hit');
+        render();
+    });
+
+    items.forEach(item => item.addEventListener('click', () => {
+        if (item.disabled) return;
+        item.disabled = true;
+        // Pending clicks first, so the server counts them before the purchase
+        const clicks = pending;
+        pending = 0;
+        post('/sablier-enneige/sync', { clicks }).then(apply)
+            .then(() => post('/sablier-enneige/buy', { key: item.dataset.key, amount: item.classList.contains('is-once') ? 1 : buyMode === 'max' ? 'max' : Number(buyMode) }))
+            .then(data => {
+                apply.fresh = item.dataset.key;
+                apply(data);
+                if (data && !data.error) {
+                    Sound.ping(1047, 0.12);
+                    setTimeout(() => Sound.ping(1568, 0.1), 120);
+                    item.classList.remove('is-bought');
+                    void item.offsetWidth;
+                    item.classList.add('is-bought');
+                }
+            })
+            .catch(() => render());
+    }));
+
+    // =============================================================================================================
+    // A living village: day and night, lit windows, smoke, snowfall that grows with the production, wind, Santa,
+    // snowball fights, purchases that land from the sky, and the golden snowflake.
+    // =============================================================================================================
+    const play = el('xmPlay');
+    const later = (min, max) => min + Math.random() * (max - min);
+    const pick = list => list[Math.floor(Math.random() * list.length)];
+    const ofKind = key => (scene ? [...scene.querySelectorAll(`[data-thing="${key}"]`)] : []);
+    const busy = () => !scene || document.hidden || !sceneSeen || reduceMotion;
+    // Added on top of what the sprite already does (its place, its size, its walk)
+    const nudge = (node, frames, ms, easing) => {
+        if (!node || !node.animate) return null;
+        try { return node.animate(frames, { duration: ms, easing: easing || 'ease-out', composite: 'add' }); } catch (e) { return null; }
+    };
+
+    // ---- 1. Day and night, at Paris time: the sky changes, the moon or the sun shows, windows light up at dusk ----
+    const SUN = ['...Y.Y...', 'Y..YYY..Y', '.YYFFFYY.', '.YFFFFFY.', 'YYFFFFFYY', '.YFFFFFY.', '.YYFFFYY.', 'Y..YYY..Y', '...Y.Y...'];
+    const MOON = ['...MMM...', '..MMMm...', '.MMMm....', 'MMMm.....', 'MMMm.....', 'MMMm.....', '.MMMm....', '..MMMm...', '...MMM...'];
+    const sky = document.createElement('span');
+    sky.className = 'xm-celestial';
+    if (scene) scene.appendChild(sky);
+    let phase = '';
+    function parisHour() {
+        try {
+            const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(new Date());
+            const get = type => parseInt((parts.find(p => p.type === type) || {}).value || '0', 10);
+            return get('hour') % 24 + get('minute') / 60;
+        } catch (e) { return new Date().getHours(); }
+    }
+    function litShare() { return { night: 0.9, dusk: 0.75, dawn: 0.5, day: 0.2 }[phase] ?? 0.8; }
+    function windows(lit) { return lit ? SPRITES.workshop : SPRITES.workshop.map(r => r.replace(/Y/g, 'N')); }
+    function dayTime() {
+        if (!scene) return;
+        const h = parisHour();
+        const now = h < 6 || h >= 20 ? 'night' : h < 8.5 ? 'dawn' : h < 17 ? 'day' : 'dusk';
+        if (now === phase) return;
+        phase = now;
+        scene.dataset.time = phase;
+        sky.innerHTML = sprite(phase === 'day' || phase === 'dawn' ? SUN : MOON, 5, 'sky', 0);
+        ofKind('workshop').forEach(house => setLit(house, Math.random() < litShare()));
+    }
+    function setLit(house, lit) {
+        if (house.dataset.lit === (lit ? '1' : '0')) return;
+        house.dataset.lit = lit ? '1' : '0';
+        house.innerHTML = spriteImg(windows(lit), LAYOUT.workshop.px, 'workshop', game.levels.workshop || 0, house.dataset.lit);
+    }
+    dayTime();
+    setInterval(dayTime, 60000);
+
+    // ---- 2. Windows that go on and off, chimneys that smoke in turns (all the houses, not only the first ten) ----
+    setInterval(() => {
+        if (busy()) return;
+        const houses = ofKind('workshop');
+        if (!houses.length) return;
+        const house = pick(houses);
+        setLit(house, Math.random() < litShare());
+        for (let i = 0; i < Math.min(3, houses.length); i++) {
+            const h = pick(houses);
+            if (h.classList.contains('is-puff')) continue;
+            h.classList.add('is-puff');
+            setTimeout(() => h.classList.remove('is-puff'), 2400);
+        }
+    }, 1100);
+
+    // ---- 3. Snowfall that grows with the production (a few flakes at first, a blizzard at the end), and wind ----
+    const snowCv = document.createElement('canvas');
+    snowCv.className = 'xm-snowfall';
+    snowCv.setAttribute('aria-hidden', 'true');
+    if (scene) scene.appendChild(snowCv);
+    const pen = snowCv.getContext && snowCv.getContext('2d');
+    const flakes = [];
+    let wind = 0, windTarget = 0, snowRun = false;
+    function snowSize() { snowCv.width = scene.clientWidth; snowCv.height = scene.clientHeight; }
+    function snowWanted() { return Math.round(Math.min(260, 25 + 30 * Math.log10(1 + (game.per_second || 0)))); }
+    function newFlake(top) {
+        const size = Math.random() < 0.15 ? 4 : Math.random() < 0.5 ? 3 : 2;
+        return { x: Math.random() * snowCv.width, y: top ? -10 : Math.random() * snowCv.height, s: size,
+            v: 0.4 + size * 0.25 + Math.random() * 0.4, sway: Math.random() * 6.28, a: 0.45 + Math.random() * 0.5 };
+    }
+    function snowFrame() {
+        if (busy() || !pen) { snowRun = false; return; }
+        const want = snowWanted();
+        while (flakes.length < want) flakes.push(newFlake(false));
+        if (flakes.length > want) flakes.length = want;
+        wind += (windTarget - wind) * 0.03;
+        pen.clearRect(0, 0, snowCv.width, snowCv.height);
+        pen.fillStyle = '#ffffff';
+        for (const f of flakes) {
+            f.sway += 0.02;
+            f.y += f.v;
+            f.x += Math.sin(f.sway) * 0.35 + wind * (0.6 + f.s * 0.2);
+            if (f.y > snowCv.height + 6) Object.assign(f, newFlake(true));
+            if (f.x > snowCv.width + 8) f.x = -6; else if (f.x < -8) f.x = snowCv.width + 6;
+            pen.globalAlpha = f.a;
+            pen.fillRect(Math.round(f.x), Math.round(f.y), f.s, f.s);
+        }
+        pen.globalAlpha = 1;
+        requestAnimationFrame(snowFrame);
+    }
+    function snowGo() { if (!snowRun && !busy() && pen) { snowRun = true; requestAnimationFrame(snowFrame); } }
+    if (scene && pen) {
+        snowSize();
+        if ('ResizeObserver' in window) new ResizeObserver(snowSize).observe(scene);
+        setInterval(snowGo, 1000);
+        snowGo();
+    }
+
+    // ---- 4. The village answers your clicks: elves hop, firs shiver, a big burst of snowCv on a long combo ----
+    let lastWave = 0;
+    function clickReact(streak) {
+        if (busy()) return;
+        const elves = ofKind('elf');
+        if (elves.length) nudge(pick(elves), [{ transform: 'translateY(0)' }, { transform: 'translateY(-14px)' }, { transform: 'translateY(0)' }], 360);
+        const now = performance.now();
+        if (streak >= 8 && now - lastWave > 1500) {
+            lastWave = now;
+            elves.sort(() => Math.random() - 0.5).slice(0, 14).forEach((elf, i) => setTimeout(() =>
+                nudge(elf, [{ transform: 'translateY(0)' }, { transform: 'translateY(-20px)' }, { transform: 'translateY(0)' }], 420), i * 40));
+            ofKind('fir_tree').sort(() => Math.random() - 0.5).slice(0, 12).forEach(tree =>
+                nudge(tree, [{ transform: 'rotate(0)' }, { transform: 'rotate(-5deg)' }, { transform: 'rotate(4deg)' }, { transform: 'rotate(0)' }], 600, 'ease-in-out'));
+        }
+        if (streak === 10 || streak === 15) {
+            bigBurst();
+            for (let i = 0; i < 40; i++) {
+                const f = newFlake(false);
+                f.x = snowCv.width / 2 + (Math.random() - 0.5) * 200;
+                f.y = snowCv.height * 0.45 + (Math.random() - 0.5) * 120;
+                f.v = 0.6 + Math.random() * 1.6;
+                flakes.push(f);
+            }
+        }
+    }
+
+    // ---- 5. What you buy lands from the sky: a parachute, a bounce, a puff of snowCv ----
+    function land(thing, spot) {
+        if (reduceMotion || !thing.animate) { thing.classList.add('is-new'); setTimeout(() => thing.classList.remove('is-new'), 700); return; }
+        if (spot.layer !== 'ground' && spot.layer !== 'walk' && spot.layer !== 'big') {
+            thing.classList.add('is-new');
+            setTimeout(() => thing.classList.remove('is-new'), 700);
+            return;
+        }
+        const height = scene.clientHeight;
+        const chute = document.createElement('i');
+        chute.className = 'xm-chute';
+        thing.appendChild(chute);
+        const fall = nudge(thing, [{ transform: `translateY(${-height * 0.7}px)`, offset: 0 }, { transform: 'translateY(-6px)', offset: 0.82 },
+            { transform: 'translateY(4px)', offset: 0.9 }, { transform: 'translateY(0)', offset: 1 }], 1500, 'cubic-bezier(.35,.05,.6,1)');
+        const done = () => {
+            chute.remove();
+            const puff = document.createElement('i');
+            puff.className = 'xm-puff';
+            puff.style.left = thing.style.left || '50%';
+            puff.style.bottom = thing.style.bottom || '30px';
+            puff.style.zIndex = '99';
+            scene.appendChild(puff);
+            setTimeout(() => puff.remove(), 700);
+            Sound.ping(784, 0.06);
+        };
+        if (fall) fall.onfinish = done; else done();
+    }
+
+    // ---- 6. Gusts of wind now and then: firs bend together, the snowCv flies sideways ----
+    (function gust() {
+        setTimeout(() => {
+            if (!busy()) {
+                const side = Math.random() < 0.5 ? -1 : 1;
+                windTarget = 3.2 * side;
+                scene.dataset.gust = side > 0 ? 'right' : 'left';
+                scene.classList.add('is-gust');
+                setTimeout(() => { windTarget = 0; scene.classList.remove('is-gust'); }, 3800);
+            }
+            gust();
+        }, later(35000, 75000));
+    })();
+
+    // ---- 7. Santa flies over the village now and then, with his reindeer, and snowCv falls from his sleigh ----
+    const SLEIGH = ['......WRRR........', '.....RRRRRR.......', '.....WWWWWW.......', '.....SSKSSS.......', '.....WWWWWW.......',
+        '..YY.RRRRRRR......', '..YYRRRRRRRR....R.', 'RRRRRRRRRRRRRRRRR.', 'RRYRRRRRRRRRRYRR..', '.RRRRRRRRRRRRRR...', '..Y..........Y....',
+        'YYYYYYYYYYYYYYYYYY'];
+    const DEER = ['.........D.D.', '..........DD.', '........bbbb.', '........bbbbR', 'bbbbbbbbbbb..', 'bbbbbbbbbb...',
+        '.bbbbbbbbb...', '.b.b....b.b..', '.D.D....D.D..'];
+    const SANTA = (() => {
+        const rows = SLEIGH.map(r => r + '..');
+        [0, 1, 2].forEach(n => {
+            rows.forEach((row, y) => {
+                const d = y - 3 >= 0 && y - 3 < DEER.length ? DEER[y - 3] : '.'.repeat(13);
+                rows[y] = row + (y === 6 ? 'yy' : '..') + d;
+            });
+        });
+        return rows;
+    })();
+    let santaHtml = null;
+    (function santa(first) {
+        setTimeout(() => {
+            if (!busy() && (game.per_second || 0) > 0) {
+                santaHtml = santaHtml || sprite(SANTA, 4, 'santa', 0);
+                const ride = document.createElement('span');
+                ride.className = 'xm-santa';
+                ride.innerHTML = santaHtml + `<b class="xm-santa-say">${HG.esc(T('Ho ho ho !', 'Ho ho ho!'))}</b>`;
+                ride.style.top = later(14, 30) + '%';
+                scene.appendChild(ride);
+                const w = scene.clientWidth;
+                const trip = ride.animate([{ transform: `translate(${-260}px, 0)` }, { transform: `translate(${w * 0.25}px, -18px)` },
+                    { transform: `translate(${w * 0.5}px, 6px)` }, { transform: `translate(${w * 0.75}px, -12px)` },
+                    { transform: `translate(${w + 60}px, 0)` }], { duration: 9000, easing: 'linear' });
+                [0, 140, 280].forEach((d, i) => setTimeout(() => Sound.ping([1047, 1319, 1568][i], 0.07), d));
+                const drop = setInterval(() => {
+                    const box = ride.getBoundingClientRect(), sbox = scene.getBoundingClientRect();
+                    for (let i = 0; i < 4; i++) {
+                        const f = newFlake(false);
+                        f.x = box.left - sbox.left + 20 + Math.random() * 40;
+                        f.y = box.bottom - sbox.top;
+                        flakes.push(f);
+                    }
+                }, 200);
+                trip.onfinish = () => { clearInterval(drop); ride.remove(); };
+            }
+            santa(false);
+        }, first ? later(20000, 40000) : later(100000, 200000));
+    })(true);
+
+    // ---- 8. Snowball fights between the elves ----
+    setInterval(() => {
+        if (busy()) return;
+        const elves = ofKind('elf');
+        if (elves.length < 4) return;
+        const from = pick(elves), to = pick(elves);
+        if (from === to) return;
+        const sbox = scene.getBoundingClientRect(), a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
+        const x0 = a.left - sbox.left + a.width / 2, y0 = a.top - sbox.top + a.height * 0.3;
+        const x1 = b.left - sbox.left + b.width / 2, y1 = b.top - sbox.top + b.height * 0.3;
+        if (Math.abs(x1 - x0) < 40 || Math.abs(x1 - x0) > 420) return;
+        const ball = document.createElement('i');
+        ball.className = 'xm-ball';
+        ball.style.left = x0 + 'px';
+        ball.style.top = y0 + 'px';
+        scene.appendChild(ball);
+        const lift = 40 + Math.abs(x1 - x0) * 0.25;
+        const frames = [0, 0.25, 0.5, 0.75, 1].map(t => ({ transform: `translate(${(x1 - x0) * t}px, ${(y1 - y0) * t - lift * 4 * t * (1 - t)}px)` }));
+        const throwIt = ball.animate(frames, { duration: 650, easing: 'linear' });
+        nudge(from, [{ transform: 'rotate(0)' }, { transform: 'rotate(-10deg)' }, { transform: 'rotate(0)' }], 250);
+        throwIt.onfinish = () => {
+            ball.remove();
+            const puff = document.createElement('i');
+            puff.className = 'xm-puff is-small';
+            puff.style.left = x1 + 'px';
+            puff.style.top = y1 + 'px';
+            scene.appendChild(puff);
+            setTimeout(() => puff.remove(), 600);
+            nudge(to, [{ transform: 'translateY(0)' }, { transform: 'translateY(-10px) rotate(8deg)' }, { transform: 'translateY(0)' }], 380);
+        };
+    }, 1300);
+
+    // ---- 9. The golden snowflake: the server says when it falls; catch it for a minute of production ----
+    const GOLD = ['....Y....', '.Y..Y..Y.', '..Y.Y.Y..', '...FFF...', 'YYYFWFYYY', '...FFF...', '..Y.Y.Y..', '.Y..Y..Y.', '....Y....'];
+    let goldAt = null, goldWindow = 15, goldNode = null, boostEnd = 0, boostSynced = true;
+    function goldPlan(data) {
+        if (data && data.golden_in != null) {
+            goldAt = performance.now() + data.golden_in * 1000;
+            goldWindow = data.golden_window || goldWindow;
+        }
+        if (data && data.boost_left != null) boostEnd = performance.now() + data.boost_left * 1000;
+    }
+    // While the boost lasts: a golden pill with the seconds left, and the whole game glows gold
+    const boostPill = el('xmBoost');
+    setInterval(() => {
+        const left = Math.ceil((boostEnd - performance.now()) / 1000);
+        const on = left > 0;
+        root.classList.toggle('is-boost', on);
+        if (!boostPill) return;
+        boostPill.hidden = !on;
+        if (on) {
+            boostSynced = false;
+            setText(boostPill.querySelector('b'), T('Tout ×2 pendant {s} s', 'Everything ×2 for {s} s', { s: left }));
+        } else if (boostEnd && !boostSynced) {
+            boostSynced = true;  // the boost is over: the server gives the normal figures back
+            sync(true);
+        }
+    }, 250);
+    goldPlan(game);
+    function goldDrop() {
+        if (!play || goldNode || goldAt == null || document.hidden) return;
+        const now = performance.now();
+        const left = goldAt + goldWindow * 1000 - now;
+        if (now < goldAt || left < 2500) return;
+        goldNode = document.createElement('button');
+        goldNode.type = 'button';
+        goldNode.className = 'xm-golden';
+        goldNode.setAttribute('aria-label', T('Attraper le flocon doré', 'Catch the golden snowflake'));
+        goldNode.innerHTML = sprite(GOLD, 5, 'gold', 0);
+        goldNode.style.left = later(8, 86) + '%';
+        goldNode.style.setProperty('--fall', (left - 800) + 'ms');
+        goldNode.style.setProperty('--drop', Math.round(play.clientHeight * 0.72) + 'px');
+        play.appendChild(goldNode);
+        Sound.ping(1568, 0.1);
+        setTimeout(() => Sound.ping(2093, 0.08), 150);
+        const node = goldNode;
+        const gone = setTimeout(() => { if (goldNode === node) { node.remove(); goldNode = null; } }, left - 600);
+        node.addEventListener('click', () => {
+            clearTimeout(gone);
+            node.disabled = true;
+            node.classList.add('is-caught');
+            const clicks = pending;
+            pending = 0;
+            post('/sablier-enneige/sync', { clicks }).then(apply)
+                .then(() => post('/sablier-enneige/golden', {}))
+                .then(data => {
+                    if (data && !data.error) {
+                        apply(data);
+                        bigBurst();
+                        [0, 120, 240, 360].forEach((d, i) => setTimeout(() => Sound.ping([1047, 1319, 1568, 2093][i], 0.1), d));
+                    } else if (data) {
+                        apply(data);
+                    }
+                })
+                .catch(() => {})
+                .finally(() => { setTimeout(() => node.remove(), 400); goldNode = null; });
+        });
+    }
+    setInterval(goldDrop, 500);
+
+    // ---- Clicking a sprite of the village: it reacts (just for fun, it gives nothing) ----
+    const SAY = {
+        elf: [T('Youpi !', 'Yippee!'), T('Hé !', 'Hey!'), T('Joyeux Noël !', 'Merry Christmas!')],
+        snowman: [T('Brrr !', 'Brrr!'), T('J’ai froid au nez !', 'My nose is cold!')],
+        fir_tree: [T('Ça chatouille !', 'That tickles!')],
+        workshop: [T('Toc toc !', 'Knock knock!')],
+        sleigh: [T('Hue !', 'Giddy up!')],
+    };
+    const SPARK = ['#f5c542', '#ff8ad8', '#6fb6ff', '#5fd58d', '#ffffff', '#e5483a'];
+    function sparks(x, y, n, colors) {
+        const frag = document.createDocumentFragment();
+        for (let i = 0; i < n; i++) {
+            const p = document.createElement('i');
+            p.className = 'xm-spark';
+            const angle = (i / n) * Math.PI * 2 + Math.random() * 0.4;
+            const dist = 28 + Math.random() * 36;
+            p.style.left = x + 'px';
+            p.style.top = y + 'px';
+            p.style.background = pick(colors || SPARK);
+            p.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+            p.style.setProperty('--dy', Math.sin(angle) * dist - 12 + 'px');
+            frag.appendChild(p);
+            setTimeout(() => p.remove(), 750);
+        }
+        scene.appendChild(frag);
+    }
+    function bubble(x, y, text) {
+        const b = document.createElement('span');
+        b.className = 'xm-say';
+        b.textContent = text;
+        b.style.left = x + 'px';
+        b.style.top = y + 'px';
+        scene.appendChild(b);
+        setTimeout(() => b.remove(), 1300);
+    }
+    const POKE = {
+        // An elf jumps for joy (squash, leap, landing); now and then (1 time in 6) it does a somersault instead
+        elf: t => (Math.random() < 1 / 6
+            ? nudge(t, [{ transform: 'translateY(0) rotate(0)' }, { transform: 'translateY(-34px) rotate(180deg)' }, { transform: 'translateY(0) rotate(360deg)' }], 600, 'ease-in-out')
+            : nudge(t, [{ transform: 'translateY(0) scale(1, 1)', offset: 0 }, { transform: 'translateY(0) scale(1.2, 0.75)', offset: 0.15 },
+                { transform: 'translateY(-30px) scale(0.9, 1.15)', offset: 0.45 }, { transform: 'translateY(-34px) scale(1, 1)', offset: 0.55 },
+                { transform: 'translateY(0) scale(1.15, 0.85)', offset: 0.85 }, { transform: 'translateY(0) scale(1, 1)', offset: 1 }], 650, 'ease-out')),
+        snowman: t => nudge(t, [{ transform: 'scale(1, 1)' }, { transform: 'scale(1.25, 0.7)' }, { transform: 'scale(0.85, 1.25)' }, { transform: 'scale(1.05, 0.95)' }, { transform: 'scale(1, 1)' }], 650, 'ease-out'),
+        fir_tree: t => nudge(t, [{ transform: 'rotate(0)' }, { transform: 'rotate(-12deg)' }, { transform: 'rotate(10deg)' }, { transform: 'rotate(-6deg)' }, { transform: 'rotate(3deg)' }, { transform: 'rotate(0)' }], 700, 'ease-out'),
+        workshop: t => {
+            setLit(t, t.dataset.lit !== '1');
+            t.classList.add('is-puff');
+            setTimeout(() => t.classList.remove('is-puff'), 2400);
+            return nudge(t, [{ transform: 'translateY(0)' }, { transform: 'translateY(-8px) scale(1.08)' }, { transform: 'translateY(0)' }], 350);
+        },
+        north_star: t => nudge(t, [{ transform: 'scale(1) rotate(0)' }, { transform: 'scale(1.8) rotate(144deg)' }, { transform: 'scale(1) rotate(360deg)' }], 700, 'ease-in-out'),
+        sleigh: t => nudge(t, [{ transform: 'translateY(0) rotate(0)' }, { transform: 'translateY(-18px) rotate(-12deg)' }, { transform: 'translateY(0) rotate(0)' }], 500),
+        bells: t => { Sound.ping(1568, 0.1); return nudge(t.firstElementChild, [{ transform: 'rotate(0)' }, { transform: 'rotate(30deg)' }, { transform: 'rotate(-30deg)' }, { transform: 'rotate(15deg)' }, { transform: 'rotate(0)' }], 700); },
+        mittens: t => nudge(t, [{ transform: 'rotate(0)' }, { transform: 'rotate(25deg)' }, { transform: 'rotate(-20deg)' }, { transform: 'rotate(0)' }], 700),
+        fireplace: t => nudge(t, [{ transform: 'scale(1)' }, { transform: 'scale(1.3, 1.5)' }, { transform: 'scale(1)' }], 500),
+        hot_chocolate: t => nudge(t, [{ transform: 'rotate(0)' }, { transform: 'translateY(-10px) rotate(-25deg)' }, { transform: 'rotate(0)' }], 600),
+    };
+    if (scene) {
+        scene.addEventListener('click', e => {
+            const thing = e.target.closest('.xm-thing');
+            if (!thing || thing.dataset.poked) return;
+            const key = thing.dataset.thing;
+            thing.dataset.poked = '1';
+            setTimeout(() => { delete thing.dataset.poked; }, 650);
+            const sbox = scene.getBoundingClientRect(), box = thing.getBoundingClientRect();
+            const x = box.left - sbox.left + box.width / 2, y = box.top - sbox.top;
+            if (!reduceMotion) {
+                (POKE[key] || POKE.elf)(thing);
+                sparks(x, y + box.height / 2, key === 'fireplace' ? 14 : 10, key === 'fireplace' ? ['#f5c542', '#f97316', '#e5483a'] : null);
+                if (key === 'fir_tree') {
+                    for (let i = 0; i < 14; i++) {
+                        const f = newFlake(false);
+                        f.x = x + (Math.random() - 0.5) * box.width;
+                        f.y = y + Math.random() * box.height * 0.6;
+                        f.v = 0.8 + Math.random();
+                        flakes.push(f);
+                    }
+                }
+            }
+            if (SAY[key] && Math.random() < 0.7) bubble(x, y - 6, pick(SAY[key]));
+            Sound.ping(null, 0.08);
+        });
+    }
+
+    // The figures move between two syncs
+    setInterval(render, 200);
+    drawScene();
+    tierCheck();
+    render();
+    sync(true);
+})();

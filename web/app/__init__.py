@@ -28,10 +28,12 @@ from app.routes.customize import customize_bp
 from app.routes.admin import admin_bp
 from app.routes.wrapped import wrapped_bp
 from app.routes.news import news_bp
+from app.routes.event import event_bp
 from app.admin.audience import init_tracking
 from app.admin.security_log import init_security_log
 from app.profile.best_records import init_best_records
 from app.profile.badges import init_badge_stats
+from app.events.christmas import init_christmas
 from app.topgg_votes import init_topgg_votes
 from app.admin.access import is_admin
 from app.servers.management import invite_url as bot_invite_url, managed_servers
@@ -85,6 +87,7 @@ def create_app():
     # Best rank and best 30 days of every member, so the Ranking and Activity badges never go down
     init_best_records(app)
     init_badge_stats(app)
+    init_christmas(app)
     # top.gg votes: webhook /webhooks/topgg and hourly catch-up of the vote history
     init_topgg_votes(app)
 
@@ -207,6 +210,9 @@ def create_app():
     from app.tools import wrapped as _wrapped
     app.jinja_env.globals['wrapped_year'] = max(_wrapped.OPEN_AT)
     app.jinja_env.globals['wrapped_open'] = lambda: _wrapped.is_open(max(_wrapped.OPEN_AT))
+    from app.events import christmas as _christmas
+    app.jinja_env.globals['christmas_visible'] = _christmas.visible
+    app.jinja_env.globals['christmas_season'] = _christmas.season
 
     def asset_version(filename: str) -> int:
         """Cache-busting token for a static file: changes whenever the file changes on disk."""
@@ -367,6 +373,7 @@ def create_app():
     app.register_blueprint(admin_bp)
     app.register_blueprint(wrapped_bp)
     app.register_blueprint(news_bp)
+    app.register_blueprint(event_bp)
     app.register_blueprint(auth_bp)
 
     return app

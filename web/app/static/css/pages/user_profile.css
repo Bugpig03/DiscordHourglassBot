@@ -201,3 +201,8 @@
     font-size: 0.78rem;
     cursor: help;
 }
+
+/* Badges tab: event badges (category "Events", app/events/badges.py), kept for good */
+.bd-events { margin-top: 16px; padding: 18px 20px; }
+.bd-events-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.bd-events-list .profile-showcase-item { text-decoration: none; }

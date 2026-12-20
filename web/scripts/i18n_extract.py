@@ -6,7 +6,7 @@
 The admin page is only used by the site owner: its phrases are not asked for (they show in English).
 
 Phrases are the inline pairs tr('Français', 'English') of the templates and Python code, T(...) / HG.tr(...) of
-the scripts, and the French / English data tables (badges, records, gallery, colors, presence, level titles).
+the scripts, and the French / English data tables (badges, records, gallery, colors, presence, level titles, event upgrades).
 An id (p0001…) stays attached to its French text; a new phrase gets the next free id, a phrase that left the
 code is dropped.
 """
@@ -77,6 +77,9 @@ def collect() -> list[tuple[str, str, str]]:
             data += [v for v in table.values() if isinstance(v, tuple) and len(v) == 2]
     data += [(fr, en) for _k, _h, fr, en in profile_settings.PALETTE + profile_settings.BACKGROUND_COLORS]
     data += list(profile_settings.HIDEABLE_BLOCKS.values())
+    from app.events import christmas
+    for _key, name_fr, name_en, what_fr, what_en, *_rest in christmas.UPGRADES:
+        data += [(name_fr, name_en), (what_fr, what_en)]
     for status in ("online", "idle", "dnd", "offline"):
         p = format_presence(status)
         data.append((p["label_fr"], p["label_en"]))

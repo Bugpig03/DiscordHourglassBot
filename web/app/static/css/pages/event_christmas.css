@@ -1,0 +1,705 @@
+/* Christmas 2026 event (Néo Arène, winter): snowy hourglass to click, upgrade shop, ranking and badges.
+   Colors come from the Arène variables, so the light theme follows; the icy blue is the event's own. */
+.xm {
+    --xm-ice: #9fd3ff;
+    --xm-ice-soft: rgba(159, 211, 255, 0.14);
+    --xm-red: #e5483a;
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin: 24px 0 32px;
+}
+html[data-theme="light"] .xm { --xm-ice: #2f7fc4; --xm-ice-soft: rgba(47, 127, 196, 0.12); }
+
+/* Falling pixel snow (square flakes, the site's pixel look) */
+.xm-snow { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.xm-snow i {
+    position: absolute;
+    top: -12px;
+    width: var(--s);
+    height: var(--s);
+    background: var(--xm-ice);
+    opacity: 0.35;
+    animation: xm-fall linear infinite;
+}
+@keyframes xm-fall { to { transform: translate(var(--drift), 105vh); } }
+
+/* ---------------------------------------------------------------- header */
+.xm-head { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.xm-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    clip-path: var(--slant);
+    background: var(--xm-red);
+    color: #fff;
+    font-family: var(--ar-display);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+.xm-title {
+    margin: 0;
+    color: var(--ar-fg);
+    font-family: var(--ar-display);
+    font-size: clamp(1.8rem, 4vw, 2.6rem);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+.xm-sub { margin: 0; max-width: 720px; color: var(--ar-muted); }
+.xm-timer { margin: 0; color: var(--ar-muted); font-family: var(--ar-display); letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.85rem; }
+.xm-timer strong { color: var(--xm-ice); font-size: 1rem; }
+
+/* ---------------------------------------------------------------- panels */
+.xm-panel {
+    padding: 20px 22px;
+    background: var(--ar-panel);
+    clip-path: var(--cut-m);
+}
+.xm-h2 {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin: 0 0 14px;
+    color: var(--ar-fg);
+    font-family: var(--ar-display);
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+.xm-h2 small { color: var(--ar-muted); font-size: 0.75rem; font-weight: 600; }
+.xm-note { margin: 0 0 10px; color: var(--ar-muted); font-size: 0.9rem; }
+
+/* Before / login / closed: the sprite and a text */
+.xm-soon { display: flex; flex-wrap: wrap; align-items: center; gap: 28px; }
+.xm-soon-sprite .xm-sprite { width: 168px; height: auto; display: block; }
+.xm-soon-text { flex: 1 1 280px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.xm-countdown { margin: 0; color: var(--xm-ice); font-family: var(--ar-display); font-size: clamp(2rem, 5vw, 3rem); font-weight: 700; letter-spacing: 0.04em; }
+.xm-login .btn-hero-discord { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; padding: 12px 20px; text-decoration: none; }
+
+/* ---------------------------------------------------------------- the game */
+.xm-game {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+    gap: 16px;
+    align-items: start;
+}
+.xm-play { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.xm-figures { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.xm-flakes { display: flex; flex-direction: column; align-items: center; }
+.xm-flakes span {
+    color: var(--ar-fg);
+    font-family: var(--ar-display);
+    font-size: clamp(2.2rem, 6vw, 3.4rem);
+    font-weight: 700;
+    font-style: italic;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+.xm-flakes small { color: var(--xm-ice); font-family: var(--ar-display); letter-spacing: 0.1em; text-transform: uppercase; font-size: 0.8rem; }
+.xm-rates { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.xm-rates span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    clip-path: var(--slant);
+    background: var(--ar-panel-2);
+    color: var(--ar-muted);
+    font-size: 0.85rem;
+}
+.xm-rates b { color: var(--ar-fg); }
+.xm-hourglass {
+    position: relative;
+    padding: 18px 28px;
+    border: 0;
+    background: radial-gradient(circle at 50% 55%, var(--xm-ice-soft), transparent 65%);
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+}
+.xm-hourglass .xm-sprite { display: block; width: min(252px, 60vw); height: auto; transition: transform 0.08s ease; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.45)); }
+.xm-hourglass:hover .xm-sprite { transform: scale(1.03); }
+.xm-hourglass:active .xm-sprite { transform: scale(0.95); }
+.xm-hourglass.is-hit .xm-sprite { animation: xm-hit 0.18s ease; }
+@keyframes xm-hit { 50% { transform: scale(0.94) rotate(-2deg); } }
+.xm-hourglass:focus-visible { outline: 2px solid var(--ar-accent-hi); outline-offset: 4px; }
+.xm-plus {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    color: var(--ar-fg);
+    font-family: var(--ar-display);
+    font-weight: 700;
+    font-size: 1.1rem;
+    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+    pointer-events: none;
+    animation: xm-up 0.9s ease-out forwards;
+}
+@keyframes xm-up { to { transform: translate(-50%, -260%); opacity: 0; } }
+.xm-flake {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    background: var(--xm-ice);
+    pointer-events: none;
+    animation: xm-burst 0.8s ease-out forwards;
+}
+@keyframes xm-burst { to { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
+.xm-me { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; color: var(--ar-muted); font-size: 0.9rem; }
+.xm-me b { color: var(--ar-fg); font-variant-numeric: tabular-nums; }
+.xm-hint { margin: 0; padding: 6px 12px; clip-path: var(--slant); background: rgba(245, 197, 66, 0.14); color: var(--ar-gold); font-size: 0.85rem; }
+
+/* Shop */
+.xm-scroll {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--xm-ice) var(--ar-panel-2);
+    scrollbar-gutter: stable;
+}
+.xm-scroll::-webkit-scrollbar { width: 10px; }
+.xm-scroll::-webkit-scrollbar-track { background: var(--ar-panel-2); }
+.xm-scroll::-webkit-scrollbar-thumb { background: var(--xm-ice); border: 3px solid var(--ar-panel-2); }
+.xm-shop-list { display: flex; flex-direction: column; gap: 6px; max-height: 560px; padding-right: 4px; }
+.xm-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 58px;
+    padding: 8px 12px 8px 8px;
+    border: 0;
+    clip-path: var(--cut-s);
+    background: var(--ar-panel-2);
+    color: var(--ar-fg);
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+}
+.xm-item:hover:not(:disabled) { background: var(--hgl-252833, #252833); }
+.xm-item:disabled { cursor: not-allowed; }
+.xm-item:disabled .xm-item-cost { color: var(--ar-muted); }
+.xm-item:not(:disabled) { box-shadow: inset 3px 0 0 var(--xm-ice); }
+.xm-item:focus-visible { outline: 2px solid var(--ar-accent-hi); outline-offset: -2px; }
+.xm-item-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    clip-path: var(--cut-s);
+    background: var(--xm-ice-soft);
+    color: var(--xm-ice);
+}
+.xm-item-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.xm-item-name { font-weight: 700; font-size: 0.92rem; }
+.xm-item-what { color: var(--ar-muted); font-size: 0.78rem; }
+.xm-item-side { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex-shrink: 0; }
+.xm-item-cost { display: inline-flex; align-items: center; gap: 4px; color: var(--xm-ice); font-family: var(--ar-display); font-weight: 700; }
+.xm-item-level { color: var(--ar-muted); font-size: 0.75rem; font-family: var(--ar-display); letter-spacing: 0.06em; text-transform: uppercase; }
+.xm-item.is-owned { opacity: 0.55; box-shadow: none; }
+.xm-item.is-far .xm-item-text,
+.xm-item.is-far .xm-item-icon svg { filter: blur(4px); }
+.xm-item.is-bought { animation: xm-bought 0.4s ease; }
+@keyframes xm-bought { 40% { background: var(--xm-ice-soft); } }
+
+/* ---------------------------------------------------------------- ranking and badges */
+.xm-bottom { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.xm-rank-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.xm-rank {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 12px 6px 6px;
+    clip-path: var(--cut-s);
+    background: var(--ar-panel-2);
+}
+.xm-rank img { width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0; object-fit: cover; }
+.xm-rank-place {
+    min-width: 30px;
+    color: var(--ar-muted);
+    font-family: var(--ar-display);
+    font-weight: 700;
+    font-style: italic;
+    text-align: center;
+}
+.xm-rank.is-top .xm-rank-place { color: var(--xm-ice); }
+.xm-rank:nth-child(1) .xm-rank-place { color: #ff8ad8; }
+.xm-rank-name { flex: 1; min-width: 0; color: var(--ar-fg); font-weight: 600; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xm-rank-name:hover { text-decoration: underline; }
+.xm-rank-total { color: var(--ar-fg); font-family: var(--ar-display); font-weight: 700; font-variant-numeric: tabular-nums; }
+.xm-rank-empty { color: var(--ar-muted); padding: 8px 0; }
+.xm-rank-rule { margin: -4px 0 12px; color: var(--ar-muted); font-size: 0.82rem; line-height: 1.45; }
+.xm-rank-head { display: flex; justify-content: space-between; padding: 0 12px 4px 46px; color: var(--ar-muted); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.xm-rank-score { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; }
+.xm-rank-rate { color: #7fe0a8; font-size: 0.7rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.xm-rank.is-me { outline: 2px solid var(--xm-ice); outline-offset: -2px; }
+.xm-rank-gap { text-align: center; color: var(--ar-muted); letter-spacing: 0.3em; line-height: 1; }
+.xm-badge-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.xm-badge {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px;
+    clip-path: var(--cut-s);
+    background: var(--ar-panel-2);
+}
+.xm-badge-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    flex-shrink: 0;
+    clip-path: var(--cut-s);
+    background: var(--ar-bg-2);
+}
+.xm-badge.rarity-platinum .xm-badge-icon { color: #4fd8c4; }
+.xm-badge.rarity-diamond .xm-badge-icon { color: #6fb6ff; }
+.xm-badge.rarity-legend .xm-badge-icon { color: #b07cff; }
+.xm-badge.rarity-mythic .xm-badge-icon { color: #ff8ad8; }
+.xm-badge-text { display: flex; flex-direction: column; min-width: 0; }
+.xm-badge-text strong { color: var(--ar-fg); font-family: var(--ar-display); letter-spacing: 0.04em; text-transform: uppercase; }
+.xm-badge-text small { color: var(--ar-muted); font-size: 0.8rem; }
+
+@media (max-width: 960px) {
+    .xm-game, .xm-bottom { grid-template-columns: minmax(0, 1fr); }
+    .xm-shop-list { max-height: none; }
+}
+@media (max-width: 520px) {
+    .xm-badge-list { grid-template-columns: minmax(0, 1fr); }
+    .xm-panel { padding: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .xm-snow { display: none; }
+    .xm-hourglass .xm-sprite, .xm-item { animation: none !important; transition: none; }
+}
+
+/* ================================================================ v2: colors, village, animations, sound */
+.xm { --xm-gold: #f5c542; --xm-green: #3fbf6f; }
+/* Sound button */
+.xm-sound {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 14px; border: 0;
+    clip-path: var(--slant); background: var(--ar-panel); color: var(--ar-muted); cursor: pointer;
+    font-family: var(--ar-display); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+}
+.xm-sound.is-on { background: var(--xm-gold); color: #2a1d05; }
+.xm-sound:focus-visible { outline: 2px solid var(--ar-accent-hi); outline-offset: 2px; }
+
+/* Christmas lights along the top of the game */
+.xm-play { position: relative; overflow: hidden; background: radial-gradient(circle at 50% 30%, rgba(229, 72, 58, 0.1), transparent 55%), radial-gradient(circle at 20% 90%, rgba(63, 191, 111, 0.1), transparent 50%), var(--ar-panel); }
+.xm-lights { position: absolute; top: 6px; left: 0; right: 0; display: flex; justify-content: space-around; pointer-events: none; }
+.xm-lights::before { content: ""; position: absolute; top: 2px; left: 0; right: 0; height: 2px; background: rgba(160, 170, 190, 0.35); }
+.xm-lights i { position: relative; width: 6px; height: 8px; margin-top: 3px; background: var(--c); box-shadow: 0 0 8px var(--c); animation: xm-blink 1.6s steps(2) infinite; }
+.xm-lights i:nth-child(4n+1) { --c: #e5483a; }
+.xm-lights i:nth-child(4n+2) { --c: #f5c542; animation-delay: -0.4s; }
+.xm-lights i:nth-child(4n+3) { --c: #3fbf6f; animation-delay: -0.8s; }
+.xm-lights i:nth-child(4n) { --c: #6fb6ff; animation-delay: -1.2s; }
+@keyframes xm-blink { 50% { opacity: 0.35; box-shadow: none; } }
+
+/* Figures in color */
+.xm-flakes small { color: var(--xm-gold); }
+.xm-rates span:first-child b { color: #ff7a6e; }
+.xm-rates span:last-child b { color: #5fd58d; }
+.xm-me b { color: var(--xm-gold); }
+
+/* Shop: one color per kind (clicks red, production green, bonuses gold, frost blue) */
+.xm-item[data-kind="click"] { --k: #ff7a6e; }
+.xm-item[data-kind="auto"] { --k: #5fd58d; }
+.xm-item[data-kind="click_mult"], .xm-item[data-kind="auto_mult"] { --k: var(--xm-gold); }
+.xm-item[data-kind="click_share"] { --k: var(--xm-ice); }
+.xm-item .xm-item-icon { color: var(--k); background: color-mix(in srgb, var(--k) 16%, transparent); }
+.xm-item:not(:disabled) { box-shadow: inset 3px 0 0 var(--k); animation: xm-ready 2.4s ease-in-out infinite; }
+.xm-item:not(:disabled) .xm-item-cost { color: var(--k); }
+@keyframes xm-ready { 50% { background: color-mix(in srgb, var(--k) 10%, var(--ar-panel-2)); } }
+
+/* Colored particles, spin every 50 clicks, combo */
+.xm-flake.c0 { background: #e5483a; }
+.xm-flake.c1 { background: var(--xm-gold); }
+.xm-flake.c2 { background: var(--xm-green); }
+.xm-flake.c3 { background: var(--xm-ice); }
+.xm-hourglass.is-spin .xm-sprite { animation: xm-spin 0.6s cubic-bezier(0.5, 0, 0.3, 1); }
+@keyframes xm-spin { to { transform: rotate(360deg); } }
+.xm-hourglass .xm-sprite { animation: xm-sway 4s ease-in-out infinite; }
+@keyframes xm-sway { 50% { transform: rotate(-2deg) translateY(-3px); } }
+.xm-combo {
+    min-height: 22px; color: color-mix(in srgb, #ff7a6e calc(var(--heat, 0) * 100%), var(--xm-gold));
+    font-family: var(--ar-display); font-weight: 700; font-style: italic; font-size: 1.1rem; letter-spacing: 0.06em;
+    opacity: 0; transform: scale(0.8); transition: opacity 0.2s, transform 0.2s;
+}
+.xm-combo.is-on { opacity: 1; transform: scale(calc(1 + var(--heat, 0) * 0.35)); }
+
+/* Mitten cursor once Moufles are bought */
+.xm.has-mittens .xm-hourglass,
+.xm.has-mittens .xm-hourglass * { cursor: var(--xm-cursor, pointer); }  /* mitten in the color of its tier (event_christmas.js) */
+
+/* The village: what was bought, as colored pixel sprites (event_christmas.js draws them) */
+.xm-scene {
+    position: relative; width: 100%; height: 230px; overflow: hidden; clip-path: var(--cut-s);
+    background: linear-gradient(180deg, #0a1533 0%, #1b3466 65%, #2b4c7e 100%);
+}
+html[data-theme="light"] .xm-scene { background: linear-gradient(180deg, #5f86c2 0%, #9dbbe4 75%, #c9dcf2 100%); }
+.xm-scene-sky { position: absolute; inset: 0; background-image: radial-gradient(1px 1px at 12% 20%, #fff, transparent), radial-gradient(1px 1px at 38% 12%, #fff, transparent), radial-gradient(1px 1px at 61% 28%, #fff, transparent), radial-gradient(1px 1px at 82% 9%, #fff, transparent), radial-gradient(1px 1px at 93% 34%, #fff, transparent), radial-gradient(1px 1px at 27% 38%, #fff, transparent); opacity: 0.8; }
+/* Snow falling inside the scene */
+.xm-scene-sky::after { content: ""; position: absolute; inset: -230px 0 0; background-image: radial-gradient(2px 2px at 10% 10%, #fff 50%, transparent 51%), radial-gradient(2px 2px at 30% 40%, #fff 50%, transparent 51%), radial-gradient(2px 2px at 55% 20%, #fff 50%, transparent 51%), radial-gradient(2px 2px at 75% 60%, #fff 50%, transparent 51%), radial-gradient(2px 2px at 90% 30%, #fff 50%, transparent 51%); background-size: 220px 230px; opacity: 0.55; animation: xm-scene-snow 9s linear infinite; }
+@keyframes xm-scene-snow { to { transform: translateY(230px); } }
+.xm-scene-ground { position: absolute; left: 0; right: 0; bottom: 0; height: 44px; background: #eef4fc; box-shadow: 0 -5px 0 #d7e4f4, inset 0 -10px 0 #dfe9f6; }
+.xm-scene-empty { position: absolute; left: 0; right: 0; top: 42%; margin: 0; color: rgba(255, 255, 255, 0.75); font-size: 0.85rem; text-align: center; }
+.xm-scene:not(.is-empty) .xm-scene-empty { display: none; }
+/* Northern lights: a soft moving band across the sky */
+.xm-aurora { position: absolute; left: -20%; right: -20%; top: 8px; height: 70px; opacity: 0; filter: blur(10px);
+    background: linear-gradient(90deg, transparent, rgba(94, 234, 212, 0.65), rgba(111, 182, 255, 0.5), rgba(176, 124, 255, 0.55), rgba(94, 234, 212, 0.6), transparent);
+    clip-path: polygon(0 40%, 15% 20%, 30% 45%, 50% 15%, 70% 50%, 85% 25%, 100% 45%, 100% 85%, 85% 65%, 70% 90%, 50% 60%, 30% 85%, 15% 60%, 0 80%); }
+.xm-scene.has-aurora .xm-aurora { opacity: 1; animation: xm-aurora 8s ease-in-out infinite alternate; }
+@keyframes xm-aurora { to { transform: translateX(12%) skewX(-8deg); opacity: 0.7; } }
+.xm-scene.has-garlands::after {
+    content: ""; position: absolute; top: 4px; left: 0; right: 0; height: 6px;
+    background: repeating-linear-gradient(90deg, #e5483a 0 6px, transparent 6px 18px, #f5c542 18px 24px, transparent 24px 36px, #3fbf6f 36px 42px, transparent 42px 54px);
+    animation: xm-blink 1.2s steps(2) infinite;
+}
+
+/* Sprites, by layer: trees and workshops at the back, snowmen and the fire in front, elves walking, the sleigh flying */
+.xm-thing { position: absolute; display: inline-flex; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.3)); transform: translateX(-50%); }
+.xm-thing .xm-px { display: block; }
+.xm-thing.l-back { bottom: 30px; z-index: 1; }
+.xm-thing.l-front { bottom: 12px; z-index: 3; }
+.xm-thing.l-sky { top: 22px; z-index: 2; }
+.xm-thing.l-line { top: 26px; z-index: 2; transform-origin: top center; }
+.xm-thing.l-walk { bottom: 8px; z-index: 4; left: 0; animation: xm-walk var(--dur, 10s) linear infinite; }
+.xm-thing.l-walk.is-back { animation-direction: reverse; }
+.xm-thing.l-walk.is-back .xm-px { transform: scaleX(-1); }
+.xm-thing.l-walk .xm-px { animation: xm-step 0.35s steps(2) infinite; }
+@keyframes xm-walk { from { left: -5%; } to { left: 105%; } }
+@keyframes xm-step { 50% { transform: translateY(-3px); } }
+.xm-thing.l-walk.is-back .xm-px { animation: xm-step-back 0.35s steps(2) infinite; }
+@keyframes xm-step-back { from { transform: scaleX(-1); } 50% { transform: scaleX(-1) translateY(-3px); } to { transform: scaleX(-1); } }
+.xm-thing.l-fly { top: 30px; z-index: 2; left: 0; animation: xm-fly 11s linear infinite; }
+@keyframes xm-fly { 0% { left: -15%; transform: translateY(0); } 50% { transform: translateY(-14px); } 100% { left: 115%; transform: translateY(0); } }
+.xm-thing.l-fly::after { content: ""; position: absolute; right: 100%; top: 50%; width: 60px; height: 3px; background: linear-gradient(90deg, transparent, rgba(245, 197, 66, 0.8)); }
+/* Counter over the cap (×12) */
+.xm-thing b { position: absolute; right: -12px; top: -8px; padding: 0 4px; background: rgba(11, 11, 19, 0.8); color: #fff; font-family: var(--ar-display); font-size: 0.62rem; }
+.xm-thing b:empty { display: none; }
+.xm-thing.is-new { animation: xm-pop 0.6s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes xm-pop { from { transform: translateX(-50%) scale(0); } }
+.a-wobble .xm-px { animation: xm-wobble 3s ease-in-out infinite; transform-origin: bottom center; }
+@keyframes xm-wobble { 50% { transform: rotate(-4deg); } }
+.a-twinkle { animation: xm-twinkle 2.2s ease-in-out infinite; }
+@keyframes xm-twinkle { 50% { filter: drop-shadow(0 0 7px rgba(245, 197, 66, 0.8)) brightness(1.2); } }
+.a-flicker .xm-px { animation: xm-flicker 0.45s steps(2) infinite; transform-origin: bottom center; }
+@keyframes xm-flicker { 50% { transform: scaleY(1.08); filter: brightness(1.3); } }
+.a-flicker::before { content: ""; position: absolute; left: 50%; bottom: -6px; width: 120px; height: 30px; transform: translateX(-50%); background: radial-gradient(closest-side, rgba(255, 170, 70, 0.45), transparent); animation: xm-blink 0.9s ease-in-out infinite; }
+.a-swing { animation: xm-swing 2.2s ease-in-out infinite; transform-origin: top center; }
+@keyframes xm-swing { 25% { transform: translateX(-50%) rotate(8deg); } 75% { transform: translateX(-50%) rotate(-8deg); } }
+/* Smoke from the workshop chimney, steam from the mug */
+.a-smoke::before, .a-steam::before { content: ""; position: absolute; width: 8px; height: 8px; background: rgba(220, 230, 245, 0.7); animation: xm-smoke 2.4s ease-out infinite; }
+.a-smoke::before { right: 8px; top: -6px; }
+.a-steam::before { left: 6px; top: -8px; width: 5px; height: 5px; }
+@keyframes xm-smoke { from { transform: translate(0, 0) scale(1); opacity: 0.8; } to { transform: translate(10px, -36px) scale(2.2); opacity: 0; } }
+/* Washing line for the clothes (mittens, scarf, frost gloves) */
+.xm-scene:has(.l-line)::before { content: ""; position: absolute; left: 2%; width: 22%; top: 25px; height: 2px; background: rgba(200, 180, 150, 0.7); z-index: 1; }
+/* Snowflakes made by a producer, rising */
+.xm-made { position: absolute; z-index: 100; transform: translateX(-50%); color: #fff; font-family: var(--ar-display); font-weight: 700; font-size: 0.8rem; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6); pointer-events: none; animation: xm-made 1.4s ease-out forwards; }
+@keyframes xm-made { from { opacity: 0; transform: translate(-50%, 0); } 15% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -46px); } }
+
+/* Milestone toast */
+.xm-toast {
+    position: fixed; left: 50%; bottom: 28px; z-index: 50; transform: translateX(-50%); padding: 12px 20px;
+    clip-path: var(--cut-s); background: var(--xm-gold); color: #2a1d05; font-family: var(--ar-display); font-weight: 700;
+    letter-spacing: 0.04em; text-transform: uppercase; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+}
+.xm-toast.is-in { animation: xm-toast 0.5s cubic-bezier(0.3, 1.5, 0.5, 1); }
+@keyframes xm-toast { from { transform: translate(-50%, 40px); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+    .xm-lights i, .xm-thing, .xm-thing *, .xm-thing::before, .xm-item, .xm-scene::after, .xm-scene-sky::after, .xm-aurora { animation: none !important; }
+}
+
+/* ================================================================ v3: the village is the background of the whole game */
+.xm-play { min-height: 700px; padding-bottom: 160px; background: #0a1533; }
+.xm-play > .xm-scene { position: absolute; inset: 0; width: auto; height: auto; clip-path: none; z-index: 0; }
+.xm-play > :not(.xm-scene):not(.xm-lights):not(.xm-golden) { position: relative; z-index: 5; }
+.xm-play .xm-lights { z-index: 6; }
+.xm-play .xm-scene-ground { height: 136px; }
+.xm-play .xm-thing.l-back { bottom: 76px; }
+.xm-play .xm-thing.l-front { bottom: 40px; }
+.xm-play .xm-thing.l-walk { bottom: 22px; }
+.xm-play .xm-thing.l-sky, .xm-play .xm-thing.l-line { top: 34px; }
+.xm-play .xm-scene:has(.l-line)::before { top: 33px; }
+.xm-play .xm-thing.l-fly { top: 44%; }
+.xm-play .xm-aurora { top: 20px; height: 140px; }
+.xm-play .xm-scene-sky::after { inset: -640px 0 0; background-size: 260px 320px; animation-duration: 16s; }
+@keyframes xm-scene-snow { to { transform: translateY(640px); } }
+.xm-play .xm-scene-empty { top: auto; bottom: 34px; color: #4a6a99; }
+/* Figures readable over the sky */
+.xm-play .xm-flakes span { color: #fff; text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35); }
+.xm-play .xm-rates span, .xm-play .xm-me { background: rgba(8, 14, 34, 0.55); }
+.xm-play .xm-rates span { color: #c9d6ee; }
+.xm-play .xm-me { padding: 4px 12px; clip-path: var(--slant); color: #c9d6ee; margin-top: 2px; }
+.xm-play .xm-hourglass { background: radial-gradient(circle at 50% 55%, rgba(245, 197, 66, 0.18), transparent 62%); }
+html[data-theme="light"] .xm-play { background: #6f97cf; }
+
+/* ================================================================ v4: tiers (25 / 50 / 75 / 100) and a village that fills */
+/* Depth: the rows further back are smaller (scale set per sprite by event_christmas.js) */
+.xm-thing { transform: translateX(-50%) scale(var(--k, 1)); transform-origin: bottom center; }
+.xm-thing.l-ground { z-index: 2; }
+/* Tier effects on the sprites: a glow (amethyst), sparkles (gold), stronger sparkles (diamond), a rainbow aura (mythic) */
+.xm-thing.t-1 .xm-px { filter: drop-shadow(0 0 4px rgba(176, 124, 255, 0.9)); }
+.xm-thing.t-2 .xm-px { filter: drop-shadow(0 0 5px rgba(245, 197, 66, 0.95)); }
+.xm-thing.t-3 .xm-px { filter: drop-shadow(0 0 6px rgba(111, 182, 255, 1)) drop-shadow(0 0 2px #fff); }
+.xm-thing.t-4 .xm-px { animation: xm-holo 3s linear infinite; }
+@keyframes xm-holo { from { filter: drop-shadow(0 0 7px rgba(255, 138, 216, 1)) hue-rotate(0deg); } to { filter: drop-shadow(0 0 7px rgba(255, 138, 216, 1)) hue-rotate(360deg); } }
+.xm-thing:is(.t-2, .t-3, .t-4):not(.l-fly)::after {
+    content: ""; position: absolute; inset: -6px; pointer-events: none;
+    background: radial-gradient(1.5px 1.5px at 15% 20%, #fff, transparent), radial-gradient(1.5px 1.5px at 80% 30%, #fff, transparent),
+        radial-gradient(1.5px 1.5px at 50% 5%, #fff, transparent), radial-gradient(1.5px 1.5px at 30% 70%, #fff, transparent);
+    animation: xm-sparkle 1.6s steps(2) infinite;
+}
+.xm-thing.t-3::after, .xm-thing.t-4::after { inset: -10px; animation-duration: 0.9s; }
+@keyframes xm-sparkle { 50% { opacity: 0.2; transform: translateY(-2px); } }
+
+/* Shop: the tier of each upgrade and the way to the next one */
+.xm-item-tier { display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 0.7rem; color: var(--ar-muted); }
+.xm-item-tier:empty { display: none; }
+.xm-item-tier em { font-style: normal; font-family: var(--ar-display); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.xm-item-tier i { position: relative; flex: 0 0 70px; height: 4px; background: var(--ar-bg-2); }
+.xm-item-tier i::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--p); background: var(--k); }
+.xm-item.t-1 .xm-item-tier em { color: #b07cff; }
+.xm-item.t-2 .xm-item-tier em { color: #f5c542; }
+.xm-item.t-3 .xm-item-tier em { color: #6fb6ff; }
+.xm-item.t-4 .xm-item-tier em { color: #ff8ad8; }
+.xm-item.t-1 .xm-item-icon svg { filter: drop-shadow(0 0 3px rgba(176, 124, 255, 0.9)); }
+.xm-item.t-2 .xm-item-icon svg { filter: drop-shadow(0 0 3px rgba(245, 197, 66, 0.95)); }
+.xm-item.t-3 .xm-item-icon svg { filter: drop-shadow(0 0 4px rgba(111, 182, 255, 1)); }
+.xm-item.t-4 .xm-item-icon svg { animation: xm-holo 3s linear infinite; }
+
+/* Northern lights by tier */
+.xm-scene[data-aurora-tier="1"] .xm-aurora { filter: blur(10px) hue-rotate(60deg); }
+.xm-scene[data-aurora-tier="2"] .xm-aurora { filter: blur(10px) hue-rotate(200deg) saturate(1.6); }
+.xm-scene[data-aurora-tier="3"] .xm-aurora { filter: blur(8px) brightness(1.4); height: 180px; }
+.xm-scene[data-aurora-tier="4"] .xm-aurora { animation: xm-aurora 8s ease-in-out infinite alternate, xm-aurora-holo 6s linear infinite; height: 200px; }
+@keyframes xm-aurora-holo { from { filter: blur(9px) hue-rotate(0deg); } to { filter: blur(9px) hue-rotate(360deg); } }
+
+/* Several sleighs: each its own height and speed (set inline) */
+.xm-thing.l-fly { animation-duration: var(--dur, 11s); }
+@media (prefers-reduced-motion: reduce) {
+    .xm-thing.t-4 .xm-px, .xm-item.t-4 .xm-item-icon svg, .xm-thing::after { animation: none !important; }
+}
+/* Mythic sprites keep their own movement on top of the rainbow */
+.xm-thing.t-4.a-wobble .xm-px { animation: xm-wobble 3s ease-in-out infinite, xm-holo 3s linear infinite; }
+.xm-thing.t-4.l-walk .xm-px { animation: xm-step 0.35s steps(2) infinite, xm-holo 3s linear infinite; }
+.xm-thing.t-4.l-walk.is-back .xm-px { animation: xm-step-back 0.35s steps(2) infinite, xm-holo 3s linear infinite; }
+
+/* ================================================================ v5: game on the full width, shop below in two tabs */
+.xm-game { display: flex; flex-direction: column; align-items: stretch; gap: 16px; }
+.xm-play { min-height: 860px; padding-bottom: 280px; }
+.xm-play .xm-scene-ground { height: 260px; }
+.xm-item[hidden] { display: none; }
+/* Shop: tabs (upgrades up to level 100 / bonuses bought once) and a grid of cards */
+.xm-shop-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.xm-shop-head .xm-h2 { margin: 0; }
+.xm-shop-tabs { display: flex; gap: 4px; }
+.xm-shop-tabs button {
+    position: relative; display: flex; flex-direction: column; align-items: flex-start; min-height: 44px; padding: 6px 18px; border: 0;
+    clip-path: var(--slant); background: var(--ar-panel-2); color: var(--ar-muted); cursor: pointer;
+    font-family: var(--ar-display); font-size: 0.85rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+}
+.xm-shop-tabs button small { font-family: var(--ar-body); font-size: 0.68rem; font-weight: 500; letter-spacing: 0; text-transform: none; opacity: 0.8; }
+.xm-shop-tabs button.is-active { background: var(--xm-gold); color: #2a1d05; }
+.xm-shop-tabs button.has-ready:not(.is-active)::after { content: ""; position: absolute; top: 6px; right: 10px; width: 8px; height: 8px; background: #5fd58d; box-shadow: 0 0 6px #5fd58d; }
+.xm-shop-tabs button:focus-visible { outline: 2px solid var(--ar-accent-hi); outline-offset: 2px; }
+.xm-shop-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; max-height: none; overflow: visible; padding: 0; }
+
+/* Background of the village: mountains far away */
+.xm-mountains { position: absolute; left: 0; right: 0; bottom: 240px; height: 120px; opacity: 0.7; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22480%22%20height%3D%22120%22%20viewBox%3D%220%200%20480%20120%22%20shape-rendering%3D%22crispEdges%22%3E%3Cpath%20fill%3D%22%232a4473%22%20d%3D%22M0%20120%20L0%2076%20L8%2079%20L16%2076%20L24%2068%20L32%2059%20L40%2053%20L48%2055%20L56%2061%20L64%2067%20L72%2067%20L80%2063%20L88%2057%20L96%2052%20L104%2050%20L112%2049%20L120%2045%20L128%2037%20L136%2029%20L144%2026%20L152%2030%20L160%2041%20L168%2052%20L176%2059%20L184%2059%20L192%2056%20L200%2054%20L208%2055%20L216%2059%20L224%2062%20L232%2062%20L240%2059%20L248%2059%20L256%2063%20L264%2072%20L272%2080%20L280%2083%20L288%2078%20L296%2068%20L304%2057%20L312%2050%20L320%2048%20L328%2048%20L336%2047%20L344%2043%20L352%2040%20L360%2040%20L368%2045%20L376%2051%20L384%2054%20L392%2051%20L400%2043%20L408%2035%20L416%2033%20L424%2037%20L432%2047%20L440%2055%20L448%2060%20L456%2062%20L464%2065%20L472%2070%20L480%2076%20L480%20120%20Z%22/%3E%3Cpath%20fill%3D%22%232a4473%22%20d%3D%22M0%20120%20L0%2079%20L8%2082%20L16%2079%20L24%2071%20L32%2062%20L40%2056%20L48%2058%20L56%2064%20L64%2070%20L72%2070%20L80%2066%20L88%2060%20L96%2055%20L104%2053%20L112%2052%20L120%2048%20L128%2040%20L136%2032%20L144%2029%20L152%2033%20L160%2044%20L168%2055%20L176%2062%20L184%2062%20L192%2059%20L200%2057%20L208%2058%20L216%2062%20L224%2065%20L232%2065%20L240%2062%20L248%2062%20L256%2066%20L264%2075%20L272%2083%20L280%2086%20L288%2081%20L296%2071%20L304%2060%20L312%2053%20L320%2051%20L328%2051%20L336%2050%20L344%2046%20L352%2043%20L360%2043%20L368%2048%20L376%2054%20L384%2057%20L392%2054%20L400%2046%20L408%2038%20L416%2036%20L424%2040%20L432%2050%20L440%2058%20L448%2063%20L456%2065%20L464%2068%20L472%2073%20L480%2079%20L480%20120%20Z%22/%3E%3Cpath%20fill%3D%22%2334558a%22%20d%3D%22M0%20120%20L0%20100%20L8%20103%20L16%20101%20L24%2095%20L32%2088%20L40%2084%20L48%2085%20L56%2089%20L64%2094%20L72%2094%20L80%2091%20L88%2086%20L96%2083%20L104%2081%20L112%2080%20L120%2077%20L128%2072%20L136%2066%20L144%2064%20L152%2067%20L160%2075%20L168%2083%20L176%2088%20L184%2088%20L192%2086%20L200%2084%20L208%2085%20L216%2088%20L224%2090%20L232%2090%20L240%2088%20L248%2088%20L256%2091%20L264%2097%20L272%20104%20L280%20106%20L288%20102%20L296%2094%20L304%2086%20L312%2081%20L320%2080%20L328%2080%20L336%2079%20L344%2076%20L352%2074%20L360%2074%20L368%2078%20L376%2082%20L384%2084%20L392%2082%20L400%2076%20L408%2070%20L416%2069%20L424%2072%20L432%2079%20L440%2085%20L448%2089%20L456%2090%20L464%2092%20L472%2096%20L480%20100%20L480%20120%20Z%22/%3E%3C/svg%3E") 0 100% / 480px 120px repeat-x; }
+html[data-theme="light"] .xm-mountains { opacity: 0.35; }
+
+/* Fireplace bonus: warm light over the whole village */
+.xm-warm { position: absolute; inset: 0; opacity: 0; transition: opacity 1s; pointer-events: none;
+    background: radial-gradient(ellipse at 82% 100%, rgba(255, 150, 60, 0.35), transparent 55%); }
+.xm-scene.has-fireplace .xm-warm { opacity: 1; animation: xm-warm 2.5s ease-in-out infinite; }
+@keyframes xm-warm { 50% { opacity: 0.75; } }
+
+/* Garlands bonus: swags of green garland with lights across the whole sky */
+.xm-swag { position: absolute; left: 0; right: 0; top: 0; height: 40px; opacity: 0; pointer-events: none;
+    background: radial-gradient(ellipse 60px 26px at 60px 0, transparent 70%, #2fae62 72%, #2fae62 86%, transparent 88%) 0 0 / 120px 40px repeat-x; }
+.xm-swag::after { content: ""; position: absolute; inset: 0; animation: xm-blink 1.1s steps(2) infinite;
+    background: radial-gradient(circle 3px at 20px 18px, #e5483a 90%, transparent), radial-gradient(circle 3px at 60px 26px, #f5c542 90%, transparent),
+        radial-gradient(circle 3px at 100px 18px, #6fb6ff 90%, transparent) 0 0 / 120px 40px repeat-x; }
+.xm-scene.has-garlands .xm-swag { opacity: 1; }
+.xm-scene.has-garlands::after { display: none; }
+
+/* Bells bonus: a row of bells under the garland, they ring when snowflakes are made */
+.xm-thing.l-bell { top: 30px; z-index: 3; transform-origin: top center; animation: xm-swing 2.4s ease-in-out infinite; }
+.xm-thing.l-bell.is-ringing .xm-px { animation: xm-ring 0.5s ease-in-out; }
+@keyframes xm-ring { 25% { transform: rotate(18deg); } 75% { transform: rotate(-18deg); } }
+
+/* Hot chocolate and fireplace: bigger, in front, beside the hourglass */
+.xm-thing.l-big { z-index: 60; }
+.xm-thing.l-big.is-sip .xm-px { animation: xm-sip 0.25s ease-out; }
+@keyframes xm-sip { 50% { transform: translateY(-4px) rotate(-6deg); } }
+
+/* Scarf and frost gloves bonuses: drawn on the hourglass itself */
+.xm-hg { position: relative; display: inline-block; line-height: 0; }
+.xm-hg > svg.xm-hg-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.xm-hg-frost { animation: xm-frost 4s ease-in-out infinite; }
+@keyframes xm-frost { 50% { opacity: 0.65; } }
+
+/* North star: shooting stars now and then */
+.xm-shoot { position: absolute; z-index: 2; width: 90px; height: 2px; background: linear-gradient(90deg, transparent, #fff); transform: rotate(-20deg); pointer-events: none; animation: xm-shoot 1.1s ease-out forwards; }
+@keyframes xm-shoot { from { opacity: 0; translate: 0 0; } 20% { opacity: 1; } to { opacity: 0; translate: -260px 95px; } }
+
+@media (max-width: 760px) {
+    .xm-play { min-height: 720px; padding-bottom: 250px; }
+    .xm-shop-list { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .xm-warm, .xm-swag::after, .xm-thing.l-bell, .xm-hg-frost { animation: none !important; } }
+
+/* ================================================================ v6: a packed village, smooth with hundreds of sprites */
+/* Walking and flying move with `translate` (no layout each frame), in units of the scene width */
+.xm-scene { container-type: inline-size; }
+.xm-thing.l-walk { left: 0; animation: xm-walk2 var(--dur, 10s) linear infinite; will-change: translate; }
+@keyframes xm-walk2 { from { translate: -5cqw 0; } to { translate: 105cqw 0; } }
+.xm-thing.l-fly { left: 0; animation: xm-fly2 var(--dur, 11s) linear infinite; will-change: translate; }
+@keyframes xm-fly2 { 0% { translate: -15cqw 0; } 50% { translate: 50cqw -14px; } 100% { translate: 115cqw 0; } }
+.xm-thing.l-sky { transform: translateX(-50%) scale(var(--k, 1)); }
+/* "+N" next to each producer */
+.xm-made { color: #fff6d0; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7), 0 0 6px rgba(245, 197, 66, 0.6); }
+
+/* Copies after the tenth of a kind stay still (walkers and sleighs keep moving, without their steps and sparkles) */
+.xm-thing.is-calm:not(.l-walk):not(.l-fly), .xm-thing.is-calm .xm-px { animation: none !important; }
+.xm-thing.is-calm::before, .xm-thing.is-calm::after { display: none; }
+.xm-thing.is-calm .xm-px { filter: none; }
+/* Performance: no animated filters on the sprites (each frame would repaint them); transform and opacity instead */
+.a-twinkle { animation: xm-twinkle2 2.2s ease-in-out infinite; will-change: transform; }
+@keyframes xm-twinkle2 { 50% { transform: translateX(-50%) scale(calc(var(--k, 1) * 1.06)); } }
+.a-flicker .xm-px { animation: xm-flicker2 0.45s steps(2) infinite; }
+@keyframes xm-flicker2 { 50% { transform: scaleY(1.08); } }
+.xm-thing.t-4 .xm-px, .xm-thing.t-4.a-wobble .xm-px { animation: none; filter: drop-shadow(0 0 5px rgba(255, 138, 216, 0.9)); }
+.xm-thing.t-4.a-wobble:not(.is-calm) .xm-px { animation: xm-wobble 3s ease-in-out infinite; }
+.xm-thing.t-4.l-walk:not(.is-calm) .xm-px { animation: xm-step 0.35s steps(2) infinite; }
+.xm-thing.t-4.l-walk.is-back:not(.is-calm) .xm-px { animation: xm-step-back 0.35s steps(2) infinite; }
+/* Mythic: a slowly turning rainbow halo behind the first copies (one rotating layer, cheap) */
+.xm-thing.t-4:not(.is-calm):not(.l-fly)::after {
+    background: conic-gradient(from 0deg, rgba(255, 138, 216, 0.5), rgba(245, 197, 66, 0.5), rgba(95, 213, 141, 0.5), rgba(111, 182, 255, 0.5), rgba(176, 124, 255, 0.5), rgba(255, 138, 216, 0.5));
+    border-radius: 50%; inset: -8px; z-index: -1; filter: blur(6px); animation: xm-spin 4s linear infinite;
+}
+.xm-thing:not(.is-calm) .xm-px { will-change: transform; }
+/* "+N" readable on the white snow as on the night sky */
+.xm-made { text-shadow: -1px -1px 0 #1b1b24, 1px -1px 0 #1b1b24, -1px 1px 0 #1b1b24, 1px 1px 0 #1b1b24, 0 0 6px rgba(245, 197, 66, 0.7); }
+
+/* ================================================================ v7: lighter rendering */
+/* Village sprites are shared images; pixel art stays sharp when scaled */
+.xm-px { display: block; image-rendering: pixelated; user-select: none; -webkit-user-drag: none; }
+/* Out of view (the member reads the shop or the ranking): the village stops animating */
+.xm-scene.is-off, .xm-scene.is-off *, .xm-scene.is-off::before, .xm-scene.is-off::after,
+.xm-scene.is-off *::before, .xm-scene.is-off *::after { animation-play-state: paused !important; }
+/* The scene is drawn on its own: what moves inside never makes the rest of the page lay out or paint again */
+.xm-scene { contain: layout paint style; }
+
+/* ================================================================ v8: a living village */
+/* 1. Day and night at Paris time (the sky behind everything; figures stay readable) */
+.xm-play > .xm-scene { transition: background 4s; }
+.xm-play > .xm-scene[data-time="night"] { background: linear-gradient(180deg, #050b1f 0%, #0d1d45 60%, #1b3466 100%); }
+.xm-play > .xm-scene[data-time="dawn"] { background: linear-gradient(180deg, #2b3b78 0%, #b0628a 55%, #f2a272 100%); }
+.xm-play > .xm-scene[data-time="day"] { background: linear-gradient(180deg, #3d6fb8 0%, #7aa6dd 60%, #b9d3f0 100%); }
+.xm-play > .xm-scene[data-time="dusk"] { background: linear-gradient(180deg, #1a1f4f 0%, #6b3c78 50%, #e0745a 100%); }
+.xm-scene[data-time="day"] .xm-scene-sky { opacity: 0.15; }
+.xm-scene[data-time="dawn"] .xm-scene-sky, .xm-scene[data-time="dusk"] .xm-scene-sky { opacity: 0.5; }
+.xm-scene[data-time="day"] .xm-mountains { opacity: 0.45; filter: brightness(1.6); }
+.xm-celestial { position: absolute; top: 150px; left: 24%; z-index: 1; pointer-events: none; filter: drop-shadow(0 0 14px rgba(255, 240, 200, 0.55)); }
+.xm-celestial svg { display: block; }
+.xm-scene[data-time="day"] .xm-celestial, .xm-scene[data-time="dawn"] .xm-celestial { left: auto; right: 24%; filter: drop-shadow(0 0 18px rgba(255, 210, 120, 0.8)); }
+/* Lit windows glow at dusk and at night */
+.xm-scene[data-time="night"] [data-thing="workshop"][data-lit="1"], .xm-scene[data-time="dusk"] [data-thing="workshop"][data-lit="1"] {
+    filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.3)) drop-shadow(0 0 6px rgba(255, 200, 90, 0.55));
+}
+/* 2. Smoke in turns from every chimney (even the still houses) */
+.xm-thing.a-smoke.is-puff::before { display: block; animation: xm-smoke 2.4s ease-out 1 !important; }
+/* 3. Snowfall drawn on one canvas, in front of the village */
+.xm-snowfall { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 70; pointer-events: none; image-rendering: pixelated; }
+/* 5. Purchases land with a parachute and a puff of snow */
+.xm-chute { position: absolute; left: 50%; bottom: 100%; width: 34px; height: 26px; transform: translateX(-50%); pointer-events: none;
+    background:
+        linear-gradient(#e5483a, #e5483a) 0 0 / 34px 8px no-repeat,
+        linear-gradient(#f4f8ff, #f4f8ff) 8px 0 / 6px 8px no-repeat,
+        linear-gradient(#f4f8ff, #f4f8ff) 20px 0 / 6px 8px no-repeat,
+        linear-gradient(80deg, transparent 46%, #c9dcf2 47% 53%, transparent 54%) 2px 8px / 14px 18px no-repeat,
+        linear-gradient(-80deg, transparent 46%, #c9dcf2 47% 53%, transparent 54%) 18px 8px / 14px 18px no-repeat;
+    clip-path: polygon(0 4px, 4px 0, 30px 0, 34px 4px, 34px 100%, 0 100%); animation: xm-chute 1.5s ease-out forwards; }
+@keyframes xm-chute { 0%, 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -10px); } }
+.xm-puff { position: absolute; width: 6px; height: 6px; margin-left: -3px; background: #fff; pointer-events: none; transform: translateX(-50%);
+    box-shadow: -14px -4px 0 #fff, 14px -4px 0 #fff, -8px -12px 0 #e8eefc, 8px -12px 0 #e8eefc, 0 -16px 0 #fff, -20px 2px 0 #e8eefc, 20px 2px 0 #e8eefc;
+    animation: xm-puff 0.7s ease-out forwards; }
+.xm-puff.is-small { transform: scale(0.5); animation-duration: 0.55s; }
+@keyframes xm-puff { from { opacity: 1; scale: 0.4; } to { opacity: 0; scale: 1.6; translate: 0 -8px; } }
+/* 6. Gusts of wind: every fir bends the same way, even the still ones */
+.xm-scene.is-gust[data-gust="right"] [data-thing="fir_tree"] .xm-px { animation: xm-gust-r 3.8s ease-in-out !important; transform-origin: bottom center; }
+.xm-scene.is-gust[data-gust="left"] [data-thing="fir_tree"] .xm-px { animation: xm-gust-l 3.8s ease-in-out !important; transform-origin: bottom center; }
+@keyframes xm-gust-r { 20%, 70% { transform: skewX(-9deg); } 45% { transform: skewX(-5deg); } }
+@keyframes xm-gust-l { 20%, 70% { transform: skewX(9deg); } 45% { transform: skewX(5deg); } }
+/* 7. Santa and his reindeer */
+.xm-santa { position: absolute; left: 0; z-index: 65; pointer-events: none; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.35)); }
+.xm-santa svg { display: block; }
+.xm-santa::after { content: ""; position: absolute; right: 100%; top: 60%; width: 120px; height: 4px; background: linear-gradient(90deg, transparent, rgba(245, 197, 66, 0.9)); }
+.xm-santa-say { position: absolute; left: 6px; bottom: 100%; margin-bottom: 4px; padding: 2px 8px; background: #fff; color: #a8322a; font-family: var(--ar-display);
+    font-size: 0.75rem; white-space: nowrap; clip-path: polygon(0 0, 100% 0, 100% 80%, 22px 80%, 12px 100%, 14px 80%, 0 80%); padding-bottom: 6px; }
+/* 8. Snowballs */
+.xm-ball { position: absolute; z-index: 66; width: 7px; height: 7px; margin: -3px 0 0 -3px; background: #fff; box-shadow: 0 0 0 1px #1b1b24; pointer-events: none; }
+/* 9. The golden snowflake: falls slowly, turns, glows; one click catches it */
+.xm-golden { position: absolute; top: -60px; z-index: 8; padding: 8px; border: 0; background: none; cursor: pointer;
+    filter: drop-shadow(0 0 10px rgba(245, 197, 66, 0.95)) drop-shadow(0 0 22px rgba(255, 210, 122, 0.6));
+    animation: xm-gold-fall var(--fall, 12s) linear forwards; }
+.xm-golden svg { display: block; animation: xm-spin 3s linear infinite; }
+.xm-golden:hover { scale: 1.15; }
+.xm-golden.is-caught { animation: xm-gold-catch 0.4s ease-out forwards; }
+@keyframes xm-gold-fall { from { translate: 0 0; } 25% { translate: 30px calc(var(--drop, 600px) * 0.3); } 50% { translate: -20px calc(var(--drop, 600px) * 0.56); } 75% { translate: 25px calc(var(--drop, 600px) * 0.8); } to { translate: 0 var(--drop, 600px); } }
+@keyframes xm-gold-catch { to { scale: 2.2; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .xm-golden, .xm-golden svg { animation: none; top: 30%; } }
+
+/* ================================================================ v9: the drop shadow is in the sprite pictures */
+.xm-thing { filter: none; }
+/* Glows of the tiers and lit windows only on the animated copies (a filter on every still copy costs each frame) */
+.xm-thing.is-calm .xm-px, .xm-thing.t-4.is-calm .xm-px { filter: none; }
+.xm-scene[data-time="night"] [data-thing="workshop"][data-lit="1"], .xm-scene[data-time="dusk"] [data-thing="workshop"][data-lit="1"] { filter: none; }
+.xm-scene[data-time="night"] [data-thing="workshop"][data-lit="1"]::after, .xm-scene[data-time="dusk"] [data-thing="workshop"][data-lit="1"]::after {
+    content: ""; position: absolute; inset: 20% 0 0; z-index: -1; display: block; background: radial-gradient(closest-side, rgba(255, 200, 90, 0.45), transparent); animation: none;
+}
+/* The glow of the tiers is in the pictures too; the sprites stay crisp, the margin around them holds the glow */
+.xm-scene .xm-thing .xm-px { filter: none !important; image-rendering: auto; }
+.xm-thing:not(.l-fly):not(.l-sky):not(.l-line):not(.l-bell) { margin-bottom: -6px; }
+
+/* ================================================================ v10: golden boost, sprites that react to a click */
+/* Golden snowflake caught: a pill with the seconds left, the game glows gold */
+.xm-boost { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; clip-path: var(--slant); background: linear-gradient(90deg, #c99a2e, #f5c542, #c99a2e);
+    background-size: 200% 100%; color: #2a1a00; font-family: var(--ar-display); font-weight: 700; animation: xm-boost-shine 1.2s linear infinite; }
+.xm-boost[hidden] { display: none; }
+@keyframes xm-boost-shine { to { background-position: -200% 0; } }
+.xm.is-boost .xm-hourglass { filter: drop-shadow(0 0 18px rgba(245, 197, 66, 0.9)); }
+.xm.is-boost .xm-flakes span { color: #ffe08a; }
+/* Sprites of the village can be clicked */
+.xm-scene .xm-thing { cursor: pointer; }
+.xm-spark { position: absolute; z-index: 101; width: 5px; height: 5px; margin: -2px 0 0 -2px; pointer-events: none; animation: xm-spark 0.7s ease-out forwards; }
+@keyframes xm-spark { to { translate: var(--dx) var(--dy); opacity: 0; scale: 0.4; } }
+.xm-say { position: absolute; z-index: 102; transform: translate(-50%, -100%); padding: 3px 8px 7px; background: #fff; color: #1b1b24; font-family: var(--ar-display);
+    font-size: 0.72rem; font-weight: 700; white-space: nowrap; pointer-events: none;
+    clip-path: polygon(0 0, 100% 0, 100% 78%, 58% 78%, 50% 100%, 42% 78%, 0 78%); animation: xm-say 1.3s ease-out forwards; }
+@keyframes xm-say { from { opacity: 0; translate: 0 6px; } 15% { opacity: 1; translate: 0 0; } 80% { opacity: 1; } to { opacity: 0; translate: 0 -10px; } }
+
+/* Music and sounds: two switches side by side */
+.xm-audio { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Amount to buy: x1, x10, max */
+.xm-buy-mode { display: flex; gap: 2px; margin-left: auto; margin-right: 12px; }
+.xm-buy-mode button { min-height: 44px; padding: 6px 16px; border: 0; background: var(--ar-panel-2); color: var(--ar-muted); font-family: var(--ar-display);
+    font-weight: 700; cursor: pointer; clip-path: var(--slant); }
+.xm-buy-mode button:hover { color: var(--ar-fg); }
+.xm-buy-mode button.is-active { background: var(--xm-ice, #9fe7ff); color: #0b1a33; }
+.xm-buy-mode button:focus-visible { outline: 2px solid var(--ar-accent-hi); outline-offset: 2px; }
+@media (max-width: 760px) { .xm-buy-mode { margin: 0; } }

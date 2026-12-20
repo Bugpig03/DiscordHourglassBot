@@ -3,6 +3,7 @@
 from flask import Blueprint, abort, redirect, render_template, request, url_for
 
 from app.auth import get_current_user
+from app.events.badges import event_badges
 from app.database import Users
 from app.profile.gamification import calculate_user_xp_and_level, calculate_user_badges, member_votes
 from app.profile.records import (
@@ -44,7 +45,7 @@ def customize_profile():
     lang = current_lang()
     stats = load_user_profile_stats(user_id, member.username or user["username"], can_view_presence=False) if member else None
     servers = stats["user_servers_stats"] if stats else []
-    badges = calculate_user_badges(stats, lang=lang) if stats else []
+    badges = (calculate_user_badges(stats, lang=lang) + event_badges(user_id, lang)) if stats else []
 
     if request.method == "POST":
         if not valid_csrf(request.form.get("csrf_token")):

@@ -213,7 +213,7 @@
             <div class="profile-vitrine-label">{{ tr('Badges', 'Badges') }} {{ hidden_tag('showcase') }}</div>
             <div class="profile-showcase" aria-label="{{tr('Badges mis en avant', 'Featured badges')}}">
                 {% for badge in showcase %}
-                <a class="profile-showcase-item rarity-{{ badge.rarity }}" href="{{ url_for('badges.badge_page', badge_id=badge.id) }}" data-tip="{{ badge.description }}">
+                <a class="profile-showcase-item rarity-{{ badge.rarity }}" href="{{ badge.url or url_for('badges.badge_page', badge_id=badge.id) }}" data-tip="{{ badge.description }}">
                     <span class="profile-showcase-icon">{{ badge.icon | safe }}</span>
                     <span class="profile-showcase-text">
                         <span class="profile-showcase-name">{{ badge.name }}</span>
@@ -712,6 +712,27 @@
         </section>
         {% endfor %}
     </div>
+    {% if gamification.events %}
+    <!-- Events: badges handed out at the end of an event (Christmas 2026…), never given again -->
+    <section class="gray-box small-border-radius bd-events" aria-labelledby="bdEventsTitle">
+        <header class="bd-family-head">
+            <span class="bd-family-icon">{{ pixel_icon('snowflake', 18) }}</span>
+            <h3 class="bd-family-name" id="bdEventsTitle">{{ tr('Événements', 'Events') }}</h3>
+            <span class="bd-family-count">{{ gamification.events | length }}</span>
+        </header>
+        <div class="bd-events-list">
+            {% for b in gamification.events %}
+            <a class="profile-showcase-item rarity-{{ b.rarity }}" href="{{ b.url }}" data-tip="{{ b.description }}">
+                <span class="profile-showcase-icon">{{ b.icon | safe }}</span>
+                <span class="profile-showcase-text">
+                    <span class="profile-showcase-name">{{ b.name }}</span>
+                    <span class="profile-showcase-rarity">{{ b.tier_label }}</span>
+                </span>
+            </a>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
     <p class="bd-empty" id="badgesEmpty" hidden>{{tr('Aucun badge dans ce filtre.', 'No badge in this filter.')}}</p>
 </div>
 {% endif %}

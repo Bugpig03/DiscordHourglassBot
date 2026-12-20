@@ -6,6 +6,7 @@ the member's own visibility choice (hidden or private profile = no badges on the
 
 from flask import Blueprint, jsonify
 
+from app.events.badges import event_badges
 from app.cache import cache
 from app.database import Servers, Users
 from app.formatting import format_date_localized
@@ -42,7 +43,7 @@ def _user_card(user_id: int, lang: str) -> dict | None:
     theme = resolve_profile_theme(user_id, settings)
     layout = resolve_layout(settings, is_owner=False)
     badges = calculate_user_badges(stats, lang=lang)
-    showcase = featured_badges(badges, settings.get("featured_badges") or []) if layout["visible"]["showcase"] else []
+    showcase = featured_badges(badges + event_badges(user_id, lang), settings.get("featured_badges") or []) if layout["visible"]["showcase"] else []
     rank = stats["rank"] if isinstance(stats["rank"], int) else None
     return {
         "kind": "user",

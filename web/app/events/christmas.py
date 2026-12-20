@@ -1,0 +1,479 @@
+"""Le sablier enneigé (the snowy hourglass), Christmas 2026 clicker: click the snowy hourglass to collect snowflakes, buy upgrades, climb the ranking.
+
+Members only (Discord login), from 21 to 31 December 2026 (Paris time). The server alone moves the figures:
+- production per second runs from last_tick to now (also while the page is closed), never past the end;
+- clicks come in batches and are accepted within a budget of MAX_CLICKS_PER_SECOND (an auto-clicker gains nothing);
+- prices and effects are computed here; the page only shows a prediction between two syncs.
+The ranking is the total collected during the event (spending never costs places); ties go to who got there first.
+When the event is over, award() hands out the badges (event_badges): 100 snowflakes or more, then the top 5.
+"""
+
+import json
+import logging
+import math
+import os
+import random
+from datetime import datetime, timedelta
+
+from app.background import start_periodic
+from app.database import db, safe_rows, utc_now
+
+log = logging.getLogger(__name__)
+
+KEY = "sablier-enneige-2026"
+# Paris time: 21/12 00:00 to 31/12 23:59:59 (UTC+1 in winter). The environment variables are for local tests only.
+START = datetime(2026, 12, 20, 23, 0, 0)
+END = datetime(2026, 12, 31, 22, 59, 59)
+PARTICIPANT_MIN = 100  # snowflakes collected to earn the participant badge
+TOP = 5
+MAX_CLICKS_PER_SECOND = 15
+CLICK_BUDGET_SECONDS = 30  # unused click allowance kept at most (a pause does not stack thousands of clicks)
+MAX_CLICKS_PER_SYNC = 2000
+# Golden snowflake: the server decides when one falls (every 4 to 12 minutes for a member on the page), it can be
+# caught for GOLDEN_WINDOW seconds and doubles everything (clicks and production) for BOOST_SECONDS. A script can
+# only catch it as often as an attentive player.
+GOLDEN_FIRST = (60, 240)
+GOLDEN_EVERY = (240, 720)
+GOLDEN_WINDOW = 15
+BOOST_SECONDS = 60
+BOOST = 2
+
+# key, label fr, label en, what it does fr, en, pixel icon, kind, base cost, value
+#   click: +value per click and level; auto: +value per second and level (repeatable, price x GROWTH each time)
+#   click_mult / auto_mult: clicks or production x value (bought once); click_share: each click also gives
+#   value x the production per second (bought once)
+UPGRADES = [
+    ("mittens", "Moufles", "Mittens", "+1 flocon par clic", "+1 snowflake per click", "mitten", "click", 20, 1),
+    ("snowman", "Bonhomme de neige", "Snowman", "+0,2 flocon par seconde", "+0.2 snowflake per second", "snowman", "auto", 15, 0.2),
+    ("elf", "Lutin du sablier", "Hourglass elf", "+2 flocons par seconde", "+2 snowflakes per second", "elf", "auto", 120, 2),
+    ("hot_chocolate", "Chocolat chaud", "Hot chocolate", "Clics x2", "Clicks x2", "mug", "click_mult", 400, 2),
+    ("sleigh", "Traîneau", "Sleigh", "+10 flocons par seconde", "+10 snowflakes per second", "sleigh", "auto", 1_300, 10),
+    ("bells", "Grelots", "Sleigh bells", "Production x2", "Production x2", "bell", "auto_mult", 6_000, 2),
+    ("fir_tree", "Sapin enneigé", "Snowy fir", "+50 flocons par seconde", "+50 snowflakes per second", "tree", "auto", 14_000, 50),
+    ("scarf", "Écharpe tricotée", "Knitted scarf", "Clics x2", "Clicks x2", "scarf", "click_mult", 40_000, 2),
+    ("frost_gloves", "Gants de givre", "Frost gloves", "Chaque clic rapporte aussi 1 % de la production par seconde",
+     "Each click also gives 1% of the production per second", "snowflake", "click_share", 120_000, 0.01),
+    ("workshop", "Atelier de Noël", "Christmas workshop", "+260 flocons par seconde", "+260 snowflakes per second", "home", "auto", 150_000, 260),
+    ("garlands", "Guirlandes", "Garlands", "Production x2", "Production x2", "garland", "auto_mult", 600_000, 2),
+    ("aurora", "Aurore boréale", "Northern lights", "+1 400 flocons par seconde", "+1,400 snowflakes per second", "aurora", "auto", 1_600_000, 1_400),
+    ("north_star", "Étoile polaire", "North star", "+7 800 flocons par seconde", "+7,800 snowflakes per second", "star", "auto", 20_000_000, 7_800),
+    ("fireplace", "Feu de cheminée", "Fireplace", "Production x3", "Production x3", "flame", "auto_mult", 60_000_000, 3),
+]
+GROWTH = 1.1375
+MAX_LEVEL = 100
+# Tiers of a repeatable upgrade: new look in the village and the shop, and its effect doubled at each one
+TIER_LEVELS = (25, 50, 75, 100)
+BY_KEY = {u[0]: u for u in UPGRADES}
+ONCE = ("click_mult", "auto_mult", "click_share")
+
+
+def _env_time(name: str, default: datetime) -> datetime:
+    value = os.environ.get(name)
+    try:
+        return datetime.fromisoformat(value) if value else default
+    except ValueError:
+        return default
+
+
+def start() -> datetime:
+    return _env_time("EVENT_SABLIER_START", START)
+
+
+def end() -> datetime:
+    return _env_time("EVENT_SABLIER_END", END)
+
+
+def status(now: datetime | None = None) -> str:
+    """before, open or closed."""
+    now = now or utc_now()
+    return "before" if now < start() else "open" if now <= end() else "closed"
+
+
+def season(now: datetime | None = None) -> bool:
+    """Christmas look of the whole site (falling snow, hat on the logo): every year from 1 December to 6 January."""
+    now = now or utc_now()
+    return now.month == 12 or (now.month == 1 and now.day <= 6)
+
+
+def visible(now: datetime | None = None) -> bool:
+    """The Tools menu shows the event a week before it opens (countdown) and three weeks after (results)."""
+    now = now or utc_now()
+    return start() - timedelta(days=7) <= now <= end() + timedelta(days=21)
+
+
+# ------------------------------------------------------------------------------------------- rules of the game
+
+def cost(key: str, level: int) -> float | None:
+    """Price of the next level of an upgrade (None: bought once and owned, or level 100 reached)."""
+    u = BY_KEY[key]
+    if u[6] in ONCE:
+        return None if level >= 1 else float(u[7])
+    if level >= MAX_LEVEL:
+        return None
+    return float(math.ceil(u[7] * GROWTH ** level))
+
+
+def tier(level: int) -> int:
+    """0 to 4: how many of the tiers 25, 50, 75 and 100 the level has reached."""
+    return sum(1 for t in TIER_LEVELS if level >= t)
+
+
+def rates(levels: dict) -> tuple[float, float]:
+    """(snowflakes per click, snowflakes per second) for these upgrade levels."""
+    per_click, per_second, click_mult, auto_mult, share = 1.0, 0.0, 1.0, 1.0, 0.0
+    for key, level in levels.items():
+        u = BY_KEY.get(key)
+        if not u or level <= 0:
+            continue
+        kind, value = u[6], u[8]
+        boost = 2 ** tier(level)  # each tier doubles what this upgrade gives
+        if kind == "click":
+            per_click += value * level * boost
+        elif kind == "auto":
+            per_second += value * level * boost
+        elif kind == "click_mult":
+            click_mult *= value
+        elif kind == "auto_mult":
+            auto_mult *= value
+        elif kind == "click_share":
+            share += value
+    per_second *= auto_mult
+    return per_click * click_mult + share * per_second, per_second
+
+
+# ------------------------------------------------------------------------------------------- one member's game
+
+_COLUMNS = "flakes, total, clicks, upgrades, last_tick, click_budget_at, total_at, golden_at, boost_until"
+
+
+def _load(user_id: int, now: datetime, lock: bool) -> dict:
+    """The member's game (created on first visit), with the production since the last tick already added."""
+    row = db.execute_sql(f"SELECT {_COLUMNS} FROM event_players WHERE event_key = %s AND user_id = %s{' FOR UPDATE' if lock else ''}",
+                         (KEY, user_id)).fetchone()
+    if row is None:
+        first = max(min(now, end()), start())
+        db.execute_sql("INSERT INTO event_players (event_key, user_id, last_tick, click_budget_at, total_at) VALUES (%s, %s, %s, %s, %s) "
+                       "ON CONFLICT DO NOTHING", (KEY, user_id, first, first - timedelta(seconds=2), first))
+        row = db.execute_sql(f"SELECT {_COLUMNS} FROM event_players WHERE event_key = %s AND user_id = %s{' FOR UPDATE' if lock else ''}",
+                             (KEY, user_id)).fetchone()
+    upgrades = row[3] if isinstance(row[3], dict) else json.loads(row[3] or "{}")
+    game = {"flakes": float(row[0]), "total": float(row[1]), "clicks": int(row[2]), "upgrades": upgrades,
+            "last_tick": row[4], "click_budget_at": row[5], "total_at": row[6], "golden_at": row[7], "boost_until": row[8]}
+    # Production runs until now, never outside the event
+    until = min(now, end())
+    since = max(game["last_tick"], start())
+    seconds = (until - since).total_seconds()
+    if seconds > 0:
+        # During a golden snowflake boost, the production counts twice (only the part of the time it covered)
+        boosted = 0.0
+        if game["boost_until"]:
+            boosted = max(0.0, (min(until, game["boost_until"]) - max(since, game["boost_until"] - timedelta(seconds=BOOST_SECONDS))).total_seconds())
+        gained = rates(upgrades)[1] * (seconds + (BOOST - 1) * boosted)
+        if gained > 0:
+            game["flakes"] += gained
+            game["total"] += gained
+            game["total_at"] = until
+    game["last_tick"] = max(game["last_tick"], until)
+    # Next golden snowflake: planned on the first visit, and again once one was missed
+    if game["golden_at"] is None or now > game["golden_at"] + timedelta(seconds=GOLDEN_WINDOW):
+        wait = GOLDEN_FIRST if game["golden_at"] is None else GOLDEN_EVERY
+        game["golden_at"] = now + timedelta(seconds=random.uniform(*wait))
+    return game
+
+
+def _save(user_id: int, game: dict) -> None:
+    # per_second is kept for the ranking: it adds what a member's village made since their last visit
+    db.execute_sql("UPDATE event_players SET flakes = %s, total = %s, clicks = %s, upgrades = %s, last_tick = %s, "
+                   "click_budget_at = %s, total_at = %s, per_second = %s, golden_at = %s, boost_until = %s WHERE event_key = %s AND user_id = %s",
+                   (game["flakes"], game["total"], game["clicks"], json.dumps(game["upgrades"]), game["last_tick"],
+                    game["click_budget_at"], game["total_at"], rates(game["upgrades"])[1], game["golden_at"],
+                    game["boost_until"], KEY, user_id))
+
+
+def boost_left(game: dict, now: datetime) -> float:
+    """Seconds left of the golden snowflake boost (0: none)."""
+    return max(0.0, (game["boost_until"] - now).total_seconds()) if game.get("boost_until") else 0.0
+
+
+def _view(game: dict, now: datetime) -> dict:
+    per_click, per_second = rates(game["upgrades"])
+    boost = boost_left(game, now)
+    if boost:
+        per_click, per_second = per_click * BOOST, per_second * BOOST
+    levels = {u[0]: int(game["upgrades"].get(u[0], 0)) for u in UPGRADES}
+    return {
+        "status": status(now),
+        "flakes": game["flakes"],
+        "total": game["total"],
+        "clicks": game["clicks"],
+        "per_click": per_click,
+        "per_second": per_second if status(now) == "open" else 0,
+        "levels": levels,
+        "costs": {k: cost(k, lvl) for k, lvl in levels.items()},
+        "end": end().isoformat() + "Z",
+        # Seconds until the next golden snowflake falls (negative: it is falling now), and how long it stays
+        "golden_in": (game["golden_at"] - now).total_seconds() if game.get("golden_at") else None,
+        "golden_window": GOLDEN_WINDOW,
+        "boost_left": boost,
+    }
+
+
+def state(user_id: int) -> dict:
+    """The member's game as it is now (production since the last visit included)."""
+    now = utc_now()
+    with db.atomic():
+        game = _load(user_id, now, lock=True)
+        _save(user_id, game)
+    return _view(game, now)
+
+
+def sync(user_id: int, clicks: int) -> dict:
+    """Clicks made since the last sync, within the click budget; returns the game."""
+    now = utc_now()
+    if status(now) != "open":
+        return state(user_id)
+    clicks = max(0, min(int(clicks), MAX_CLICKS_PER_SYNC))
+    with db.atomic():
+        game = _load(user_id, now, lock=True)
+        budget_from = max(game["click_budget_at"], now - timedelta(seconds=CLICK_BUDGET_SECONDS))
+        available = (now - budget_from).total_seconds() * MAX_CLICKS_PER_SECOND
+        accepted = min(clicks, int(available))
+        if accepted:
+            gained = accepted * rates(game["upgrades"])[0] * (BOOST if boost_left(game, now) else 1)
+            game["flakes"] += gained
+            game["total"] += gained
+            game["clicks"] += accepted
+            game["total_at"] = now
+        game["click_budget_at"] = now - timedelta(seconds=(available - accepted) / MAX_CLICKS_PER_SECOND)
+        _save(user_id, game)
+    view = _view(game, now)
+    view["accepted"] = accepted
+    return view
+
+
+def buy(user_id: int, key: str, amount: int | str = 1) -> tuple[dict, str | None]:
+    """Buy levels of an upgrade: amount 1 or 10 (all of them must be affordable, fewer only when level 100 comes
+    first), or "max" (as many as the snowflakes pay for). (game, None) or (game, error: closed / unknown / owned /
+    price)."""
+    now = utc_now()
+    if status(now) != "open":
+        return state(user_id), "closed"
+    if key not in BY_KEY:
+        return state(user_id), "unknown"
+    with db.atomic():
+        game = _load(user_id, now, lock=True)
+        level = int(game["upgrades"].get(key, 0))
+        error = None
+        if cost(key, level) is None:
+            error = "owned"
+        elif amount == "max":
+            bought = 0
+            while (price := cost(key, level + bought)) is not None and game["flakes"] >= price:
+                game["flakes"] -= price
+                bought += 1
+            error = None if bought else "price"
+            level += bought
+        else:
+            prices = [p for p in (cost(key, level + i) for i in range(max(1, min(int(amount), MAX_LEVEL)))) if p is not None]
+            if game["flakes"] < sum(prices):
+                error = "price"
+            else:
+                game["flakes"] -= sum(prices)
+                level += len(prices)
+        if not error:
+            game["upgrades"][key] = level
+        _save(user_id, game)
+    return _view(game, now), error
+
+
+def golden(user_id: int) -> tuple[dict, str | None]:
+    """Catch the golden snowflake: everything x2 for a minute. (game, None) or (game, error: closed / early)."""
+    now = utc_now()
+    if status(now) != "open":
+        return state(user_id), "closed"
+    with db.atomic():
+        game = _load(user_id, now, lock=True)
+        falling = game["golden_at"] <= now <= game["golden_at"] + timedelta(seconds=GOLDEN_WINDOW)
+        if falling:
+            game["boost_until"] = now + timedelta(seconds=BOOST_SECONDS)
+            game["golden_at"] = now + timedelta(seconds=random.uniform(*GOLDEN_EVERY))
+        _save(user_id, game)
+    return _view(game, now), (None if falling else "early")
+
+
+# ------------------------------------------------------------------------------------------- ranking and badges
+
+# Live total of a player: what was saved plus what the village made since the last visit (the page may be closed)
+_LIVE = ("p.total + p.per_second * GREATEST(0, EXTRACT(EPOCH FROM (%(until)s - GREATEST(p.last_tick, %(start)s)))::float8)")
+_RANKED = ("WITH r AS (SELECT p.user_id, " + _LIVE + " AS score, p.per_second, p.total_at FROM event_players p "
+           "WHERE p.event_key = %(k)s), "
+           "ranked AS (SELECT r.*, ROW_NUMBER() OVER (ORDER BY score DESC, total_at ASC, user_id ASC) AS place, "
+           "COUNT(*) OVER () AS players FROM r WHERE score > 0) ")
+
+
+def _params(now: datetime | None = None, **extra) -> dict:
+    now = now or utc_now()
+    return {"k": KEY, "start": start(), "until": max(start(), min(now, end())), **extra}
+
+
+NEAR = 2  # players shown just above and below the member, outside the top
+
+
+def standings(user_id: int | None = None, limit: int = 10) -> dict:
+    """Ranking on the snowflakes collected during the event (spending never costs places), production of closed pages
+    included: the best players (top), the member and the NEAR players above and below them when they are further down
+    (around), how many play. rate is the live production per second, so the page can keep counting between two
+    refreshes."""
+    rows = safe_rows(
+        _RANKED + "SELECT k.user_id, COALESCE(u.username, ''), u.avatar, k.score, k.per_second, k.place, n.players "
+        "FROM (SELECT COUNT(*) AS players, (SELECT place FROM ranked WHERE user_id = %(u)s) AS mine FROM ranked) n "
+        "LEFT JOIN ranked k ON k.place <= %(limit)s OR k.place BETWEEN n.mine - %(near)s AND n.mine + %(near)s "
+        "LEFT JOIN users u ON u.user_id = k.user_id ORDER BY k.place",
+        _params(limit=limit, u=user_id or 0, near=NEAR))
+    live = status() == "open"
+    lines = [{"rank": int(r[5]), "user_id": str(r[0]), "name": r[1] or str(r[0]), "avatar": r[2], "total": float(r[3]),
+              "rate": float(r[4]) if live else 0.0} for r in rows if r[0] is not None]
+    players = int(rows[0][6]) if rows else 0
+    me = next((line for line in lines if user_id and line["user_id"] == str(user_id)), None)
+    return {"top": [line for line in lines if line["rank"] <= limit], "around": [line for line in lines if line["rank"] > limit],
+            "me": me, "place": me["rank"] if me else None, "players": players}
+
+
+def ranking(limit: int = 10) -> list[dict]:
+    """Best players, by live total, then who got there first."""
+    return standings(None, limit)["top"]
+
+
+def rank_of(user_id: int) -> tuple[int | None, int]:
+    """(place of the member or None, number of players with at least one snowflake)."""
+    view = standings(user_id, 0)
+    return view["place"], view["players"]
+
+
+def award() -> bool:
+    """Hand out the badges once the event is over (safe to run again: nothing is given twice)."""
+    if status() != "closed":
+        return False
+    with db.atomic():
+        db.execute_sql("SELECT pg_advisory_xact_lock(727031986443)")  # one worker at a time
+        done = db.execute_sql("SELECT 1 FROM event_badges WHERE event_key = %s LIMIT 1", (KEY,)).fetchone()
+        if done:
+            return True
+        # Final totals: what each village made until the end counts, even if the page was never opened again
+        final = _params(end(), least=PARTICIPANT_MIN, top=TOP)
+        db.execute_sql(_RANKED + "INSERT INTO event_badges (event_key, user_id, badge, total) "
+                       "SELECT %(k)s, user_id, 'participant', score FROM ranked WHERE score >= %(least)s "
+                       "ON CONFLICT DO NOTHING", final)
+        top = db.execute_sql(_RANKED + "SELECT user_id, score FROM ranked WHERE score >= %(least)s "
+                             "ORDER BY place LIMIT %(top)s", final).fetchall()
+        for place, (user_id, total) in enumerate(top, start=1):
+            db.execute_sql("INSERT INTO event_badges (event_key, user_id, badge, rank, total) VALUES (%s, %s, %s, %s, %s) "
+                           "ON CONFLICT DO NOTHING", (KEY, user_id, f"top{place}", place, total))
+    log.info("Christmas event badges handed out (top %d)", len(top))
+    return True
+
+
+_awarded = False
+
+
+def _award_job() -> None:
+    global _awarded
+    if not _awarded and award():
+        _awarded = True
+
+
+def init_christmas(app) -> None:
+    """The badges are handed out by a background job shortly after the end (every worker checks, one does it)."""
+    if not app.config.get("TESTING"):
+        start_periodic("christmas-award", 120, _award_job, first_delay=45)
+
+
+# ------------------------------------------------------------------------------------------- the hourglass sprite
+
+# Style of the hourglass: "frost" (icy caps, icicles), "candy" (candy cane frame) or "royal" (golden caps, star)
+HOURGLASS_STYLE = "frost"
+SPRITE_COLORS = {"b": ("#9fd3ff", 0.2), "g": "#9fd3ff", "h": "#f4f8ff", "s": "#eef6ff", "S": "#c9dcf2", "I": "#bfe3ff",
+                 "i": "#7ebef0", "W": "#f4f8ff", "C": "#9fe7ff", "L": "#ffffff", "R": "#e5483a", "r": "#a8322a",
+                 "G": "#2fae62", "Y": "#f5c542", "y": "#c99a2e", "F": "#fff2be"}
+
+
+def _glass(grid: list, w: int, top: int, neck: int, bottom: int, widest: int) -> None:
+    """Curved glass bulbs, a light streak on the left, snow in the top bulb, a mound at the bottom."""
+    cx = w // 2
+    for y in range(top, bottom + 1):
+        t = min(1.0, abs(y - neck) / ((neck - top) if y <= neck else (bottom - neck)))  # 1 at the caps, 0 at the neck
+        half = max(1, round(1 + (widest - 1) * (1 - (1 - t) ** 1.8) ** 0.55))
+        for x in range(cx - half, cx + half + 1):
+            grid[y][x] = "b"
+        grid[y][cx - half] = grid[y][cx + half] = "g"
+        if half > 3 and y % 3:
+            grid[y][cx - half + 1] = "h"
+        if top + 4 <= y < neck - 1:
+            for x in range(cx - half + 2, cx + half - 1):
+                grid[y][x] = "s"
+        if y > bottom - 7:
+            mound = min((y - (bottom - 7)) * 2, half - 1)
+            for x in range(cx - mound, cx + mound + 1):
+                grid[y][x] = "S" if x == cx - mound else "s"
+    for y in range(neck - 1, bottom - 6):
+        grid[y][cx] = "s"
+
+
+def _sprite_rows(style: str | None = None) -> list[str]:
+    """25 x 36 pixel hourglass in the chosen style."""
+    style = style or HOURGLASS_STYLE
+    w, h = 25, 36
+    g = [["." for _ in range(w)] for _ in range(h)]
+    cx = w // 2
+    if style == "candy":
+        _glass(g, w, 5, 18, 31, 9)
+        for x in range(1, w - 1):
+            for y in (3, 4, 32, 33):
+                g[y][x] = "R" if (x + y) % 4 < 2 else "W"
+        for y in range(5, 32):
+            for x in (1, w - 2):
+                g[y][x] = "R" if y % 4 < 2 else "W"
+        for x, y in [(cx - 3, 1), (cx - 2, 1), (cx - 3, 2), (cx - 2, 2), (cx - 1, 2), (cx + 1, 2), (cx + 2, 1), (cx + 3, 1),
+                     (cx + 2, 2), (cx + 3, 2), (cx - 1, 0), (cx + 1, 0)]:
+            g[y][x] = "G"
+        g[2][cx] = "Y"
+        for x in range(2, w - 2):
+            g[34][x] = "r"
+    elif style == "royal":
+        _glass(g, w, 6, 18, 31, 10)
+        for x in range(2, w - 2):
+            g[4][x], g[5][x], g[32][x], g[33][x], g[34][x] = "Y", "y", "Y", "Y", "y"
+        for x, top_gem, bottom_gem in [(5, "R", "G"), (12, "G", "R"), (19, "R", "G")]:
+            g[4][x], g[33][x] = top_gem, bottom_gem
+        for x, y in [(cx, 0), (cx - 1, 1), (cx, 1), (cx + 1, 1), (cx - 2, 2), (cx - 1, 2), (cx + 1, 2), (cx + 2, 2), (cx - 1, 3), (cx + 1, 3)]:
+            g[y][x] = "Y"
+        g[2][cx] = "F"
+    else:  # frost
+        _glass(g, w, 6, 18, 31, 10)
+        for x in range(1, w - 1):
+            g[4][x], g[5][x], g[32][x], g[33][x], g[34][x] = "I", "i", "I", "i", "I"
+        for x in range(3, w - 3):
+            g[3][x] = "W"
+        for x in range(6, w - 6):
+            g[2][x] = "W"
+        for x in (2, 5, 9, 15, 19, 22):  # icicles under the top cap
+            if g[6][x] == ".":
+                g[6][x] = "i"
+            if x in (5, 19) and g[7][x] == ".":
+                g[7][x] = "i"
+        for dx, dy in [(0, 0), (0, -1), (0, 1), (-1, 0), (1, 0)]:
+            g[1 + dy][cx + dx] = "L" if (dx, dy) == (0, 0) else "C"
+    return ["".join(r) for r in g]
+
+
+def sprite_svg(cell: int = 12) -> str:
+    rows = _sprite_rows()
+    paths = []
+    for ch, color in SPRITE_COLORS.items():
+        d = "".join(f"M{x} {y}h1v1h-1z" for y, row in enumerate(rows) for x, c in enumerate(row) if c == ch)
+        if d:
+            color, opacity = color if isinstance(color, tuple) else (color, None)
+            paths.append(f'<path d="{d}" fill="{color}"{f" fill-opacity=\"{opacity}\"" if opacity else ""}/>')
+    w, h = len(rows[0]), len(rows)
+    return (f'<svg class="xm-sprite" width="{w * cell}" height="{h * cell}" viewBox="0 0 {w} {h}" shape-rendering="crispEdges" '
+            f'aria-hidden="true">{"".join(paths)}</svg>')

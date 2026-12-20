@@ -1,5 +1,6 @@
 """Member card (/stats on a server, /allstats everywhere)."""
 
+from app.events.badges import event_badges
 from app.cards import design as d
 from app.database import Servers, Stats, Users
 from app.stats.totals import (
@@ -58,7 +59,7 @@ def _member_card(user_id: int, server_id: int | None, lang: str, public: bool = 
     # Votes belong to no server: they only add to the global card
     xp = calculate_user_xp_and_level(seconds, messages, 0 if server_id else member_votes(user_id))
     # Badges belong to the member (global figures), like the showcase of the profile page
-    showcase = featured_badges(calculate_user_badges(profile, lang=lang), theme["featured"])
+    showcase = featured_badges(calculate_user_badges(profile, lang=lang) + event_badges(user_id, lang), theme["featured"])
     # A badge showcase hidden from visitors (or a private profile) stays off the public cards
     if public and not resolve_layout(get_profile_settings(user_id), is_owner=False)["visible"]["showcase"]:
         showcase = []
@@ -123,7 +124,7 @@ def _member_card(user_id: int, server_id: int | None, lang: str, public: bool = 
             color = badge.get("color") or d.MUTED
             body += d.panel(x, badges_y, bw, 104)
             body += d.shape(x + 20, badges_y + 20, 64, 64, color, 0.16, d.CUT_S)
-            body += d.pixel(PIXEL_FOR.get(BADGE_ICONS.get(badge.get("id")), "star"), x + 34, badges_y + 34, 36, paint)
+            body += d.pixel(badge.get("pixel") or PIXEL_FOR.get(BADGE_ICONS.get(badge.get("id")), "star"), x + 34, badges_y + 34, 36, paint)
             title_txt, tsize = d.fit_text(badge.get("name", ""), bw - 124, 29, 700, 21)
             body += d.text(x + 104, badges_y + 48, title_txt, tsize, 700, d.TEXT)
             body += d.text(x + 104, badges_y + 82, (badge.get("tier_label") or "").upper(), 21, 700, paint, spacing=2)

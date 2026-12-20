@@ -1,0 +1,188 @@
+"""Christmas 2026 clicker: the server keeps the game (click budget, prices, production), the ranking and the badges."""
+
+import os
+import unittest
+from datetime import timedelta
+from unittest import mock
+
+from tests.support import ADMIN_ID, MEMBER_ID, UNKNOWN_ID, get_app, login
+
+
+class Christmas(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = get_app()
+
+    def setUp(self):
+        from app.database import db, utc_now
+
+        now = utc_now()
+        self.env = mock.patch.dict(os.environ, {"EVENT_SABLIER_START": (now - timedelta(hours=1)).isoformat(),
+                                                "EVENT_SABLIER_END": (now + timedelta(hours=1)).isoformat()})
+        self.env.start()
+        db.execute_sql("DELETE FROM event_players")
+        db.execute_sql("DELETE FROM event_badges")
+
+    def tearDown(self):
+        self.env.stop()
+
+    def test_rates_and_prices(self):
+        from app.events.christmas import cost, rates
+
+        self.assertEqual(rates({}), (1.0, 0.0))
+        self.assertEqual(rates({"mittens": 2, "hot_chocolate": 1}), (6.0, 0.0))  # (1 + 2) x 2
+        per_click, per_second = rates({"snowman": 5, "bells": 1, "frost_gloves": 1})
+        self.assertAlmostEqual(per_second, 2.0)  # 5 x 0.2 x 2
+        self.assertAlmostEqual(per_click, 1.02)  # 1 + 1 % of 2
+        self.assertEqual(cost("snowman", 0), 15)
+        self.assertEqual(cost("snowman", 1), 18)  # 15 x 1.1375, rounded up
+        self.assertIsNone(cost("bells", 1))       # bought once
+        self.assertIsNone(cost("snowman", 100))   # level 100 is the max
+        # Tiers at 25, 50, 75 and 100 double what the upgrade gives
+        self.assertAlmostEqual(rates({"snowman": 24})[1], 24 * 0.2)
+        self.assertAlmostEqual(rates({"snowman": 25})[1], 25 * 0.2 * 2)
+        self.assertAlmostEqual(rates({"snowman": 100})[1], 100 * 0.2 * 16)
+        self.assertEqual(rates({"mittens": 50})[0], 1 + 50 * 4)
+
+    def test_click_budget(self):
+        from app.events.christmas import sync
+
+        first = sync(ADMIN_ID, 10_000)
+        self.assertLessEqual(first["accepted"], 15 * 3)  # a fresh game only has a couple of seconds of budget
+        second = sync(ADMIN_ID, 500)
+        self.assertLessEqual(second["accepted"], 5)  # the budget was used: almost nothing more right away
+
+    def test_buy_and_production(self):
+        from app.database import db
+        from app.events.christmas import buy, state
+
+        state(MEMBER_ID)
+        db.execute_sql("UPDATE event_players SET flakes = 100, total = 100 WHERE user_id = %s", (MEMBER_ID,))
+        game, error = buy(MEMBER_ID, "snowman")
+        self.assertIsNone(error)
+        self.assertEqual(game["levels"]["snowman"], 1)
+        self.assertAlmostEqual(game["flakes"], 85, places=0)
+        self.assertEqual(buy(MEMBER_ID, "north_star")[1], "price")
+        self.assertEqual(buy(MEMBER_ID, "nope")[1], "unknown")
+        # x10: all ten levels or nothing; max: as many as the snowflakes pay for
+        from app.events.christmas import cost
+        ten = sum(cost("elf", n) for n in range(10))
+        db.execute_sql("UPDATE event_players SET flakes = %s WHERE user_id = %s", (ten - 1, MEMBER_ID))
+        self.assertEqual(buy(MEMBER_ID, "elf", 10)[1], "price")
+        game, error = buy(MEMBER_ID, "elf", "max")
+        self.assertIsNone(error)
+        self.assertEqual(game["levels"]["elf"], 9)
+        db.execute_sql("UPDATE event_players SET flakes = 1e30, upgrades = '{\"elf\": 95}' WHERE user_id = %s", (MEMBER_ID,))
+        self.assertEqual(buy(MEMBER_ID, "elf", 10)[0]["levels"]["elf"], 100)  # only 5 left before level 100
+        db.execute_sql("UPDATE event_players SET flakes = 1e30, upgrades = '{\"snowman\": 100}' WHERE user_id = %s", (MEMBER_ID,))
+        self.assertEqual(buy(MEMBER_ID, "snowman")[1], "owned")  # level 100: nothing more to buy
+        db.execute_sql("UPDATE event_players SET flakes = 85, total = 100, upgrades = '{\"snowman\": 1}' WHERE user_id = %s", (MEMBER_ID,))
+        # Ten minutes later (page closed), the snowman made 0.2 x 600 snowflakes
+        db.execute_sql("UPDATE event_players SET last_tick = last_tick - INTERVAL '600 seconds' WHERE user_id = %s", (MEMBER_ID,))
+        self.assertAlmostEqual(state(MEMBER_ID)["total"], 100 + 120, delta=1)
+
+    def test_golden_snowflake(self):
+        from app.database import db
+        from app.events.christmas import GOLDEN_WINDOW, golden, state, sync
+
+        view = state(MEMBER_ID)
+        self.assertGreater(view["golden_in"], 50)  # the first one falls after a while
+        self.assertEqual(golden(MEMBER_ID)[1], "early")  # not falling yet: nothing
+        # Falling now: caught, everything x2 for a minute (10 snowmen: 2/s become 4/s, a click 1 becomes 2)
+        db.execute_sql("UPDATE event_players SET upgrades = '{\"snowman\": 10}', per_second = 2, "
+                       "golden_at = (NOW() AT TIME ZONE 'UTC') - INTERVAL '2 seconds' WHERE user_id = %s", (MEMBER_ID,))
+        game, error = golden(MEMBER_ID)
+        self.assertIsNone(error)
+        self.assertAlmostEqual(game["boost_left"], 60, delta=1)
+        self.assertAlmostEqual(game["per_second"], 4)
+        self.assertAlmostEqual(game["per_click"], 2)
+        self.assertGreater(game["golden_in"], 230)  # the next one is 4 to 12 minutes away
+        self.assertEqual(golden(MEMBER_ID)[1], "early")  # caught once only
+        before = game["total"]
+        db.execute_sql("UPDATE event_players SET click_budget_at = click_budget_at - INTERVAL '10 seconds' WHERE user_id = %s", (MEMBER_ID,))
+        self.assertAlmostEqual(sync(MEMBER_ID, 5)["total"] - before, 5 * 2, delta=1)  # clicks count twice
+        # The boost covered 20 of the last 100 seconds: 100 x 2 + 20 x 2 more
+        db.execute_sql("UPDATE event_players SET last_tick = last_tick - INTERVAL '100 seconds', "
+                       "boost_until = (NOW() AT TIME ZONE 'UTC') - INTERVAL '80 seconds' WHERE user_id = %s", (MEMBER_ID,))
+        before = state(MEMBER_ID)["total"]
+        db.execute_sql("UPDATE event_players SET last_tick = last_tick - INTERVAL '100 seconds', "
+                       "boost_until = (NOW() AT TIME ZONE 'UTC') - INTERVAL '80 seconds' WHERE user_id = %s", (MEMBER_ID,))
+        after = state(MEMBER_ID)
+        self.assertAlmostEqual(after["total"] - before, 100 * 2 + 20 * 2, delta=2)
+        self.assertEqual(after["boost_left"], 0)
+        # Missed (fell too long ago): a new one is planned, the old one can no longer be caught
+        db.execute_sql("UPDATE event_players SET golden_at = (NOW() AT TIME ZONE 'UTC') - INTERVAL '%s seconds' "
+                       "WHERE user_id = %s", (GOLDEN_WINDOW + 5, MEMBER_ID))
+        self.assertEqual(golden(MEMBER_ID)[1], "early")
+        self.assertGreater(state(MEMBER_ID)["golden_in"], 230)
+
+    def test_ranking_and_badges(self):
+        from app.database import db
+        from app.events.badges import event_badges
+        from app.events.christmas import award, rank_of, ranking, state
+
+        for user_id, total in ((ADMIN_ID, 500), (MEMBER_ID, 150), (UNKNOWN_ID, 50)):
+            state(user_id)
+            db.execute_sql("UPDATE event_players SET total = %s WHERE user_id = %s", (total, user_id))
+        self.assertEqual([p["user_id"] for p in ranking()], [str(ADMIN_ID), str(MEMBER_ID), str(UNKNOWN_ID)])
+        self.assertEqual(rank_of(MEMBER_ID), (2, 3))
+        # A closed page keeps producing: 10 snowmen (2/s) for 300 seconds put the member ahead without a visit
+        from app.events.christmas import standings
+        db.execute_sql("UPDATE event_players SET per_second = 2, last_tick = last_tick - INTERVAL '300 seconds' "
+                       "WHERE user_id = %s", (MEMBER_ID,))
+        view = standings(MEMBER_ID, 1)
+        self.assertEqual([p["user_id"] for p in view["top"]], [str(MEMBER_ID)])
+        self.assertAlmostEqual(view["me"]["total"], 750, delta=5)
+        self.assertEqual((view["place"], view["players"]), (1, 3))
+        self.assertEqual(standings(UNKNOWN_ID, 1)["me"]["rank"], 3)  # own line even outside the top
+        # Outside the top: the players just above and below are shown too
+        self.assertEqual([p["rank"] for p in standings(UNKNOWN_ID, 1)["around"]], [2, 3])
+        db.execute_sql("UPDATE event_players SET per_second = 0, last_tick = last_tick + INTERVAL '300 seconds' "
+                       "WHERE user_id = %s", (MEMBER_ID,))
+        self.assertFalse(award())  # not over yet
+        with mock.patch.dict(os.environ, {"EVENT_SABLIER_END": "2000-01-01T00:00:00"}):
+            self.assertTrue(award())
+            self.assertTrue(award())  # nothing given twice
+        rows = db.execute_sql("SELECT user_id, badge FROM event_badges ORDER BY user_id, badge").fetchall()
+        # Under 100 snowflakes: no badge at all, not even a top 5 place
+        self.assertEqual(rows, [(ADMIN_ID, "participant"), (ADMIN_ID, "top1"), (MEMBER_ID, "participant"), (MEMBER_ID, "top2")])
+        with self.app.test_request_context():
+            badges = event_badges(ADMIN_ID, "fr")
+        self.assertEqual([b["tier_label"] for b in badges], ["Top 1", "Participant"])
+        self.assertEqual(badges[0]["rarity"], "mythic")
+
+    def test_page_and_calls(self):
+        client = self.app.test_client()
+        self.assertEqual(client.get("/sablier-enneige").status_code, 200)  # visitors see the page (login asked)
+        self.assertEqual(client.post("/sablier-enneige/sync", json={"clicks": 1}).status_code, 401)
+        login(client)
+        page = client.get("/sablier-enneige")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn(b"xmState", page.data)
+        self.assertEqual(client.post("/sablier-enneige/sync", json={"clicks": 1}).status_code, 400)  # no CSRF token
+        with client.session_transaction() as session:
+            token = session["csrf_token"]
+        answer = client.post("/sablier-enneige/sync", json={"clicks": 1}, headers={"X-CSRF-Token": token})
+        self.assertEqual(answer.status_code, 200)
+        self.assertIn("flakes", answer.get_json())
+        self.assertEqual(client.get("/sablier-enneige/ranking").status_code, 200)
+        self.assertEqual(client.get("/noel").headers["Location"], "/sablier-enneige")  # old address
+
+    def test_page_before_and_after(self):
+        client = self.app.test_client()
+        login(client)
+        with mock.patch.dict(os.environ, {"EVENT_SABLIER_START": "2099-01-01T00:00:00", "EVENT_SABLIER_END": "2099-01-02T00:00:00"}):
+            page = client.get("/sablier-enneige")
+            self.assertIn(b'data-countdown="start"', page.data)
+            self.assertNotIn(b"xmState", page.data)
+        with mock.patch.dict(os.environ, {"EVENT_SABLIER_START": "2000-01-01T00:00:00", "EVENT_SABLIER_END": "2000-01-02T00:00:00"}):
+            page = client.get("/sablier-enneige")
+            self.assertEqual(page.status_code, 200)
+            self.assertNotIn(b"xmState", page.data)
+            with client.session_transaction() as session:
+                token = session["csrf_token"]
+            self.assertEqual(client.post("/sablier-enneige/buy", json={"key": "snowman"}, headers={"X-CSRF-Token": token}).status_code, 409)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -68,7 +68,8 @@ SEEDS_EXPIRE = datetime(2027, 1, 31, 23, 0)
 
 def _seed() -> None:
     """The first articles (only when there is none yet): the news announced (pinned), then the Wrapped 2026."""
-    if safe_rows("SELECT 1 FROM news_articles LIMIT 1"):
+    # The event news comes from a migration (database/migrations/0004): it does not count as an article written here
+    if safe_rows("SELECT 1 FROM news_articles WHERE slug <> 'sablier-enneige' LIMIT 1"):
         return
     for seed in SEEDS:
         _insert_seed(seed)

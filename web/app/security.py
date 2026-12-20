@@ -31,7 +31,8 @@ RATE_LIMITS = [
     ("/api/", 120),
     ("/auth/", 30),
     ("/server/", 120),
-    ("/me/", 60),  # includes /server/<id>/members ("Voir plus" and live member search)
+    ("/me/", 60),
+    ("/sablier-enneige/", 240),  # Christmas clicker (le sablier enneigé): a sync every few seconds and the purchases  # includes /server/<id>/members ("Voir plus" and live member search)
 ]
 RATE_WINDOW_SECONDS = 60
 
@@ -39,7 +40,7 @@ RATE_WINDOW_SECONDS = 60
 EXTENSION_SCHEMES = ("chrome-extension:", "moz-extension:", "safari-extension:", "safari-web-extension:", "ms-browser-extension:")
 
 # Pages with private data: never kept by a browser or proxy cache
-NO_STORE_PREFIXES = ("/admin", "/me/", "/auth/")
+NO_STORE_PREFIXES = ("/admin", "/me/", "/auth/", "/sablier-enneige")
 # HTTPS only for 6 months (no preload list: removing a site from it takes months). Set HSTS_FROM_PROXY=true when
 # the reverse proxy already sends its own Strict-Transport-Security: two headers contradict each other, and browsers
 # only keep the first one.

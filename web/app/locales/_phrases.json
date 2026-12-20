@@ -3023,10 +3023,6 @@
   "Avantage {name}",
   "Edge to {name}"
  ],
- "p0896": [
-  "Outils",
-  "Tools"
- ],
  "p0898": [
   "Timeline",
   "Timeline"
@@ -7066,5 +7062,405 @@
  "p2016": [
   "Hiver",
   "Winter"
+ ],
+ "p2018": [
+  "Participant",
+  "Participant"
+ ],
+ "p2023": [
+  "Le sablier enneigé",
+  "The snowy hourglass"
+ ],
+ "p2024": [
+  "Clique sur le sablier pour faire tomber des flocons, achète des améliorations et grimpe au classement. Du 21 au 31 décembre.",
+  "Click the hourglass to make snowflakes fall, buy upgrades and climb the ranking. From 21 to 31 December."
+ ],
+ "p2025": [
+  "Fin dans",
+  "Ends in"
+ ],
+ "p2026": [
+  "Ouverture dans",
+  "Opens in"
+ ],
+ "p2027": [
+  "Le 21 décembre à minuit (heure de Paris). Connecte-toi avec Discord pour jouer.",
+  "On 21 December at midnight (Paris time). Log in with Discord to play."
+ ],
+ "p2028": [
+  "Connecte-toi pour jouer",
+  "Log in to play"
+ ],
+ "p2029": [
+  "Le jeu est réservé aux membres connectés avec Discord : ta partie et ta place au classement suivent ton compte.",
+  "The game is for members logged in with Discord: your game and your place in the ranking follow your account."
+ ],
+ "p2030": [
+  "flocons",
+  "snowflakes"
+ ],
+ "p2031": [
+  "par clic",
+  "per click"
+ ],
+ "p2032": [
+  "par seconde",
+  "per second"
+ ],
+ "p2033": [
+  "Cliquer sur le sablier",
+  "Click the hourglass"
+ ],
+ "p2034": [
+  "Récoltés",
+  "Collected"
+ ],
+ "p2035": [
+  "Place",
+  "Place"
+ ],
+ "p2036": [
+  "Améliorations",
+  "Upgrades"
+ ],
+ "p2037": [
+  "L’événement est terminé",
+  "The event is over"
+ ],
+ "p2038": [
+  "Merci à tous les participants ! Les badges ont été ajoutés aux profils.",
+  "Thanks to every participant! The badges have been added to the profiles."
+ ],
+ "p2039": [
+  "Tu as fini à la place {n}.",
+  "You finished in place {n}."
+ ],
+ "p2040": [
+  "{n} joueurs",
+  "{n} players"
+ ],
+ "p2041": [
+  "Personne n’a encore joué.",
+  "Nobody has played yet."
+ ],
+ "p2042": [
+  "Badges exclusifs",
+  "Exclusive badges"
+ ],
+ "p2043": [
+  "Ils rejoignent la nouvelle catégorie « Événements » de ton profil à la fin de l’événement, et ne seront plus jamais distribués.",
+  "They join the new “Events” category of your profile when the event ends, and will never be given again."
+ ],
+ "p2044": [
+  "{n} flocons récoltés ou plus",
+  "{n} snowflakes collected or more"
+ ],
+ "p2045": [
+  "Top 1",
+  "Top 1"
+ ],
+ "p2046": [
+  "1re place du classement",
+  "1st place of the ranking"
+ ],
+ "p2047": [
+  "Top 2",
+  "Top 2"
+ ],
+ "p2048": [
+  "2e place",
+  "2nd place"
+ ],
+ "p2049": [
+  "Top 3",
+  "Top 3"
+ ],
+ "p2050": [
+  "3e place",
+  "3rd place"
+ ],
+ "p2051": [
+  "Top 4",
+  "Top 4"
+ ],
+ "p2052": [
+  "4e place",
+  "4th place"
+ ],
+ "p2053": [
+  "Top 5",
+  "Top 5"
+ ],
+ "p2054": [
+  "5e place",
+  "5th place"
+ ],
+ "p2055": [
+  "Événements",
+  "Events"
+ ],
+ "p2056": [
+  "{d} j ",
+  "{d} d "
+ ],
+ "p2057": [
+  "Acquis",
+  "Owned"
+ ],
+ "p2058": [
+  "niv. {n}",
+  "lvl {n}"
+ ],
+ "p2059": [
+  "Doucement ! Au-delà de 15 clics par seconde, les clics ne comptent pas.",
+  "Easy! Beyond 15 clicks per second, clicks do not count."
+ ],
+ "p2060": [
+  "Moufles",
+  "Mittens"
+ ],
+ "p2061": [
+  "+1 flocon par clic",
+  "+1 snowflake per click"
+ ],
+ "p2062": [
+  "Bonhomme de neige",
+  "Snowman"
+ ],
+ "p2063": [
+  "+0,2 flocon par seconde",
+  "+0.2 snowflake per second"
+ ],
+ "p2064": [
+  "Lutin du sablier",
+  "Hourglass elf"
+ ],
+ "p2065": [
+  "+2 flocons par seconde",
+  "+2 snowflakes per second"
+ ],
+ "p2066": [
+  "Chocolat chaud",
+  "Hot chocolate"
+ ],
+ "p2067": [
+  "Clics x2",
+  "Clicks x2"
+ ],
+ "p2068": [
+  "Traîneau",
+  "Sleigh"
+ ],
+ "p2069": [
+  "+10 flocons par seconde",
+  "+10 snowflakes per second"
+ ],
+ "p2070": [
+  "Grelots",
+  "Sleigh bells"
+ ],
+ "p2071": [
+  "Production x2",
+  "Production x2"
+ ],
+ "p2072": [
+  "Sapin enneigé",
+  "Snowy fir"
+ ],
+ "p2073": [
+  "+50 flocons par seconde",
+  "+50 snowflakes per second"
+ ],
+ "p2074": [
+  "Écharpe tricotée",
+  "Knitted scarf"
+ ],
+ "p2075": [
+  "Gants de givre",
+  "Frost gloves"
+ ],
+ "p2076": [
+  "Chaque clic rapporte aussi 1 % de la production par seconde",
+  "Each click also gives 1% of the production per second"
+ ],
+ "p2077": [
+  "Atelier de Noël",
+  "Christmas workshop"
+ ],
+ "p2078": [
+  "+260 flocons par seconde",
+  "+260 snowflakes per second"
+ ],
+ "p2079": [
+  "Guirlandes",
+  "Garlands"
+ ],
+ "p2080": [
+  "+1 400 flocons par seconde",
+  "+1,400 snowflakes per second"
+ ],
+ "p2081": [
+  "Étoile polaire",
+  "North star"
+ ],
+ "p2082": [
+  "+7 800 flocons par seconde",
+  "+7,800 snowflakes per second"
+ ],
+ "p2083": [
+  "Feu de cheminée",
+  "Fireplace"
+ ],
+ "p2084": [
+  "Production x3",
+  "Production x3"
+ ],
+ "p2085": [
+  "Découvrir",
+  "Discover"
+ ],
+ "p2088": [
+  "Ton village de Noël",
+  "Your Christmas village"
+ ],
+ "p2089": [
+  "Tes achats apparaîtront ici.",
+  "What you buy will show up here."
+ ],
+ "p2090": [
+  "Badge « Participant » assuré ! Continue pour le top 5.",
+  "Participant badge secured! Keep going for the top 5."
+ ],
+ "p2091": [
+  "{n} flocons récoltés !",
+  "{n} snowflakes collected!"
+ ],
+ "p2092": [
+  "Combo ×{n}",
+  "Combo ×{n}"
+ ],
+ "p2095": [
+  "Musique : activée",
+  "Music: on"
+ ],
+ "p2096": [
+  "Musique : coupée",
+  "Music: off"
+ ],
+ "p2097": [
+  "Max",
+  "Max"
+ ],
+ "p2098": [
+  "Niveau max",
+  "Max level"
+ ],
+ "p2099": [
+  "{name} : palier {tier} ! Production ×2",
+  "{name}: {tier} tier! Output ×2"
+ ],
+ "p2100": [
+  "Boutique",
+  "Shop"
+ ],
+ "p2101": [
+  "jusqu’au niveau 100",
+  "up to level 100"
+ ],
+ "p2102": [
+  "Bonus",
+  "Bonuses"
+ ],
+ "p2103": [
+  "achat unique",
+  "bought once"
+ ],
+ "p2104": [
+  "Classé sur le total de flocons récoltés pendant l’événement : acheter des améliorations ne fait jamais perdre de places, et le village continue de produire même page fermée.",
+  "Ranked on the total of snowflakes collected during the event: buying upgrades never costs places, and the village keeps producing even with the page closed."
+ ],
+ "p2105": [
+  "Joueur",
+  "Player"
+ ],
+ "p2106": [
+  "Total récolté",
+  "Total collected"
+ ],
+ "p2107": [
+  "Ho ho ho !",
+  "Ho ho ho!"
+ ],
+ "p2108": [
+  "Attraper le flocon doré",
+  "Catch the golden snowflake"
+ ],
+ "p2111": [
+  "Tout ×2 pendant {s} s",
+  "Everything ×2 for {s} s"
+ ],
+ "p2112": [
+  "Youpi !",
+  "Yippee!"
+ ],
+ "p2113": [
+  "Hé !",
+  "Hey!"
+ ],
+ "p2114": [
+  "Joyeux Noël !",
+  "Merry Christmas!"
+ ],
+ "p2115": [
+  "Brrr !",
+  "Brrr!"
+ ],
+ "p2116": [
+  "J’ai froid au nez !",
+  "My nose is cold!"
+ ],
+ "p2117": [
+  "Ça chatouille !",
+  "That tickles!"
+ ],
+ "p2118": [
+  "Toc toc !",
+  "Knock knock!"
+ ],
+ "p2119": [
+  "Hue !",
+  "Giddy up!"
+ ],
+ "p2120": [
+  "Le sablier enneigé : {n}e place du classement avec {flakes} flocons.",
+  "The snowy hourglass: #{n} of the ranking with {flakes} snowflakes."
+ ],
+ "p2121": [
+  "Le sablier enneigé : a participé à l’événement ({flakes} flocons).",
+  "The snowy hourglass: took part in the event ({flakes} snowflakes)."
+ ],
+ "p2122": [
+  "Le sablier enneigé, l’événement de Noël d’Hourglass : clique sur le sablier, achète des améliorations et décroche un badge exclusif. Du 21 au 31 décembre.",
+  "The snowy hourglass, the Christmas event of Hourglass: click the hourglass, buy upgrades and earn an exclusive badge. From 21 to 31 December."
+ ],
+ "p2123": [
+  "Sons : activés",
+  "Sounds: on"
+ ],
+ "p2124": [
+  "Sons : coupés",
+  "Sounds: off"
+ ],
+ "p2125": [
+  "Quantité à acheter",
+  "Amount to buy"
+ ],
+ "p2126": [
+  "{name} t’a dépassé !",
+  "{name} overtook you!"
+ ],
+ "p2127": [
+  "Tu as dépassé {name} !",
+  "You overtook {name}!"
  ]
 }

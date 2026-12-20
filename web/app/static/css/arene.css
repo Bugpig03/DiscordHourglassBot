@@ -192,6 +192,9 @@ html body .app-logo {
   filter: none;
 }
 html body .app-brand:hover .app-logo { transform: none; filter: none; }
+/* The logo sits in a wrapper so a seasonal hat (Christmas, base.html) stays put while the hourglass flips */
+html body .app-logo-wrap { position: relative; display: inline-flex; flex-shrink: 0; }
+html body .xmas-hat { position: absolute; top: -11px; left: 9px; transform: rotate(14deg); pointer-events: none; filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.35)); }
 html body .app-title {
   font-family: var(--ar-display);
   font-weight: 700;
