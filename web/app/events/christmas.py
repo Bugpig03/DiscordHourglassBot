@@ -456,6 +456,33 @@ def award() -> bool:
     return True
 
 
+# Timeline at the end of the event: a snapshot of every ranked player every SNAPSHOT_MINUTES (migration 0006)
+SNAPSHOT_MINUTES = 10
+
+
+def snapshot_slot(now: datetime) -> datetime:
+    """Start of the snapshot slot of this moment (every worker gets the same one)."""
+    return now.replace(minute=now.minute - now.minute % SNAPSHOT_MINUTES, second=0, microsecond=0)
+
+
+def snapshot(now: datetime | None = None) -> int:
+    """Write the snapshot of the current slot, figures brought to this moment. Just after the end, the last one is
+    written at the exact end, with the final figures. Several workers may try: the first one writes it. Rows written
+    (0: already done, or not during the event)."""
+    now = now or utc_now()
+    if now < start() or now > end() + timedelta(minutes=2 * SNAPSHOT_MINUTES):
+        return 0
+    at = snapshot_slot(now) if now <= end() else end()
+    params = _params(now, at=at)
+    cur = db.execute_sql(
+        _RANKED + "INSERT INTO event_snapshots (event_key, at, user_id, score, flakes, per_second, clicks, upgrades) "
+        "SELECT %(k)s, %(at)s, k.user_id, k.score, p.flakes + p.per_second * GREATEST(0, EXTRACT(EPOCH FROM "
+        "(%(until)s - GREATEST(p.last_tick, %(start)s)))::float8), k.per_second, p.clicks, p.upgrades "
+        "FROM ranked k JOIN event_players p ON p.event_key = %(k)s AND p.user_id = k.user_id "
+        "ON CONFLICT DO NOTHING", params)
+    return cur.rowcount or 0
+
+
 _awarded = False
 
 
@@ -466,9 +493,11 @@ def _award_job() -> None:
 
 
 def init_christmas(app) -> None:
-    """The badges are handed out by a background job shortly after the end (every worker checks, one does it)."""
+    """Background jobs: the badges handed out shortly after the end, and the snapshots of the timeline (every worker
+    checks, one does it)."""
     if not app.config.get("TESTING"):
         start_periodic("christmas-award", 120, _award_job, first_delay=45)
+        start_periodic("christmas-snapshot", 60, snapshot, first_delay=20)
 
 
 # ------------------------------------------------------------------------------------------- the hourglass sprite

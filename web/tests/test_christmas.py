@@ -65,6 +65,30 @@ class Christmas(unittest.TestCase):
         self.assertAlmostEqual(rates({"snowman": 100})[1], 100 * 0.2 * 16)
         self.assertEqual(rates({"mittens": 50})[0], 1 + 50 * 4)
 
+    def test_snapshots(self):
+        """Timeline: one row per ranked player and 10-minute slot, written once whatever the number of workers,
+        with the clicks counted by the server; nothing outside the event."""
+        from app.database import db, utc_now
+        from app.events.christmas import end, snapshot, snapshot_slot, start, sync
+
+        db.execute_sql("DELETE FROM event_snapshots")
+        sync(ADMIN_ID, 20)
+        sync(MEMBER_ID, 10)
+        now = utc_now()
+        self.assertEqual(snapshot(now), 2)
+        self.assertEqual(snapshot(now), 0)  # the other workers: the slot is already written
+        rows = db.execute_sql("SELECT user_id, at, score, clicks, upgrades FROM event_snapshots ORDER BY user_id").fetchall()
+        self.assertEqual([(r[0], r[1]) for r in rows], [(ADMIN_ID, snapshot_slot(now)), (MEMBER_ID, snapshot_slot(now))])
+        self.assertTrue(all(r[2] > 0 and r[3] > 0 for r in rows), rows)
+        self.assertEqual(snapshot(start() - timedelta(minutes=1)), 0)
+        self.assertEqual(snapshot(end() + timedelta(hours=1)), 0)
+        # Just after the end: one last snapshot at the exact end, with the final figures
+        self.assertEqual(snapshot(end() + timedelta(minutes=3)), 2)
+        self.assertEqual(snapshot(end() + timedelta(minutes=4)), 0)
+        last = db.execute_sql("SELECT MAX(at) FROM event_snapshots").fetchone()[0]
+        self.assertEqual(last, end())
+        db.execute_sql("DELETE FROM event_snapshots")
+
     def test_click_budget(self):
         from app.events.christmas import sync
 
