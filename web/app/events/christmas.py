@@ -376,6 +376,22 @@ def standings(user_id: int | None = None, limit: int = 10) -> dict:
             "online": int(rows[0][8] or 0) if rows and live else 0}
 
 
+def producers(user_id: int | None = None, limit: int = 10) -> dict:
+    """Who makes the most snowflakes per second right now (live event only): the best producers, and the member's own
+    line when further down. Same line shape as standings(), rank being the place by production."""
+    if status() != "open":
+        return {"top": [], "around": []}
+    rows = safe_rows(
+        _RANKED + "SELECT k.user_id, COALESCE(u.username, ''), u.avatar, k.score, k.per_second, k.by_rate, k.last_tick >= %(seen)s "
+        "FROM (SELECT ranked.*, ROW_NUMBER() OVER (ORDER BY per_second DESC, score DESC, user_id ASC) AS by_rate "
+        "FROM ranked WHERE per_second > 0) k LEFT JOIN users u ON u.user_id = k.user_id "
+        "WHERE k.by_rate <= %(limit)s OR k.user_id = %(u)s ORDER BY k.by_rate",
+        _params(limit=limit, u=user_id or 0, seen=utc_now() - timedelta(seconds=ONLINE_SECONDS)))
+    lines = [{"rank": int(r[5]), "user_id": str(r[0]), "name": r[1] or str(r[0]), "avatar": r[2], "total": float(r[3]),
+              "rate": float(r[4]), "online": bool(r[6])} for r in rows]
+    return {"top": [line for line in lines if line["rank"] <= limit], "around": [line for line in lines if line["rank"] > limit]}
+
+
 def community() -> dict:
     """Shared goal: snowflakes collected by all the players together (live), and how fast it grows."""
     rows = safe_rows(_RANKED + "SELECT COALESCE(SUM(score), 0), COALESCE(SUM(per_second), 0) FROM ranked", _params())

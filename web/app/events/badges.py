@@ -86,16 +86,17 @@ def _badge(event_key: str, badge: str, total: float | None, lang: str, levels: d
     _key, label_fr, label_en, color = TIER_OF[rarity]
     place = int(badge[3:]) if badge.startswith("top") else None
     flakes = _short(total or 0, lang)
+    year = event_key.rsplit("-", 1)[-1]  # sablier-enneige-2026 -> 2026: the badges carry the season they come from
     if badge == "together":
-        label = tr("Tous ensemble", "All together", lang)
+        label = tr("Tous ensemble Neige {y}", "All together Snow {y}", lang, y=year)
         description = tr("Le sablier enneigé : objectif commun atteint par tous les joueurs ({flakes} flocons récoltés).",
                          "The snowy hourglass: shared goal reached by all the players ({flakes} snowflakes collected).", lang, flakes=flakes)
     elif place:
-        label = tr("Top {n}", "Top {n}", lang, n=place)
+        label = tr("Top {n} Neige {y}", "Top {n} Snow {y}", lang, n=place, y=year)
         description = tr("Le sablier enneigé : {n}e place du classement avec {flakes} flocons.",
                          "The snowy hourglass: #{n} of the ranking with {flakes} snowflakes.", lang, n=place, flakes=flakes)
     else:
-        label = tr("Participant", "Participant", lang)
+        label = tr("Participant Neige {y}", "Participant Snow {y}", lang, y=year)
         description = tr("Le sablier enneigé : a participé à l’événement ({flakes} flocons).",
                          "The snowy hourglass: took part in the event ({flakes} snowflakes).", lang, flakes=flakes)
     description += _keepsake(levels or {}, lang)

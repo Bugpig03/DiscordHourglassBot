@@ -19,7 +19,7 @@ def _member() -> int | None:
 
 
 def _ranking_payload(user_id: int | None) -> dict:
-    return {**game.standings(user_id, 10), "community": game.community()}
+    return {**game.standings(user_id, 10), "community": game.community(), "producers": game.producers(user_id, 10)}
 
 
 @event_bp.route("/sablier-enneige", methods=["GET"])
@@ -48,7 +48,8 @@ def christmas():
         growth=game.GROWTH,
         max_level=game.MAX_LEVEL,
         sprite=game.sprite_svg(12),
-        badge_icons={"participant": badge_icon(None, 40), **{f"top{n}": badge_icon(n, 40) for n in range(1, 6)}},
+        badge_icons={"participant": badge_icon(None, 40), "together": badge_icon(None, 40), **{f"top{n}": badge_icon(n, 40) for n in range(1, 6)}},
+        season=game.KEY.rsplit("-", 1)[-1],
     )
 
 

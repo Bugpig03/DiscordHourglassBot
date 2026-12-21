@@ -3,6 +3,15 @@
 English version of the changelog, posted with the French one in the patch notes of the official Discord server.
 Older versions only exist in French (CHANGELOG.md).
 
+## Version 3.62.2 - The Mythic Upgrades - 21/12/2026
+- **Added**: in The Snowy Hourglass ranking, an icon to sort by production per second and see who produces the most right now.
+- **Added**: the shared goal badge shows with the other event badges.
+- **Added**: a reminder of the number short forms (k, M, B…) under the badges.
+- **Changed**: an upgrade at the maximum level, or a bought bonus, now shines in Mythic colors instead of being greyed out.
+- **Changed**: upgrades still too expensive are hidden behind chains and a padlock instead of being blurred, and their tooltip no longer gives their name.
+- **Changed**: the game explanations now sit behind a small "i" icon, shown on hover.
+- **Changed**: the event badges carry the season: "Participant Snow 2026", "Top 1 Snow 2026", "All together Snow 2026"…
+
 ## Version 3.62.1 - The Floating Chat - 21/12/2026
 - **Changed**: The Snowy Hourglass chat becomes a floating bubble at the bottom left that you open and close. Closed, new messages show for a few seconds in transparency; open, an opaque panel in Christmas colors, more compact and easier to read.
 - **Changed**: under each upgrade, the gain shown is now the real gain of the next purchase (level, tiers and multipliers included), and it follows the ×1, ×10 or Max mode.

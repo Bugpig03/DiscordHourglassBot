@@ -75,6 +75,12 @@ html[data-theme="light"] .xm { --xm-ice: #2f7fc4; --xm-ice-soft: rgba(47, 127, 1
 }
 .xm-h2 small { color: var(--ar-muted); font-size: 0.75rem; font-weight: 600; }
 .xm-note { margin: 0 0 10px; color: var(--ar-muted); font-size: 0.9rem; }
+/* The "?" of an explanation: the text shows in the tooltip on hover, focus or tap */
+.xm-info { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; flex-shrink: 0; align-self: center;
+    border: 0; background: var(--ar-panel-2); color: var(--ar-muted); clip-path: var(--cut-s); cursor: help; transition: color 0.15s ease, background 0.15s ease; }
+.xm-info:hover, .xm-info:focus-visible, .xm-info.is-open { background: var(--xm-ice-soft, rgba(159, 231, 255, 0.15)); color: var(--xm-ice, #9fe7ff); }
+.xm-info:focus-visible { outline: 2px solid var(--ar-accent-hi); outline-offset: 1px; }
+.xm-tip p.is-info { margin: 0; padding: 0; border: 0; }
 
 /* Before / login / closed: the sprite and a text */
 .xm-soon { display: flex; flex-wrap: wrap; align-items: center; gap: 28px; }
@@ -204,9 +210,35 @@ html[data-theme="light"] .xm { --xm-ice: #2f7fc4; --xm-ice-soft: rgba(47, 127, 1
 .xm-item-side { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex-shrink: 0; }
 .xm-item-cost { display: inline-flex; align-items: center; gap: 4px; color: var(--xm-ice); font-family: var(--ar-display); font-weight: 700; }
 .xm-item-level { color: var(--ar-muted); font-size: 0.75rem; font-family: var(--ar-display); letter-spacing: 0.06em; text-transform: uppercase; }
-.xm-item.is-owned { opacity: 0.55; box-shadow: none; }
-.xm-item.is-far .xm-item-text,
-.xm-item.is-far .xm-item-icon svg { filter: blur(4px); }
+/* Finished (level 100, or a bonus bought): framed and lit in the Mythic colors, a light sweeping over it */
+.xm-item.is-owned { --myth: #ff8ad8; --myth-2: #b07cff; overflow: hidden; cursor: default;
+    background: linear-gradient(115deg, color-mix(in srgb, var(--myth) 18%, var(--ar-panel-2)), var(--ar-panel-2) 45%, color-mix(in srgb, var(--myth-2) 16%, var(--ar-panel-2)));
+    box-shadow: inset 0 0 0 2px var(--myth), inset 0 0 22px color-mix(in srgb, var(--myth) 35%, transparent); animation: xm-myth-glow 3s ease-in-out infinite; }
+.xm-item.is-owned::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgba(255, 220, 245, 0.22) 50%, transparent 65%);
+    transform: translateX(-100%); animation: xm-myth-sheen 3.6s ease-in-out infinite; }
+.xm-item.is-owned .xm-item-icon { color: var(--myth); background: color-mix(in srgb, var(--myth) 22%, transparent); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--myth) 70%, transparent)); }
+.xm-item.is-owned .xm-item-name { color: #ffe1f5; text-shadow: 0 0 10px color-mix(in srgb, var(--myth) 60%, transparent); }
+.xm-item.is-owned .xm-item-cost, .xm-item.is-owned .xm-item-level { color: var(--myth); }
+.xm-item.is-owned .xm-item-cost svg { display: none; }
+@keyframes xm-myth-glow { 50% { box-shadow: inset 0 0 0 2px #ffc2ec, inset 0 0 30px color-mix(in srgb, var(--myth) 55%, transparent); } }
+@keyframes xm-myth-sheen { 0%, 40% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .xm-item.is-owned, .xm-item.is-owned::after { animation: none; } }
+/* Far out of reach: kept behind crossed chains and a padlock until the member gets close to its price */
+.xm-item { position: relative; }
+.xm-lock { display: none; }
+.xm-item.is-far .xm-item-icon,
+.xm-item.is-far .xm-item-text { visibility: hidden; }
+.xm-item.is-far { background: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.025) 0 6px, transparent 6px 12px), var(--ar-panel-2); }
+.xm-item.is-far .xm-lock { display: block; position: absolute; inset: 0 110px 0 0; pointer-events: none; overflow: hidden; }
+.xm-lock i { position: absolute; left: -10%; right: -10%; top: 50%; height: 12px; margin-top: -6px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8' shape-rendering='crispEdges'%3E%3Cpath fill='%235b667a' d='M0 1h8v6H0z'/%3E%3Cpath fill='%23b9c6e2' d='M1 0h6v1H1zM0 1h1v6H0zM7 1h1v6H7zM1 7h6v1H1z'/%3E%3Cpath fill='%23202838' d='M2 2h4v4H2z'/%3E%3Cpath fill='%23e8eefc' d='M1 1h2v1H1z'/%3E%3Cpath fill='%238e9bb3' d='M8 3h6v2H8z'/%3E%3Cpath fill='%23c9d3e6' d='M8 3h6v1H8z'/%3E%3C/svg%3E") repeat-x center / 21px 12px;
+    image-rendering: pixelated; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.45)); }
+.xm-lock i:first-child { transform: rotate(9deg); }
+.xm-lock i:nth-child(2) { transform: rotate(-9deg); }
+.xm-lock b { position: absolute; left: 50%; top: 50%; width: 24px; height: 28px; margin: -15px 0 0 -12px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='14' shape-rendering='crispEdges'%3E%3Cpath fill='%23b9c6e2' d='M3 0h6v1H3zM2 1h2v5H2zM8 1h2v5H8z'/%3E%3Cpath fill='%23c99a2e' d='M0 6h12v8H0z'/%3E%3Cpath fill='%23f5c542' d='M1 6h10v6H1z'/%3E%3Cpath fill='%23ffe08a' d='M1 6h10v1H1z'/%3E%3Cpath fill='%231b1b24' d='M5 8h2v2H5zM5.5 10h1v2h-1z'/%3E%3C/svg%3E") no-repeat center / 24px 28px;
+    image-rendering: pixelated; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.5)); }
+.xm-item.is-far:hover .xm-lock b { animation: xm-lock-shake 0.4s steps(4) 1; }
+@keyframes xm-lock-shake { 25% { transform: translateX(-2px) rotate(-6deg); } 75% { transform: translateX(2px) rotate(6deg); } }
+@media (prefers-reduced-motion: reduce) { .xm-item.is-far:hover .xm-lock b { animation: none; } }
 .xm-item.is-bought { animation: xm-bought 0.4s ease; }
 @keyframes xm-bought { 40% { background: var(--xm-ice-soft); } }
 
@@ -236,9 +268,19 @@ html[data-theme="light"] .xm { --xm-ice: #2f7fc4; --xm-ice-soft: rgba(47, 127, 1
 .xm-rank-name:hover { text-decoration: underline; }
 .xm-rank-total { color: var(--ar-fg); font-family: var(--ar-display); font-weight: 700; font-variant-numeric: tabular-nums; }
 .xm-rank-empty { color: var(--ar-muted); padding: 8px 0; }
-.xm-rank-rule { margin: -4px 0 12px; color: var(--ar-muted); font-size: 0.82rem; line-height: 1.45; }
 .xm-rank-head { display: flex; justify-content: space-between; padding: 0 12px 4px 46px; color: var(--ar-muted); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
 .xm-rank-score { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; }
+/* Sort of the ranking: total collected (the real ranking) or who produces the most right now */
+.xm-rank-head { align-items: center; }
+.xm-rank-col { display: inline-flex; align-items: center; gap: 8px; }
+.xm-rank-sort { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; background: var(--ar-panel-2);
+    color: var(--ar-muted); clip-path: var(--cut-s); cursor: pointer; transition: color 0.15s ease, background 0.15s ease; }
+.xm-rank-sort:hover { color: var(--ar-fg); background: var(--hgl-252833, #252833); }
+.xm-rank-sort.is-rate { background: color-mix(in srgb, #7fe0a8 18%, transparent); color: #7fe0a8; }
+.xm-rank-sort:focus-visible { outline: 2px solid var(--ar-accent-hi); outline-offset: 1px; }
+.xm-rank-head.is-rate #xmRankCol { color: #7fe0a8; }
+.xm-rank-prod { color: #7fe0a8; font-family: var(--ar-display); font-weight: 700; font-variant-numeric: tabular-nums; }
+.xm-rank-score small.xm-rank-total { color: var(--ar-muted); font-size: 0.7rem; font-weight: 600; }
 .xm-rank-rate { color: #7fe0a8; font-size: 0.7rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .xm-rank.is-me { outline: 2px solid var(--xm-ice); outline-offset: -2px; }
 .xm-rank-gap { text-align: center; color: var(--ar-muted); letter-spacing: 0.3em; line-height: 1; }
@@ -268,6 +310,15 @@ html[data-theme="light"] .xm { --xm-ice: #2f7fc4; --xm-ice-soft: rgba(47, 127, 1
 .xm-badge-text { display: flex; flex-direction: column; min-width: 0; }
 .xm-badge-text strong { color: var(--ar-fg); font-family: var(--ar-display); letter-spacing: 0.04em; text-transform: uppercase; }
 .xm-badge-text small { color: var(--ar-muted); font-size: 0.8rem; }
+/* Reminder of the short forms of the numbers used in the game */
+.xm-units { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--ar-line); }
+.xm-units h3 { margin: 0 0 10px; color: var(--ar-fg); font: 700 0.85rem var(--ar-display); letter-spacing: 0.08em; text-transform: uppercase; }
+.xm-units dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; }
+.xm-units div { display: flex; flex-direction: column; gap: 2px; padding: 6px 10px; background: var(--ar-panel-2); clip-path: var(--cut-s); min-width: 0; }
+.xm-units dt { color: var(--xm-ice, #9fe7ff); font-family: var(--ar-display); font-weight: 700; }
+.xm-units dd { margin: 0; min-width: 0; color: var(--ar-muted); font-size: 0.78rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.xm-units dd b { color: var(--ar-fg); font-weight: 600; }
+@media (max-width: 640px) { .xm-units dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 @media (max-width: 960px) {
     .xm-game, .xm-bottom { grid-template-columns: minmax(0, 1fr); }
@@ -778,7 +829,6 @@ html[data-theme="light"] .xm-rank-live { color: #2b7fb8; }
 .xm-goal-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #6fb6ff, #9fe7ff, #f4f8ff);
     box-shadow: 0 0 10px rgba(159, 231, 255, 0.6); transition: width 0.9s linear; }
 .xm-goal.is-done .xm-goal-bar i { background: linear-gradient(90deg, #f5c542, #ffe08a); }
-.xm-goal p { margin: 8px 0 0; color: var(--ar-muted); font-size: 0.8rem; }
 html[data-theme="light"] .xm-goal-bar { background: rgba(0, 0, 0, 0.08); }
 
 
@@ -862,6 +912,7 @@ html[data-theme="light"] .xm-goal-bar { background: rgba(0, 0, 0, 0.08); }
 .xm-chat-emoji:hover, .xm-chat-emoji[aria-expanded="true"] { background: rgba(159, 211, 255, 0.12); }
 .xm-chat-send { background: var(--xm-gold, #f5c542); color: #2a1d05; }
 .xm-chat-send:hover { filter: brightness(1.08); }
+.xm-chat-note:empty { display: none; }
 .xm-chat-note { margin: 6px 12px 10px; color: var(--ar-muted); font-size: 0.66rem; line-height: 1.4; opacity: 0.8; }
 .xm-chat-note.is-error { color: #ff8a80; font-weight: 600; opacity: 1; }
 /* Emoji picker: one group per upgrade (base, then its tier variants) */

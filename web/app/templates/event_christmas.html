@@ -10,6 +10,9 @@
 </div>
 {% endmacro %}
 
+{# A small "?" that shows its explanation on hover, focus or tap (the shared tooltip of event_christmas.js) #}
+{% macro info(text) %}<button type="button" class="xm-info" data-info="{{ text }}" aria-label="{{ text }}"><svg width="12" height="12" viewBox="0 0 6 6" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M2 0h2v1H2zM2 2h2v3H2zM1 5h4v1H1zM1 2h1v1H1z"/></svg></button>{% endmacro %}
+
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/event_christmas.css', v=asset_version('css/pages/event_christmas.css')) }}">
 
@@ -109,6 +112,7 @@
                         <span class="xm-item-what">{{ u.what }}</span>
                         {% if not u.once %}<span class="xm-item-tier" data-tier></span>{% endif %}
                     </span>
+                    {% if not u.once %}<span class="xm-lock" aria-hidden="true"><i></i><i></i><b></b></span>{% endif %}
                     <span class="xm-item-side">
                         <span class="xm-item-cost">{{ pixel_icon('snowflake', 10) }}<b data-cost>…</b></span>
                         <span class="xm-item-level" data-level></span>
@@ -136,15 +140,23 @@
 
     <div class="xm-bottom">
         <section class="xm-panel xm-ranking">
-            <h2 class="xm-h2">{{ tr('Classement', 'Ranking') }} <small id="xmRankingCount">{{ tr('{n} joueurs', '{n} players', n=ranking.players) }}{% if ranking.online %} · {{ tr('{n} en ligne', '{n} online', n=ranking.online) }}{% endif %}</small></h2>
+            <h2 class="xm-h2">{{ tr('Classement', 'Ranking') }} <small id="xmRankingCount">{{ tr('{n} joueurs', '{n} players', n=ranking.players) }}{% if ranking.online %} · {{ tr('{n} en ligne', '{n} online', n=ranking.online) }}{% endif %}</small>{{ info(tr('Classé sur le total de flocons récoltés pendant l’événement : acheter des améliorations ne fait jamais perdre de places, et le village continue de produire même page fermée.', 'Ranked on the total of snowflakes collected during the event: buying upgrades never costs places, and the village keeps producing even with the page closed.')) }}</h2>
             {% set goal = ranking.community %}
             <div class="xm-goal" id="xmGoal" data-total="{{ goal.total }}" data-rate="{{ goal.rate }}" data-goal="{{ goal.goal }}">
-                <div class="xm-goal-head"><span>{{ pixel_icon('snowflake', 12) }} {{ tr('Objectif commun', 'Shared goal') }}</span><b data-goal-text>…</b></div>
+                <div class="xm-goal-head"><span>{{ pixel_icon('snowflake', 12) }} {{ tr('Objectif commun', 'Shared goal') }}{{ info(tr('Si tous les joueurs ensemble récoltent ce total avant la fin, chacun reçoit le badge « Tous ensemble Neige {y} ».', 'If all the players together collect this total before the end, everyone gets the « All together Snow {y} » badge.', y=season)) }}</span><b data-goal-text>…</b></div>
                 <div class="xm-goal-bar" role="progressbar" aria-label="{{ tr('Objectif commun', 'Shared goal') }}" aria-valuemin="0" aria-valuemax="100"><i data-goal-fill></i></div>
-                <p>{{ tr('Si tous les joueurs ensemble récoltent ce total avant la fin, chacun reçoit le badge « Tous ensemble ».', 'If all the players together collect this total before the end, everyone gets the « All together » badge.') }}</p>
             </div>
-            <p class="xm-rank-rule">{{ tr('Classé sur le total de flocons récoltés pendant l’événement : acheter des améliorations ne fait jamais perdre de places, et le village continue de produire même page fermée.', 'Ranked on the total of snowflakes collected during the event: buying upgrades never costs places, and the village keeps producing even with the page closed.') }}</p>
-            <div class="xm-rank-head" aria-hidden="true"><span>{{ tr('Joueur', 'Player') }}</span><span>{{ tr('Total récolté', 'Total collected') }}</span></div>
+            <div class="xm-rank-head"><span>{{ tr('Joueur', 'Player') }}</span>
+                {% if status == 'open' %}
+                <span class="xm-rank-col">
+                    <span id="xmRankCol">{{ tr('Total récolté', 'Total collected') }}</span>
+                    <button type="button" class="xm-rank-sort" id="xmRankSort" aria-pressed="false"
+                            data-total="{{ tr('Total récolté', 'Total collected') }}" data-rate="{{ tr('Production /s', 'Production /s') }}"
+                            data-to-rate="{{ tr('Trier par production par seconde', 'Sort by production per second') }}" data-to-total="{{ tr('Trier par total récolté', 'Sort by total collected') }}"
+                            title="{{ tr('Trier par production par seconde', 'Sort by production per second') }}" aria-label="{{ tr('Trier par production par seconde', 'Sort by production per second') }}"><svg width="14" height="14" viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M1 0h1v1h1v1H2v5H1V2H0V1h1zM5 0h1v5h1v1H6v1H5V6H4V5h1z"/></svg></button>
+                </span>
+                {% else %}<span>{{ tr('Total récolté', 'Total collected') }}</span>{% endif %}
+            </div>
             {% macro live_tag() %}<span class="xm-rank-live" title="{{ tr('En ligne sur le jeu', 'Playing right now') }}">{{ pixel_icon('snowflake', 10) }}<span>{{ tr('en jeu', 'playing') }}</span></span>{% endmacro %}
             <template id="xmLiveTag">{{ live_tag() }}</template>
             {% macro rank_line(p, me_id) %}
@@ -167,15 +179,17 @@
         </section>
 
         <section class="xm-panel xm-badges">
-            <h2 class="xm-h2">{{ tr('Badges exclusifs', 'Exclusive badges') }}</h2>
-            <p class="xm-note">{{ tr('Ils rejoignent la nouvelle catégorie « Événements » de ton profil à la fin de l’événement, et ne seront plus jamais distribués.', 'They join the new “Events” category of your profile when the event ends, and will never be given again.') }}</p>
+            <h2 class="xm-h2">{{ tr('Badges exclusifs', 'Exclusive badges') }}{{ info(tr('Ils rejoignent la nouvelle catégorie « Événements » de ton profil à la fin de l’événement, et ne seront plus jamais distribués.', 'They join the new “Events” category of your profile when the event ends, and will never be given again.')) }}</h2>
             <div class="xm-badge-list">
-                {{ badge_card('participant', tr('Participant', 'Participant'), 'platinum', tr('{n} flocons récoltés ou plus', '{n} snowflakes collected or more', n=participant_min)) }}
-                {{ badge_card('top1', tr('Top 1', 'Top 1'), 'mythic', tr('1re place du classement', '1st place of the ranking')) }}
-                {{ badge_card('top2', tr('Top 2', 'Top 2'), 'legend', tr('2e place', '2nd place')) }}
-                {{ badge_card('top3', tr('Top 3', 'Top 3'), 'legend', tr('3e place', '3rd place')) }}
-                {{ badge_card('top4', tr('Top 4', 'Top 4'), 'diamond', tr('4e place', '4th place')) }}
-                {{ badge_card('top5', tr('Top 5', 'Top 5'), 'diamond', tr('5e place', '5th place')) }}
+                {{ badge_card('participant', tr('Participant Neige {y}', 'Participant Snow {y}', y=season), 'platinum', tr('{n} flocons récoltés ou plus', '{n} snowflakes collected or more', n=participant_min)) }}
+                {{ badge_card('together', tr('Tous ensemble Neige {y}', 'All together Snow {y}', y=season), 'legend', tr('Si l’objectif commun est atteint', 'If the shared goal is reached')) }}
+                {% for n, rarity, text in [(1, 'mythic', tr('1re place du classement', '1st place of the ranking')), (2, 'legend', tr('2e place', '2nd place')), (3, 'legend', tr('3e place', '3rd place')), (4, 'diamond', tr('4e place', '4th place')), (5, 'diamond', tr('5e place', '5th place'))] %}
+                {{ badge_card('top' ~ n, tr('Top {n} Neige {y}', 'Top {n} Snow {y}', n=n, y=season), rarity, text) }}
+                {% endfor %}
+            </div>
+            <div class="xm-units">
+                <h3>{{ tr('Abréviations', 'Short forms') }}</h3>
+                <dl id="xmUnits"></dl>
             </div>
         </section>
     </div>
@@ -187,7 +201,7 @@
         <div class="xm-chat-ghosts" id="xmChatGhosts" aria-hidden="true"></div>
         <div class="xm-chat-panel" id="xmChatPanel" role="dialog" aria-label="{{ tr('Discussion', 'Chat') }}" hidden>
             <header class="xm-chat-top">
-                <span class="xm-chat-title">{{ pixel_icon('chat', 14) }}{{ tr('Discussion', 'Chat') }}<small>{{ tr('entre joueurs de l’événement', 'between the event players') }}</small></span>
+                <span class="xm-chat-title">{{ pixel_icon('chat', 14) }}{{ tr('Discussion', 'Chat') }}<small>{{ tr('entre joueurs de l’événement', 'between the event players') }}</small>{{ info(tr('Débloque des émojis en achetant des améliorations, et leurs variantes Améthyste, Or, Diamant et Mythique avec les paliers. Reste sympa : l’équipe peut supprimer les messages.', 'Unlock emoji by buying upgrades, and their Amethyst, Gold, Diamond and Mythic variants with the tiers. Be nice: the team can delete messages.')) }}</span>
                 <button type="button" class="xm-chat-close" id="xmChatClose" aria-label="{{ tr('Fermer la discussion', 'Close the chat') }}">×</button>
             </header>
             <ol class="xm-chat-list" id="xmChatList" aria-live="polite">
@@ -199,7 +213,7 @@
                 <input type="text" id="xmChatInput" maxlength="400" placeholder="{{ tr('Écris un message…', 'Write a message…') }}" aria-label="{{ tr('Message', 'Message') }}">
                 <button type="submit" class="xm-chat-send" aria-label="{{ tr('Envoyer', 'Send') }}" title="{{ tr('Envoyer', 'Send') }}"><svg width="14" height="14" viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M0 0h2v1h2v1h2v1h1v1h-1v1h-2v1h-2v1h-2v-3h3v-1h-3z"/></svg></button>
             </form>
-            <p class="xm-chat-note" id="xmChatNote">{{ tr('Débloque des émojis en achetant des améliorations, et leurs variantes Améthyste, Or, Diamant et Mythique avec les paliers. Reste sympa : l’équipe peut supprimer les messages.', 'Unlock emoji by buying upgrades, and their Amethyst, Gold, Diamond and Mythic variants with the tiers. Be nice: the team can delete messages.') }}</p>
+            <p class="xm-chat-note" id="xmChatNote" role="status"></p>
         </div>
         <button type="button" class="xm-chat-toggle" id="xmChatToggle" aria-expanded="false" aria-controls="xmChatPanel">{{ pixel_icon('chat', 14) }}<span>{{ tr('Discussion', 'Chat') }}</span><b class="xm-chat-unread" id="xmChatUnread" hidden></b></button>
     </aside>

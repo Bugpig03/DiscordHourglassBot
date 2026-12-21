@@ -1,5 +1,14 @@
 # Hourglass - WEB APP - CHANGELOG
 
+## Version 3.62.2 - Les Améliorations Mythiques - 21/12/2026
+- **Ajout** : dans le classement du Sablier enneigé, une icône pour trier par production par seconde et voir qui produit le plus en ce moment.
+- **Ajout** : le badge de l'objectif commun s'affiche avec les autres badges de l'événement.
+- **Ajout** : un rappel des abréviations des nombres (k, M, Md, billion…) sous les badges.
+- **Modification** : une amélioration au niveau maximum, ou un bonus acheté, brille maintenant aux couleurs Mythiques au lieu d'être grisée.
+- **Modification** : les améliorations encore trop chères sont cachées derrière des chaînes et un cadenas au lieu d'être floutées, et leur infobulle ne dévoile plus leur nom.
+- **Modification** : les phrases d'explication du jeu sont rangées derrière une petite icône « i », à survoler.
+- **Modification** : les badges de l'événement portent la saison : « Participant Neige 2026 », « Top 1 Neige 2026 », « Tous ensemble Neige 2026 »…
+
 ## Version 3.62.1 - Le Chat Flottant - 21/12/2026
 - **Modification** : le chat du Sablier enneigé devient une bulle flottante en bas à gauche, à ouvrir et fermer. Fermé, les nouveaux messages apparaissent quelques secondes en transparence ; ouvert, un panneau opaque aux couleurs de Noël, plus compact et lisible.
 - **Modification** : sous chaque amélioration, le gain affiché est maintenant le vrai gain de l'achat suivant (niveau, paliers et multiplicateurs compris), et il suit le mode ×1, ×10 ou Max.

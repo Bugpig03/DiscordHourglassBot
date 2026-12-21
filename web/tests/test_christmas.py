@@ -170,6 +170,13 @@ class Christmas(unittest.TestCase):
         self.assertEqual(standings(UNKNOWN_ID, 1)["me"]["rank"], 3)  # own line even outside the top
         # Outside the top: the players just above and below are shown too
         self.assertEqual([p["rank"] for p in standings(UNKNOWN_ID, 1)["around"]], [2, 3])
+        # Sorted on the production of right now: the best producers first, places 1, 2, 3…
+        from app.events.christmas import producers
+        db.execute_sql("UPDATE event_players SET per_second = 5 WHERE user_id = %s", (MEMBER_ID,))
+        db.execute_sql("UPDATE event_players SET per_second = 1 WHERE user_id = %s", (ADMIN_ID,))
+        made = producers(None, 1)
+        self.assertEqual([(p["user_id"], p["rank"], p["rate"]) for p in made["top"]], [(str(MEMBER_ID), 1, 5.0)])
+        self.assertEqual(producers(ADMIN_ID, 1)["around"][0]["user_id"], str(ADMIN_ID))  # own line outside the top
         db.execute_sql("UPDATE event_players SET per_second = 0, last_tick = last_tick + INTERVAL '300 seconds' "
                        "WHERE user_id = %s", (MEMBER_ID,))
         # Shared goal: everybody's snowflakes together
@@ -185,7 +192,7 @@ class Christmas(unittest.TestCase):
                                 (MEMBER_ID, "participant"), (MEMBER_ID, "together"), (MEMBER_ID, "top2")])
         with self.app.test_request_context():
             badges = event_badges(ADMIN_ID, "fr")
-        self.assertEqual([b["tier_label"] for b in badges], ["Top 1", "Tous ensemble", "Participant"])
+        self.assertEqual([b["tier_label"] for b in badges], ["Top 1 Neige 2026", "Tous ensemble Neige 2026", "Participant Neige 2026"])
         self.assertEqual(badges[0]["rarity"], "mythic")
 
     def test_page_and_calls(self):

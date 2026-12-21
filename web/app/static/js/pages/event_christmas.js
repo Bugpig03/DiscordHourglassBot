@@ -79,11 +79,13 @@
         if (m < 60) return T('{m} min', '{m} min', { m: Math.max(1, m) });
         return T('{h} h {m}', '{h}h {m}', { h: fmt.format(Math.floor(m / 60)), m: String(m % 60).padStart(2, '0') });
     };
-    const rankLine = (p, meId) => `<li class="xm-rank${p.rank <= 5 ? ' is-top' : ''}${meId && p.user_id === meId ? ' is-me' : ''}">
+    const rankLine = (p, meId, byRate) => `<li class="xm-rank${p.rank <= 5 ? ' is-top' : ''}${meId && p.user_id === meId ? ' is-me' : ''}">
             <span class="xm-rank-place">${p.rank}</span>
             <span class="xm-rank-av"><img src="${HG.esc(p.avatar || '/static/images/base_avatar_big.png')}" alt="" loading="lazy" width="32" height="32" data-fallback="/static/images/base_avatar_big.png"></span>
             <a class="xm-rank-name" href="/profile/${HG.esc(p.user_id)}">${HG.esc(p.name)}</a>${p.online ? LIVE_TAG : ''}
-            <span class="xm-rank-score"><span class="xm-rank-total" data-total="${p.total}" data-rate="${p.rate}"></span>${p.rate ? `<small class="xm-rank-rate" data-rate="${p.rate}"></small>` : ''}</span></li>`;
+            <span class="xm-rank-score">${byRate
+        ? `<b class="xm-rank-prod" title="${HG.esc(fmt.format(Math.floor(p.rate)))} /s">+${big(p.rate)}/s</b><small class="xm-rank-total" data-total="${p.total}" data-rate="${p.rate}"></small>`
+        : `<span class="xm-rank-total" data-total="${p.total}" data-rate="${p.rate}"></span>${p.rate ? `<small class="xm-rank-rate" data-rate="${p.rate}"></small>` : ''}`}</span></li>`;
     // Overtaken, or overtaking someone: a short message naming the player who really changed side (it was below
     // and is now above, or the other way round), between two refreshes of the ranking
     const rankingData = (() => { try { return JSON.parse(document.getElementById('xmRankingData').textContent); } catch (e) { return null; } })();
@@ -105,14 +107,35 @@
         }
         before = { place, ranks: now };
     }
+    // Sorted on the total collected (the real ranking, the badges), or on who produces the most right now
+    let rankSort = 'total';
+    try { if (localStorage.getItem('hgXmasRankSort') === 'rate') rankSort = 'rate'; } catch (e) {}
+    const sortButton = document.getElementById('xmRankSort');
+    if (!sortButton) rankSort = 'total';
+    function showSort() {
+        if (!sortButton) return;
+        const byRate = rankSort === 'rate';
+        const next = byRate ? sortButton.dataset.toTotal : sortButton.dataset.toRate;
+        sortButton.classList.toggle('is-rate', byRate);
+        sortButton.closest('.xm-rank-head').classList.toggle('is-rate', byRate);
+        sortButton.setAttribute('aria-pressed', byRate ? 'true' : 'false');
+        sortButton.title = next;
+        sortButton.setAttribute('aria-label', next);
+        document.getElementById('xmRankCol').textContent = byRate ? sortButton.dataset.rate : sortButton.dataset.total;
+    }
+    let lastRanking = null;
     function drawRanking(data) {
         if (!rankingList || !data || !data.top.length) return;
+        lastRanking = data;
         const meId = data.me ? data.me.user_id : null;
-        let html = data.top.map(p => rankLine(p, meId)).join('');
-        const around = data.around || [];
-        if (around.length && around[0].rank > data.top.length + 1) html += '<li class="xm-rank-gap" aria-hidden="true">···</li>';
-        html += around.map(p => rankLine(p, meId)).join('');
-        rankingList.innerHTML = html;
+        const byRate = rankSort === 'rate' && data.producers;
+        const view = byRate ? data.producers : data;
+        showSort();
+        let html = view.top.map(p => rankLine(p, meId, byRate)).join('');
+        const around = view.around || [];
+        if (around.length && around[0].rank > view.top.length + 1) html += '<li class="xm-rank-gap" aria-hidden="true">···</li>';
+        html += around.map(p => rankLine(p, meId, byRate)).join('');
+        rankingList.innerHTML = html || `<li class="xm-rank-empty">${HG.esc(T('Personne ne produit encore de flocons.', 'Nobody produces snowflakes yet.'))}</li>`;
         overtakes(data);
         rankingCount.textContent = T('{n} joueurs', '{n} players', { n: fmt.format(data.players) })
             + (data.online ? ' · ' + T('{n} en ligne', '{n} online', { n: fmt.format(data.online) }) : '');
@@ -154,6 +177,12 @@
     }
     rankingList?.querySelectorAll('.xm-rank-rate').forEach(el => { el.textContent = '+' + big(parseFloat(el.dataset.rate)) + '/s'; });
     rankingTick();
+    sortButton?.addEventListener('click', () => {
+        rankSort = rankSort === 'rate' ? 'total' : 'rate';
+        try { localStorage.setItem('hgXmasRankSort', rankSort); } catch (e) {}
+        drawRanking(lastRanking || rankingData);
+    });
+    if (rankSort === 'rate' && rankingData) drawRanking(rankingData);
     if (root.dataset.status === 'open') {
         setInterval(() => { if (!document.hidden) rankingTick(); }, 1000);
         setInterval(() => {
@@ -307,6 +336,36 @@
     // ---- The game (open, signed in) ----
     const stateNode = document.getElementById('xmState');
     const button = document.getElementById('xmClick');
+    // Reminder of the short forms under the badges, written by the same formatter as the figures of the game
+    const unitsBox = document.getElementById('xmUnits');
+    if (unitsBox) {
+        const SUP = { 9: '⁹', 12: '¹²', 15: '¹⁵', 18: '¹⁸' };
+        const NAMES = { 1e3: 'mille', 1e6: 'million', 1e9: 'milliard', 1e12: 'mille milliards', 1e15: 'million de milliards', 1e18: 'milliard de milliards' };
+        unitsBox.innerHTML = [1e3, 1e6, 1e9, 1e12, 1e15, 1e18].map(v => `<div><dt>${HG.esc(short(v).replace(/^1\s?/, '') || short(v))}</dt>`
+            + `<dd>${french ? `<b>${HG.esc(NAMES[v])}</b> · ` : ''}${v < 1e9 ? HG.esc(fmt.format(v)) : '10' + SUP[Math.log10(v)]}</dd></div>`).join('');
+    }
+    // The shared tooltip (upgrades and explanations); set up before the game part, which only runs for a player
+    const tip = document.createElement('div');
+    tip.className = 'xm-tip';
+    tip.hidden = true;
+    tip.setAttribute('role', 'tooltip');
+    tip.dataset.cutSkip = '';  // rewritten often: corners.js leaves it alone
+    document.body.appendChild(tip);
+    let tipItem = null;
+    // The explanations: a "?" next to a title, its text in the same tooltip (a tap opens / closes it on a phone)
+    document.querySelectorAll('[data-info]').forEach(info => {
+        info.addEventListener('mouseenter', () => tipShow(info));
+        info.addEventListener('mouseleave', tipHide);
+        info.addEventListener('focus', () => tipShow(info));
+        info.addEventListener('blur', tipHide);
+        info.addEventListener('click', e => {
+            e.stopPropagation();
+            if (tipItem === info && e.pointerType !== 'mouse') tipHide();
+            else { tipShow(info); info.classList.add('is-open'); }
+        });
+    });
+    document.addEventListener('click', () => { if (tipItem?.dataset.info) tipHide(); });
+    window.addEventListener('scroll', () => { if (tipItem?.dataset.info) tipHide(); }, { passive: true });
     if (!stateNode || !button) return;
     let game = JSON.parse(stateNode.textContent);
     let pending = 0;        // clicks not sent yet
@@ -404,7 +463,7 @@
             item.classList.toggle('is-owned', price == null);
             const off = price == null || now.flakes < want.price;
             if (item.disabled !== off) item.disabled = off;
-            // An upgrade far out of reach stays blurred until the member gets close to it (the first three are always shown)
+            // An upgrade far out of reach stays chained until the member gets close to it (the first three are always shown)
             item.classList.toggle('is-far', index > 2 && price != null && level === 0 && now.total < price * 0.25);
         });
         shopDots();
@@ -1409,16 +1468,18 @@
         const h = Math.floor(seconds / 3600), m = Math.round((seconds % 3600) / 60);
         return h >= 48 ? T('{n} j', '{n} d', { n: Math.round(h / 24) }) : T('{h} h {m} min', '{h} h {m} min', { h, m });
     }
-    const tip = document.createElement('div');
-    tip.className = 'xm-tip';
-    tip.hidden = true;
-    tip.setAttribute('role', 'tooltip');
-    tip.dataset.cutSkip = '';  // rewritten often: corners.js leaves it alone
-    document.body.appendChild(tip);
-    let tipItem = null;
     function tipHtml(item) {
+        if (item.dataset.info) return `<p class="is-info">${HG.esc(item.dataset.info)}</p>`;
         const key = item.dataset.key, u = VALUE[key];
         if (!u) return '';
+        // Still chained: nothing tells what it is, only when it opens
+        if (item.classList.contains('is-far')) {
+            const open = game.costs[key] * 0.25;
+            return `<h4>${HG.esc(T('Amélioration verrouillée', 'Locked upgrade'))}</h4><dl>`
+                + `<dt>${HG.esc(T('S’ouvre à', 'Opens at'))}</dt><dd>${HG.esc(T('{n} flocons au total', '{n} snowflakes in total', { n: big(open) }))}</dd>`
+                + `<dt>${HG.esc(T('Ton total', 'Your total'))}</dt><dd>${HG.esc(big(shown().total))}</dd></dl>`
+                + `<p>${HG.esc(T('Les chaînes tombent quand tu approches de son prix.', 'The chains fall off when you get close to its price.'))}</p>`;
+        }
         const levels = game.levels, level = levels[key] || 0, once = item.classList.contains('is-once');
         const now = ratesOf(levels), without = ratesOf({ ...levels, [key]: 0 });
         const tier = tierOf(level);
@@ -1454,7 +1515,7 @@
             rows.push([T('Achat', 'Purchase'), once ? T('Acquis', 'Owned') : T('Niveau maximum', 'Max level')]);
         }
         if (!once) {
-            notes += `<p>${HG.esc(T('Chaque niveau augmente aussi sa production de 2,8 % : ×2 tous les 25 niveaux.', 'Each level also raises its output by 2.8%: ×2 every 25 levels.'))}</p>`;
+            notes += `<p>${HG.esc(T('Chaque niveau augmente aussi sa production de 2,8 %.', 'Each level also raises its output by 2.8%.'))}</p>`;
         }
         const tierName = tier ? `<em>${HG.esc(TIERS[tier].name)}</em>` : '';
         return `<h4>${HG.esc(u.name)}${tierName}</h4><dl>`
@@ -1478,7 +1539,7 @@
         tip.hidden = false;
         tipPlace();
     }
-    function tipHide() { tipItem = null; tip.hidden = true; }
+    function tipHide() { tipItem?.classList.remove('is-open'); tipItem = null; tip.hidden = true; }
     items.forEach(item => {
         item.addEventListener('mouseenter', () => tipShow(item));
         item.addEventListener('mouseleave', tipHide);
@@ -1498,7 +1559,7 @@
         const picker = el('xmChatPicker');
         const pickBtn = el('xmChatEmoji');
         const note = el('xmChatNote');
-        const noteText = note.textContent;
+        const noteText = '';
         const EXTRA = { flake: ['....C....', '.C..C..C.', '..C.C.C..', '...CCC...', 'CCCCWCCCC', '...CCC...', '..C.C.C..', '.C..C..C.', '....C....'] };
         const rowsOf = key => SPRITES[key] || SHOP_ONLY[key] || EXTRA[key];
         const CODE = /:([a-z_]+)(?:\.([1-4]))?:/g;

@@ -7063,10 +7063,6 @@
   "Hiver",
   "Winter"
  ],
- "p2018": [
-  "Participant",
-  "Participant"
- ],
  "p2023": [
   "Le sablier enneigé",
   "The snowy hourglass"
@@ -7155,41 +7151,21 @@
   "{n} flocons récoltés ou plus",
   "{n} snowflakes collected or more"
  ],
- "p2045": [
-  "Top 1",
-  "Top 1"
- ],
  "p2046": [
   "1re place du classement",
   "1st place of the ranking"
- ],
- "p2047": [
-  "Top 2",
-  "Top 2"
  ],
  "p2048": [
   "2e place",
   "2nd place"
  ],
- "p2049": [
-  "Top 3",
-  "Top 3"
- ],
  "p2050": [
   "3e place",
   "3rd place"
  ],
- "p2051": [
-  "Top 4",
-  "Top 4"
- ],
  "p2052": [
   "4e place",
   "4th place"
- ],
- "p2053": [
-  "Top 5",
-  "Top 5"
  ],
  "p2054": [
   "5e place",
@@ -7543,10 +7519,6 @@
   "Sablier céleste niv. {n}",
   "Celestial hourglass lvl {n}"
  ],
- "p2151": [
-  "Tous ensemble",
-  "All together"
- ],
  "p2152": [
   "Le sablier enneigé : objectif commun atteint par tous les joueurs ({flakes} flocons récoltés).",
   "The snowy hourglass: shared goal reached by all the players ({flakes} snowflakes collected)."
@@ -7554,10 +7526,6 @@
  "p2153": [
   "Objectif commun",
   "Shared goal"
- ],
- "p2154": [
-  "Si tous les joueurs ensemble récoltent ce total avant la fin, chacun reçoit le badge « Tous ensemble ».",
-  "If all the players together collect this total before the end, everyone gets the « All together » badge."
  ],
  "p2155": [
   "{name} : palier {tier} !",
@@ -7570,10 +7538,6 @@
  "p2157": [
   "Palier {name} atteint : nouveau look dans le village !",
   "{name} tier reached: a new look in the village!"
- ],
- "p2158": [
-  "Chaque niveau augmente aussi sa production de 2,8 % : ×2 tous les 25 niveaux.",
-  "Each level also raises its output by 2.8%: ×2 every 25 levels."
  ],
  "p2159": [
   "Sablier céleste",
@@ -7690,5 +7654,69 @@
  "p2188": [
   "+{n} flocons par seconde",
   "+{n} snowflakes per second"
+ ],
+ "p2189": [
+  "Amélioration verrouillée",
+  "Locked upgrade"
+ ],
+ "p2190": [
+  "S’ouvre à",
+  "Opens at"
+ ],
+ "p2191": [
+  "{n} flocons au total",
+  "{n} snowflakes in total"
+ ],
+ "p2192": [
+  "Ton total",
+  "Your total"
+ ],
+ "p2193": [
+  "Les chaînes tombent quand tu approches de son prix.",
+  "The chains fall off when you get close to its price."
+ ],
+ "p2194": [
+  "Tous ensemble Neige {y}",
+  "All together Snow {y}"
+ ],
+ "p2195": [
+  "Top {n} Neige {y}",
+  "Top {n} Snow {y}"
+ ],
+ "p2196": [
+  "Participant Neige {y}",
+  "Participant Snow {y}"
+ ],
+ "p2197": [
+  "Si tous les joueurs ensemble récoltent ce total avant la fin, chacun reçoit le badge « Tous ensemble Neige {y} ».",
+  "If all the players together collect this total before the end, everyone gets the « All together Snow {y} » badge."
+ ],
+ "p2199": [
+  "Production /s",
+  "Production /s"
+ ],
+ "p2200": [
+  "Si l’objectif commun est atteint",
+  "If the shared goal is reached"
+ ],
+ "p2201": [
+  "Personne ne produit encore de flocons.",
+  "Nobody produces snowflakes yet."
+ ],
+ "p2202": [
+  "Chaque niveau augmente aussi sa production de 2,8 %.",
+  "Each level also raises its output by 2.8%."
+ ],
+ "p2203": [
+  "Abréviations",
+  "Short forms"
+ ],
+ "p2204": [
+  "Trier par production par seconde",
+  "Sort by production per second"
+ ],
+ "p2205": [
+  "Trier par total récolté",
+  "Sort by total collected"
  ]
 }
