@@ -1,5 +1,9 @@
 # Hourglass - WEB APP - CHANGELOG
 
+## Version 3.62.1 - Le Chat Flottant - 21/12/2026
+- **Modification** : le chat du Sablier enneigé devient une bulle flottante en bas à gauche, à ouvrir et fermer. Fermé, les nouveaux messages apparaissent quelques secondes en transparence ; ouvert, un panneau opaque aux couleurs de Noël, plus compact et lisible.
+- **Modification** : sous chaque amélioration, le gain affiché est maintenant le vrai gain de l'achat suivant (niveau, paliers et multiplicateurs compris), et il suit le mode ×1, ×10 ou Max.
+
 ## Version 3.62.0 - Le Chat Enneigé - 21/12/2026
 - **Ajout** : un chat en bas de la page du Sablier enneigé pour discuter entre joueurs connectés.
 - **Ajout** : des émojis pixel dans le chat : chaque amélioration achetée débloque son émoji, et les paliers débloquent ses variantes Améthyste, Or, Diamant et Mythique. Le flocon est offert à tous.

@@ -1653,5 +1653,10 @@
  "p2180": "Höchstens 12 Emojis pro Nachricht.",
  "p2181": "Du hast dieses Emoji noch nicht freigeschaltet.",
  "p2182": "Das Event ist vorbei: der Chat ist geschlossen.",
- "p2183": "Nachricht nicht gesendet, versuch es erneut."
+ "p2183": "Nachricht nicht gesendet, versuch es erneut.",
+ "p2184": "Chat schließen",
+ "p2185": "+{n} Flocke pro Klick",
+ "p2186": "+{n} Flocken pro Klick",
+ "p2187": "+{n} Flocke pro Sekunde",
+ "p2188": "+{n} Flocken pro Sekunde"
 }

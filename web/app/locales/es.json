@@ -1653,5 +1653,10 @@
  "p2180": "12 emojis como máximo por mensaje.",
  "p2181": "Todavía no has desbloqueado este emoji.",
  "p2182": "El evento ha terminado: el chat está cerrado.",
- "p2183": "Mensaje no enviado, inténtalo de nuevo."
+ "p2183": "Mensaje no enviado, inténtalo de nuevo.",
+ "p2184": "Cerrar el chat",
+ "p2185": "+{n} copo por clic",
+ "p2186": "+{n} copos por clic",
+ "p2187": "+{n} copo por segundo",
+ "p2188": "+{n} copos por segundo"
 }

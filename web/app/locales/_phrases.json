@@ -7670,5 +7670,25 @@
  "p2183": [
   "Message non envoyé, réessaie.",
   "Message not sent, try again."
+ ],
+ "p2184": [
+  "Fermer la discussion",
+  "Close the chat"
+ ],
+ "p2185": [
+  "+{n} flocon par clic",
+  "+{n} snowflake per click"
+ ],
+ "p2186": [
+  "+{n} flocons par clic",
+  "+{n} snowflakes per click"
+ ],
+ "p2187": [
+  "+{n} flocon par seconde",
+  "+{n} snowflake per second"
+ ],
+ "p2188": [
+  "+{n} flocons par seconde",
+  "+{n} snowflakes per second"
  ]
 }

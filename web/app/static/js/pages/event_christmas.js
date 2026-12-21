@@ -334,7 +334,17 @@
     }
     // Five times a second: only the figures that changed are written (no work for the browser otherwise)
     const setText = (node, text) => { if (node && node.textContent !== text) node.textContent = text; };
-    const parts = items.map(item => ({ cost: item.querySelector('[data-cost]'), level: item.querySelector('[data-level]'), once: item.classList.contains('is-once') }));
+    const parts = items.map(item => ({ cost: item.querySelector('[data-cost]'), level: item.querySelector('[data-level]'), once: item.classList.contains('is-once'),
+        what: item.querySelector('.xm-item-what') }));
+    // What the next purchase really adds (its levels, the tier growth and the multipliers owned), instead of the base value
+    function gainText(key, kind, levels, n, base) {
+        const next = ratesOf({ ...levels, [key]: (levels[key] || 0) + n });
+        const click = kind === 'click';
+        const gain = click ? next.click - base.click : next.second - base.second;
+        const shown = gain >= 10 ? big(gain) : fmtRate.format(gain);
+        if (click) return gain < 2 ? T('+{n} flocon par clic', '+{n} snowflake per click', { n: shown }) : T('+{n} flocons par clic', '+{n} snowflakes per click', { n: shown });
+        return gain < 2 ? T('+{n} flocon par seconde', '+{n} snowflake per second', { n: shown }) : T('+{n} flocons par seconde', '+{n} snowflakes per second', { n: shown });
+    }
     // Buy one level, ten (all must be affordable), or as many as the snowflakes pay for
     const GROWTH = parseFloat(root.dataset.growth) || 1.14;
     const MAX_LEVEL = parseInt(root.dataset.maxLevel, 10) || 100;
@@ -380,12 +390,14 @@
         }
         setNum(el('xmPerClick'), rate(game.per_click), game.per_click);
         setNum(el('xmPerSecond'), rate(game.per_second), game.per_second);
+        const base = ratesOf(game.levels);
         items.forEach((item, index) => {
             const key = item.dataset.key;
             const price = game.costs[key];
             const level = game.levels[key] || 0;
             const part = parts[index];
             const want = plan(key, level, price, now.flakes, part.once);
+            if (!part.once && price != null && want.n) setText(part.what, gainText(key, item.dataset.kind, game.levels, want.n, base));
             if (price == null) setNum(part.cost, part.once ? T('Acquis', 'Owned') : T('Max', 'Max'), 0);
             else setNum(part.cost, big(want.price), want.price);
             setText(part.level, part.once ? '' : ((level ? T('niv. {n}', 'lvl {n}', { n: level }) : '') + (price != null && want.n > 1 ? ' → ' + (level + want.n) : '')));
@@ -1527,31 +1539,86 @@
             parts.push(HG.esc(body.slice(at)));
             text += body.slice(at);
             // Only a few emoji and no text: drawn bigger
-            const size = !text.trim() && count && count <= 3 ? 34 : 20;
-            return { html: parts.join('').replace(/\u0000([a-z_]+)\.(\d)/g, (m, key, tier) => emojiTag(key, Number(tier), size)), jumbo: size > 20 };
+            const size = !text.trim() && count && count <= 3 ? 30 : 16;
+            return { html: parts.join('').replace(/\u0000([a-z_]+)\.(\d)/g, (m, key, tier) => emojiTag(key, Number(tier), size)), jumbo: size > 16 };
         }
-        function line(m) {
+        // Messages of the same player within 5 minutes follow each other without repeating the name and avatar
+        const SAME_RUN_MS = 5 * 60 * 1000;
+        function line(m, prev) {
             const b = bodyHtml(m.body);
+            const run = prev && prev.dataset.user === m.user_id && Date.parse(m.at) - Number(prev.dataset.at) < SAME_RUN_MS;
             const del = m.mine || admin ? `<button type="button" class="xm-chat-del" data-del="${m.id}" title="${HG.esc(T('Supprimer le message', 'Delete the message'))}" aria-label="${HG.esc(T('Supprimer le message', 'Delete the message'))}">×</button>` : '';
-            return `<li class="xm-chat-msg${m.mine ? ' is-me' : ''}" data-id="${m.id}">
-                <img src="${HG.esc(m.avatar || '/static/images/base_avatar_big.png')}" alt="" loading="lazy" width="28" height="28" data-fallback="/static/images/base_avatar_big.png">
-                <div class="xm-chat-main"><div class="xm-chat-head"><a href="/profile/${HG.esc(m.user_id)}">${HG.esc(m.name)}</a><time>${clock.format(new Date(m.at))}</time>${del}</div>
-                <p class="xm-chat-body${b.jumbo ? ' is-jumbo' : ''}">${b.html}</p></div></li>`;
+            const head = run ? '' : `<img src="${HG.esc(m.avatar || '/static/images/base_avatar_big.png')}" alt="" loading="lazy" width="24" height="24" data-fallback="/static/images/base_avatar_big.png">
+                <div class="xm-chat-head"><a href="/profile/${HG.esc(m.user_id)}">${HG.esc(m.name)}</a><time>${clock.format(new Date(m.at))}</time></div>`;
+            return `<li class="xm-chat-msg${m.mine ? ' is-me' : ''}${run ? ' is-run' : ''}" data-id="${m.id}" data-user="${HG.esc(m.user_id)}" data-at="${Date.parse(m.at)}">
+                ${head}<p class="xm-chat-body${b.jumbo ? ' is-jumbo' : ''}">${b.html}</p>${del}</li>`;
         }
-        function add(data) {
+        // Closed chat: the new messages of the others float over the page for a few seconds, in transparency
+        const ghosts = el('xmChatGhosts');
+        const unreadBadge = el('xmChatUnread');
+        let unread = 0;
+        function ghost(m) {
+            const b = bodyHtml(m.body);
+            const node = document.createElement('div');
+            node.className = 'xm-chat-ghost';
+            node.innerHTML = `<b>${HG.esc(m.name)}</b><span class="xm-chat-body${b.jumbo ? ' is-jumbo' : ''}">${b.html}</span>`;
+            ghosts.appendChild(node);
+            while (ghosts.children.length > 3) ghosts.firstElementChild.remove();
+            setTimeout(() => node.classList.add('is-out'), 6000);
+            setTimeout(() => node.remove(), 6600);
+        }
+        function setUnread(n) {
+            unread = n;
+            unreadBadge.hidden = !n;
+            unreadBadge.textContent = n > 9 ? '9+' : String(n);
+        }
+        function add(data, first) {
             if (!data) return;
-            (data.removed || []).forEach(id => list.querySelector(`[data-id="${id}"]`)?.remove());
+            (data.removed || []).forEach(id => {
+                const gone = list.querySelector(`[data-id="${id}"]`);
+                if (!gone) return;
+                // The next message of the same run gets the name and avatar back
+                const next = gone.nextElementSibling;
+                gone.remove();
+                if (next && next.classList.contains('is-run')) next.outerHTML = next.outerHTML.replace(' is-run', ' is-run-lost');
+            });
             const fresh = (data.messages || []).filter(m => m.id > lastId && !list.querySelector(`[data-id="${m.id}"]`));
-            if (fresh.length) {
-                const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
-                list.querySelector('.xm-chat-empty')?.remove();
-                list.insertAdjacentHTML('beforeend', fresh.map(line).join(''));
-                lastId = Math.max(lastId, ...fresh.map(m => m.id));
-                // Keep the last 150 messages on the page
-                while (list.children.length > 150) list.firstElementChild.remove();
-                if (atEnd || fresh.some(m => m.mine)) list.scrollTop = list.scrollHeight;
+            if (!fresh.length) return;
+            const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
+            list.querySelector('.xm-chat-empty')?.remove();
+            fresh.forEach(m => list.insertAdjacentHTML('beforeend', line(m, list.lastElementChild)));
+            lastId = Math.max(lastId, ...fresh.map(m => m.id));
+            // Keep the last 150 messages on the page
+            while (list.children.length > 150) list.firstElementChild.remove();
+            if (atEnd || fresh.some(m => m.mine)) list.scrollTop = list.scrollHeight;
+            if (!first && !isOpen()) {
+                const others = fresh.filter(m => !m.mine);
+                others.slice(-3).forEach(ghost);
+                if (others.length) setUnread(unread + others.length);
             }
         }
+        // Open / closed, kept from one visit to the next
+        const panel = el('xmChatPanel');
+        const toggle = el('xmChatToggle');
+        const isOpen = () => !panel.hidden;
+        function setOpen(open) {
+            panel.hidden = !open;
+            box.classList.toggle('is-open', open);
+            toggle.setAttribute('aria-expanded', String(open));
+            try { localStorage.setItem('xmChatOpen', open ? '1' : '0'); } catch (e) { /* private mode */ }
+            if (open) {
+                setUnread(0);
+                ghosts.textContent = '';
+                list.scrollTop = list.scrollHeight;
+                if (window.matchMedia('(hover: hover)').matches) input.focus();
+            } else {
+                picker.hidden = true;
+                pickBtn.setAttribute('aria-expanded', 'false');
+            }
+        }
+        toggle.addEventListener('click', () => setOpen(!isOpen()));
+        el('xmChatClose').addEventListener('click', () => { setOpen(false); toggle.focus(); });
+        try { if (localStorage.getItem('xmChatOpen') === '1') setOpen(true); } catch (e) { /* private mode */ }
         function setEmoji(items) {
             emoji = items || emoji;
             known = new Set(emoji.map(e => e.code));
@@ -1571,7 +1638,7 @@
                         ? T('{name} · palier {tier} (niveau {n})', '{name} · {tier} tier (level {n})', { name: nameOf(e.key), tier: tierName(e.tier), n: TIER_AT[e.tier - 1] })
                         : nameOf(e.key);
                     const title = e.open ? what : T('Verrouillé : {what}', 'Locked: {what}', { what });
-                    return `<button type="button" class="xm-chat-pick${e.open ? '' : ' is-locked'}${e.tier ? ' t' + e.tier : ''}" data-code="${HG.esc(e.code)}" title="${HG.esc(title)}" aria-label="${HG.esc(title)}"${e.open ? '' : ' aria-disabled="true"'}>${emojiTag(e.key, e.tier, 22)}</button>`;
+                    return `<button type="button" class="xm-chat-pick${e.open ? '' : ' is-locked'}${e.tier ? ' t' + e.tier : ''}" data-code="${HG.esc(e.code)}" title="${HG.esc(title)}" aria-label="${HG.esc(title)}"${e.open ? '' : ' aria-disabled="true"'}>${emojiTag(e.key, e.tier, 20)}</button>`;
                 }).join('')}</div>`).join('') + '</div>';
         }
         function load() {
@@ -1579,7 +1646,7 @@
                 if (!data) return;
                 admin = !!data.admin;
                 setEmoji(data.emoji);
-                add(data);
+                add(data, true);
                 list.scrollTop = list.scrollHeight;
             }).catch(() => {});
         }
@@ -1640,11 +1707,12 @@
             const del = event.target.closest('[data-del]');
             if (!del) return;
             post(`/sablier-enneige/chat/${del.dataset.del}/delete`, {}).then(data => {
-                if (data.removed) del.closest('.xm-chat-msg')?.remove();
+                if (data.removed) add({ removed: [Number(del.dataset.del)] });
             }).catch(() => {});
         });
         document.addEventListener('keydown', event => {
-            if (event.key === 'Escape' && !picker.hidden) { picker.hidden = true; pickBtn.setAttribute('aria-expanded', 'false'); }
+            if (event.key !== 'Escape') return;
+            if (!picker.hidden) { picker.hidden = true; pickBtn.setAttribute('aria-expanded', 'false'); } else if (isOpen() && box.contains(document.activeElement)) { setOpen(false); toggle.focus(); }
         });
         load();
         setInterval(poll, 5000);

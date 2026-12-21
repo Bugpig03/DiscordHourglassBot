@@ -181,20 +181,28 @@
     </div>
 
     {% if status == 'open' and me %}
-    <!-- Chat of the players: plain text and the pixel emoji of what each one unlocked (app/events/chat.py) -->
-    <section class="xm-panel xm-chat" id="xmChat" data-cut-skip>
-        <h2 class="xm-h2">{{ pixel_icon('chat', 16) }} {{ tr('Discussion', 'Chat') }} <small>{{ tr('entre joueurs de l’événement', 'between the event players') }}</small></h2>
-        <ol class="xm-chat-list" id="xmChatList" aria-live="polite">
-            <li class="xm-chat-empty">{{ tr('Personne n’a encore écrit. Lance la conversation !', 'Nobody has written yet. Start the conversation!') }}</li>
-        </ol>
-        <div class="xm-chat-picker" id="xmChatPicker" hidden></div>
-        <form class="xm-chat-form" id="xmChatForm" autocomplete="off">
-            <button type="button" class="xm-chat-emoji" id="xmChatEmoji" aria-expanded="false" aria-controls="xmChatPicker" title="{{ tr('Émojis pixel débloqués', 'Unlocked pixel emoji') }}">{{ pixel_icon('snowflake', 16) }}</button>
-            <input type="text" id="xmChatInput" maxlength="400" placeholder="{{ tr('Écris un message…', 'Write a message…') }}" aria-label="{{ tr('Message', 'Message') }}">
-            <button type="submit" class="xm-chat-send">{{ tr('Envoyer', 'Send') }}</button>
-        </form>
-        <p class="xm-chat-note" id="xmChatNote">{{ tr('Débloque des émojis en achetant des améliorations, et leurs variantes Améthyste, Or, Diamant et Mythique avec les paliers. Reste sympa : l’équipe peut supprimer les messages.', 'Unlock emoji by buying upgrades, and their Amethyst, Gold, Diamond and Mythic variants with the tiers. Be nice: the team can delete messages.') }}</p>
-    </section>
+    <!-- Chat of the players, floating at the bottom left: closed, new messages show briefly in transparency; open, an
+         opaque panel. Plain text and the pixel emoji of what each one unlocked (app/events/chat.py) -->
+    <aside class="xm-chat" id="xmChat" data-cut-skip>
+        <div class="xm-chat-ghosts" id="xmChatGhosts" aria-hidden="true"></div>
+        <div class="xm-chat-panel" id="xmChatPanel" role="dialog" aria-label="{{ tr('Discussion', 'Chat') }}" hidden>
+            <header class="xm-chat-top">
+                <span class="xm-chat-title">{{ pixel_icon('chat', 14) }}{{ tr('Discussion', 'Chat') }}<small>{{ tr('entre joueurs de l’événement', 'between the event players') }}</small></span>
+                <button type="button" class="xm-chat-close" id="xmChatClose" aria-label="{{ tr('Fermer la discussion', 'Close the chat') }}">×</button>
+            </header>
+            <ol class="xm-chat-list" id="xmChatList" aria-live="polite">
+                <li class="xm-chat-empty">{{ tr('Personne n’a encore écrit. Lance la conversation !', 'Nobody has written yet. Start the conversation!') }}</li>
+            </ol>
+            <div class="xm-chat-picker" id="xmChatPicker" hidden></div>
+            <form class="xm-chat-form" id="xmChatForm" autocomplete="off">
+                <button type="button" class="xm-chat-emoji" id="xmChatEmoji" aria-expanded="false" aria-controls="xmChatPicker" title="{{ tr('Émojis pixel débloqués', 'Unlocked pixel emoji') }}">{{ pixel_icon('snowflake', 14) }}</button>
+                <input type="text" id="xmChatInput" maxlength="400" placeholder="{{ tr('Écris un message…', 'Write a message…') }}" aria-label="{{ tr('Message', 'Message') }}">
+                <button type="submit" class="xm-chat-send" aria-label="{{ tr('Envoyer', 'Send') }}" title="{{ tr('Envoyer', 'Send') }}"><svg width="14" height="14" viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M0 0h2v1h2v1h2v1h1v1h-1v1h-2v1h-2v1h-2v-3h3v-1h-3z"/></svg></button>
+            </form>
+            <p class="xm-chat-note" id="xmChatNote">{{ tr('Débloque des émojis en achetant des améliorations, et leurs variantes Améthyste, Or, Diamant et Mythique avec les paliers. Reste sympa : l’équipe peut supprimer les messages.', 'Unlock emoji by buying upgrades, and their Amethyst, Gold, Diamond and Mythic variants with the tiers. Be nice: the team can delete messages.') }}</p>
+        </div>
+        <button type="button" class="xm-chat-toggle" id="xmChatToggle" aria-expanded="false" aria-controls="xmChatPanel">{{ pixel_icon('chat', 14) }}<span>{{ tr('Discussion', 'Chat') }}</span><b class="xm-chat-unread" id="xmChatUnread" hidden></b></button>
+    </aside>
     {% endif %}
 </div>
 <script src="{{ url_for('static', filename='js/pages/event_christmas.js', v=asset_version('js/pages/event_christmas.js')) }}" defer></script>

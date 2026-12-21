@@ -3,6 +3,10 @@
 English version of the changelog, posted with the French one in the patch notes of the official Discord server.
 Older versions only exist in French (CHANGELOG.md).
 
+## Version 3.62.1 - The Floating Chat - 21/12/2026
+- **Changed**: The Snowy Hourglass chat becomes a floating bubble at the bottom left that you open and close. Closed, new messages show for a few seconds in transparency; open, an opaque panel in Christmas colors, more compact and easier to read.
+- **Changed**: under each upgrade, the gain shown is now the real gain of the next purchase (level, tiers and multipliers included), and it follows the ×1, ×10 or Max mode.
+
 ## Version 3.62.0 - The Snowy Chat - 21/12/2026
 - **Added**: a chat at the bottom of The Snowy Hourglass page to talk with the other signed-in players.
 - **Added**: pixel emoji in the chat: each upgrade you buy unlocks its emoji, and the tiers unlock its Amethyst, Gold, Diamond and Mythic variants. The snowflake is free for everyone.
