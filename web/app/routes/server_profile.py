@@ -98,10 +98,12 @@ def server(server_id: str):
 def api_live_server(server_id: int):
     """The live figures of a server page (app/live.py): voice time, messages, voice of the last 30 days and the
     presence breakdown. A private server shows its totals only to a visitor who is not one of its members."""
-    from app.live import open_sessions, respond
+    from app.live import member_key, open_sessions, open_sessions_by_user, respond
     if get_servername_by_server_id(server_id) is None:
         abort(404)
     details = can_see_server(server_id)
+    # who is in voice right now stays for the members of the server (same rule as the green rings of the list)
+    members_live = details and can_view_server_private_data(server_id)
 
     def compute() -> dict:
         open_secs, open_count = open_sessions(server_id=server_id)
@@ -112,9 +114,18 @@ def api_live_server(server_id: int):
             out["voice_30d_secs"] = int(get_server_activity_sum_last_X_days(server_id, 30)["seconds"])
             counts, _ = server_presence_counts(server_id)
             out.update({f"p_{k}": int(v or 0) for k, v in counts.items()})
+        if members_live:
+            # each member in voice: their all-time voice here, open session included, and their open sessions
+            live = open_sessions_by_user(server_id)
+            done = dict(Stats.select(Stats.user_id, Stats.seconds)
+                        .where((Stats.server_id == server_id) & Stats.user_id.in_(list(live))).tuples()) if live else {}
+            for uid, (secs, n) in live.items():
+                key = member_key(uid)
+                out[key] = int(done.get(uid) or 0) + secs
+                out[key[:-5] + "_n"] = n
         return out
 
-    return respond(("server", server_id, details), compute)
+    return respond(("server", server_id, details, members_live), compute)
 
 
 REPORT_PAGE_CACHE_SECONDS = 600

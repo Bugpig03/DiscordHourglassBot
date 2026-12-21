@@ -129,7 +129,7 @@
                     <img src="{{ u.avatar or url_for('static', filename='images/base_avatar_big.png') }}" alt="">
                     <span>{{ u.username }}</span>{{ owner_tag(u.user_id, server_owner_id) }}
                 </a>
-                <span class="sp-top-hours t-voice" data-tip="{{ u.formatted_time }}"><b>{{ u.time_spent | num(1) }} h</b> {{ tr('en vocal', 'in voice') }}</span>
+                <span class="sp-top-hours t-voice" data-tip="{{ u.formatted_time }}"><b{% if u.live_sessions %} data-live-hours="m{{ u.user_id }}_secs" data-live-sessions-key="m{{ u.user_id }}_n" data-live-sessions="{{ u.live_sessions }}" data-secs="{{ u.seconds }}"{% endif %}>{{ u.time_spent | num(1) }} h</b> {{ tr('en vocal', 'in voice') }}</span>
                 <span class="sp-top-msgs t-msg"><b>{{ u.messages_count | num }}</b> {{ tr('messages', 'messages') }}</span>
             </li>
             {% endfor %}

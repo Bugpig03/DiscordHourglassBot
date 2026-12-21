@@ -147,6 +147,19 @@ def load_users_from_server(server_id: str | int, search_query: str = "", lang: s
     )
 
     all_members = list(query)
+    # The voice sessions still open count right away, like in the server total: a member in voice for the first time
+    # here is listed at once, the others with the time already spent in the session
+    from app.live import open_sessions_by_user
+    live = {uid: v for uid, v in open_sessions_by_user(int(server_id)).items() if uid != HOURGLASS_BOT_ID}
+    known = {int(row["user_id"]) for row in all_members}
+    newcomers = [uid for uid in live if uid not in known]
+    if newcomers:
+        names = {u.user_id: (u.username, u.avatar) for u in
+                 Users.select(Users.user_id, Users.username, Users.avatar).where(Users.user_id.in_(newcomers))}
+        all_members += [{"user_id": uid, "seconds": 0, "messages": 0, "username": names.get(uid, (None, None))[0],
+                         "avatar": names.get(uid, (None, None))[1]} for uid in newcomers]
+    for row in all_members:
+        row["seconds"] = (row["seconds"] or 0) + live.get(int(row["user_id"]), (0, 0))[0]
     # Level on the server: always from the all-time figures, whatever the period shown
     alltime = {row["user_id"]: (row["seconds"] or 0, row["messages"] or 0) for row in all_members}
     if period != "all":
@@ -160,6 +173,8 @@ def load_users_from_server(server_id: str | int, search_query: str = "", lang: s
             for r in ranking
             if int(r["user_id"]) in by_id and ((r["seconds"] or 0) or (r["messages"] or 0))
         ]
+        # the ranking only knows the members with figures here: the newcomers in voice come with their session
+        all_members += [{**by_id[uid], "seconds": live[uid][0], "messages": 0} for uid in newcomers]
     if not show_bots:
         bots = get_bot_user_ids()
         if bots:
@@ -203,14 +218,7 @@ def load_users_from_server(server_id: str | int, search_query: str = "", lang: s
         )
         global_map = {g.user_id: (g.tot_sec or 0, g.tot_msg or 0) for g in global_stats}
 
-    active_voice_ids = set()
-    try:
-        active_voice_query = VoiceSessions.select(VoiceSessions.user_id).where(
-            (VoiceSessions.server_id == int(server_id)) & (VoiceSessions.left_at.is_null(True))
-        )
-        active_voice_ids = {v.user_id for v in active_voice_query}
-    except Exception:
-        pass
+    active_voice_ids = set(live)
 
     # Fetch all member presences in one query instead of one query per member
     presence_by_user = {}
@@ -246,6 +254,9 @@ def load_users_from_server(server_id: str | int, search_query: str = "", lang: s
             "total_xp": xp_info["total_xp"],
             "presence": format_presence(presence_by_user.get(row["user_id"])) if has_server_access else None,
             "is_in_voice": (row["user_id"] in active_voice_ids) if has_server_access else False,
+            # the voice hours shown grow while the member is in voice (static/js/live-figures.js): all-time figures only
+            "live_sessions": live.get(int(row["user_id"]), (0, 0))[1] if has_server_access and period == "all" else 0,
+            "seconds": seconds,
         })
     return result
 

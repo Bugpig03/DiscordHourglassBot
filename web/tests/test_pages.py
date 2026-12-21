@@ -118,6 +118,41 @@ class Pages(unittest.TestCase):
         d = self.client.get(f"/api/live/server/{PUBLIC_SERVER}").get_json()
         self.assertTrue(any(k.startswith("p_") for k in d), d)
 
+    def test_members_in_voice_counted_at_once(self):
+        """The open voice sessions count in the members list right away, like in the server total: a member in voice
+        for the first time on the server is listed, and the members' hours grow in the live figures."""
+        from app.database import db
+        from app.pages.server import load_users_from_server
+        db.execute_sql("INSERT INTO users (user_id, username) VALUES (1004, 'dave')")
+        db.execute_sql("INSERT INTO voice_sessions (user_id, server_id, channel_id, joined_at, duration_seconds, "
+                       "last_heartbeat) VALUES (1004, %s, 3002, NOW() - INTERVAL '1 hour', 0, NOW())", (PUBLIC_SERVER,))
+        try:
+            for period in ("all", "7d"):
+                with self.subTest(period=period):
+                    rows = {int(r["user_id"]): r for r in load_users_from_server(PUBLIC_SERVER, period=period,
+                                                                                    has_server_access=True)}
+                    self.assertIn(1004, rows)
+                    self.assertGreaterEqual(rows[1004]["seconds"], 3600)
+                    self.assertTrue(rows[1004]["is_in_voice"])
+            rows = {int(r["user_id"]): r for r in load_users_from_server(PUBLIC_SERVER, has_server_access=True)}
+            self.assertEqual(rows[ADMIN_ID]["live_sessions"], 1)  # the open session of the seed
+
+            # a visitor does not learn who is in voice
+            d = self.client.get(f"/api/live/server/{PUBLIC_SERVER}").get_json()
+            self.assertFalse(any(k.startswith("m") and k.endswith("_secs") for k in d), d)
+            login(self.client)
+            with self.client.session_transaction() as session:
+                session["guild_ids"] = [str(PUBLIC_SERVER)]  # a member of the server
+            d = self.client.get(f"/api/live/server/{PUBLIC_SERVER}").get_json()
+            self.assertGreaterEqual(d["m1004_secs"], 3600)
+            self.assertEqual(d["m1004_n"], 1)
+            self.assertGreaterEqual(d[f"m{ADMIN_ID}_secs"], 36000)
+            page = self.client.get(f"/server/{PUBLIC_SERVER}").get_data(as_text=True)
+            self.assertIn('data-live-hours="m1004_secs"', page)  # the row of the newcomer grows on the page
+        finally:
+            db.execute_sql("DELETE FROM voice_sessions WHERE user_id = 1004")
+            db.execute_sql("DELETE FROM users WHERE user_id = 1004")
+
     def test_admin_closed_to_visitors(self):
         for url in ADMIN_PAGES:
             with self.subTest(url=url):
