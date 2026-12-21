@@ -61,7 +61,7 @@
     let rankingAt = performance.now();
     const rankLine = (p, meId) => `<li class="xm-rank${p.rank <= 5 ? ' is-top' : ''}${meId && p.user_id === meId ? ' is-me' : ''}">
             <span class="xm-rank-place">${p.rank}</span>
-            <img src="${HG.esc(p.avatar || '/static/images/base_avatar_big.png')}" alt="" loading="lazy" width="32" height="32" data-fallback="/static/images/base_avatar_big.png">
+            <span class="xm-rank-av"><img src="${HG.esc(p.avatar || '/static/images/base_avatar_big.png')}" alt="" loading="lazy" width="32" height="32" data-fallback="/static/images/base_avatar_big.png">${p.online ? `<i class="xm-rank-on" title="${HG.esc(T('En ligne sur le jeu', 'Playing right now'))}"></i>` : ''}</span>
             <a class="xm-rank-name" href="/profile/${HG.esc(p.user_id)}">${HG.esc(p.name)}</a>
             <span class="xm-rank-score"><span class="xm-rank-total" data-total="${p.total}" data-rate="${p.rate}"></span>${p.rate ? `<small class="xm-rank-rate" data-rate="${p.rate}"></small>` : ''}</span></li>`;
     // Overtaken, or overtaking someone: a short message naming the player who really changed side (it was below
@@ -94,7 +94,8 @@
         html += around.map(p => rankLine(p, meId)).join('');
         rankingList.innerHTML = html;
         overtakes(data);
-        rankingCount.textContent = T('{n} joueurs', '{n} players', { n: fmt.format(data.players) });
+        rankingCount.textContent = T('{n} joueurs', '{n} players', { n: fmt.format(data.players) })
+            + (data.online ? ' · ' + T('{n} en ligne', '{n} online', { n: fmt.format(data.online) }) : '');
         rankingAt = performance.now();
         rankingList.querySelectorAll('.xm-rank-rate').forEach(el => { el.textContent = '+' + big(parseFloat(el.dataset.rate)) + '/s'; });
         rankingTick();
@@ -722,7 +723,8 @@
     function apply(data) {
         if (!data || data.flakes == null) return;
         game = data;
-        predicted = 0;
+        // The server counted everything sent: what stays on top of its answer is the clicks not sent yet
+        predicted = pending * data.per_click;
         if (typeof goldPlan === 'function') goldPlan(data);
         lastSync = performance.now();
         if (data.place != null || data.players != null) {
@@ -741,17 +743,35 @@
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': root.dataset.csrf },
             body: JSON.stringify(body),
-        }).then(r => (r.status === 401 ? location.reload() : r.json()));
+        }).then(r => {
+            if (r.status === 401) { location.reload(); throw new Error('login'); }
+            if (!r.ok && r.status !== 400 && r.status !== 409) throw new Error('http ' + r.status);
+            return r.json();
+        });
     }
 
     // Clicks: counted at once, sent every 3 seconds (and when the page is left)
-    let syncing = false;
-    function sync(force) {
-        if (syncing || (!pending && !force)) return;
+    // The requests to the server go one after the other: a purchase never crosses a sync, and the answers are
+    // applied in the order they were asked. The clicks of a request that fails are kept for the next one.
+    let chain = Promise.resolve();
+    let inFlight = 0;
+    function queue(task) {
+        inFlight += 1;
+        const run = chain.then(task);
+        chain = run.catch(() => {}).finally(() => { inFlight -= 1; });
+        return run;
+    }
+    function sendClicks() {
         const clicks = pending;
         pending = 0;
-        syncing = true;
-        post('/sablier-enneige/sync', { clicks }).then(data => {
+        return post('/sablier-enneige/sync', { clicks }).then(data => {
+            if (!data || data.flakes == null) throw new Error('sync');
+            return { data, clicks };
+        }).catch(error => { pending += clicks; throw error; });
+    }
+    function sync(force) {
+        if (inFlight || (!pending && !force)) return;
+        queue(() => sendClicks().then(({ data, clicks }) => {
             apply(data);
             // The server keeps at most 15 clicks per second: the others are not counted
             if (data && data.accepted != null && data.accepted < clicks) {
@@ -760,11 +780,12 @@
                 clearTimeout(hint._t);
                 hint._t = setTimeout(() => { hint.hidden = true; }, 4000);
             }
-        }).catch(() => { pending += clicks; }).finally(() => { syncing = false; });
+        })).catch(() => {});
     }
     setInterval(() => sync(false), 3000);
-    setInterval(() => sync(true), 30000);  // production and place, even without clicking
-    document.addEventListener('visibilitychange', () => { if (document.hidden) sync(false); });
+    setInterval(() => { if (!document.hidden) sync(true); }, 30000);  // production, place and "online", even without clicking
+    // Hidden: the clicks go now. Shown again: a sync right away, so the member is back online in the ranking
+    document.addEventListener('visibilitychange', () => sync(!document.hidden));
     window.addEventListener('pagehide', () => {
         if (!pending) return;
         fetch('/sablier-enneige/sync', {
@@ -774,6 +795,12 @@
         });
     });
 
+    // The hourglass squashes under the click (Web Animations: no forced layout, unlike restarting a CSS class)
+    const hgSprite = button.querySelector('.xm-sprite');
+    function hit() {
+        if (reduceMotion || !hgSprite || !hgSprite.animate) return;
+        hgSprite.animate([{ transform: 'none' }, { transform: 'scale(0.94) rotate(-2deg)' }, { transform: 'none' }], { duration: 180, easing: 'ease' });
+    }
     function burst(x, y, amount) {
         if (reduceMotion) return;
         const plus = document.createElement('span');
@@ -798,6 +825,12 @@
     const combo = el('xmCombo');
     const recent = [];
     let sessionClicks = 0;
+    // Position of the hourglass, measured again only after a scroll or a resize (reading it after each click's
+    // changes made the browser lay out the whole page again, which stuttered while scrolling)
+    let hgBox = null;
+    const hourglassBox = () => hgBox || (hgBox = button.getBoundingClientRect());
+    window.addEventListener('scroll', () => { hgBox = null; }, { passive: true });
+    window.addEventListener('resize', () => { hgBox = null; });
     function bigBurst() {
         if (reduceMotion) return;
         const box = button.getBoundingClientRect();
@@ -837,13 +870,11 @@
         }
         pending += 1;
         predicted += game.per_click;
-        const box = button.getBoundingClientRect();
+        const box = hourglassBox();
         const x = e.clientX ? e.clientX - box.left : box.width / 2;
         const y = e.clientY ? e.clientY - box.top : box.height / 2;
         burst(x, y, game.per_click);
-        button.classList.remove('is-hit');
-        void button.offsetWidth;
-        button.classList.add('is-hit');
+        hit();
         render();
     });
 
@@ -851,10 +882,9 @@
         if (item.disabled) return;
         item.disabled = true;
         // Pending clicks first, so the server counts them before the purchase
-        const clicks = pending;
-        pending = 0;
-        post('/sablier-enneige/sync', { clicks }).then(apply)
-            .then(() => post('/sablier-enneige/buy', { key: item.dataset.key, amount: item.classList.contains('is-once') ? 1 : buyMode === 'max' ? 'max' : Number(buyMode) }))
+        const amount = item.classList.contains('is-once') ? 1 : buyMode === 'max' ? 'max' : Number(buyMode);
+        queue(() => sendClicks().then(({ data }) => apply(data))
+            .then(() => post('/sablier-enneige/buy', { key: item.dataset.key, amount })))
             .then(data => {
                 apply.fresh = item.dataset.key;
                 apply(data);
@@ -1171,10 +1201,8 @@
             clearTimeout(gone);
             node.disabled = true;
             node.classList.add('is-caught');
-            const clicks = pending;
-            pending = 0;
-            post('/sablier-enneige/sync', { clicks }).then(apply)
-                .then(() => post('/sablier-enneige/golden', {}))
+            queue(() => sendClicks().then(({ data }) => apply(data))
+                .then(() => post('/sablier-enneige/golden', {})))
                 .then(data => {
                     if (data && !data.error) {
                         apply(data);

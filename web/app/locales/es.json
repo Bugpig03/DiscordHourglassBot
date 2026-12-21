@@ -1614,5 +1614,7 @@
  "p2140": "¡Rango {name} alcanzado: esta mejora produce ×2!",
  "p2141": "Compra",
  "p2142": "Nivel máximo",
- "p2143": "Próximo rango: {name} en el nivel {n}, esta mejora produce ×2."
+ "p2143": "Próximo rango: {name} en el nivel {n}, esta mejora produce ×2.",
+ "p2144": "{n} en línea",
+ "p2145": "Jugando ahora mismo"
 }

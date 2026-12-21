@@ -1,5 +1,10 @@
 # Hourglass - Discord BOT - CHANGELOG
 
+## Version 3.15.5 - Bot Plus Léger - 19/12/2026
+
+- **Modification** : le bot garde moins de connexions ouvertes à la base de données, ce qui rend le site plus fiable.
+- **Modification** : version 3.15.4, du code rangé en coulisses, sans changement visible.
+
 ## Version 3.15.3 - Coulisses du Bot - 12/12/2026
 
 - **Modification** : versions 3.15.1 et 3.15.2, des travaux en coulisses, sans changement visible :

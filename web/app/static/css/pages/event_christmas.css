@@ -752,3 +752,13 @@ html[data-theme="light"] .xm-tip dt, html[data-theme="light"] .xm-tip p { color:
 .xm-timer strong { display: inline-block; min-width: 8.5em; font-variant-numeric: tabular-nums; text-align: left; }
 /* Figures with digits of the same width: the counters no longer shake while they count */
 .xm-flakes span, .xm-rates b, .xm-me b, .xm-rank-total { font-variant-numeric: tabular-nums; }
+
+/* ================================================================ v12: who is playing right now, readable "+N" */
+.xm-rank-av { position: relative; flex-shrink: 0; width: 32px; height: 32px; }
+.xm-rank-on { position: absolute; right: -2px; bottom: -2px; width: 11px; height: 11px; border-radius: 50%;
+    background: #3ddc84; box-shadow: 0 0 0 2px var(--ar-panel-2), 0 0 8px rgba(61, 220, 132, 0.7); animation: xm-on 2s ease-in-out infinite; }
+@keyframes xm-on { 50% { box-shadow: 0 0 0 2px var(--ar-panel-2), 0 0 2px rgba(61, 220, 132, 0.3); } }
+@media (prefers-reduced-motion: reduce) { .xm-rank-on { animation: none; } }
+/* The "+N" over the white snow and the pale hourglass: gold with a dark outline instead of white */
+.xm-plus, .xm-made { color: #ffd23f;
+    text-shadow: -1px -1px 0 #1b1b24, 1px -1px 0 #1b1b24, -1px 1px 0 #1b1b24, 1px 1px 0 #1b1b24, 0 2px 0 #1b1b24, 0 0 8px rgba(0, 0, 0, 0.35); }

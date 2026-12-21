@@ -305,7 +305,7 @@ def golden(user_id: int) -> tuple[dict, str | None]:
 
 # Live total of a player: what was saved plus what the village made since the last visit (the page may be closed)
 _LIVE = ("p.total + p.per_second * GREATEST(0, EXTRACT(EPOCH FROM (%(until)s - GREATEST(p.last_tick, %(start)s)))::float8)")
-_RANKED = ("WITH r AS (SELECT p.user_id, " + _LIVE + " AS score, p.per_second, p.total_at FROM event_players p "
+_RANKED = ("WITH r AS (SELECT p.user_id, " + _LIVE + " AS score, p.per_second, p.total_at, p.last_tick FROM event_players p "
            "WHERE p.event_key = %(k)s), "
            "ranked AS (SELECT r.*, ROW_NUMBER() OVER (ORDER BY score DESC, total_at ASC, user_id ASC) AS place, "
            "COUNT(*) OVER () AS players FROM r WHERE score > 0) ")
@@ -317,26 +317,32 @@ def _params(now: datetime | None = None, **extra) -> dict:
 
 
 NEAR = 2  # players shown just above and below the member, outside the top
+# A player is online while their game page is open and shown: it syncs every 30 seconds (and every few seconds
+# when clicking), and each sync moves last_tick to now
+ONLINE_SECONDS = 75
 
 
 def standings(user_id: int | None = None, limit: int = 10) -> dict:
     """Ranking on the snowflakes collected during the event (spending never costs places), production of closed pages
     included: the best players (top), the member and the NEAR players above and below them when they are further down
     (around), how many play. rate is the live production per second, so the page can keep counting between two
-    refreshes."""
+    refreshes. online: the player has the game open right now; online_count: how many players do."""
     rows = safe_rows(
-        _RANKED + "SELECT k.user_id, COALESCE(u.username, ''), u.avatar, k.score, k.per_second, k.place, n.players "
-        "FROM (SELECT COUNT(*) AS players, (SELECT place FROM ranked WHERE user_id = %(u)s) AS mine FROM ranked) n "
+        _RANKED + "SELECT k.user_id, COALESCE(u.username, ''), u.avatar, k.score, k.per_second, k.place, n.players, "
+        "k.last_tick >= %(seen)s, n.online "
+        "FROM (SELECT COUNT(*) AS players, (SELECT place FROM ranked WHERE user_id = %(u)s) AS mine, "
+        "COUNT(*) FILTER (WHERE last_tick >= %(seen)s) AS online FROM ranked) n "
         "LEFT JOIN ranked k ON k.place <= %(limit)s OR k.place BETWEEN n.mine - %(near)s AND n.mine + %(near)s "
         "LEFT JOIN users u ON u.user_id = k.user_id ORDER BY k.place",
-        _params(limit=limit, u=user_id or 0, near=NEAR))
+        _params(limit=limit, u=user_id or 0, near=NEAR, seen=utc_now() - timedelta(seconds=ONLINE_SECONDS)))
     live = status() == "open"
     lines = [{"rank": int(r[5]), "user_id": str(r[0]), "name": r[1] or str(r[0]), "avatar": r[2], "total": float(r[3]),
-              "rate": float(r[4]) if live else 0.0} for r in rows if r[0] is not None]
+              "rate": float(r[4]) if live else 0.0, "online": bool(live and r[7])} for r in rows if r[0] is not None]
     players = int(rows[0][6]) if rows else 0
     me = next((line for line in lines if user_id and line["user_id"] == str(user_id)), None)
     return {"top": [line for line in lines if line["rank"] <= limit], "around": [line for line in lines if line["rank"] > limit],
-            "me": me, "place": me["rank"] if me else None, "players": players}
+            "me": me, "place": me["rank"] if me else None, "players": players,
+            "online": int(rows[0][8] or 0) if rows and live else 0}
 
 
 def ranking(limit: int = 10) -> list[dict]:

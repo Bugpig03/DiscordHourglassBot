@@ -1614,5 +1614,7 @@
  "p2140": "Rang {name} erreicht: diese Verbesserung bringt ×2!",
  "p2141": "Kauf",
  "p2142": "Höchststufe",
- "p2143": "Nächster Rang: {name} auf Stufe {n}, diese Verbesserung bringt ×2."
+ "p2143": "Nächster Rang: {name} auf Stufe {n}, diese Verbesserung bringt ×2.",
+ "p2144": "{n} online",
+ "p2145": "Spielt gerade"
 }

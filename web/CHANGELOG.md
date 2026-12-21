@@ -1,5 +1,21 @@
 # Hourglass - WEB APP - CHANGELOG
 
+## Version 3.59.2 - Le Sablier Enneigé - 21/12/2026
+- **Ajout** : « Le sablier enneigé », l'événement de Noël du 21 au 31 décembre : clique sur le sablier pour faire tomber des flocons, achète des améliorations qui produisent même page fermée, et grimpe au classement.
+- **Ajout** : 14 améliorations jusqu'au niveau 100 avec des paliers qui doublent leur production, achat par 1, par 10 ou au maximum, et une infobulle qui montre ce que rapporte chaque amélioration et ce qu'ajoute le prochain achat.
+- **Ajout** : un flocon doré tombe toutes les 4 à 12 minutes : attrape-le pour doubler clics et production pendant une minute.
+- **Ajout** : un village de Noël vivant qui grandit avec tes achats, une musique et des sons, chacun avec son bouton.
+- **Ajout** : classement en direct avec les joueurs autour de toi et un point vert sur ceux qui jouent en ce moment, et des badges d'événement (participant et top 5) sur les profils et les cartes.
+- **Ajout** : une actu épinglée pour l'événement, et un air d'hiver sur le site jusqu'au 6 janvier (neige, bonnet sur le logo).
+- **Ajout** : nouvelle page de personnalisation du profil, en deux onglets (Apparence et Vitrine), avec 4 bannières d'hiver.
+- **Modification** : la vitrine du profil se remplit toute seule avec tes meilleurs badges et records quand un emplacement est vide.
+- **Modification** : le mode clair est moins blanc, plus doux pour les yeux.
+- **Modification** : le menu « Outils » s'appelle maintenant « Découvrir ».
+- **Correctif** : le site ne s'affiche plus à moitié chargé quand la base de données est très sollicitée.
+- **Correctif** : les images envoyées sur le site ne sont acceptées que dans les formats prévus.
+- **Correctif** : dans le jeu, les « + » des flocons sont en doré pour mieux se voir sur la neige.
+- **Correctif** : dans le jeu, les clics rapides sont tous comptés, même pendant un achat ou en faisant défiler la page, et le compteur ne recule plus.
+
 ## Version 3.57.5 - Coulisses du Site - 12/12/2026
 - **Modification** : la version affichée en bas du site est toujours celle qui est en ligne.
 - **Modification** : versions 3.57.1 à 3.57.5, des travaux en coulisses pour un site plus fiable, sans changement visible :

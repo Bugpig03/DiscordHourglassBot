@@ -12,7 +12,7 @@ import (
 // GitHub Actions run); Version keeps this value for a local build. It stays on the first CHANGELOG entry
 // (TestParseChangelog).
 var (
-	Version   = "3.15.3"
+	Version   = "3.15.5"
 	BuildDate = "" // RFC 3339, e.g. 2026-11-05T17:42:38.000Z
 	Commit    = ""
 	StartedAt = time.Now()

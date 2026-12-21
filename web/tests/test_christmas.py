@@ -132,6 +132,10 @@ class Christmas(unittest.TestCase):
                        "WHERE user_id = %s", (MEMBER_ID,))
         view = standings(MEMBER_ID, 1)
         self.assertEqual([p["user_id"] for p in view["top"]], [str(MEMBER_ID)])
+        # Online: the two others synced just now, the member's page has been away for 5 minutes
+        self.assertFalse(view["me"]["online"])
+        self.assertEqual(view["online"], 2)
+        self.assertTrue(all(p["online"] for p in standings(UNKNOWN_ID, 1)["around"] if p["user_id"] != str(MEMBER_ID)))
         self.assertAlmostEqual(view["me"]["total"], 750, delta=5)
         self.assertEqual((view["place"], view["players"]), (1, 3))
         self.assertEqual(standings(UNKNOWN_ID, 1)["me"]["rank"], 3)  # own line even outside the top

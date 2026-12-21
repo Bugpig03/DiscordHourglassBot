@@ -3,6 +3,11 @@
 English version of the changelog, posted with the French one in the patch notes of the official Discord server.
 Older versions only exist in French (CHANGELOG.md).
 
+## Version 3.15.5 - Lighter Bot - 19/12/2026
+
+- **Changed**: the bot keeps fewer database connections open, which makes the site more reliable.
+- **Changed**: version 3.15.4, code tidied up behind the scenes, with no visible change.
+
 ## Version 3.15.3 - Behind the Scenes - 12/12/2026
 
 - **Changed**: versions 3.15.1 and 3.15.2, work behind the scenes, with no visible change:

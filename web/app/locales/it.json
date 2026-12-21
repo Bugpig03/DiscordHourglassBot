@@ -1614,5 +1614,7 @@
  "p2140": "Grado {name} raggiunto: questo potenziamento rende ×2!",
  "p2141": "Acquisto",
  "p2142": "Livello massimo",
- "p2143": "Prossimo grado: {name} al livello {n}, questo potenziamento rende ×2."
+ "p2143": "Prossimo grado: {name} al livello {n}, questo potenziamento rende ×2.",
+ "p2144": "{n} online",
+ "p2145": "Sta giocando ora"
 }

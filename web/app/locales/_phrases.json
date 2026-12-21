@@ -7526,5 +7526,13 @@
  "p2143": [
   "Prochain palier : {name} au niveau {n}, production de cette amélioration ×2.",
   "Next tier: {name} at level {n}, this upgrade makes ×2."
+ ],
+ "p2144": [
+  "{n} en ligne",
+  "{n} online"
+ ],
+ "p2145": [
+  "En ligne sur le jeu",
+  "Playing right now"
  ]
 }

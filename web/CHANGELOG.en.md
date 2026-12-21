@@ -3,6 +3,22 @@
 English version of the changelog, posted with the French one in the patch notes of the official Discord server.
 Older versions only exist in French (CHANGELOG.md).
 
+## Version 3.59.2 - The Snowy Hourglass - 21/12/2026
+- **Added**: « Le sablier enneigé » (The Snowy Hourglass), the Christmas event from 21 to 31 December: click the hourglass to make snowflakes fall, buy upgrades that keep producing with the page closed, and climb the ranking.
+- **Added**: 14 upgrades up to level 100, with tiers that double their output, bought one at a time, ten at a time or as many as you can afford, and a tooltip showing what each upgrade makes and what the next purchase adds.
+- **Added**: a golden snowflake falls every 4 to 12 minutes: catch it to double clicks and production for one minute.
+- **Added**: a lively Christmas village that grows with your purchases, plus music and sounds, each with its own switch.
+- **Added**: a live ranking with the players around you and a green dot on those playing right now, and event badges (participant and top 5) on profiles and cards.
+- **Added**: a pinned news post for the event, and a winter look on the site until 6 January (snow, a Santa hat on the logo).
+- **Added**: a new profile customization page with two tabs (Appearance and Showcase) and 4 winter banners.
+- **Changed**: empty showcase slots now fill themselves with your best badges and records.
+- **Changed**: the light theme is less white and easier on the eyes.
+- **Changed**: the « Tools » menu is now called « Discover ».
+- **Fixed**: the site no longer shows up half-loaded when the database is busy.
+- **Fixed**: images uploaded to the site are only accepted in the expected formats.
+- **Fixed**: in the game, the snowflake « + » are now gold so they stand out on the snow.
+- **Fixed**: in the game, fast clicks are all counted, even during a purchase or while scrolling, and the counter no longer goes backwards.
+
 ## Version 3.57.5 - Behind the Scenes - 12/12/2026
 - **Changed**: the version shown at the bottom of the site is always the one that is online.
 - **Changed**: versions 3.57.1 to 3.57.5, work behind the scenes for a more reliable site, with no visible change:
