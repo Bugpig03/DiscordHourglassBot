@@ -5,6 +5,30 @@
     const root = document.getElementById('xmRoot');
     if (!root) return;
     const T = (fr, en, vars) => HG.tr(fr, en, vars);
+    // New version online while the page stays open (a game tab lives for hours): every answer of the server says
+    // its version (X-Build). Hidden tab: reloaded at once; tab in front: a banner offers it, and it reloads as soon
+    // as the tab goes to the background. The clicks not sent yet leave with the page (pagehide).
+    let newBuild = false;
+    let gameBusy = () => false;  // a request of the game still running (set once the game is loaded)
+    function reloadNow() {
+        const go = () => (gameBusy() ? setTimeout(go, 300) : location.reload());
+        go();
+    }
+    function seeBuild(r) {
+        const b = r && r.headers ? r.headers.get('X-Build') : null;
+        if (newBuild || !b || !root.dataset.build || b === root.dataset.build) return r;
+        newBuild = true;
+        if (document.hidden) { reloadNow(); return r; }
+        const bar = document.createElement('div');
+        bar.className = 'xm-update';
+        bar.setAttribute('role', 'status');
+        bar.innerHTML = `<span>${HG.esc(T('Une nouvelle version du jeu est en ligne.', 'A new version of the game is online.'))}</span>`
+            + `<button type="button">${HG.esc(T('Mettre à jour', 'Update'))}</button>`;
+        bar.querySelector('button').addEventListener('click', reloadNow);
+        document.body.appendChild(bar);
+        return r;
+    }
+    document.addEventListener('visibilitychange', () => { if (newBuild && document.hidden) reloadNow(); });
     const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const fmt = new Intl.NumberFormat(HG.locale, { maximumFractionDigits: 0 });
     const fmtRate = new Intl.NumberFormat(HG.locale, { maximumFractionDigits: 1 });
@@ -143,7 +167,7 @@
     let rankFetching = 0;
     function loadRanking() {
         const ask = ++rankFetching;
-        return fetch('/sablier-enneige/ranking?page=' + rankPage, { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null)
+        return fetch('/sablier-enneige/ranking?page=' + rankPage, { credentials: 'same-origin' }).then(seeBuild).then(r => r.ok ? r.json() : null)
             .then(data => { if (ask === rankFetching) drawRanking(data); }).catch(() => {});
     }
     pager?.addEventListener('click', e => {
@@ -926,7 +950,7 @@
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': root.dataset.csrf },
             body: JSON.stringify(body),
-        }).then(r => {
+        }).then(seeBuild).then(r => {
             if (r.status === 401) { location.reload(); throw new Error('login'); }
             if (!r.ok && r.status !== 400 && r.status !== 409) throw new Error('http ' + r.status);
             return r.json();
@@ -938,6 +962,7 @@
     // applied in the order they were asked. The clicks of a request that fails are kept for the next one.
     let chain = Promise.resolve();
     let inFlight = 0;
+    gameBusy = () => inFlight > 0;
     function queue(task) {
         inFlight += 1;
         const run = chain.then(task);
@@ -1758,7 +1783,7 @@
         }
         function poll() {
             if (document.hidden || !lastId && !known.size) return;
-            fetch('/sablier-enneige/chat?after=' + lastId, { credentials: 'same-origin' }).then(r => (r.ok ? r.json() : null)).then(add).catch(() => {});
+            fetch('/sablier-enneige/chat?after=' + lastId, { credentials: 'same-origin' }).then(seeBuild).then(r => (r.ok ? r.json() : null)).then(add).catch(() => {});
         }
         const ERRORS = {
             fast: () => T('Doucement : attends quelques secondes entre deux messages.', 'Easy: wait a few seconds between two messages.'),

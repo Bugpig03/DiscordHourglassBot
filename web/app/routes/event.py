@@ -1,5 +1,7 @@
 """Le sablier enneigé (Christmas 2026 event): the clicker page and its JSON calls (members only, see app/events/christmas.py)."""
 
+import os
+
 from flask import Blueprint, jsonify, redirect, render_template, request
 
 from app.auth import get_current_user
@@ -11,6 +13,30 @@ from app.i18n import current_lang, tr
 from app.security import valid_csrf
 
 event_bp = Blueprint("event", __name__)
+
+# Files of the game page: their change means a new version of the game (local run, without an image version)
+_GAME_FILES = ("static/js/pages/event_christmas.js", "static/css/pages/event_christmas.css", "templates/event_christmas.html")
+
+
+def build() -> str:
+    """Version of the game this server gives: the version of the running image, else the last change of the files of
+    the game page. A page left open compares it with its own (X-Build) and reloads to get the new one."""
+    from app.config import running_version
+    running = running_version()
+    if running:
+        return running[0]
+    app_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    try:
+        return str(int(max(os.path.getmtime(os.path.join(app_dir, f)) for f in _GAME_FILES)))
+    except OSError:
+        return ""
+
+
+@event_bp.after_request
+def _say_build(response):
+    if request.path.startswith("/sablier-enneige"):
+        response.headers["X-Build"] = build()
+    return response
 
 
 def _member() -> int | None:
@@ -54,6 +80,7 @@ def christmas():
         sprite=game.sprite_svg(12),
         badge_icons={"participant": badge_icon(None, 40), "together": badge_icon(None, 40), **{f"top{n}": badge_icon(n, 40) for n in range(1, 6)}},
         season=game.KEY.rsplit("-", 1)[-1],
+        build=build(),
     )
 
 

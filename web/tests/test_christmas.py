@@ -26,6 +26,18 @@ class Christmas(unittest.TestCase):
     def tearDown(self):
         self.env.stop()
 
+    def test_build_given_to_open_pages(self):
+        """A game page left open learns that a new version is online: the page and every answer carry the build."""
+        client = self.app.test_client()
+        page = client.get("/sablier-enneige")
+        build = page.headers["X-Build"]
+        self.assertTrue(build)
+        self.assertIn(f'data-build="{build}"', page.get_data(as_text=True))
+        self.assertEqual(client.get("/sablier-enneige/ranking").headers["X-Build"], build)
+        with mock.patch.dict(os.environ, {"WEB_VERSION": "9.9.9"}):
+            self.assertEqual(client.get("/sablier-enneige/ranking").headers["X-Build"], "9.9.9")
+        self.assertNotIn("X-Build", client.get("/").headers)  # the other pages do not carry it
+
     def test_rates_and_prices(self):
         from app.events.christmas import cost, rates
 

@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/event_christmas.css', v=asset_version('css/pages/event_christmas.css')) }}">
 
 <div class="xm" id="xmRoot" data-status="{{ status }}" data-start="{{ start_iso }}" data-end="{{ end_iso }}" data-growth="{{ growth }}" data-max-level="{{ max_level }}"
-     data-csrf="{{ csrf_token() }}" data-signed="{{ '1' if current_user else '' }}">
+     data-csrf="{{ csrf_token() }}" data-signed="{{ '1' if current_user else '' }}" data-build="{{ build }}">
     <div class="xm-snow" aria-hidden="true"></div>
 
     <header class="xm-head">

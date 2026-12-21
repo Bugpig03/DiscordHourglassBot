@@ -975,3 +975,10 @@ html[data-theme="light"] .xm-chat-body { color: var(--ar-fg); }
 .xm-shop-list.is-off .xm-item::before, .xm-shop-list.is-off .xm-item::after, .xm-shop-list.is-off .xm-item-icon svg { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .xm-item::after, .xm-item::before { animation: none !important; } }
 
+/* A new version of the game went online while the page was open: a banner to reload */
+.xm-update { position: fixed; left: 50%; bottom: 20px; z-index: 60; transform: translateX(-50%); display: flex; align-items: center; gap: 12px;
+    max-width: calc(100vw - 24px); padding: 10px 12px 10px 16px; clip-path: var(--cut-s); background: #2b6cb0; color: #fff;
+    font-weight: 600; font-size: 0.85rem; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); }
+.xm-update button { flex-shrink: 0; min-height: 32px; padding: 4px 14px; border: 0; clip-path: var(--cut-s); background: #fff; color: #1d4f86;
+    font: 700 0.78rem var(--ar-display); letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer; }
+.xm-update button:hover { background: #dbeafe; }
