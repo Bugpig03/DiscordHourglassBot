@@ -38,6 +38,12 @@ class Christmas(unittest.TestCase):
         self.assertEqual(cost("snowman", 1), 18)  # 15 x 1.1375, rounded up
         self.assertIsNone(cost("bells", 1))       # bought once
         self.assertIsNone(cost("snowman", 100))   # level 100 is the max
+        # The comet (added during the event) climbs much faster; the others keep their prices
+        self.assertEqual(cost("comet", 0), 3_000_000_000)
+        self.assertAlmostEqual(cost("comet", 2), 5_070_000_000, delta=1)  # x 1.3 per level
+        self.assertEqual(cost("north_star", 1), 22_750_000)
+        # The comet produces, but the frost gloves leave it out: it never raises the clicks
+        self.assertEqual(rates({"comet": 1, "frost_gloves": 1}), (1.0, 60_000.0))
         # Tiers at 25, 50, 75 and 100 double what the upgrade gives
         self.assertAlmostEqual(rates({"snowman": 24})[1], 24 * 0.2)
         self.assertAlmostEqual(rates({"snowman": 25})[1], 25 * 0.2 * 2)

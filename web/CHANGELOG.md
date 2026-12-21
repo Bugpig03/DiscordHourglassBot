@@ -1,5 +1,10 @@
 # Hourglass - WEB APP - CHANGELOG
 
+## Version 3.60.0 - La Comète de Noël - 21/12/2026
+- **Ajout** : nouvelle amélioration dans Le sablier enneigé, la Comète de Noël (+60 000 flocons par seconde), après l'Étoile polaire : son prix monte bien plus vite à chaque niveau, de quoi viser haut jusqu'à la fin de l'événement. Elle n'augmente pas les clics.
+- **Modification** : dans le jeu, les nombres sont abrégés (k, M, Md) dès 1 000, et le chiffre exact s'affiche au survol.
+- **Modification** : dans le classement, « en jeu » avec un petit flocon à côté des joueurs qui jouent en ce moment, à la place du point vert.
+
 ## Version 3.59.2 - Le Sablier Enneigé - 21/12/2026
 - **Ajout** : « Le sablier enneigé », l'événement de Noël du 21 au 31 décembre : clique sur le sablier pour faire tomber des flocons, achète des améliorations qui produisent même page fermée, et grimpe au classement.
 - **Ajout** : 14 améliorations jusqu'au niveau 100 avec des paliers qui doublent leur production, achat par 1, par 10 ou au maximum, et une infobulle qui montre ce que rapporte chaque amélioration et ce qu'ajoute le prochain achat.

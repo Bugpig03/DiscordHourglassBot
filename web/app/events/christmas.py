@@ -57,9 +57,14 @@ UPGRADES = [
     ("garlands", "Guirlandes", "Garlands", "Production x2", "Production x2", "garland", "auto_mult", 600_000, 2),
     ("aurora", "Aurore boréale", "Northern lights", "+1 400 flocons par seconde", "+1,400 snowflakes per second", "aurora", "auto", 1_600_000, 1_400),
     ("north_star", "Étoile polaire", "North star", "+7 800 flocons par seconde", "+7,800 snowflakes per second", "star", "auto", 20_000_000, 7_800),
+    # Added on the first evening (the first players reached the north star within an hour): a long goal for the
+    # whole event, with its own much steeper price (GROWTH_OF); the upgrades above keep their balance
+    ("comet", "Comète de Noël", "Christmas comet", "+60 000 flocons par seconde", "+60,000 snowflakes per second", "comet", "auto", 3_000_000_000, 60_000),
     ("fireplace", "Feu de cheminée", "Fireplace", "Production x3", "Production x3", "flame", "auto_mult", 60_000_000, 3),
 ]
 GROWTH = 1.1375
+GROWTH_OF = {"comet": 1.3}  # price x this at each level instead of GROWTH
+NO_CLICK_SHARE = ("comet",)  # its production is left out of the frost gloves (it never raises the clicks)
 MAX_LEVEL = 100
 # Tiers of a repeatable upgrade: new look in the village and the shop, and its effect doubled at each one
 TIER_LEVELS = (25, 50, 75, 100)
@@ -110,7 +115,7 @@ def cost(key: str, level: int) -> float | None:
         return None if level >= 1 else float(u[7])
     if level >= MAX_LEVEL:
         return None
-    return float(math.ceil(u[7] * GROWTH ** level))
+    return float(math.ceil(u[7] * GROWTH_OF.get(key, GROWTH) ** level))
 
 
 def tier(level: int) -> int:
@@ -121,6 +126,7 @@ def tier(level: int) -> int:
 def rates(levels: dict) -> tuple[float, float]:
     """(snowflakes per click, snowflakes per second) for these upgrade levels."""
     per_click, per_second, click_mult, auto_mult, share = 1.0, 0.0, 1.0, 1.0, 0.0
+    unshared = 0.0  # production of the upgrades the frost gloves leave out
     for key, level in levels.items():
         u = BY_KEY.get(key)
         if not u or level <= 0:
@@ -131,6 +137,8 @@ def rates(levels: dict) -> tuple[float, float]:
             per_click += value * level * boost
         elif kind == "auto":
             per_second += value * level * boost
+            if key in NO_CLICK_SHARE:
+                unshared += value * level * boost
         elif kind == "click_mult":
             click_mult *= value
         elif kind == "auto_mult":
@@ -138,7 +146,7 @@ def rates(levels: dict) -> tuple[float, float]:
         elif kind == "click_share":
             share += value
     per_second *= auto_mult
-    return per_click * click_mult + share * per_second, per_second
+    return per_click * click_mult + share * (per_second - unshared * auto_mult), per_second
 
 
 # ------------------------------------------------------------------------------------------- one member's game

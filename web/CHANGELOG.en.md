@@ -3,6 +3,11 @@
 English version of the changelog, posted with the French one in the patch notes of the official Discord server.
 Older versions only exist in French (CHANGELOG.md).
 
+## Version 3.60.0 - The Christmas Comet - 21/12/2026
+- **Added**: a new upgrade in The Snowy Hourglass, the Christmas comet (+60,000 snowflakes per second), after the North star: its price climbs much faster with each level, a long goal until the end of the event. It does not raise the clicks.
+- **Changed**: in the game, numbers are shortened (k, M, B) from 1,000, with the exact figure on hover.
+- **Changed**: in the ranking, players playing right now show « playing » with a small snowflake instead of the green dot.
+
 ## Version 3.59.2 - The Snowy Hourglass - 21/12/2026
 - **Added**: « Le sablier enneigé » (The Snowy Hourglass), the Christmas event from 21 to 31 December: click the hourglass to make snowflakes fall, buy upgrades that keep producing with the page closed, and climb the ranking.
 - **Added**: 14 upgrades up to level 100, with tiers that double their output, bought one at a time, ten at a time or as many as you can afford, and a tooltip showing what each upgrade makes and what the next purchase adds.

@@ -138,11 +138,13 @@
             <h2 class="xm-h2">{{ tr('Classement', 'Ranking') }} <small id="xmRankingCount">{{ tr('{n} joueurs', '{n} players', n=ranking.players) }}{% if ranking.online %} · {{ tr('{n} en ligne', '{n} online', n=ranking.online) }}{% endif %}</small></h2>
             <p class="xm-rank-rule">{{ tr('Classé sur le total de flocons récoltés pendant l’événement : acheter des améliorations ne fait jamais perdre de places, et le village continue de produire même page fermée.', 'Ranked on the total of snowflakes collected during the event: buying upgrades never costs places, and the village keeps producing even with the page closed.') }}</p>
             <div class="xm-rank-head" aria-hidden="true"><span>{{ tr('Joueur', 'Player') }}</span><span>{{ tr('Total récolté', 'Total collected') }}</span></div>
+            {% macro live_tag() %}<span class="xm-rank-live" title="{{ tr('En ligne sur le jeu', 'Playing right now') }}">{{ pixel_icon('snowflake', 10) }}<span>{{ tr('en jeu', 'playing') }}</span></span>{% endmacro %}
+            <template id="xmLiveTag">{{ live_tag() }}</template>
             {% macro rank_line(p, me_id) %}
                 <li class="xm-rank{% if p.rank <= 5 %} is-top{% endif %}{% if me_id and p.user_id == me_id %} is-me{% endif %}">
                     <span class="xm-rank-place">{{ p.rank }}</span>
-                    <span class="xm-rank-av"><img src="{{ p.avatar or url_for('static', filename='images/base_avatar_big.png') }}" alt="" loading="lazy" width="32" height="32" data-fallback="{{ url_for('static', filename='images/base_avatar_big.png') }}">{% if p.online %}<i class="xm-rank-on" title="{{ tr('En ligne sur le jeu', 'Playing right now') }}"></i>{% endif %}</span>
-                    <a class="xm-rank-name" href="{{ url_for('user_profile.profile', username=p.user_id) }}">{{ p.name }}</a>
+                    <span class="xm-rank-av"><img src="{{ p.avatar or url_for('static', filename='images/base_avatar_big.png') }}" alt="" loading="lazy" width="32" height="32" data-fallback="{{ url_for('static', filename='images/base_avatar_big.png') }}"></span>
+                    <a class="xm-rank-name" href="{{ url_for('user_profile.profile', username=p.user_id) }}">{{ p.name }}</a>{% if p.online %}{{ live_tag() }}{% endif %}
                     <span class="xm-rank-score"><span class="xm-rank-total" data-total="{{ p.total }}" data-rate="{{ p.rate }}">{{ p.total | round | int | num }}</span>{% if p.rate %}<small class="xm-rank-rate" data-rate="{{ p.rate }}"></small>{% endif %}</span>
                 </li>
             {% endmacro %}

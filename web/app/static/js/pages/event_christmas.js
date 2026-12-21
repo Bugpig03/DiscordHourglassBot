@@ -22,7 +22,17 @@
         }
         return fmt.format(Math.floor(n));
     }
-    const big = n => (n >= 1e4 ? short(n) : fmt.format(Math.floor(n)));
+    const big = n => (n >= 1e3 ? short(n) : fmt.format(Math.floor(n)));
+    // Small rates keep their decimal (0,2 /s), bigger ones are shortened like the rest
+    const rate = n => (n >= 1e3 ? short(n) : fmtRate.format(n));
+    // Shortened figure on screen, the exact one on hover
+    const exact = n => (n >= 1e3 ? fmt.format(Math.floor(n)) : '');
+    function setNum(node, text, n) {
+        if (!node) return;
+        if (node.textContent !== text) node.textContent = text;
+        const full = exact(n);
+        if (node.title !== full) node.title = full;
+    }
 
     // ---- Falling pixel snow behind the page ----
     const snow = root.querySelector('.xm-snow');
@@ -59,10 +69,12 @@
     const rankingList = document.getElementById('xmRanking');
     const rankingCount = document.getElementById('xmRankingCount');
     let rankingAt = performance.now();
+    // "en jeu" next to the players who have the game open (markup from the page: translated, with its pixel snowflake)
+    const LIVE_TAG = (document.getElementById('xmLiveTag') || { innerHTML: '' }).innerHTML.trim();
     const rankLine = (p, meId) => `<li class="xm-rank${p.rank <= 5 ? ' is-top' : ''}${meId && p.user_id === meId ? ' is-me' : ''}">
             <span class="xm-rank-place">${p.rank}</span>
-            <span class="xm-rank-av"><img src="${HG.esc(p.avatar || '/static/images/base_avatar_big.png')}" alt="" loading="lazy" width="32" height="32" data-fallback="/static/images/base_avatar_big.png">${p.online ? `<i class="xm-rank-on" title="${HG.esc(T('En ligne sur le jeu', 'Playing right now'))}"></i>` : ''}</span>
-            <a class="xm-rank-name" href="/profile/${HG.esc(p.user_id)}">${HG.esc(p.name)}</a>
+            <span class="xm-rank-av"><img src="${HG.esc(p.avatar || '/static/images/base_avatar_big.png')}" alt="" loading="lazy" width="32" height="32" data-fallback="/static/images/base_avatar_big.png"></span>
+            <a class="xm-rank-name" href="/profile/${HG.esc(p.user_id)}">${HG.esc(p.name)}</a>${p.online ? LIVE_TAG : ''}
             <span class="xm-rank-score"><span class="xm-rank-total" data-total="${p.total}" data-rate="${p.rate}"></span>${p.rate ? `<small class="xm-rank-rate" data-rate="${p.rate}"></small>` : ''}</span></li>`;
     // Overtaken, or overtaking someone: a short message naming the player who really changed side (it was below
     // and is now above, or the other way round), between two refreshes of the ranking
@@ -104,8 +116,11 @@
         if (!rankingList) return;
         const seconds = (performance.now() - rankingAt) / 1000;
         rankingList.querySelectorAll('.xm-rank-total').forEach(el => {
-            const text = big(parseFloat(el.dataset.total) + (parseFloat(el.dataset.rate) || 0) * seconds);
+            const n = parseFloat(el.dataset.total) + (parseFloat(el.dataset.rate) || 0) * seconds;
+            const text = big(n);
             if (el.textContent !== text) el.textContent = text;
+            const full = n >= 1e3 ? fmt.format(Math.floor(n)) : '';
+            if (el.title !== full) el.title = full;
         });
     }
     rankingList?.querySelectorAll('.xm-rank-rate').forEach(el => { el.textContent = '+' + big(parseFloat(el.dataset.rate)) + '/s'; });
@@ -307,8 +322,9 @@
         render();
     }));
     showMode();
-    const baseOf = key => (UPG.find(u => u.key === key) || {}).base;
-    const costAt = (key, level) => (level >= MAX_LEVEL ? null : Math.ceil(baseOf(key) * Math.pow(GROWTH, level)));
+    const upgOf = key => UPG.find(u => u.key === key) || {};
+    // Each upgrade has its price growth (the comet climbs much faster than the others)
+    const costAt = (key, level) => (level >= MAX_LEVEL ? null : Math.ceil(upgOf(key).base * Math.pow(upgOf(key).growth || GROWTH, level)));
     // { n levels, price } for the chosen mode
     function plan(key, level, price, flakes, once) {
         if (price == null || once || buyMode === '1') return { n: 1, price };
@@ -326,17 +342,18 @@
     function render() {
         const now = shown();
         milestone(now.total);
-        setText(el('xmFlakes'), big(now.flakes));
-        setText(el('xmTotal'), big(now.total));
-        setText(el('xmPerClick'), big(game.per_click));
-        setText(el('xmPerSecond'), game.per_second >= 1e6 ? short(game.per_second) : fmtRate.format(game.per_second));
+        setNum(el('xmFlakes'), big(now.flakes), now.flakes);
+        setNum(el('xmTotal'), big(now.total), now.total);
+        setNum(el('xmPerClick'), rate(game.per_click), game.per_click);
+        setNum(el('xmPerSecond'), rate(game.per_second), game.per_second);
         items.forEach((item, index) => {
             const key = item.dataset.key;
             const price = game.costs[key];
             const level = game.levels[key] || 0;
             const part = parts[index];
             const want = plan(key, level, price, now.flakes, part.once);
-            setText(part.cost, price == null ? (part.once ? T('Acquis', 'Owned') : T('Max', 'Max')) : big(want.price));
+            if (price == null) setNum(part.cost, part.once ? T('Acquis', 'Owned') : T('Max', 'Max'), 0);
+            else setNum(part.cost, big(want.price), want.price);
             setText(part.level, part.once ? '' : ((level ? T('niv. {n}', 'lvl {n}', { n: level }) : '') + (price != null && want.n > 1 ? ' → ' + (level + want.n) : '')));
             item.classList.toggle('is-owned', price == null);
             const off = price == null || now.flakes < want.price;
@@ -367,6 +384,7 @@
         fireplace: ['....R....', '...RFR...', '..RFFFR..', '..RFYFR..', '.RFYYYFR.', '.RFYWYFR.', '..RFFFR..', '.BBBBBBB.',
             'BB.BB.BBB'],
         hot_chocolate: ['.w.w.w..', '........', 'RRRRRR..', 'RWRWRRRR', 'RRRRRR.R', 'RRRRRRRR', 'RRRRRR..', '.rrrr...'],
+        comet: ['..........CCC..', '.......CCCWWWC.', '...CCCLLLWWWWWC', 'LLLLLLLLLWWWWWC', '...CCCLLLWWWWWC', '.......CCCWWWC.', '..........CCC..'],
         north_star: ['....Y....', '....Y....', '...YYY...', 'YYYYFYYYY', '.YYYYYYY.', '..YYYYY..', '..YY.YY..', '.YY...YY.',
             '.Y.....Y.'],
         bells: ['...GRG...', '....y....', '...YYY...', '..YYYYY..', '..YYFYY..', '..YYYYY..', '.YYYYYYY.', 'YYYYYYYYY', '....r....'],
@@ -387,7 +405,7 @@
     const GLOW = [null, ['#b07cff', 1.2], ['#f5c542', 1.4], ['#6fb6ff', 1.6], ['#ff8ad8', 1.6]];
     // Letters of each sprite that take the tier color (main, dark)
     const ACCENT = { mittens: ['R', 'r'], snowman: ['R', 'r'], elf: ['G', 'g'], fir_tree: ['G', 'g'], workshop: ['b', 'B'],
-        sleigh: ['R', 'r'], north_star: ['Y', 'y'] };
+        sleigh: ['R', 'r'], north_star: ['Y', 'y'], comet: ['L', 'C'] };
     function sprite(rows, px, key, level, shadow) {
         const width = Math.max(...rows.map(r => r.length));
         const t = TIERS[tierOf(level || 0)];
@@ -466,6 +484,7 @@
         sleigh: { step: 8, max: 12, layer: 'fly', px: 3, anim: 'fly' },
         mittens: { step: 25, max: 4, layer: 'line', px: 3, anim: 'swing', x: 5 },
         north_star: { step: 4, max: 25, layer: 'sky', px: 3, anim: 'twinkle' },
+        comet: { step: 3, max: 14, layer: 'sky', px: 2, anim: 'twinkle' },
         // Bonuses (bought once): big pieces of the scene, the scarf and the frost go on the hourglass itself
         fireplace: { step: 1, max: 1, layer: 'big', px: 6, anim: 'flicker', x: 80 },
         hot_chocolate: { step: 1, max: 1, layer: 'big', px: 6, anim: 'steam', x: 24 },
@@ -682,7 +701,7 @@
     }, 300);
     // North star: shooting stars, more often with more stars
     (function shoot() {
-        const stars = scene ? scene.querySelectorAll('[data-thing="north_star"]').length : 0;
+        const stars = scene ? scene.querySelectorAll('[data-thing="north_star"], [data-thing="comet"]').length : 0;
         if (stars && !document.hidden && sceneSeen && !reduceMotion) {
             const s = document.createElement('i');
             s.className = 'xm-shoot';
@@ -1305,19 +1324,22 @@
     // ---- Tooltip of an upgrade: what it makes now (and its share of the production), what the next purchase adds,
     // how long it takes to pay for itself, and the next tier. Same rules as the server (app/events/christmas.py).
     function ratesOf(levels) {
-        let perClick = 1, perSecond = 0, clickMult = 1, autoMult = 1, share = 0;
+        let perClick = 1, perSecond = 0, clickMult = 1, autoMult = 1, share = 0, unshared = 0;
         UPG.forEach(u => {
             const level = levels[u.key] || 0;
             if (!level) return;
             const boost = Math.pow(2, tierOf(level));
             if (u.kind === 'click') perClick += u.value * level * boost;
-            else if (u.kind === 'auto') perSecond += u.value * level * boost;
+            else if (u.kind === 'auto') {
+                perSecond += u.value * level * boost;
+                if (u.key === 'comet') unshared += u.value * level * boost;  // the frost gloves leave it out
+            }
             else if (u.kind === 'click_mult') clickMult *= u.value;
             else if (u.kind === 'auto_mult') autoMult *= u.value;
             else if (u.kind === 'click_share') share += u.value;
         });
         perSecond *= autoMult;
-        return { click: perClick * clickMult + share * perSecond, second: perSecond };
+        return { click: perClick * clickMult + share * (perSecond - unshared * autoMult), second: perSecond };
     }
     const amount = n => (n >= 10 ? big(n) : fmtRate.format(n));
     function duration(seconds) {
