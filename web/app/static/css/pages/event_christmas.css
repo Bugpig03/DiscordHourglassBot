@@ -211,7 +211,7 @@ html[data-theme="light"] .xm { --xm-ice: #2f7fc4; --xm-ice-soft: rgba(47, 127, 1
 .xm-item-cost { display: inline-flex; align-items: center; gap: 4px; color: var(--xm-ice); font-family: var(--ar-display); font-weight: 700; }
 .xm-item-level { color: var(--ar-muted); font-size: 0.75rem; font-family: var(--ar-display); letter-spacing: 0.06em; text-transform: uppercase; }
 /* Finished (level 100, or a bonus bought): framed and lit in the Mythic colors, a light sweeping over it */
-.xm-item.is-owned { --myth: #ff8ad8; --myth-2: #b07cff; overflow: hidden; cursor: default;
+.xm-item.is-owned { --myth: #ff8ad8; --myth-2: #b07cff; flex-shrink: 0; cursor: default;
     background: linear-gradient(115deg, color-mix(in srgb, var(--myth) 18%, var(--ar-panel-2)), var(--ar-panel-2) 45%, color-mix(in srgb, var(--myth-2) 16%, var(--ar-panel-2)));
     box-shadow: inset 0 0 0 2px var(--myth), inset 0 0 22px color-mix(in srgb, var(--myth) 35%, transparent); animation: xm-myth-glow 3s ease-in-out infinite; }
 .xm-item.is-owned::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgba(255, 220, 245, 0.22) 50%, transparent 65%);
@@ -227,9 +227,10 @@ html[data-theme="light"] .xm { --xm-ice: #2f7fc4; --xm-ice-soft: rgba(47, 127, 1
 .xm-item { position: relative; }
 .xm-lock { display: none; }
 .xm-item.is-far .xm-item-icon,
-.xm-item.is-far .xm-item-text { visibility: hidden; }
+.xm-item.is-far .xm-item-text,
+.xm-item.is-far .xm-item-side { visibility: hidden; }
 .xm-item.is-far { background: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.025) 0 6px, transparent 6px 12px), var(--ar-panel-2); }
-.xm-item.is-far .xm-lock { display: block; position: absolute; inset: 0 110px 0 0; pointer-events: none; overflow: hidden; }
+.xm-item.is-far .xm-lock { display: block; position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .xm-lock i { position: absolute; left: -10%; right: -10%; top: 50%; height: 12px; margin-top: -6px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8' shape-rendering='crispEdges'%3E%3Cpath fill='%235b667a' d='M0 1h8v6H0z'/%3E%3Cpath fill='%23b9c6e2' d='M1 0h6v1H1zM0 1h1v6H0zM7 1h1v6H7zM1 7h6v1H1z'/%3E%3Cpath fill='%23202838' d='M2 2h4v4H2z'/%3E%3Cpath fill='%23e8eefc' d='M1 1h2v1H1z'/%3E%3Cpath fill='%238e9bb3' d='M8 3h6v2H8z'/%3E%3Cpath fill='%23c9d3e6' d='M8 3h6v1H8z'/%3E%3C/svg%3E") repeat-x center / 21px 12px;
     image-rendering: pixelated; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.45)); }
 .xm-lock i:first-child { transform: rotate(9deg); }
@@ -529,6 +530,17 @@ html[data-theme="light"] .xm-play { background: #6f97cf; }
 .xm-item.t-2 .xm-item-icon svg { filter: drop-shadow(0 0 3px rgba(245, 197, 66, 0.95)); }
 .xm-item.t-3 .xm-item-icon svg { filter: drop-shadow(0 0 4px rgba(111, 182, 255, 1)); }
 .xm-item.t-4 .xm-item-icon svg { animation: xm-holo 3s linear infinite; }
+/* The whole line takes the color of its tier: a thin frame, a tint from the left, the icon box and the level */
+.xm-item.t-1 { --tier: #b07cff; }
+.xm-item.t-2 { --tier: #f5c542; }
+.xm-item.t-3 { --tier: #6fb6ff; }
+.xm-item:is(.t-1, .t-2, .t-3) { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tier) 50%, transparent); }
+.xm-item:is(.t-1, .t-2, .t-3):not(:disabled) { box-shadow: inset 3px 0 0 var(--k), inset 0 0 0 1px color-mix(in srgb, var(--tier) 50%, transparent); }
+.xm-item:is(.t-1, .t-2, .t-3)::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: linear-gradient(110deg, color-mix(in srgb, var(--tier) 16%, transparent), transparent 60%); }
+.xm-item:is(.t-1, .t-2, .t-3) .xm-item-icon { background: color-mix(in srgb, var(--tier) 20%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tier) 45%, transparent); }
+.xm-item:is(.t-1, .t-2, .t-3) .xm-item-level { color: var(--tier); }
+.xm-item:is(.t-1, .t-2, .t-3) .xm-item-tier i::before { background: var(--tier); }
 
 /* Northern lights by tier */
 .xm-scene[data-aurora-tier="1"] .xm-aurora { filter: blur(10px) hue-rotate(60deg); }
@@ -777,7 +789,7 @@ html[data-theme="light"] .xm-mountains { opacity: 0.35; }
     .xm-buy-mode button { min-height: 34px; padding: 4px 12px; }
     .xm-shop-tabs { flex-basis: 100%; }
     .xm-shop-tabs button { flex: 1; min-height: 38px; padding: 4px 12px; font-size: 0.78rem; }
-    .xm-shop-list { grid-template-columns: minmax(0, 1fr); gap: 6px; flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; scrollbar-width: thin; }
+    .xm-shop-list { grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; gap: 6px; flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; scrollbar-width: thin; }
     .xm-item { padding: 8px 10px; }
 }
 /* The snowy ground and the mountains follow its height (the rows of the village are placed in fractions of it) */
