@@ -13,7 +13,9 @@
     // Big numbers: in French, « k, M, Md (milliard), billions » (the browser's « Bn » means a thousand milliards,
     // which few people know); other languages keep their usual short forms
     const fmt2 = new Intl.NumberFormat(HG.locale, { maximumFractionDigits: 2 });
-    const FR_UNITS = [[1e12, ' billion', ' billions'], [1e9, ' Md'], [1e6, ' M'], [1e3, ' k']];
+    // After the milliard: billion (10^12), billiard (10^15), trillion (10^18), written in full (no common short form)
+    const FR_UNITS = [[1e18, ' trillion', ' trillions'], [1e15, ' billiard', ' billiards'], [1e12, ' billion', ' billions'],
+        [1e9, ' Md'], [1e6, ' M'], [1e3, ' k']];
     const french = String(HG.locale || document.documentElement.lang || '').toLowerCase().startsWith('fr');
     function short(n) {
         if (!french) return compact.format(n);
@@ -109,12 +111,33 @@
         rankingCount.textContent = T('{n} joueurs', '{n} players', { n: fmt.format(data.players) })
             + (data.online ? ' · ' + T('{n} en ligne', '{n} online', { n: fmt.format(data.online) }) : '');
         rankingAt = performance.now();
+        if (data.community && goalBox) {
+            goalBox.dataset.total = data.community.total;
+            goalBox.dataset.rate = data.community.rate;
+            goalBox.dataset.goal = data.community.goal;
+        }
         rankingList.querySelectorAll('.xm-rank-rate').forEach(el => { el.textContent = '+' + big(parseFloat(el.dataset.rate)) + '/s'; });
         rankingTick();
+    }
+    // Shared goal: every player's snowflakes together, counted live between two refreshes
+    const goalBox = document.getElementById('xmGoal');
+    function goalTick(seconds) {
+        if (!goalBox) return;
+        const goal = parseFloat(goalBox.dataset.goal) || 1;
+        const total = Math.min(goal, parseFloat(goalBox.dataset.total) + (parseFloat(goalBox.dataset.rate) || 0) * seconds);
+        const pct = Math.min(100, total / goal * 100);
+        const text = `${big(total)} / ${big(goal)} · ${pct < 10 ? fmt2.format(pct) : fmt.format(Math.floor(pct))} %`;
+        const node = goalBox.querySelector('[data-goal-text]');
+        if (node.textContent !== text) node.textContent = text;
+        node.title = fmt.format(Math.floor(total)) + ' / ' + fmt.format(goal);
+        goalBox.querySelector('[data-goal-fill]').style.width = pct + '%';
+        goalBox.querySelector('[role=progressbar]').setAttribute('aria-valuenow', String(Math.floor(pct)));
+        goalBox.classList.toggle('is-done', total >= goal);
     }
     function rankingTick() {
         if (!rankingList) return;
         const seconds = (performance.now() - rankingAt) / 1000;
+        goalTick(seconds);
         rankingList.querySelectorAll('.xm-rank-total').forEach(el => {
             const n = parseFloat(el.dataset.total) + (parseFloat(el.dataset.rate) || 0) * seconds;
             const text = big(n);
@@ -384,6 +407,7 @@
         fireplace: ['....R....', '...RFR...', '..RFFFR..', '..RFYFR..', '.RFYYYFR.', '.RFYWYFR.', '..RFFFR..', '.BBBBBBB.',
             'BB.BB.BBB'],
         hot_chocolate: ['.w.w.w..', '........', 'RRRRRR..', 'RWRWRRRR', 'RRRRRR.R', 'RRRRRRRR', 'RRRRRR..', '.rrrr...'],
+        sky_hourglass: ['YYYYYYYYY', '.yCCCCCy.', '..yCCCy..', '...yFy...', '....y....', '...yWy...', '..yWWWy..', '.yWWWWWy.', 'YYYYYYYYY'],
         comet: ['..........CCC..', '.......CCCWWWC.', '...CCCLLLWWWWWC', 'LLLLLLLLLWWWWWC', '...CCCLLLWWWWWC', '.......CCCWWWC.', '..........CCC..'],
         north_star: ['....Y....', '....Y....', '...YYY...', 'YYYYFYYYY', '.YYYYYYY.', '..YYYYY..', '..YY.YY..', '.YY...YY.',
             '.Y.....Y.'],
@@ -401,11 +425,13 @@
         { name: T('Diamant', 'Diamond'), main: '#6fb6ff', dark: '#3f86d6' },
         { name: T('Mythique', 'Mythic'), main: '#ff8ad8', dark: '#c95fae' }];
     const tierOf = level => TIER_AT.filter(t => level >= t).length;
+    // Output of a level: x2 every 25 levels, spread over each level (same rule as the server)
+    const boostOf = level => Math.pow(2, Math.min(level, 100) / 25);
     // Glow of each tier around the village sprites (color, blur in sprite pixels)
     const GLOW = [null, ['#b07cff', 1.2], ['#f5c542', 1.4], ['#6fb6ff', 1.6], ['#ff8ad8', 1.6]];
     // Letters of each sprite that take the tier color (main, dark)
     const ACCENT = { mittens: ['R', 'r'], snowman: ['R', 'r'], elf: ['G', 'g'], fir_tree: ['G', 'g'], workshop: ['b', 'B'],
-        sleigh: ['R', 'r'], north_star: ['Y', 'y'], comet: ['L', 'C'] };
+        sleigh: ['R', 'r'], north_star: ['Y', 'y'], comet: ['L', 'C'], sky_hourglass: ['Y', 'y'] };
     function sprite(rows, px, key, level, shadow) {
         const width = Math.max(...rows.map(r => r.length));
         const t = TIERS[tierOf(level || 0)];
@@ -485,6 +511,7 @@
         mittens: { step: 25, max: 4, layer: 'line', px: 3, anim: 'swing', x: 5 },
         north_star: { step: 4, max: 25, layer: 'sky', px: 3, anim: 'twinkle' },
         comet: { step: 3, max: 14, layer: 'sky', px: 2, anim: 'twinkle' },
+        sky_hourglass: { step: 4, max: 8, layer: 'sky', px: 2, anim: 'twinkle' },
         // Bonuses (bought once): big pieces of the scene, the scarf and the frost go on the hourglass itself
         fireplace: { step: 1, max: 1, layer: 'big', px: 6, anim: 'flicker', x: 80 },
         hot_chocolate: { step: 1, max: 1, layer: 'big', px: 6, anim: 'steam', x: 24 },
@@ -632,7 +659,7 @@
         Object.entries(game.levels).forEach(([key, level]) => {
             const tier = tierOf(level);
             if (seenTiers[key] != null && tier > seenTiers[key] && VALUE[key]) {
-                showToast(T('{name} : palier {tier} ! Production ×2', '{name}: {tier} tier! Output ×2', { name: VALUE[key].name, tier: TIERS[tier].name }), TIERS[tier].main);
+                showToast(T('{name} : palier {tier} !', '{name}: {tier} tier!', { name: VALUE[key].name, tier: TIERS[tier].name }), TIERS[tier].main);
             }
             seenTiers[key] = tier;
         });
@@ -679,7 +706,7 @@
         const frag = document.createDocumentFragment();
         due.forEach(({ thing, u, every, box }) => {
             const level = game.levels[u.key] || 0;
-            const share = u.value * level * Math.pow(2, tierOf(level)) * mult * (every / 1000) / (copies[u.key] || 1);
+            const share = u.value * level * boostOf(level) * mult * (every / 1000) / (copies[u.key] || 1);
             const pop = document.createElement('span');
             pop.className = 'xm-made';
             pop.textContent = '+' + (share >= 10 ? big(share) : fmtRate.format(share));
@@ -701,7 +728,7 @@
     }, 300);
     // North star: shooting stars, more often with more stars
     (function shoot() {
-        const stars = scene ? scene.querySelectorAll('[data-thing="north_star"], [data-thing="comet"]').length : 0;
+        const stars = scene ? scene.querySelectorAll('[data-thing="north_star"], [data-thing="comet"], [data-thing="sky_hourglass"]').length : 0;
         if (stars && !document.hidden && sceneSeen && !reduceMotion) {
             const s = document.createElement('i');
             s.className = 'xm-shoot';
@@ -717,16 +744,25 @@
     const toast = el('xmToast');
     const MILESTONES = [100, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10];
     let lastTotal = null;
-    function showToast(text, color, calm) {
+    function showToast(text, color, calm, ms) {
         toast.textContent = text;
         toast.style.background = color || '';
         toast.hidden = false;
         toast.classList.remove('is-in'); void toast.offsetWidth; toast.classList.add('is-in');
         clearTimeout(toast._t);
-        toast._t = setTimeout(() => { toast.hidden = true; }, 3500);
+        toast._t = setTimeout(() => { toast.hidden = true; }, ms || 3500);
         Sound.ping(calm ? 880 : 1568, calm ? 0.08 : 0.14);
         if (!calm) bigBurst();
     }
+    // "While you were away": what the village made alone (the server sends it after 5 minutes or more)
+    function showAway(away) {
+        if (!away || !(away.gained > 0)) return;
+        showToast(T('Pendant ton absence ({d}), ton village a récolté {n} flocons !', 'While you were away ({d}), your village collected {n} snowflakes!',
+            { d: duration(away.seconds), n: big(away.gained) }), '#2b6cb0', true, 6500);
+    }
+    // Kept now: the first sync replaces the game before the message shows
+    const firstAway = game.away;
+    if (firstAway) setTimeout(() => showAway(firstAway), 900);
     function milestone(total) {
         if (lastTotal != null) {
             const passed = MILESTONES.filter(m => lastTotal < m && total >= m).pop();
@@ -745,6 +781,7 @@
         // The server counted everything sent: what stays on top of its answer is the clicks not sent yet
         predicted = pending * data.per_click;
         if (typeof goldPlan === 'function') goldPlan(data);
+        if (data.away) showAway(data.away);
         lastSync = performance.now();
         if (data.place != null || data.players != null) {
             el('xmPlace').textContent = data.place ? fmt.format(data.place) : '–';
@@ -1328,11 +1365,11 @@
         UPG.forEach(u => {
             const level = levels[u.key] || 0;
             if (!level) return;
-            const boost = Math.pow(2, tierOf(level));
+            const boost = boostOf(level);
             if (u.kind === 'click') perClick += u.value * level * boost;
             else if (u.kind === 'auto') {
                 perSecond += u.value * level * boost;
-                if (u.key === 'comet') unshared += u.value * level * boost;  // the frost gloves leave it out
+                if (u.shared === false) unshared += u.value * level * boost;  // the frost gloves leave it out
             }
             else if (u.kind === 'click_mult') clickMult *= u.value;
             else if (u.kind === 'auto_mult') autoMult *= u.value;
@@ -1388,14 +1425,13 @@
                 [plusSecond > 0 ? T('+{n} /s', '+{n} /s', { n: amount(plusSecond) }) : '', plusClick > 0.001 ? T('+{n} par clic', '+{n} per click', { n: amount(plusClick) }) : ''].filter(Boolean).join(' · ') || '–', true]);
             if (plusSecond > 0) rows.push([T('Rentabilisé en', 'Pays for itself in'), duration(want.price / plusSecond)]);
             if (!once && tierOf(next) > tier) {
-                notes += `<p class="is-tier">${HG.esc(T('Palier {name} atteint : cette amélioration rapporte ×2 !', '{name} tier reached: this upgrade makes ×2!', { name: TIERS[tierOf(next)].name }))}</p>`;
+                notes += `<p class="is-tier">${HG.esc(T('Palier {name} atteint : nouveau look dans le village !', '{name} tier reached: a new look in the village!', { name: TIERS[tierOf(next)].name }))}</p>`;
             }
         } else {
             rows.push([T('Achat', 'Purchase'), once ? T('Acquis', 'Owned') : T('Niveau maximum', 'Max level')]);
         }
         if (!once) {
-            const at = TIER_AT.find(t => level < t);
-            if (at) notes += `<p>${HG.esc(T('Prochain palier : {name} au niveau {n}, production de cette amélioration ×2.', 'Next tier: {name} at level {n}, this upgrade makes ×2.', { name: TIERS[TIER_AT.indexOf(at) + 1].name, n: at }))}</p>`;
+            notes += `<p>${HG.esc(T('Chaque niveau augmente aussi sa production de 2,8 % : ×2 tous les 25 niveaux.', 'Each level also raises its output by 2.8%: ×2 every 25 levels.'))}</p>`;
         }
         const tierName = tier ? `<em>${HG.esc(TIERS[tier].name)}</em>` : '';
         return `<h4>${HG.esc(u.name)}${tierName}</h4><dl>`

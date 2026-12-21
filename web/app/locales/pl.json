@@ -1619,5 +1619,17 @@
  "p2145": "Gra teraz",
  "p2146": "w grze",
  "p2147": "Kometa bożonarodzeniowa",
- "p2148": "+60 000 płatków na sekundę"
+ "p2148": "+60 000 płatków na sekundę",
+ "p2149": "Kometa poz. {n}",
+ "p2150": "Niebiańska klepsydra poz. {n}",
+ "p2151": "Wszyscy razem",
+ "p2152": "Śnieżna klepsydra: wspólny cel osiągnięty przez wszystkich graczy ({flakes} zebranych płatków).",
+ "p2153": "Wspólny cel",
+ "p2154": "Jeśli wszyscy gracze razem zbiorą tę sumę przed końcem, każdy dostanie odznakę « Wszyscy razem ».",
+ "p2155": "{name}: ranga {tier}!",
+ "p2156": "Podczas twojej nieobecności ({d}) twoja wioska zebrała {n} płatków!",
+ "p2157": "Ranga {name} osiągnięta: nowy wygląd w wiosce!",
+ "p2158": "Każdy poziom zwiększa też produkcję o 2,8 %: ×2 co 25 poziomów.",
+ "p2159": "Niebiańska klepsydra",
+ "p2160": "+5 000 000 płatków na sekundę"
 }

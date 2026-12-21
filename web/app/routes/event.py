@@ -17,7 +17,7 @@ def _member() -> int | None:
 
 
 def _ranking_payload(user_id: int | None) -> dict:
-    return game.standings(user_id, 10)
+    return {**game.standings(user_id, 10), "community": game.community()}
 
 
 @event_bp.route("/sablier-enneige", methods=["GET"])
@@ -26,6 +26,7 @@ def christmas():
     user_id = _member()
     status = game.status()
     upgrades = [{"key": u[0], "name": tr(u[1], u[2], lang), "what": tr(u[3], u[4], lang), "icon": u[5], "kind": u[6], "value": u[8], "base": u[7], "growth": game.GROWTH_OF.get(u[0], game.GROWTH),
+                 "shared": u[0] not in game.NO_CLICK_SHARE,
                  "once": u[6] in game.ONCE} for u in game.UPGRADES]
     me = None
     if user_id and status == "open":

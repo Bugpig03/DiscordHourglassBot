@@ -5,6 +5,8 @@ on the member card of the bot and in the hover cards. Same shape as the family b
 showcase, the cards and the customization page use them as they are.
 """
 
+import json
+
 from markupsafe import Markup
 
 from app.database import safe_rows
@@ -14,8 +16,8 @@ from app.profile.gamification import TIERS
 TIER_OF = {t[0]: t for t in TIERS}
 # Participant: platinum (icy teal); top 1: mythic, 2-3: legend, 4-5: diamond
 RARITY = {"participant": ("platinum", 4), "top1": ("mythic", 7), "top2": ("legend", 6), "top3": ("legend", 6),
-          "top4": ("diamond", 5), "top5": ("diamond", 5)}
-ORDER = ["top1", "top2", "top3", "top4", "top5", "participant"]
+          "top4": ("diamond", 5), "top5": ("diamond", 5), "together": ("legend", 6)}
+ORDER = ["top1", "top2", "top3", "top4", "top5", "together", "participant"]
 
 # 3 x 5 digits drawn in the middle of the snowflake of the top 5 badges
 DIGITS = {
@@ -53,12 +55,42 @@ def badge_icon(place: int | None = None, size: int = 24) -> Markup:
                   f'shape-rendering="crispEdges"><path d="{flake}"/>{extra}</svg>')
 
 
-def _badge(event_key: str, badge: str, total: float | None, lang: str) -> dict:
+def _short(n: float, lang: str) -> str:
+    """12 345 678 -> "12,35 M" (French units: k, M, Md, billions), in full under a million."""
+    units = ((1e18, " trillions", " trillion"), (1e15, " billiards", " billiard"), (1e12, " billions", " billion"),
+             (1e9, " Md", " Md"), (1e6, " M", " M")) if lang == "fr" else \
+        ((1e15, " quadrillion", " quadrillion"), (1e12, " trillion", " trillion"), (1e9, " billion", " billion"),
+         (1e6, " million", " million"))
+    for size, many, one in units:
+        if n >= size:
+            value = n / size
+            text = f"{value:,.2f}".rstrip("0").rstrip(".").replace(",", "\u202f")
+            if lang == "fr":
+                text = text.replace(".", ",")
+            return text + (many if value >= 2 else one)
+    return f"{int(n):,}".replace(",", "\u202f")
+
+
+def _keepsake(levels: dict, lang: str) -> str:
+    """What the member's village reached, written after the badge text (a keepsake of the event)."""
+    parts = []
+    if levels.get("comet"):
+        parts.append(tr("Comète niv. {n}", "Comet lvl {n}", lang, n=int(levels["comet"])))
+    if levels.get("sky_hourglass"):
+        parts.append(tr("Sablier céleste niv. {n}", "Celestial hourglass lvl {n}", lang, n=int(levels["sky_hourglass"])))
+    return (" " + " · ".join(parts) + ".") if parts else ""
+
+
+def _badge(event_key: str, badge: str, total: float | None, lang: str, levels: dict | None = None) -> dict:
     rarity, tier = RARITY[badge]
     _key, label_fr, label_en, color = TIER_OF[rarity]
     place = int(badge[3:]) if badge.startswith("top") else None
-    flakes = f"{int(total or 0):,}".replace(",", "\u202f")
-    if place:
+    flakes = _short(total or 0, lang)
+    if badge == "together":
+        label = tr("Tous ensemble", "All together", lang)
+        description = tr("Le sablier enneigé : objectif commun atteint par tous les joueurs ({flakes} flocons récoltés).",
+                         "The snowy hourglass: shared goal reached by all the players ({flakes} snowflakes collected).", lang, flakes=flakes)
+    elif place:
         label = tr("Top {n}", "Top {n}", lang, n=place)
         description = tr("Le sablier enneigé : {n}e place du classement avec {flakes} flocons.",
                          "The snowy hourglass: #{n} of the ranking with {flakes} snowflakes.", lang, n=place, flakes=flakes)
@@ -66,8 +98,9 @@ def _badge(event_key: str, badge: str, total: float | None, lang: str) -> dict:
         label = tr("Participant", "Participant", lang)
         description = tr("Le sablier enneigé : a participé à l’événement ({flakes} flocons).",
                          "The snowy hourglass: took part in the event ({flakes} snowflakes).", lang, flakes=flakes)
+    description += _keepsake(levels or {}, lang)
     return {
-        "id": f"{event_key}_{badge}" if place else event_key,
+        "id": f"{event_key}_{badge}" if place or badge == "together" else event_key,
         "name": tr("Le sablier enneigé", "The snowy hourglass", lang),
         "description": description,
         "icon": str(badge_icon(place)),
@@ -85,7 +118,18 @@ def _badge(event_key: str, badge: str, total: float | None, lang: str) -> dict:
 
 def event_badges(user_id: int, lang: str = "fr") -> list[dict]:
     """The member's event badges, best first (top 5 places, then participation)."""
-    rows = safe_rows("SELECT event_key, badge, total FROM event_badges WHERE user_id = %s", (int(user_id),))
+    rows = safe_rows("SELECT b.event_key, b.badge, b.total, p.upgrades FROM event_badges b "
+                     "LEFT JOIN event_players p ON p.event_key = b.event_key AND p.user_id = b.user_id "
+                     "WHERE b.user_id = %s", (int(user_id),))
     rows = [r for r in rows if r[1] in RARITY]
     rows.sort(key=lambda r: ORDER.index(r[1]))
-    return [_badge(r[0], r[1], r[2], lang) for r in rows]
+    return [_badge(r[0], r[1], r[2], lang, _levels(r[3])) for r in rows]
+
+
+def _levels(raw) -> dict:
+    if isinstance(raw, dict):
+        return raw
+    try:
+        return json.loads(raw or "{}")
+    except (TypeError, ValueError):
+        return {}

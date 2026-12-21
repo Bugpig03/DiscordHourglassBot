@@ -30,10 +30,10 @@ class Christmas(unittest.TestCase):
         from app.events.christmas import cost, rates
 
         self.assertEqual(rates({}), (1.0, 0.0))
-        self.assertEqual(rates({"mittens": 2, "hot_chocolate": 1}), (6.0, 0.0))  # (1 + 2) x 2
+        self.assertAlmostEqual(rates({"mittens": 2, "hot_chocolate": 1})[0], (1 + 2 * 2 ** (2 / 25)) * 2)
         per_click, per_second = rates({"snowman": 5, "bells": 1, "frost_gloves": 1})
-        self.assertAlmostEqual(per_second, 2.0)  # 5 x 0.2 x 2
-        self.assertAlmostEqual(per_click, 1.02)  # 1 + 1 % of 2
+        self.assertAlmostEqual(per_second, 5 * 0.2 * 2 ** (5 / 25) * 2)
+        self.assertAlmostEqual(per_click, 1 + 0.01 * per_second)
         self.assertEqual(cost("snowman", 0), 15)
         self.assertEqual(cost("snowman", 1), 18)  # 15 x 1.1375, rounded up
         self.assertIsNone(cost("bells", 1))       # bought once
@@ -43,9 +43,12 @@ class Christmas(unittest.TestCase):
         self.assertAlmostEqual(cost("comet", 2), 5_070_000_000, delta=1)  # x 1.3 per level
         self.assertEqual(cost("north_star", 1), 22_750_000)
         # The comet produces, but the frost gloves leave it out: it never raises the clicks
-        self.assertEqual(rates({"comet": 1, "frost_gloves": 1}), (1.0, 60_000.0))
-        # Tiers at 25, 50, 75 and 100 double what the upgrade gives
-        self.assertAlmostEqual(rates({"snowman": 24})[1], 24 * 0.2)
+        self.assertEqual(rates({"comet": 1, "sky_hourglass": 1, "frost_gloves": 1})[0], 1.0)
+        self.assertEqual(cost("sky_hourglass", 0), 2_000_000_000_000)
+        # x2 every 25 levels, spread over the levels (never less than the old x2 steps at 25, 50, 75 and 100)
+        self.assertAlmostEqual(rates({"snowman": 24})[1], 24 * 0.2 * 2 ** (24 / 25))
+        for level in range(1, 101):
+            self.assertGreaterEqual(rates({"snowman": level})[1] + 1e-9, level * 0.2 * 2 ** (level // 25))
         self.assertAlmostEqual(rates({"snowman": 25})[1], 25 * 0.2 * 2)
         self.assertAlmostEqual(rates({"snowman": 100})[1], 100 * 0.2 * 16)
         self.assertEqual(rates({"mittens": 50})[0], 1 + 50 * 4)
@@ -83,9 +86,14 @@ class Christmas(unittest.TestCase):
         db.execute_sql("UPDATE event_players SET flakes = 1e30, upgrades = '{\"snowman\": 100}' WHERE user_id = %s", (MEMBER_ID,))
         self.assertEqual(buy(MEMBER_ID, "snowman")[1], "owned")  # level 100: nothing more to buy
         db.execute_sql("UPDATE event_players SET flakes = 85, total = 100, upgrades = '{\"snowman\": 1}' WHERE user_id = %s", (MEMBER_ID,))
-        # Ten minutes later (page closed), the snowman made 0.2 x 600 snowflakes
+        # Ten minutes later (page closed), the snowman made 0.2 (x2^(1/25)) x 600 snowflakes, told on return
         db.execute_sql("UPDATE event_players SET last_tick = last_tick - INTERVAL '600 seconds' WHERE user_id = %s", (MEMBER_ID,))
-        self.assertAlmostEqual(state(MEMBER_ID)["total"], 100 + 120, delta=1)
+        back = state(MEMBER_ID)
+        made = 0.2 * 2 ** (1 / 25) * 600
+        self.assertAlmostEqual(back["total"], 100 + made, delta=1)
+        self.assertAlmostEqual(back["away"]["gained"], made, delta=1)
+        self.assertAlmostEqual(back["away"]["seconds"], 600, delta=5)
+        self.assertIsNone(state(MEMBER_ID)["away"])  # right after: nothing to tell
 
     def test_golden_snowflake(self):
         from app.database import db
@@ -100,7 +108,8 @@ class Christmas(unittest.TestCase):
         game, error = golden(MEMBER_ID)
         self.assertIsNone(error)
         self.assertAlmostEqual(game["boost_left"], 60, delta=1)
-        self.assertAlmostEqual(game["per_second"], 4)
+        rate = 10 * 0.2 * 2 ** (10 / 25)  # 10 snowmen
+        self.assertAlmostEqual(game["per_second"], rate * 2)
         self.assertAlmostEqual(game["per_click"], 2)
         self.assertGreater(game["golden_in"], 230)  # the next one is 4 to 12 minutes away
         self.assertEqual(golden(MEMBER_ID)[1], "early")  # caught once only
@@ -114,7 +123,7 @@ class Christmas(unittest.TestCase):
         db.execute_sql("UPDATE event_players SET last_tick = last_tick - INTERVAL '100 seconds', "
                        "boost_until = (NOW() AT TIME ZONE 'UTC') - INTERVAL '80 seconds' WHERE user_id = %s", (MEMBER_ID,))
         after = state(MEMBER_ID)
-        self.assertAlmostEqual(after["total"] - before, 100 * 2 + 20 * 2, delta=2)
+        self.assertAlmostEqual(after["total"] - before, 100 * rate + 20 * rate, delta=2)
         self.assertEqual(after["boost_left"], 0)
         # Missed (fell too long ago): a new one is planned, the old one can no longer be caught
         db.execute_sql("UPDATE event_players SET golden_at = (NOW() AT TIME ZONE 'UTC') - INTERVAL '%s seconds' "
@@ -149,16 +158,20 @@ class Christmas(unittest.TestCase):
         self.assertEqual([p["rank"] for p in standings(UNKNOWN_ID, 1)["around"]], [2, 3])
         db.execute_sql("UPDATE event_players SET per_second = 0, last_tick = last_tick + INTERVAL '300 seconds' "
                        "WHERE user_id = %s", (MEMBER_ID,))
+        # Shared goal: everybody's snowflakes together
+        from app.events import christmas
+        self.assertAlmostEqual(christmas.community()["total"], 500 + 150 + 50, delta=5)
         self.assertFalse(award())  # not over yet
-        with mock.patch.dict(os.environ, {"EVENT_SABLIER_END": "2000-01-01T00:00:00"}):
+        with mock.patch.dict(os.environ, {"EVENT_SABLIER_END": "2000-01-01T00:00:00"}), mock.patch.object(christmas, "COMMUNITY_GOAL", 600):
             self.assertTrue(award())
             self.assertTrue(award())  # nothing given twice
         rows = db.execute_sql("SELECT user_id, badge FROM event_badges ORDER BY user_id, badge").fetchall()
         # Under 100 snowflakes: no badge at all, not even a top 5 place
-        self.assertEqual(rows, [(ADMIN_ID, "participant"), (ADMIN_ID, "top1"), (MEMBER_ID, "participant"), (MEMBER_ID, "top2")])
+        self.assertEqual(rows, [(ADMIN_ID, "participant"), (ADMIN_ID, "together"), (ADMIN_ID, "top1"),
+                                (MEMBER_ID, "participant"), (MEMBER_ID, "together"), (MEMBER_ID, "top2")])
         with self.app.test_request_context():
             badges = event_badges(ADMIN_ID, "fr")
-        self.assertEqual([b["tier_label"] for b in badges], ["Top 1", "Participant"])
+        self.assertEqual([b["tier_label"] for b in badges], ["Top 1", "Tous ensemble", "Participant"])
         self.assertEqual(badges[0]["rarity"], "mythic")
 
     def test_page_and_calls(self):

@@ -1619,5 +1619,17 @@
  "p2145": "Spielt gerade",
  "p2146": "im Spiel",
  "p2147": "Weihnachtskomet",
- "p2148": "+60 000 Flocken pro Sekunde"
+ "p2148": "+60 000 Flocken pro Sekunde",
+ "p2149": "Komet St. {n}",
+ "p2150": "Himmelssanduhr St. {n}",
+ "p2151": "Alle zusammen",
+ "p2152": "Die verschneite Sanduhr: gemeinsames Ziel von allen Spielern erreicht ({flakes} Flocken gesammelt).",
+ "p2153": "Gemeinsames Ziel",
+ "p2154": "Wenn alle Spieler zusammen diese Summe vor dem Ende sammeln, bekommt jeder das Abzeichen « Alle zusammen ».",
+ "p2155": "{name}: Rang {tier}!",
+ "p2156": "Während du weg warst ({d}), hat dein Dorf {n} Flocken gesammelt!",
+ "p2157": "Rang {name} erreicht: neuer Look im Dorf!",
+ "p2158": "Jede Stufe erhöht die Produktion außerdem um 2,8 %: ×2 alle 25 Stufen.",
+ "p2159": "Himmelssanduhr",
+ "p2160": "+5 000 000 Flocken pro Sekunde"
 }

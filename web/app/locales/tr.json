@@ -1619,5 +1619,17 @@
  "p2145": "Şu an oynuyor",
  "p2146": "oyunda",
  "p2147": "Noel kuyruklu yıldızı",
- "p2148": "Saniyede +60 000 kar tanesi"
+ "p2148": "Saniyede +60 000 kar tanesi",
+ "p2149": "Kuyruklu yıldız sv. {n}",
+ "p2150": "Göksel kum saati sv. {n}",
+ "p2151": "Hep birlikte",
+ "p2152": "Karlı kum saati: ortak hedefe tüm oyuncular birlikte ulaştı ({flakes} kar tanesi toplandı).",
+ "p2153": "Ortak hedef",
+ "p2154": "Tüm oyuncular birlikte bu toplamı sondan önce toplarsa, herkes « Hep birlikte » rozetini alır.",
+ "p2155": "{name}: {tier} kademesi!",
+ "p2156": "Sen yokken ({d}) köyün {n} kar tanesi topladı!",
+ "p2157": "{name} kademesine ulaşıldı: köyde yeni görünüm!",
+ "p2158": "Her seviye üretimi ayrıca %2,8 artırır: her 25 seviyede ×2.",
+ "p2159": "Göksel kum saati",
+ "p2160": "Saniyede +5 000 000 kar tanesi"
 }

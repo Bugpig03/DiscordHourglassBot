@@ -1619,5 +1619,17 @@
  "p2145": "Jugando ahora mismo",
  "p2146": "en juego",
  "p2147": "Cometa de Navidad",
- "p2148": "+60 000 copos por segundo"
+ "p2148": "+60 000 copos por segundo",
+ "p2149": "Cometa nv. {n}",
+ "p2150": "Reloj de arena celeste nv. {n}",
+ "p2151": "Todos juntos",
+ "p2152": "El reloj de arena nevado: objetivo común alcanzado por todos los jugadores ({flakes} copos recogidos).",
+ "p2153": "Objetivo común",
+ "p2154": "Si todos los jugadores juntos recogen este total antes del final, cada uno recibe la insignia « Todos juntos ».",
+ "p2155": "{name}: ¡rango {tier}!",
+ "p2156": "Mientras no estabas ({d}), tu aldea recogió {n} copos.",
+ "p2157": "Rango {name} alcanzado: ¡nuevo aspecto en la aldea!",
+ "p2158": "Cada nivel también aumenta su producción un 2,8 %: ×2 cada 25 niveles.",
+ "p2159": "Reloj de arena celeste",
+ "p2160": "+5 000 000 copos por segundo"
 }

@@ -7355,10 +7355,6 @@
   "Niveau max",
   "Max level"
  ],
- "p2099": [
-  "{name} : palier {tier} ! Production ×2",
-  "{name}: {tier} tier! Output ×2"
- ],
  "p2100": [
   "Boutique",
   "Shop"
@@ -7511,10 +7507,6 @@
   "Rentabilisé en",
   "Pays for itself in"
  ],
- "p2140": [
-  "Palier {name} atteint : cette amélioration rapporte ×2 !",
-  "{name} tier reached: this upgrade makes ×2!"
- ],
  "p2141": [
   "Achat",
   "Purchase"
@@ -7522,10 +7514,6 @@
  "p2142": [
   "Niveau maximum",
   "Max level"
- ],
- "p2143": [
-  "Prochain palier : {name} au niveau {n}, production de cette amélioration ×2.",
-  "Next tier: {name} at level {n}, this upgrade makes ×2."
  ],
  "p2144": [
   "{n} en ligne",
@@ -7546,5 +7534,53 @@
  "p2148": [
   "+60 000 flocons par seconde",
   "+60,000 snowflakes per second"
+ ],
+ "p2149": [
+  "Comète niv. {n}",
+  "Comet lvl {n}"
+ ],
+ "p2150": [
+  "Sablier céleste niv. {n}",
+  "Celestial hourglass lvl {n}"
+ ],
+ "p2151": [
+  "Tous ensemble",
+  "All together"
+ ],
+ "p2152": [
+  "Le sablier enneigé : objectif commun atteint par tous les joueurs ({flakes} flocons récoltés).",
+  "The snowy hourglass: shared goal reached by all the players ({flakes} snowflakes collected)."
+ ],
+ "p2153": [
+  "Objectif commun",
+  "Shared goal"
+ ],
+ "p2154": [
+  "Si tous les joueurs ensemble récoltent ce total avant la fin, chacun reçoit le badge « Tous ensemble ».",
+  "If all the players together collect this total before the end, everyone gets the « All together » badge."
+ ],
+ "p2155": [
+  "{name} : palier {tier} !",
+  "{name}: {tier} tier!"
+ ],
+ "p2156": [
+  "Pendant ton absence ({d}), ton village a récolté {n} flocons !",
+  "While you were away ({d}), your village collected {n} snowflakes!"
+ ],
+ "p2157": [
+  "Palier {name} atteint : nouveau look dans le village !",
+  "{name} tier reached: a new look in the village!"
+ ],
+ "p2158": [
+  "Chaque niveau augmente aussi sa production de 2,8 % : ×2 tous les 25 niveaux.",
+  "Each level also raises its output by 2.8%: ×2 every 25 levels."
+ ],
+ "p2159": [
+  "Sablier céleste",
+  "Celestial hourglass"
+ ],
+ "p2160": [
+  "+5 000 000 flocons par seconde",
+  "+5,000,000 snowflakes per second"
  ]
 }

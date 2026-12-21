@@ -1,5 +1,13 @@
 # Hourglass - WEB APP - CHANGELOG
 
+## Version 3.61.0 - Le Sablier Céleste - 21/12/2026
+- **Ajout** : nouvelle amélioration dans Le sablier enneigé, le Sablier céleste (+5 000 000 flocons par seconde), après la Comète de Noël : un deuxième grand objectif jusqu'à la fin de l'événement. Il n'augmente pas les clics.
+- **Ajout** : objectif commun : si tous les joueurs ensemble récoltent 1 billiard de flocons (mille billions) avant la fin, chacun reçoit le badge « Tous ensemble ».
+- **Ajout** : à ton retour, un message te dit combien de flocons ton village a récoltés pendant ton absence.
+- **Ajout** : les badges de l'événement rappellent aussi les niveaux de Comète et de Sablier céleste atteints.
+- **Modification** : après les milliards (Md) et les billions, les nombres continuent en billiards et trillions.
+- **Modification** : la production des améliorations monte un peu à chaque niveau (+2,8 %) au lieu de doubler d'un coup à chaque palier. Personne ne perd de production, et les paliers gardent leur nouveau look.
+
 ## Version 3.60.0 - La Comète de Noël - 21/12/2026
 - **Ajout** : nouvelle amélioration dans Le sablier enneigé, la Comète de Noël (+60 000 flocons par seconde), après l'Étoile polaire : son prix monte bien plus vite à chaque niveau, de quoi viser haut jusqu'à la fin de l'événement. Elle n'augmente pas les clics.
 - **Modification** : dans le jeu, les nombres sont abrégés (k, M, Md) dès 1 000, et le chiffre exact s'affiche au survol.

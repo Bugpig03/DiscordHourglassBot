@@ -60,14 +60,23 @@ UPGRADES = [
     # Added on the first evening (the first players reached the north star within an hour): a long goal for the
     # whole event, with its own much steeper price (GROWTH_OF); the upgrades above keep their balance
     ("comet", "Comète de Noël", "Christmas comet", "+60 000 flocons par seconde", "+60,000 snowflakes per second", "comet", "auto", 3_000_000_000, 60_000),
+    # Added with the smooth tiers (web 3.61.0): a second long goal once the village is complete
+    ("sky_hourglass", "Sablier céleste", "Celestial hourglass", "+5 000 000 flocons par seconde", "+5,000,000 snowflakes per second",
+     "hourglass", "auto", 2_000_000_000_000, 5_000_000),
     ("fireplace", "Feu de cheminée", "Fireplace", "Production x3", "Production x3", "flame", "auto_mult", 60_000_000, 3),
 ]
 GROWTH = 1.1375
-GROWTH_OF = {"comet": 1.3}  # price x this at each level instead of GROWTH
-NO_CLICK_SHARE = ("comet",)  # its production is left out of the frost gloves (it never raises the clicks)
+GROWTH_OF = {"comet": 1.3, "sky_hourglass": 1.35}  # price x this at each level instead of GROWTH
+NO_CLICK_SHARE = ("comet", "sky_hourglass")  # its production is left out of the frost gloves (it never raises the clicks)
 MAX_LEVEL = 100
-# Tiers of a repeatable upgrade: new look in the village and the shop, and its effect doubled at each one
+# Tiers of a repeatable upgrade: new look in the village and the shop. Its effect doubles every 25 levels, spread
+# over the levels (x2^(level/25), +2.8 % a level) instead of a jump at each tier: never less than the old steps
 TIER_LEVELS = (25, 50, 75, 100)
+TIER_STEP = 25
+# "While you were away": shown when the village produced alone for at least this long
+AWAY_MIN_SECONDS = 300
+# Shared goal: the snowflakes collected by all the players together; reached at the end, every participant gets a badge
+COMMUNITY_GOAL = 1e15
 BY_KEY = {u[0]: u for u in UPGRADES}
 ONCE = ("click_mult", "auto_mult", "click_share")
 
@@ -132,7 +141,7 @@ def rates(levels: dict) -> tuple[float, float]:
         if not u or level <= 0:
             continue
         kind, value = u[6], u[8]
-        boost = 2 ** tier(level)  # each tier doubles what this upgrade gives
+        boost = 2 ** (min(level, MAX_LEVEL) / TIER_STEP)  # x2 every 25 levels, a little at each level
         if kind == "click":
             per_click += value * level * boost
         elif kind == "auto":
@@ -181,6 +190,8 @@ def _load(user_id: int, now: datetime, lock: bool) -> dict:
             game["flakes"] += gained
             game["total"] += gained
             game["total_at"] = until
+            if seconds >= AWAY_MIN_SECONDS:
+                game["away"] = {"seconds": seconds, "gained": gained}
     game["last_tick"] = max(game["last_tick"], until)
     # Next golden snowflake: planned on the first visit, and again once one was missed
     if game["golden_at"] is None or now > game["golden_at"] + timedelta(seconds=GOLDEN_WINDOW):
@@ -223,6 +234,8 @@ def _view(game: dict, now: datetime) -> dict:
         "golden_in": (game["golden_at"] - now).total_seconds() if game.get("golden_at") else None,
         "golden_window": GOLDEN_WINDOW,
         "boost_left": boost,
+        # What the village made alone since the last visit (only after a long enough absence)
+        "away": game.get("away"),
     }
 
 
@@ -353,6 +366,13 @@ def standings(user_id: int | None = None, limit: int = 10) -> dict:
             "online": int(rows[0][8] or 0) if rows and live else 0}
 
 
+def community() -> dict:
+    """Shared goal: snowflakes collected by all the players together (live), and how fast it grows."""
+    rows = safe_rows(_RANKED + "SELECT COALESCE(SUM(score), 0), COALESCE(SUM(per_second), 0) FROM ranked", _params())
+    total, rate = (float(rows[0][0]), float(rows[0][1])) if rows else (0.0, 0.0)
+    return {"total": total, "rate": rate if status() == "open" else 0.0, "goal": COMMUNITY_GOAL}
+
+
 def ranking(limit: int = 10) -> list[dict]:
     """Best players, by live total, then who got there first."""
     return standings(None, limit)["top"]
@@ -383,6 +403,12 @@ def award() -> bool:
         for place, (user_id, total) in enumerate(top, start=1):
             db.execute_sql("INSERT INTO event_badges (event_key, user_id, badge, rank, total) VALUES (%s, %s, %s, %s, %s) "
                            "ON CONFLICT DO NOTHING", (KEY, user_id, f"top{place}", place, total))
+        # Shared goal reached by everyone together: a badge for every participant
+        together = db.execute_sql(_RANKED + "SELECT COALESCE(SUM(score), 0) FROM ranked", final).fetchone()[0] or 0
+        if together >= COMMUNITY_GOAL:
+            db.execute_sql(_RANKED + "INSERT INTO event_badges (event_key, user_id, badge, total) "
+                           "SELECT %(k)s, user_id, 'together', score FROM ranked WHERE score >= %(least)s "
+                           "ON CONFLICT DO NOTHING", final)
     log.info("Christmas event badges handed out (top %d)", len(top))
     return True
 

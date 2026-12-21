@@ -1619,5 +1619,17 @@
  "p2145": "Sta giocando ora",
  "p2146": "in gioco",
  "p2147": "Cometa di Natale",
- "p2148": "+60 000 fiocchi al secondo"
+ "p2148": "+60 000 fiocchi al secondo",
+ "p2149": "Cometa liv. {n}",
+ "p2150": "Clessidra celeste liv. {n}",
+ "p2151": "Tutti insieme",
+ "p2152": "La clessidra innevata: obiettivo comune raggiunto da tutti i giocatori ({flakes} fiocchi raccolti).",
+ "p2153": "Obiettivo comune",
+ "p2154": "Se tutti i giocatori insieme raccolgono questo totale prima della fine, ognuno riceve il badge « Tutti insieme ».",
+ "p2155": "{name}: grado {tier}!",
+ "p2156": "Mentre eri via ({d}), il tuo villaggio ha raccolto {n} fiocchi!",
+ "p2157": "Grado {name} raggiunto: nuovo aspetto nel villaggio!",
+ "p2158": "Ogni livello aumenta anche la produzione del 2,8 %: ×2 ogni 25 livelli.",
+ "p2159": "Clessidra celeste",
+ "p2160": "+5 000 000 fiocchi al secondo"
 }

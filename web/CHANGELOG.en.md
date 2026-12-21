@@ -3,6 +3,13 @@
 English version of the changelog, posted with the French one in the patch notes of the official Discord server.
 Older versions only exist in French (CHANGELOG.md).
 
+## Version 3.61.0 - The Celestial Hourglass - 21/12/2026
+- **Added**: a new upgrade in The Snowy Hourglass, the Celestial hourglass (+5,000,000 snowflakes per second), after the Christmas comet: a second big goal until the end of the event. It does not raise the clicks.
+- **Added**: a shared goal: if all the players together collect 1,000 trillion snowflakes before the end, everyone gets the « All together » badge.
+- **Added**: when you come back, a message tells you how many snowflakes your village collected while you were away.
+- **Added**: the event badges also remember the Comet and Celestial hourglass levels you reached.
+- **Changed**: upgrades now produce a little more at each level (+2.8%) instead of doubling all at once at each tier. Nobody loses production, and the tiers keep their new look.
+
 ## Version 3.60.0 - The Christmas Comet - 21/12/2026
 - **Added**: a new upgrade in The Snowy Hourglass, the Christmas comet (+60,000 snowflakes per second), after the North star: its price climbs much faster with each level, a long goal until the end of the event. It does not raise the clicks.
 - **Changed**: in the game, numbers are shortened (k, M, B) from 1,000, with the exact figure on hover.

@@ -1619,5 +1619,17 @@
  "p2145": "Jogando agora",
  "p2146": "jogando",
  "p2147": "Cometa de Natal",
- "p2148": "+60 000 flocos por segundo"
+ "p2148": "+60 000 flocos por segundo",
+ "p2149": "Cometa nv. {n}",
+ "p2150": "Ampulheta celeste nv. {n}",
+ "p2151": "Todos juntos",
+ "p2152": "A ampulheta nevada: objetivo comum alcançado por todos os jogadores ({flakes} flocos coletados).",
+ "p2153": "Objetivo comum",
+ "p2154": "Se todos os jogadores juntos coletarem este total antes do fim, cada um recebe o emblema « Todos juntos ».",
+ "p2155": "{name}: patamar {tier}!",
+ "p2156": "Enquanto você estava fora ({d}), sua vila coletou {n} flocos!",
+ "p2157": "Patamar {name} alcançado: novo visual na vila!",
+ "p2158": "Cada nível também aumenta a produção em 2,8 %: ×2 a cada 25 níveis.",
+ "p2159": "Ampulheta celeste",
+ "p2160": "+5 000 000 flocos por segundo"
 }

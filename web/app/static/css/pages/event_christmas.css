@@ -767,3 +767,16 @@ html[data-theme="light"] .xm-rank-live { color: #2b7fb8; }
 /* The "+N" over the white snow and the pale hourglass: gold with a dark outline instead of white */
 .xm-plus, .xm-made { color: #ffd23f;
     text-shadow: -1px -1px 0 #1b1b24, 1px -1px 0 #1b1b24, -1px 1px 0 #1b1b24, 1px 1px 0 #1b1b24, 0 2px 0 #1b1b24, 0 0 8px rgba(0, 0, 0, 0.35); }
+
+/* ================================================================ v13: shared goal of all the players */
+.xm-goal { margin: 0 0 12px; padding: 12px 14px; background: var(--ar-panel-2); clip-path: var(--cut-s); }
+.xm-goal-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.xm-goal-head span { display: inline-flex; align-items: center; gap: 6px; color: var(--xm-ice, #9fe7ff); font-family: var(--ar-display);
+    font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.xm-goal-head b { color: var(--ar-fg); font-family: var(--ar-display); font-variant-numeric: tabular-nums; font-size: 0.9rem; }
+.xm-goal-bar { height: 10px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.xm-goal-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #6fb6ff, #9fe7ff, #f4f8ff);
+    box-shadow: 0 0 10px rgba(159, 231, 255, 0.6); transition: width 0.9s linear; }
+.xm-goal.is-done .xm-goal-bar i { background: linear-gradient(90deg, #f5c542, #ffe08a); }
+.xm-goal p { margin: 8px 0 0; color: var(--ar-muted); font-size: 0.8rem; }
+html[data-theme="light"] .xm-goal-bar { background: rgba(0, 0, 0, 0.08); }

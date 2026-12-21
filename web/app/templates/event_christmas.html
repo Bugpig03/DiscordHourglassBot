@@ -136,6 +136,12 @@
     <div class="xm-bottom">
         <section class="xm-panel xm-ranking">
             <h2 class="xm-h2">{{ tr('Classement', 'Ranking') }} <small id="xmRankingCount">{{ tr('{n} joueurs', '{n} players', n=ranking.players) }}{% if ranking.online %} · {{ tr('{n} en ligne', '{n} online', n=ranking.online) }}{% endif %}</small></h2>
+            {% set goal = ranking.community %}
+            <div class="xm-goal" id="xmGoal" data-total="{{ goal.total }}" data-rate="{{ goal.rate }}" data-goal="{{ goal.goal }}">
+                <div class="xm-goal-head"><span>{{ pixel_icon('snowflake', 12) }} {{ tr('Objectif commun', 'Shared goal') }}</span><b data-goal-text>…</b></div>
+                <div class="xm-goal-bar" role="progressbar" aria-label="{{ tr('Objectif commun', 'Shared goal') }}" aria-valuemin="0" aria-valuemax="100"><i data-goal-fill></i></div>
+                <p>{{ tr('Si tous les joueurs ensemble récoltent ce total avant la fin, chacun reçoit le badge « Tous ensemble ».', 'If all the players together collect this total before the end, everyone gets the « All together » badge.') }}</p>
+            </div>
             <p class="xm-rank-rule">{{ tr('Classé sur le total de flocons récoltés pendant l’événement : acheter des améliorations ne fait jamais perdre de places, et le village continue de produire même page fermée.', 'Ranked on the total of snowflakes collected during the event: buying upgrades never costs places, and the village keeps producing even with the page closed.') }}</p>
             <div class="xm-rank-head" aria-hidden="true"><span>{{ tr('Joueur', 'Player') }}</span><span>{{ tr('Total récolté', 'Total collected') }}</span></div>
             {% macro live_tag() %}<span class="xm-rank-live" title="{{ tr('En ligne sur le jeu', 'Playing right now') }}">{{ pixel_icon('snowflake', 10) }}<span>{{ tr('en jeu', 'playing') }}</span></span>{% endmacro %}
