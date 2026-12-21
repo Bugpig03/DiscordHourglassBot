@@ -393,6 +393,17 @@
     }
     // Five times a second: only the figures that changed are written (no work for the browser otherwise)
     const setText = (node, text) => { if (node && node.textContent !== text) node.textContent = text; };
+    // The shop is only worked out while it is on screen (on a phone it is often scrolled away); back in view, it catches up
+    const shopList = document.querySelector('.xm-shop-list');
+    let shopSeen = true;
+    if (shopList && 'IntersectionObserver' in window) {
+        new IntersectionObserver(entries => {
+            const seen = entries[0].isIntersecting;
+            shopList.classList.toggle('is-off', !seen);
+            if (seen && !shopSeen) { shopSeen = true; render(); }
+            shopSeen = seen;
+        }).observe(shopList);
+    }
     const parts = items.map(item => ({ cost: item.querySelector('[data-cost]'), level: item.querySelector('[data-level]'), once: item.classList.contains('is-once'),
         what: item.querySelector('.xm-item-what') }));
     // What the next purchase really adds (its levels, the tier growth and the multipliers owned), instead of the base value
@@ -449,6 +460,7 @@
         }
         setNum(el('xmPerClick'), rate(game.per_click), game.per_click);
         setNum(el('xmPerSecond'), rate(game.per_second), game.per_second);
+        if (!shopSeen) return;
         const base = ratesOf(game.levels);
         items.forEach((item, index) => {
             const key = item.dataset.key;

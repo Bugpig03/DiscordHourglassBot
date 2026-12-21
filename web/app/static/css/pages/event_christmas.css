@@ -213,16 +213,18 @@ html[data-theme="light"] .xm { --xm-ice: #2f7fc4; --xm-ice-soft: rgba(47, 127, 1
 /* Finished (level 100, or a bonus bought): framed and lit in the Mythic colors, a light sweeping over it */
 .xm-item.is-owned { --myth: #ff8ad8; --myth-2: #b07cff; flex-shrink: 0; cursor: default;
     background: linear-gradient(115deg, color-mix(in srgb, var(--myth) 18%, var(--ar-panel-2)), var(--ar-panel-2) 45%, color-mix(in srgb, var(--myth-2) 16%, var(--ar-panel-2)));
-    box-shadow: inset 0 0 0 2px var(--myth), inset 0 0 22px color-mix(in srgb, var(--myth) 35%, transparent); animation: xm-myth-glow 3s ease-in-out infinite; }
+    box-shadow: inset 0 0 0 2px var(--myth), inset 0 0 22px color-mix(in srgb, var(--myth) 35%, transparent); }
+.xm-item.is-owned::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0;
+    box-shadow: inset 0 0 0 2px #ffc2ec, inset 0 0 30px color-mix(in srgb, var(--myth) 55%, transparent); animation: xm-myth-glow 3s ease-in-out infinite; }
 .xm-item.is-owned::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgba(255, 220, 245, 0.22) 50%, transparent 65%);
     transform: translateX(-100%); animation: xm-myth-sheen 3.6s ease-in-out infinite; }
 .xm-item.is-owned .xm-item-icon { color: var(--myth); background: color-mix(in srgb, var(--myth) 22%, transparent); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--myth) 70%, transparent)); }
 .xm-item.is-owned .xm-item-name { color: #ffe1f5; text-shadow: 0 0 10px color-mix(in srgb, var(--myth) 60%, transparent); }
 .xm-item.is-owned .xm-item-cost, .xm-item.is-owned .xm-item-level { color: var(--myth); }
 .xm-item.is-owned .xm-item-cost svg { display: none; }
-@keyframes xm-myth-glow { 50% { box-shadow: inset 0 0 0 2px #ffc2ec, inset 0 0 30px color-mix(in srgb, var(--myth) 55%, transparent); } }
+@keyframes xm-myth-glow { 50% { opacity: 1; } }
 @keyframes xm-myth-sheen { 0%, 40% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
-@media (prefers-reduced-motion: reduce) { .xm-item.is-owned, .xm-item.is-owned::after { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .xm-item.is-owned::before, .xm-item.is-owned::after { animation: none; } }
 /* Far out of reach: kept behind crossed chains and a padlock until the member gets close to its price */
 .xm-item { position: relative; }
 .xm-lock { display: none; }
@@ -944,3 +946,19 @@ html[data-theme="light"] .xm-chat-body { color: var(--ar-fg); }
     .xm-chat-panel { width: 100%; height: min(70vh, calc(100vh - 90px)); }
 }
 @media (prefers-reduced-motion: reduce) { .xm-chat-ghost, .xm-chat-panel { animation: none; } }
+
+/* ================================================================ v15: lighter on phones, same look */
+/* Only opacity and transform move (the graphics card handles them); nothing animated asks the page to be repainted */
+/* Upgrade that can be bought: its pulse is a tinted layer fading in and out, not an animated background */
+.xm-item:not(:disabled) { animation: none; }
+.xm-item:not(:disabled)::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0;
+    background: color-mix(in srgb, var(--k) 10%, transparent); animation: xm-ready2 2.4s ease-in-out infinite; }
+@keyframes xm-ready2 { 50% { opacity: 1; } }
+/* Lights of the garland: they blink with their opacity only */
+@keyframes xm-blink { 50% { opacity: 0.35; } }
+/* Mythic northern lights: the colors turn in small steps (a few repaints a second instead of every frame) */
+.xm-scene[data-aurora-tier="4"] .xm-aurora { animation: xm-aurora 8s ease-in-out infinite alternate, xm-aurora-holo 6s steps(48) infinite; }
+/* Shop or scene out of view: their endless animations pause */
+.xm-shop-list.is-off .xm-item::before, .xm-shop-list.is-off .xm-item::after, .xm-shop-list.is-off .xm-item-icon svg { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .xm-item::after, .xm-item::before { animation: none !important; } }
+
