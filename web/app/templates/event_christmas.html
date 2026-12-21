@@ -79,6 +79,7 @@
                 <div class="xm-me">
                     <span>{{ tr('Récoltés', 'Collected') }} <b id="xmTotal">0</b></span>
                     <span>{{ tr('Place', 'Place') }} <b id="xmPlace">–</b> / <b id="xmPlayers">0</b></span>
+                    <span title="{{ tr('Ton temps de jeu, visible de toi seul (page du jeu ouverte)', 'Your play time, only you can see it (game page open)') }}">{{ tr('Temps de jeu', 'Play time') }} <b id="xmPlayTime">–</b></span>
                 </div>
             </div>
             <button type="button" class="xm-hourglass" id="xmClick" data-cut-skip aria-label="{{ tr('Cliquer sur le sablier', 'Click the hourglass') }}"><span class="xm-hg" id="xmHg">{{ sprite | safe }}</span></button>
@@ -178,6 +179,23 @@
             </div>
         </section>
     </div>
+
+    {% if status == 'open' and me %}
+    <!-- Chat of the players: plain text and the pixel emoji of what each one unlocked (app/events/chat.py) -->
+    <section class="xm-panel xm-chat" id="xmChat" data-cut-skip>
+        <h2 class="xm-h2">{{ pixel_icon('chat', 16) }} {{ tr('Discussion', 'Chat') }} <small>{{ tr('entre joueurs de l’événement', 'between the event players') }}</small></h2>
+        <ol class="xm-chat-list" id="xmChatList" aria-live="polite">
+            <li class="xm-chat-empty">{{ tr('Personne n’a encore écrit. Lance la conversation !', 'Nobody has written yet. Start the conversation!') }}</li>
+        </ol>
+        <div class="xm-chat-picker" id="xmChatPicker" hidden></div>
+        <form class="xm-chat-form" id="xmChatForm" autocomplete="off">
+            <button type="button" class="xm-chat-emoji" id="xmChatEmoji" aria-expanded="false" aria-controls="xmChatPicker" title="{{ tr('Émojis pixel débloqués', 'Unlocked pixel emoji') }}">{{ pixel_icon('snowflake', 16) }}</button>
+            <input type="text" id="xmChatInput" maxlength="400" placeholder="{{ tr('Écris un message…', 'Write a message…') }}" aria-label="{{ tr('Message', 'Message') }}">
+            <button type="submit" class="xm-chat-send">{{ tr('Envoyer', 'Send') }}</button>
+        </form>
+        <p class="xm-chat-note" id="xmChatNote">{{ tr('Débloque des émojis en achetant des améliorations, et leurs variantes Améthyste, Or, Diamant et Mythique avec les paliers. Reste sympa : l’équipe peut supprimer les messages.', 'Unlock emoji by buying upgrades, and their Amethyst, Gold, Diamond and Mythic variants with the tiers. Be nice: the team can delete messages.') }}</p>
+    </section>
+    {% endif %}
 </div>
 <script src="{{ url_for('static', filename='js/pages/event_christmas.js', v=asset_version('js/pages/event_christmas.js')) }}" defer></script>
 {% endblock %}

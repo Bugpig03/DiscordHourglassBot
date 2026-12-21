@@ -160,7 +160,10 @@ def rates(levels: dict) -> tuple[float, float]:
 
 # ------------------------------------------------------------------------------------------- one member's game
 
-_COLUMNS = "flakes, total, clicks, upgrades, last_tick, click_budget_at, total_at, golden_at, boost_until"
+_COLUMNS = "flakes, total, clicks, upgrades, last_tick, click_budget_at, total_at, golden_at, boost_until, play_seconds"
+# Play time: the open page talks to the server at least every 30 seconds (more often when clicking), so a gap of
+# at most PLAY_GAP_SECONDS between two requests is time spent playing; a longer one means the page was closed or hidden
+PLAY_GAP_SECONDS = 45
 
 
 def _load(user_id: int, now: datetime, lock: bool) -> dict:
@@ -175,11 +178,14 @@ def _load(user_id: int, now: datetime, lock: bool) -> dict:
                              (KEY, user_id)).fetchone()
     upgrades = row[3] if isinstance(row[3], dict) else json.loads(row[3] or "{}")
     game = {"flakes": float(row[0]), "total": float(row[1]), "clicks": int(row[2]), "upgrades": upgrades,
-            "last_tick": row[4], "click_budget_at": row[5], "total_at": row[6], "golden_at": row[7], "boost_until": row[8]}
+            "last_tick": row[4], "click_budget_at": row[5], "total_at": row[6], "golden_at": row[7], "boost_until": row[8],
+            "play_seconds": float(row[9] or 0)}
     # Production runs until now, never outside the event
     until = min(now, end())
     since = max(game["last_tick"], start())
     seconds = (until - since).total_seconds()
+    if 0 < (until - game["last_tick"]).total_seconds() <= PLAY_GAP_SECONDS:
+        game["play_seconds"] += (until - game["last_tick"]).total_seconds()
     if seconds > 0:
         # During a golden snowflake boost, the production counts twice (only the part of the time it covered)
         boosted = 0.0
@@ -203,10 +209,11 @@ def _load(user_id: int, now: datetime, lock: bool) -> dict:
 def _save(user_id: int, game: dict) -> None:
     # per_second is kept for the ranking: it adds what a member's village made since their last visit
     db.execute_sql("UPDATE event_players SET flakes = %s, total = %s, clicks = %s, upgrades = %s, last_tick = %s, "
-                   "click_budget_at = %s, total_at = %s, per_second = %s, golden_at = %s, boost_until = %s WHERE event_key = %s AND user_id = %s",
+                   "click_budget_at = %s, total_at = %s, per_second = %s, golden_at = %s, boost_until = %s, play_seconds = %s "
+                   "WHERE event_key = %s AND user_id = %s",
                    (game["flakes"], game["total"], game["clicks"], json.dumps(game["upgrades"]), game["last_tick"],
                     game["click_budget_at"], game["total_at"], rates(game["upgrades"])[1], game["golden_at"],
-                    game["boost_until"], KEY, user_id))
+                    game["boost_until"], game["play_seconds"], KEY, user_id))
 
 
 def boost_left(game: dict, now: datetime) -> float:
@@ -236,6 +243,8 @@ def _view(game: dict, now: datetime) -> dict:
         "boost_left": boost,
         # What the village made alone since the last visit (only after a long enough absence)
         "away": game.get("away"),
+        # Seconds spent with the game page open and shown
+        "play_seconds": game["play_seconds"],
     }
 
 
@@ -347,7 +356,8 @@ def standings(user_id: int | None = None, limit: int = 10) -> dict:
     """Ranking on the snowflakes collected during the event (spending never costs places), production of closed pages
     included: the best players (top), the member and the NEAR players above and below them when they are further down
     (around), how many play. rate is the live production per second, so the page can keep counting between two
-    refreshes. online: the player has the game open right now; online_count: how many players do."""
+    refreshes. online: the player has the game open right now; online_count: how many players do. The play time stays
+    private: only the member's own game gives it (_view)."""
     rows = safe_rows(
         _RANKED + "SELECT k.user_id, COALESCE(u.username, ''), u.avatar, k.score, k.per_second, k.place, n.players, "
         "k.last_tick >= %(seen)s, n.online "

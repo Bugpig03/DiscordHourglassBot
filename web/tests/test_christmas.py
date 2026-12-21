@@ -95,6 +95,20 @@ class Christmas(unittest.TestCase):
         self.assertAlmostEqual(back["away"]["seconds"], 600, delta=5)
         self.assertIsNone(state(MEMBER_ID)["away"])  # right after: nothing to tell
 
+    def test_play_time(self):
+        from app.database import db
+        from app.events.christmas import standings, state
+
+        self.assertEqual(state(MEMBER_ID)["play_seconds"], 0)
+        # The page open: two syncs 30 seconds apart count 30 seconds of play
+        db.execute_sql("UPDATE event_players SET last_tick = last_tick - INTERVAL '30 seconds' WHERE user_id = %s", (MEMBER_ID,))
+        self.assertAlmostEqual(state(MEMBER_ID)["play_seconds"], 30, delta=2)
+        # The page closed for ten minutes: the gap does not count
+        db.execute_sql("UPDATE event_players SET last_tick = last_tick - INTERVAL '600 seconds' WHERE user_id = %s", (MEMBER_ID,))
+        self.assertAlmostEqual(state(MEMBER_ID)["play_seconds"], 30, delta=2)
+        db.execute_sql("UPDATE event_players SET total = 10 WHERE user_id = %s", (MEMBER_ID,))
+        self.assertNotIn("play", standings(MEMBER_ID)["me"])  # private: never in the ranking
+
     def test_golden_snowflake(self):
         from app.database import db
         from app.events.christmas import GOLDEN_WINDOW, golden, state, sync

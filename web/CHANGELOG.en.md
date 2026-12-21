@@ -3,6 +3,11 @@
 English version of the changelog, posted with the French one in the patch notes of the official Discord server.
 Older versions only exist in French (CHANGELOG.md).
 
+## Version 3.62.0 - The Snowy Chat - 21/12/2026
+- **Added**: a chat at the bottom of The Snowy Hourglass page to talk with the other signed-in players.
+- **Added**: pixel emoji in the chat: each upgrade you buy unlocks its emoji, and the tiers unlock its Amethyst, Gold, Diamond and Mythic variants. The snowflake is free for everyone.
+- **Added**: your play time shows under the hourglass, only you can see it. It counts from this version on, while the game page is open.
+
 ## Version 3.61.0 - The Celestial Hourglass - 21/12/2026
 - **Added**: a new upgrade in The Snowy Hourglass, the Celestial hourglass (+5,000,000 snowflakes per second), after the Christmas comet: a second big goal until the end of the event. It does not raise the clicks.
 - **Added**: a shared goal: if all the players together collect 1,000 trillion snowflakes before the end, everyone gets the « All together » badge.

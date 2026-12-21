@@ -1,5 +1,10 @@
 # Hourglass - WEB APP - CHANGELOG
 
+## Version 3.62.0 - Le Chat Enneigé - 21/12/2026
+- **Ajout** : un chat en bas de la page du Sablier enneigé pour discuter entre joueurs connectés.
+- **Ajout** : des émojis pixel dans le chat : chaque amélioration achetée débloque son émoji, et les paliers débloquent ses variantes Améthyste, Or, Diamant et Mythique. Le flocon est offert à tous.
+- **Ajout** : ton temps de jeu s'affiche sous le sablier, visible de toi seul. Il compte à partir de cette version, quand la page du jeu est ouverte.
+
 ## Version 3.61.0 - Le Sablier Céleste - 21/12/2026
 - **Ajout** : nouvelle amélioration dans Le sablier enneigé, le Sablier céleste (+5 000 000 flocons par seconde), après la Comète de Noël : un deuxième grand objectif jusqu'à la fin de l'événement. Il n'augmente pas les clics.
 - **Ajout** : objectif commun : si tous les joueurs ensemble récoltent 1 billiard de flocons (mille billions) avant la fin, chacun reçoit le badge « Tous ensemble ».

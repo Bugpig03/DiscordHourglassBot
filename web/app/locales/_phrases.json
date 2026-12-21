@@ -7582,5 +7582,93 @@
  "p2160": [
   "+5 000 000 flocons par seconde",
   "+5,000,000 snowflakes per second"
+ ],
+ "p2162": [
+  "Temps de jeu",
+  "Play time"
+ ],
+ "p2163": [
+  "{h} h {m}",
+  "{h}h {m}"
+ ],
+ "p2164": [
+  "Ton temps de jeu, visible de toi seul (page du jeu ouverte)",
+  "Your play time, only you can see it (game page open)"
+ ],
+ "p2165": [
+  "Discussion",
+  "Chat"
+ ],
+ "p2166": [
+  "entre joueurs de l’événement",
+  "between the event players"
+ ],
+ "p2167": [
+  "Personne n’a encore écrit. Lance la conversation !",
+  "Nobody has written yet. Start the conversation!"
+ ],
+ "p2168": [
+  "Émojis pixel débloqués",
+  "Unlocked pixel emoji"
+ ],
+ "p2169": [
+  "Écris un message…",
+  "Write a message…"
+ ],
+ "p2170": [
+  "Envoyer",
+  "Send"
+ ],
+ "p2171": [
+  "Débloque des émojis en achetant des améliorations, et leurs variantes Améthyste, Or, Diamant et Mythique avec les paliers. Reste sympa : l’équipe peut supprimer les messages.",
+  "Unlock emoji by buying upgrades, and their Amethyst, Gold, Diamond and Mythic variants with the tiers. Be nice: the team can delete messages."
+ ],
+ "p2172": [
+  "Flocon",
+  "Snowflake"
+ ],
+ "p2173": [
+  "Supprimer le message",
+  "Delete the message"
+ ],
+ "p2174": [
+  "{n} / {total} émojis débloqués",
+  "{n} / {total} emoji unlocked"
+ ],
+ "p2175": [
+  "{name} · palier {tier} (niveau {n})",
+  "{name} · {tier} tier (level {n})"
+ ],
+ "p2176": [
+  "Verrouillé : {what}",
+  "Locked: {what}"
+ ],
+ "p2177": [
+  "Doucement : attends quelques secondes entre deux messages.",
+  "Easy: wait a few seconds between two messages."
+ ],
+ "p2178": [
+  "Tu viens déjà d’envoyer ce message.",
+  "You just sent this message."
+ ],
+ "p2179": [
+  "Message trop long (200 caractères au plus).",
+  "Message too long (200 characters at most)."
+ ],
+ "p2180": [
+  "12 émojis au plus par message.",
+  "12 emoji at most per message."
+ ],
+ "p2181": [
+  "Tu n’as pas encore débloqué cet émoji.",
+  "You have not unlocked this emoji yet."
+ ],
+ "p2182": [
+  "L’événement est terminé : le chat est fermé.",
+  "The event is over: the chat is closed."
+ ],
+ "p2183": [
+  "Message non envoyé, réessaie.",
+  "Message not sent, try again."
  ]
 }

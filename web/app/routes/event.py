@@ -3,6 +3,8 @@
 from flask import Blueprint, jsonify, redirect, render_template, request
 
 from app.auth import get_current_user
+from app.admin.access import is_admin
+from app.events import chat
 from app.events import christmas as game
 from app.events.badges import badge_icon
 from app.i18n import current_lang, tr
@@ -101,6 +103,52 @@ def christmas_golden():
 @event_bp.route("/sablier-enneige/ranking", methods=["GET"])
 def christmas_ranking():
     return jsonify(_ranking_payload(_member()))
+
+
+@event_bp.route("/sablier-enneige/chat", methods=["GET"])
+def christmas_chat():
+    """Messages after ?after= (the latest ones when 0), the ids removed lately, and the member's pixel emoji."""
+    user_id = _member()
+    if not user_id:
+        return jsonify({"error": "login"}), 401
+    try:
+        after = int(request.args.get("after") or 0)
+    except ValueError:
+        after = 0
+    data = chat.messages(user_id, after)
+    if not after:
+        data["emoji"] = chat.emoji_of(chat.levels_of(user_id))
+        data["admin"] = is_admin()
+    return jsonify(data)
+
+
+@event_bp.route("/sablier-enneige/chat", methods=["POST"])
+def christmas_chat_post():
+    refused = _guard()
+    if refused:
+        return refused
+    body = request.get_json(silent=True) or {}
+    message, error = chat.post(_member(), str(body.get("text") or "")[:2000])
+    if error:
+        return jsonify({"error": error}), 409
+    return jsonify({"message": message})
+
+
+@event_bp.route("/sablier-enneige/chat/emoji", methods=["GET"])
+def christmas_chat_emoji():
+    """The member's pixel emoji again (after a purchase unlocked some)."""
+    user_id = _member()
+    if not user_id:
+        return jsonify({"error": "login"}), 401
+    return jsonify({"emoji": chat.emoji_of(chat.levels_of(user_id))})
+
+
+@event_bp.route("/sablier-enneige/chat/<int:message_id>/delete", methods=["POST"])
+def christmas_chat_delete(message_id: int):
+    refused = _guard()
+    if refused:
+        return refused
+    return jsonify({"removed": chat.delete(message_id, _member(), is_admin())})
 
 
 @event_bp.route("/noel", methods=["GET"])
