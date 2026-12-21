@@ -343,6 +343,57 @@
                 if (music) { const m = music; m.gain.setTargetAtTime(0, ctx.currentTime, 0.15); setTimeout(() => m.disconnect(), 800); music = null; }
             },
             setSfx(value) { sfxOn = value; },
+            // "Ho ho ho!": three deep breaths, a low voice through the two resonances of an open "o"
+            hoho() {
+                if (!sfxOn || !ctx || ctx.state !== 'running') return;
+                if (!sfx) sfx = channel();
+                [[0, 138, 0.3], [0.38, 128, 0.3], [0.76, 116, 0.55]].forEach(([at, freq, length]) => {
+                    const t = ctx.currentTime + at, voice = ctx.createOscillator(), g = ctx.createGain();
+                    voice.type = 'sawtooth';
+                    voice.frequency.setValueAtTime(freq * 1.12, t);
+                    voice.frequency.exponentialRampToValueAtTime(freq * 0.82, t + length);
+                    g.gain.setValueAtTime(0.0001, t);
+                    g.gain.exponentialRampToValueAtTime(0.9, t + 0.06);
+                    g.gain.exponentialRampToValueAtTime(0.0001, t + length);
+                    [[430, 1], [820, 0.5]].forEach(([center, level]) => {
+                        const f = ctx.createBiquadFilter(), v = ctx.createGain();
+                        f.type = 'bandpass'; f.frequency.value = center; f.Q.value = 5;
+                        v.gain.value = level;
+                        voice.connect(f); f.connect(v); v.connect(g);
+                    });
+                    g.connect(sfx);
+                    voice.start(t); voice.stop(t + length + 0.05);
+                });
+            },
+            // Wrapping paper: short bursts of filtered noise
+            rustle() {
+                if (!sfxOn || !ctx || ctx.state !== 'running') return;
+                if (!sfx) sfx = channel();
+                [0, 0.14, 0.26, 0.36, 0.45, 0.53].forEach((at, i) => {
+                    const t = ctx.currentTime + at, length = 0.09, buffer = ctx.createBuffer(1, ctx.sampleRate * length, ctx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let n = 0; n < data.length; n++) data[n] = (Math.random() * 2 - 1) * (Math.random() < 0.3 ? 1 : 0.25) * (1 - n / data.length);
+                    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+                    s.buffer = buffer;
+                    f.type = 'highpass'; f.frequency.value = 1800 + i * 350;
+                    g.gain.value = 0.3 + i * 0.07;
+                    s.connect(f); f.connect(g); g.connect(sfx);
+                    s.start(t);
+                });
+            },
+            // The lid pops off, then a small tune: longer for the rare gifts
+            unwrap(rare) {
+                if (!sfxOn || !ctx || ctx.state !== 'running') return;
+                if (!sfx) sfx = channel();
+                const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+                o.frequency.setValueAtTime(180, t);
+                o.frequency.exponentialRampToValueAtTime(720, t + 0.12);
+                g.gain.setValueAtTime(0.6, t);
+                g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+                o.connect(g); g.connect(sfx);
+                o.start(t); o.stop(t + 0.2);
+                (rare ? [523, 659, 784, 1047, 784, 1047, 1319, 1568] : [659, 784, 1047, 1319]).forEach((f, i) => celesta(f, t + 0.1 + i * 0.1, 0.16, sfx));
+            },
             ping(freq, volume) {
                 if (!sfxOn || !ctx || ctx.state !== 'running') return;
                 if (!sfx) sfx = channel();
@@ -439,6 +490,7 @@
         shopTab = btn.dataset.shopTab;
         shopTabs.forEach(b => { b.classList.toggle('is-active', b === btn); b.setAttribute('aria-selected', b === btn ? 'true' : 'false'); });
         items.forEach(item => { item.hidden = item.dataset.tab !== shopTab; });
+        if (el('xmDuos')) el('xmDuos').hidden = shopTab !== 'duos';
     }));
     function shopDots() {
         shopTabs.forEach(btn => btn.classList.toggle('has-ready', items.some(i => i.dataset.tab === btn.dataset.shopTab && !i.disabled)));
@@ -466,7 +518,7 @@
     // What the next purchase really adds (its levels, the tier growth and the multipliers owned), instead of the base value
     function gainText(key, kind, levels, n, base) {
         const next = ratesOf({ ...levels, [key]: (levels[key] || 0) + n });
-        const click = kind === 'click';
+        const click = kind === 'click' || kind === 'click_rate';
         const gain = click ? next.click - base.click : next.second - base.second;
         const shown = gain >= 10 ? big(gain) : fmtRate.format(gain);
         if (click) return gain < 2 ? T('+{n} flocon par clic', '+{n} snowflake per click', { n: shown }) : T('+{n} flocons par clic', '+{n} snowflakes per click', { n: shown });
@@ -490,13 +542,19 @@
     showMode();
     const upgOf = key => UPG.find(u => u.key === key) || {};
     // Each upgrade has its price growth (the comet climbs much faster than the others)
-    const costAt = (key, level) => (level >= MAX_LEVEL ? null : Math.ceil(upgOf(key).base * Math.pow(upgOf(key).growth || GROWTH, level)));
+    const maxOf = key => upgOf(key).max || MAX_LEVEL;
+    // Some upgrades open with the level of another one, whatever the snowflakes (same rule as the server)
+    const needMet = key => {
+        const need = upgOf(key).need;
+        return !need || (game.levels[key] || 0) > 0 || (game.levels[need[0]] || 0) >= need[1];
+    };
+    const costAt = (key, level) => (level >= maxOf(key) ? null : Math.ceil(upgOf(key).base * Math.pow(upgOf(key).growth || GROWTH, level)));
     // { n levels, price } for the chosen mode
     function plan(key, level, price, flakes, once) {
         if (price == null || once || buyMode === '1') return { n: 1, price };
         let n = 0, total = 0;
-        const most = buyMode === '10' ? 10 : MAX_LEVEL;
-        while (n < most && level + n < MAX_LEVEL) {
+        const top = maxOf(key), most = buyMode === '10' ? 10 : top;
+        while (n < most && level + n < top) {
             const p = n === 0 ? price : costAt(key, level + n);
             if (buyMode === 'max' && n > 0 && total + p > flakes) break;
             total += p;
@@ -530,10 +588,11 @@
             else setNum(part.cost, big(want.price), want.price);
             setText(part.level, part.once ? '' : ((level ? T('niv. {n}', 'lvl {n}', { n: level }) : '') + (price != null && want.n > 1 ? ' → ' + (level + want.n) : '')));
             item.classList.toggle('is-owned', price == null);
-            const off = price == null || now.flakes < want.price;
+            const open = needMet(key);
+            const off = price == null || !open || now.flakes < want.price;
             if (item.disabled !== off) item.disabled = off;
             // An upgrade far out of reach stays wrapped in garlands until the member gets close to it (the first three are always shown)
-            item.classList.toggle('is-far', index > 2 && price != null && level === 0 && now.total < price * 0.25);
+            item.classList.toggle('is-far', index > 2 && price != null && level === 0 && (upgOf(key).need ? !open : now.total < price * 0.25));
         });
         shopDots();
     }
@@ -559,6 +618,10 @@
             'BB.BB.BBB'],
         hot_chocolate: ['.w.w.w..', '........', 'RRRRRR..', 'RWRWRRRR', 'RRRRRR.R', 'RRRRRRRR', 'RRRRRR..', '.rrrr...'],
         sky_hourglass: ['YYYYYYYYY', '.yCCCCCy.', '..yCCCy..', '...yFy...', '....y....', '...yWy...', '..yWWWy..', '.yWWWWWy.', 'YYYYYYYYY'],
+        santa_gloves: ['.RRRR..', 'RRRRRR.', 'RRRRYRR', 'RRRYYYR', 'RRRRYR.', 'RRRRRR.', 'WWWWWW.', 'WWWWWW.'],
+        winter_heart: ['..YYY.YYY..', '.YCCCYCCCY.', 'YCWWCCCCCLY', 'YCWCCWCCCLY', 'YCCCWWWCCLY', '.YCCCWCCLY.', '..YCCCCLY..', '...YCCLY...', '....YLY....', '.....Y.....'],
+        cosmic_hourglass: ['..P.....C..', '.YYYYYYYYY.', '..yPPPPPy..', 'C..yPPPy..P', '....yFy....', 'P....y.....', '....yCy...C',
+            '...yCWCy...', 'C.yCCWCCy.P', '.YYYYYYYYY.', '..C.....P..'],
         comet: ['..........CCC..', '.......CCCWWWC.', '...CCCLLLWWWWWC', 'LLLLLLLLLWWWWWC', '...CCCLLLWWWWWC', '.......CCCWWWC.', '..........CCC..'],
         north_star: ['....Y....', '....Y....', '...YYY...', 'YYYYFYYYY', '.YYYYYYY.', '..YYYYY..', '..YY.YY..', '.YY...YY.',
             '.Y.....Y.'],
@@ -575,17 +638,20 @@
         { name: T('Or', 'Gold'), main: '#f5c542', dark: '#c99a2e' },
         { name: T('Diamant', 'Diamond'), main: '#6fb6ff', dark: '#3f86d6' },
         { name: T('Mythique', 'Mythic'), main: '#ff8ad8', dark: '#c95fae' }];
-    const tierOf = level => TIER_AT.filter(t => level >= t).length;
+    // In % of its highest level for an upgrade that stops before level 100
+    const tierLevels = key => TIER_AT.map(t => Math.ceil(t * (key ? maxOf(key) : 100) / 100));
+    const tierOf = (level, key) => tierLevels(key).filter(t => level >= t).length;
     // Output of a level: x2 every 25 levels, spread over each level (same rule as the server)
     const boostOf = level => Math.pow(2, Math.min(level, 100) / 25);
     // Glow of each tier around the village sprites (color, blur in sprite pixels)
     const GLOW = [null, ['#b07cff', 1.2], ['#f5c542', 1.4], ['#6fb6ff', 1.6], ['#ff8ad8', 1.6]];
     // Letters of each sprite that take the tier color (main, dark)
     const ACCENT = { mittens: ['R', 'r'], snowman: ['R', 'r'], elf: ['G', 'g'], fir_tree: ['G', 'g'], workshop: ['b', 'B'],
-        sleigh: ['R', 'r'], north_star: ['Y', 'y'], comet: ['L', 'C'], sky_hourglass: ['Y', 'y'] };
+        sleigh: ['R', 'r'], north_star: ['Y', 'y'], comet: ['L', 'C'], sky_hourglass: ['Y', 'y'],
+        santa_gloves: ['R', 'r'], cosmic_hourglass: ['Y', 'y'], winter_heart: ['Y', 'y'] };
     function sprite(rows, px, key, level, shadow) {
         const width = Math.max(...rows.map(r => r.length));
-        const t = TIERS[tierOf(level || 0)];
+        const t = TIERS[tierOf(level || 0, key)];
         const accent = t && ACCENT[key];
         const color = ch => (accent && ch === accent[0] ? t.main : accent && ch === accent[1] ? t.dark : PAL[ch]);
         const paths = {};
@@ -602,7 +668,7 @@
         // Village sprites: the shadow and the glow of the tier are drawn in the picture, once (a CSS filter on
         // hundreds of moving sprites would be computed again at every frame)
         const m = 2;
-        const glow = GLOW[tierOf(level || 0)];
+        const glow = GLOW[tierOf(level || 0, key)];
         const halo = glow ? `<filter id="g" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="0" stdDeviation="${glow[1]}" flood-color="${glow[0]}" flood-opacity="0.9"/></filter>` : '';
         return `<svg width="${(width + 2 * m) * px}" height="${(rows.length + 1 + 2 * m) * px}" viewBox="${-m} ${-m} ${width + 2 * m} ${rows.length + 1 + 2 * m}" aria-hidden="true">`
             + halo + `<path fill="#000" fill-opacity="0.3" d="${under.join('')}" shape-rendering="crispEdges"/>`
@@ -612,7 +678,7 @@
     // one picture each instead of a whole SVG tree each)
     const spriteCache = new Map();
     function spriteImg(rows, px, key, level, variant) {
-        const id = key + ':' + px + ':' + tierOf(level || 0) + ':' + (variant || '');
+        const id = key + ':' + px + ':' + tierOf(level || 0, key) + ':' + (variant || '');
         let tag = spriteCache.get(id);
         if (!tag) {
             const svg = sprite(rows, px, key, level, true).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
@@ -637,7 +703,7 @@
             const key = item.dataset.key;
             const rows = SPRITES[key] || SHOP_ONLY[key];
             const level = game.levels[key] || 0;
-            const tier = tierOf(level);
+            const tier = tierOf(level, key);
             if (rows && item.dataset.tierDrawn !== String(tier)) {
                 item.querySelector('.xm-item-icon').innerHTML = spriteFit(rows, 30, key, level);
                 item.dataset.tierDrawn = String(tier);
@@ -645,7 +711,7 @@
             }
             const line = item.querySelector('[data-tier]');
             if (!line || item.classList.contains('is-once')) return;
-            const next = TIER_AT.find(t => level < t);
+            const next = tierLevels(key).find(t => level < t);
             line.innerHTML = (tier ? `<em>${HG.esc(TIERS[tier].name)}</em>` : '')
                 + (next ? `<i style="--p:${Math.round(level / next * 100)}%"></i><small>${level}/${next}</small>` : `<small>${T('Niveau max', 'Max level')}</small>`);
         });
@@ -663,6 +729,9 @@
         north_star: { step: 4, max: 25, layer: 'sky', px: 3, anim: 'twinkle' },
         comet: { step: 3, max: 14, layer: 'sky', px: 2, anim: 'twinkle' },
         sky_hourglass: { step: 4, max: 8, layer: 'sky', px: 2, anim: 'twinkle' },
+        santa_gloves: { step: 3, max: 4, layer: 'line', px: 3, anim: 'swing', x: 82 },
+        cosmic_hourglass: { step: 2, max: 5, layer: 'sky', px: 4, anim: 'twinkle' },
+        winter_heart: { step: 1, max: 5, layer: 'sky', px: 4, anim: 'twinkle' },
         // Bonuses (bought once): big pieces of the scene, the scarf and the frost go on the hourglass itself
         fireplace: { step: 1, max: 1, layer: 'big', px: 6, anim: 'flicker', x: 80 },
         hot_chocolate: { step: 1, max: 1, layer: 'big', px: 6, anim: 'steam', x: 24 },
@@ -692,7 +761,7 @@
         return { ...DEPTH[n], z: (n + 1) * 10 + (ORDER[key] || 0) };
     };
     function placeThing(thing, key, i, spot, level) {
-        const tier = tierOf(level);
+        const tier = tierOf(level, key);
         // Only the first copies of a kind are animated: hundreds of animated sprites would make the page stutter
         thing.className = `xm-thing l-${spot.layer} a-${spot.anim}${tier ? ' t-' + tier : ''}${i >= 10 ? ' is-calm' : ''}`;
         if (key === 'workshop') {
@@ -753,7 +822,7 @@
             if (!spot || !SPRITES[key]) return;
             const want = spot.copies || Math.min(spot.max, Math.max(1, Math.ceil(level / spot.step)));
             const things = [...scene.querySelectorAll(`[data-thing="${key}"]`)];
-            const tier = String(tierOf(level));
+            const tier = String(tierOf(level, key));
             things.forEach((thing, i) => { if (thing.dataset.tier !== tier) placeThing(thing, key, i, spot, level); });
             for (let i = things.length; i < want; i++) {
                 const thing = document.createElement('span');
@@ -808,7 +877,7 @@
     const seenTiers = {};
     function tierCheck() {
         Object.entries(game.levels).forEach(([key, level]) => {
-            const tier = tierOf(level);
+            const tier = tierOf(level, key);
             if (seenTiers[key] != null && tier > seenTiers[key] && VALUE[key]) {
                 showToast(T('{name} : palier {tier} !', '{name}: {tier} tier!', { name: VALUE[key].name, tier: TIERS[tier].name }), TIERS[tier].main);
             }
@@ -817,7 +886,8 @@
     }
 
     // Production made visible: every 1.2 s a producer sends its share of the snowflakes up ("+N")
-    const AUTO_MULT = () => ['bells', 'garlands', 'fireplace'].reduce((m, k) => m * ((game.levels[k] || 0) ? VALUE[k].value : 1), 1);
+    const AUTO_MULT = () => ['bells', 'garlands', 'fireplace'].reduce((m, k) => m * ((game.levels[k] || 0) ? VALUE[k].value : 1), 1)
+        * UPG.filter(u => u.kind === 'auto_add').reduce((m, u) => m * (1 + u.value * (game.levels[u.key] || 0)), 1) * (game.duo_mult || 1);
     // Each producer shows, now and then, the snowflakes it made ("+N" next to it): every elf, every tree…
     const nextPop = new WeakMap();
     let lastBell = 0;
@@ -879,7 +949,7 @@
     }, 300);
     // North star: shooting stars, more often with more stars
     (function shoot() {
-        const stars = scene ? scene.querySelectorAll('[data-thing="north_star"], [data-thing="comet"], [data-thing="sky_hourglass"]').length : 0;
+        const stars = scene ? scene.querySelectorAll('[data-thing="north_star"], [data-thing="comet"], [data-thing="sky_hourglass"], [data-thing="cosmic_hourglass"]').length : 0;
         if (stars && !document.hidden && sceneSeen && !reduceMotion) {
             const s = document.createElement('i');
             s.className = 'xm-shoot';
@@ -931,7 +1001,10 @@
         game = data;
         // The server counted everything sent: what stays on top of its answer is the clicks not sent yet
         predicted = pending * data.per_click;
-        if (typeof goldPlan === 'function') goldPlan(data);
+        goldPlan(data);
+        giftPlan(data);
+        drawDuos();
+        if (data.snowball) giantBall(data.snowball);
         if (data.away) showAway(data.away);
         lastSync = performance.now();
         if (data.place != null || data.players != null) {
@@ -1282,7 +1355,8 @@
         }, later(35000, 75000));
     })();
 
-    // ---- 7. Santa flies over the village now and then, with his reindeer, and snowCv falls from his sleigh ----
+    // ---- 7. Santa flies over the village now and then, with his reindeer, and snow falls from his sleigh. He passes
+    // in silence, except when he brings a gift (section 10): then he says "Ho ho ho!" ----
     const SLEIGH = ['......WRRR........', '.....RRRRRR.......', '.....WWWWWW.......', '.....SSKSSS.......', '.....WWWWWW.......',
         '..YY.RRRRRRR......', '..YYRRRRRRRR....R.', 'RRRRRRRRRRRRRRRRR.', 'RRYRRRRRRRRRRYRR..', '.RRRRRRRRRRRRRR...', '..Y..........Y....',
         'YYYYYYYYYYYYYYYYYY'];
@@ -1299,31 +1373,45 @@
         return rows;
     })();
     let santaHtml = null;
+    let santaFlying = false;
+    // letGo: drops the gift when the sleigh is over x (fraction of the scene). On the clock, not on what is drawn:
+    // a slow device still gets its gift in time
+    function santaFly(letGo, x) {
+        if (santaFlying) return false;
+        santaFlying = true;
+        santaHtml = santaHtml || sprite(SANTA, 4, 'santa', 0);
+        const ride = document.createElement('span');
+        ride.className = 'xm-santa';
+        ride.innerHTML = santaHtml + (letGo ? `<b class="xm-santa-say">${HG.esc(T('Ho ho ho !', 'Ho ho ho!'))}</b>` : '');
+        ride.style.top = later(14, 30) + '%';
+        scene.appendChild(ride);
+        const w = scene.clientWidth;
+        const trip = ride.animate([{ transform: `translate(${-260}px, 0)` }, { transform: `translate(${w * 0.25}px, -18px)` },
+            { transform: `translate(${w * 0.5}px, 6px)` }, { transform: `translate(${w * 0.75}px, -12px)` },
+            { transform: `translate(${w + 60}px, 0)` }], { duration: 9000, easing: 'linear' });
+        if (letGo) {
+            Sound.hoho();
+            const stops = [-260, w * 0.25, w * 0.5, w * 0.75, w + 60], at = x * w - 30;
+            const leg = Math.max(0, stops.findIndex((p, i) => at < (stops[i + 1] ?? Infinity)));
+            setTimeout(() => letGo((ride.offsetTop + ride.offsetHeight) / scene.clientHeight),
+                9000 / 4 * (leg + (at - stops[leg]) / (stops[leg + 1] - stops[leg])));
+        }
+        setTimeout(() => { santaFlying = false; }, 9500);
+        const drop = setInterval(() => {
+            const box = ride.getBoundingClientRect(), sbox = scene.getBoundingClientRect();
+            for (let i = 0; i < 4; i++) {
+                const f = newFlake(false);
+                f.x = box.left - sbox.left + 20 + Math.random() * 40;
+                f.y = box.bottom - sbox.top;
+                flakes.push(f);
+            }
+        }, 200);
+        trip.onfinish = () => { clearInterval(drop); ride.remove(); };
+        return true;
+    }
     (function santa(first) {
         setTimeout(() => {
-            if (!busy() && (game.per_second || 0) > 0) {
-                santaHtml = santaHtml || sprite(SANTA, 4, 'santa', 0);
-                const ride = document.createElement('span');
-                ride.className = 'xm-santa';
-                ride.innerHTML = santaHtml + `<b class="xm-santa-say">${HG.esc(T('Ho ho ho !', 'Ho ho ho!'))}</b>`;
-                ride.style.top = later(14, 30) + '%';
-                scene.appendChild(ride);
-                const w = scene.clientWidth;
-                const trip = ride.animate([{ transform: `translate(${-260}px, 0)` }, { transform: `translate(${w * 0.25}px, -18px)` },
-                    { transform: `translate(${w * 0.5}px, 6px)` }, { transform: `translate(${w * 0.75}px, -12px)` },
-                    { transform: `translate(${w + 60}px, 0)` }], { duration: 9000, easing: 'linear' });
-                [0, 140, 280].forEach((d, i) => setTimeout(() => Sound.ping([1047, 1319, 1568][i], 0.07), d));
-                const drop = setInterval(() => {
-                    const box = ride.getBoundingClientRect(), sbox = scene.getBoundingClientRect();
-                    for (let i = 0; i < 4; i++) {
-                        const f = newFlake(false);
-                        f.x = box.left - sbox.left + 20 + Math.random() * 40;
-                        f.y = box.bottom - sbox.top;
-                        flakes.push(f);
-                    }
-                }, 200);
-                trip.onfinish = () => { clearInterval(drop); ride.remove(); };
-            }
+            if (!busy() && (game.per_second || 0) > 0) santaFly();
             santa(false);
         }, first ? later(20000, 40000) : later(100000, 200000));
     })(true);
@@ -1362,26 +1450,30 @@
 
     // ---- 9. The golden snowflake: the server says when it falls; catch it for a minute of production ----
     const GOLD = ['....Y....', '.Y..Y..Y.', '..Y.Y.Y..', '...FFF...', 'YYYFWFYYY', '...FFF...', '..Y.Y.Y..', '.Y..Y..Y.', '....Y....'];
-    let goldAt = null, goldWindow = 15, goldNode = null, boostEnd = 0, boostSynced = true;
+    let goldAt = null, goldWindow = 15, goldNode = null, boostEnd = 0, boostX = 2, clickEnd = 0, clickX = 1, boostSynced = true;
     function goldPlan(data) {
         if (data && data.golden_in != null) {
             goldAt = performance.now() + data.golden_in * 1000;
             goldWindow = data.golden_window || goldWindow;
         }
         if (data && data.boost_left != null) boostEnd = performance.now() + data.boost_left * 1000;
+        if (data && data.boost_x) boostX = data.boost_x;
+        if (data && data.clicks_left > 0) { clickEnd = performance.now() + data.clicks_left * 1000; clickX = data.click_x; }
     }
     // While the boost lasts: a golden pill with the seconds left, and the whole game glows gold
     const boostPill = el('xmBoost');
     setInterval(() => {
         const left = Math.ceil((boostEnd - performance.now()) / 1000);
-        const on = left > 0;
+        const clicks = Math.ceil((clickEnd - performance.now()) / 1000);
+        const on = left > 0 || clicks > 0;
         root.classList.toggle('is-boost', on);
         if (!boostPill) return;
         boostPill.hidden = !on;
         if (on) {
             boostSynced = false;
-            setText(boostPill.querySelector('b'), T('Tout ×2 pendant {s} s', 'Everything ×2 for {s} s', { s: left }));
-        } else if (boostEnd && !boostSynced) {
+            setText(boostPill.querySelector('b'), [left > 0 ? T('Tout ×{x} pendant {s} s', 'Everything ×{x} for {s} s', { x: boostX, s: left }) : '',
+                clicks > 0 ? T('Clics ×{x} pendant {s} s', 'Clicks ×{x} for {s} s', { x: clickX, s: clicks }) : ''].filter(Boolean).join(' · '));
+        } else if (!boostSynced) {
             boostSynced = true;  // the boost is over: the server gives the normal figures back
             sync(true);
         }
@@ -1425,6 +1517,120 @@
         });
     }
     setInterval(goldDrop, 500);
+
+    // ---- 10. Santa's gift: the server says when he drops it; it falls from the sleigh and waits on the snow ----
+    const GIFT = ['..YY...YY..', '.Y..Y.Y..Y.', '..YYYYYYY..', 'RRRRYYYRRRR', 'RRRRYYYRRRR', 'rrrrYYYrrrr', '.RRRYYYRRR.', '.RRRYYYRRR.', '.RRRYYYRRR.', '.rrrYYYrrr.'];
+    const RARE_DEER = ['Y.Y....Y.Y', 'YYY....YYY', '..YY..YY..', '...YYYY...', '..YYYYYY..', '.FKYYYYKF.', '..YYYYYY..', '..FFFFFF..', '..FFRRFF..', '...FRRF...'];
+    let giftAt = null, giftWindow = 75, giftNode = null, giftComing = false;
+    function giftPlan(data) {
+        if (!data || data.gift_in == null) return;
+        giftAt = performance.now() + data.gift_in * 1000;
+        giftWindow = data.gift_window || giftWindow;
+    }
+    giftPlan(game);
+    // The lid flies off, light and sparks come out, and what the gift held rises above it
+    function unwrapped(node, g) {
+        const rare = g.kind === 'emoji' || (g.kind === 'minutes' && g.value >= 10);
+        const [rows, text] = g.kind === 'clicks' ? [SPRITES.mittens, T('Frénésie ×{x}', 'Frenzy ×{x}', { x: g.value })]
+            : g.kind === 'emoji' ? [RARE_DEER, T('Renne doré !', 'Golden reindeer!')]
+            : g.kind === 'shared' ? [GIFT, T('Cadeau partagé !', 'Shared gift!')]
+            : [GOLD, T('+{m} min', '+{m} min', { m: g.value })];
+        node.classList.remove('is-shaking');
+        node.classList.add('is-open');
+        node.classList.toggle('is-rare', rare);
+        node.insertAdjacentHTML('beforeend', `<span class="xm-prize">${spriteFit(rows, 44, 'prize', 0)}<b>${HG.esc(text)}</b></span>`);
+        Sound.unwrap(rare);
+        if (reduceMotion || !scene) return;
+        const box = node.getBoundingClientRect(), sbox = scene.getBoundingClientRect();
+        sparks(box.left - sbox.left + box.width / 2, box.top - sbox.top + 20, rare ? 34 : 20);
+    }
+    // from: height it falls from, in fraction of the scene (none: already on the snow, the sleigh was not seen)
+    function giftLand(x, from) {
+        const left = giftAt + giftWindow * 1000 - performance.now() - 1500;
+        if (giftNode || left < 2000) return;
+        const node = giftNode = document.createElement('button');
+        node.type = 'button';
+        node.className = 'xm-gift' + (from == null ? '' : ' is-falling');
+        node.setAttribute('aria-label', T('Ouvrir le cadeau du Père Noël', 'Open Santa’s gift'));
+        node.innerHTML = `<i class="xm-gift-rays"></i><span class="xm-gift-box"><span class="xm-gift-lid">${sprite(GIFT.slice(0, 5), 5, 'gift', 0)}</span>${sprite(GIFT.slice(5), 5, 'gift', 0)}</span>`;
+        node.style.left = x * 100 + '%';
+        if (from != null) node.style.setProperty('--drop', Math.round(play.clientHeight * (0.85 - from)) + 'px');
+        play.appendChild(node);
+        const gone = setTimeout(() => { if (giftNode === node) { node.remove(); giftNode = null; } }, left);
+        node.addEventListener('click', () => {
+            clearTimeout(gone);
+            node.disabled = true;
+            node.classList.remove('is-falling');
+            node.classList.add('is-shaking');
+            Sound.rustle();
+            const shaken = new Promise(done => setTimeout(done, reduceMotion ? 0 : 650));
+            queue(() => sendClicks().then(({ data }) => apply(data))
+                .then(() => post('/sablier-enneige/gift', {})))
+                .then(data => shaken.then(() => data))
+                .then(data => {
+                    apply(data);
+                    if (!data || !data.gift) return false;
+                    const g = data.gift;
+                    unwrapped(node, g);
+                    // Once the gift was seen: the message would cover it on a small screen
+                    setTimeout(() => showToast(g.kind === 'clicks' ? T('Cadeau : Frénésie, clics ×{x} pendant 60 s !', 'Gift: Frenzy, clicks ×{x} for 60 s!', { x: g.value })
+                        : g.kind === 'emoji' ? T('Cadeau rare : l’émoji Renne doré pour le chat !', 'Rare gift: the Golden reindeer emoji for the chat!')
+                        : g.kind === 'shared' ? T('Cadeau partagé : 1 min de production pour toi et les joueurs en ligne !', 'Shared gift: 1 min of production for you and the players online!')
+                        : T('Cadeau : {m} min de production, +{n} flocons !', 'Gift: {m} min of production, +{n} snowflakes!', { m: g.value, n: big(g.gained) }), '#ff9b8e', true, 5000), 1800);
+                    return true;
+                })
+                .catch(() => false)
+                .then(opened => setTimeout(() => { node.remove(); giftNode = null; }, opened ? 2800 : 0));
+        });
+    }
+    setInterval(() => {
+        if (!play || giftNode || giftComing || giftAt == null || document.hidden) return;
+        const late = performance.now() - giftAt;
+        if (late < 0 || late > giftWindow * 1000 - 4000) return;
+        const x = later(0.25, 0.72);
+        if (late < 4000 && !busy() && santaFly(bottom => { giftComing = false; giftLand(x, bottom); }, x)) {
+            giftComing = true;
+        } else if (!santaFlying) {
+            giftLand(x);
+        }
+    }, 500);
+
+    // ---- 11. Secret duos: the server only gives what the member found ----
+    const duoBox = el('xmDuos');
+    let duoSeen = null, duoDrawn = '';
+    try { duoSeen = JSON.parse(localStorage.getItem('hgXmasDuos') || '[]'); } catch (e) { /* private mode */ }
+    if (!Array.isArray(duoSeen)) duoSeen = [];
+    function drawDuos() {
+        const list = game.duos;
+        if (!duoBox || !list || JSON.stringify(list) === duoDrawn) return;
+        duoDrawn = JSON.stringify(list);
+        const slot = key => `<span class="xm-duo-slot">${key ? spriteFit(SPRITES[key] || SHOP_ONLY[key], 30, key, 100) : '?'}</span>`;
+        duoBox.innerHTML = list.map(d => `<div class="xm-duo${d.found ? ' is-found' : d.have.length ? ' is-half' : ''}">`
+            + `<span class="xm-duo-pair">${slot(d.have[0])}<i></i>${slot(d.have[1])}</span>`
+            + `<span class="xm-item-text"><span class="xm-item-name">${HG.esc(d.name || '???')}</span>`
+            + `<span class="xm-item-what">${HG.esc(d.what || (d.hint ? '« ' + d.hint + ' »' : T('Monte des améliorations très haut pour le trouver.', 'Take upgrades very high to find it.')))}</span></span>`
+            + `<span class="xm-item-level">${d.found ? HG.esc(T('Trouvé', 'Found')) : d.have.length + '/2'}</span></div>`).join('');
+        setText(el('xmDuosCount'), T('{n} / {total} trouvés', '{n} / {total} found', { n: list.filter(d => d.found).length, total: list.length }));
+        const fresh = list.filter(d => d.found && !duoSeen.includes(d.key));
+        if (!fresh.length) return;
+        duoSeen.push(...fresh.map(d => d.key));
+        try { localStorage.setItem('hgXmasDuos', JSON.stringify(duoSeen)); } catch (e) { /* private mode */ }
+        const wait = game.away ? 7600 : 700;  // after the "while you were away" message
+        fresh.forEach((d, i) => setTimeout(() => {
+            showToast(T('Duo secret trouvé : {name} !', 'Secret duo found: {name}!', { name: d.name }), '#c99a2e', false, 5000);
+            [0, 130, 260, 390].forEach((ms, n) => setTimeout(() => Sound.ping([784, 1047, 1319, 1568][n], 0.12), ms));
+        }, wait + i * 5200));
+    }
+    drawDuos();
+    // The giant snowball of its duo: thrown on the hourglass, with what it gave
+    function giantBall(gained) {
+        const box = document.createElement('span');
+        box.className = 'xm-giant';
+        box.innerHTML = `<i></i><b>+${HG.esc(big(gained))}</b>`;
+        button.appendChild(box);
+        setTimeout(() => box.remove(), 1500);
+        setTimeout(() => Sound.ping(392, 0.14), 380);
+    }
 
     // ---- Clicking a sprite of the village: it reacts (just for fun, it gives nothing) ----
     const SAY = {
@@ -1513,7 +1719,7 @@
     // ---- Tooltip of an upgrade: what it makes now (and its share of the production), what the next purchase adds,
     // how long it takes to pay for itself, and the next tier. Same rules as the server (app/events/christmas.py).
     function ratesOf(levels) {
-        let perClick = 1, perSecond = 0, clickMult = 1, autoMult = 1, share = 0, unshared = 0;
+        let perClick = 1, perSecond = 0, clickMult = 1, autoMult = 1, share = 0, clickRate = 0, unshared = 0;
         UPG.forEach(u => {
             const level = levels[u.key] || 0;
             if (!level) return;
@@ -1526,9 +1732,12 @@
             else if (u.kind === 'click_mult') clickMult *= u.value;
             else if (u.kind === 'auto_mult') autoMult *= u.value;
             else if (u.kind === 'click_share') share += u.value;
+            else if (u.kind === 'click_rate') clickRate += u.value * level;
+            else if (u.kind === 'auto_add') autoMult *= 1 + u.value * level;
         });
+        autoMult *= game.duo_mult || 1;
         perSecond *= autoMult;
-        return { click: perClick * clickMult + share * (perSecond - unshared * autoMult), second: perSecond };
+        return { click: perClick * clickMult + share * (perSecond - unshared * autoMult) + clickRate * perSecond, second: perSecond };
     }
     const amount = n => (n >= 10 ? big(n) : fmtRate.format(n));
     function duration(seconds) {
@@ -1544,6 +1753,13 @@
         if (!u) return '';
         // Still wrapped in garlands: nothing tells what it is, only when it opens
         if (item.classList.contains('is-far')) {
+            if (u.need) {
+                // Opened by another upgrade: its name stays hidden too while it is itself under the garlands
+                const [other, wanted] = u.need, has = game.levels[other] || 0;
+                return `<h4>${HG.esc(T('Amélioration verrouillée', 'Locked upgrade'))}</h4><dl>`
+                    + `<dt>${HG.esc(T('S’ouvre avec', 'Opens with'))}</dt><dd>${HG.esc(T('{name} niv. {n}', '{name} lvl {n}', { name: has ? VALUE[other].name : '???', n: wanted }))}</dd>`
+                    + `<dt>${HG.esc(T('Ton niveau', 'Your level'))}</dt><dd>${has} / ${wanted}</dd></dl>`;
+            }
             const open = game.costs[key] * 0.25;
             return `<h4>${HG.esc(T('Amélioration verrouillée', 'Locked upgrade'))}</h4><dl>`
                 + `<dt>${HG.esc(T('S’ouvre à', 'Opens at'))}</dt><dd>${HG.esc(T('{n} flocons au total', '{n} snowflakes in total', { n: big(open) }))}</dd>`
@@ -1552,9 +1768,9 @@
         }
         const levels = game.levels, level = levels[key] || 0, once = item.classList.contains('is-once');
         const now = ratesOf(levels), without = ratesOf({ ...levels, [key]: 0 });
-        const tier = tierOf(level);
+        const tier = tierOf(level, key);
         const rows = [];
-        const clicky = u.kind === 'click' || u.kind === 'click_mult' || u.kind === 'click_share';
+        const clicky = u.kind === 'click' || u.kind === 'click_mult' || u.kind === 'click_share' || u.kind === 'click_rate';
         // What it makes now
         if (!level) {
             rows.push([T('Maintenant', 'Now'), T('Pas encore achetée', 'Not bought yet')]);
@@ -1578,13 +1794,15 @@
             rows.push([once ? T('Si tu l’achètes', 'If you buy it') : (want.n > 1 ? T('Niveaux {a} → {b}', 'Levels {a} → {b}', { a: level, b: next }) : T('Niveau suivant', 'Next level')),
                 [plusSecond > 0 ? T('+{n} /s', '+{n} /s', { n: amount(plusSecond) }) : '', plusClick > 0.001 ? T('+{n} par clic', '+{n} per click', { n: amount(plusClick) }) : ''].filter(Boolean).join(' · ') || '–', true]);
             if (plusSecond > 0) rows.push([T('Rentabilisé en', 'Pays for itself in'), duration(want.price / plusSecond)]);
-            if (!once && tierOf(next) > tier) {
-                notes += `<p class="is-tier">${HG.esc(T('Palier {name} atteint : nouveau look dans le village !', '{name} tier reached: a new look in the village!', { name: TIERS[tierOf(next)].name }))}</p>`;
+            if (!once && tierOf(next, key) > tier) {
+                notes += `<p class="is-tier">${HG.esc(T('Palier {name} atteint : nouveau look dans le village !', '{name} tier reached: a new look in the village!', { name: TIERS[tierOf(next, key)].name }))}</p>`;
             }
         } else {
             rows.push([T('Achat', 'Purchase'), once ? T('Acquis', 'Owned') : T('Niveau maximum', 'Max level')]);
         }
-        if (!once) {
+        if (u.kind === 'click_rate') {
+            notes += `<p>${HG.esc(T('Compte toute ta production, Comète et Sablier céleste compris, jusqu’à 15 clics par seconde.', 'Counts your whole production, Comet and Celestial hourglass included, up to 15 clicks per second.'))}</p>`;
+        } else if (!once && u.kind !== 'auto_add') {
             notes += `<p>${HG.esc(T('Chaque niveau augmente aussi sa production de 2,8 %.', 'Each level also raises its output by 2.8%.'))}</p>`;
         }
         const tierName = tier ? `<em>${HG.esc(TIERS[tier].name)}</em>` : '';
@@ -1630,7 +1848,12 @@
         const pickBtn = el('xmChatEmoji');
         const note = el('xmChatNote');
         const noteText = '';
-        const EXTRA = { flake: ['....C....', '.C..C..C.', '..C.C.C..', '...CCC...', 'CCCCWCCCC', '...CCC...', '..C.C.C..', '.C..C..C.', '....C....'] };
+        const EXTRA = { flake: ['....C....', '.C..C..C.', '..C.C.C..', '...CCC...', 'CCCCWCCCC', '...CCC...', '..C.C.C..', '.C..C..C.', '....C....'],
+            duo_snowball: ['..WWWWW..', '.WWWWWWW.', 'WWWWWWWWw', 'WWWWWWWWw', 'WWWWWWWww', 'WWWWWWWww', 'WWWWWWwww', '.WWWwwww.', '..wwwww..'],
+            duo_factory: GIFT,
+            duo_forest: ['....Y....', '....C....', '...CCC...', '..CCGCC..', '...GGG...', '..GGPGG..', '.GGPPPGG.', '..PPLPP..', '.PPLLLPP.', 'PPLLLLLPP', '....B....'],
+            rare_deer: RARE_DEER,
+            duo_star: ['....Y....', '....F....', '...YFY...', 'YYYFWFYYY', '.YFFWFFY.', '..YFFFY..', '..YFYFY..', '.YY...YY.', '.Y.....Y.'] };
         const rowsOf = key => SPRITES[key] || SHOP_ONLY[key] || EXTRA[key];
         const CODE = /:([a-z_]+)(?:\.([1-4]))?:/g;
         const clock = new Intl.DateTimeFormat(HG.locale, { hour: '2-digit', minute: '2-digit' });
@@ -1644,13 +1867,16 @@
             const id = key + '.' + tier + '@' + size;
             if (!art.has(id)) {
                 const rows = rowsOf(key);
-                art.set(id, rows ? spriteFit(rows, size, key, tier ? TIER_AT[tier - 1] : 0) : '');
+                art.set(id, rows ? spriteFit(rows, size, key, tier ? tierLevels(key)[tier - 1] : 0) : '');
             }
             return art.get(id);
         }
         const tierName = tier => (tier ? TIERS[tier].name : '');
-        const nameOf = key => (key === 'flake' ? T('Flocon', 'Snowflake') : (VALUE[key] ? VALUE[key].name : key));
-        function bodyHtml(body) {
+        const nameOf = key => (key === 'flake' ? T('Flocon', 'Snowflake') : key === 'rare_deer' ? T('Renne doré (cadeau rare)', 'Golden reindeer (rare gift)') : VALUE[key] ? VALUE[key].name
+            : key.startsWith('duo_') ? ((game.duos || []).find(d => d.key === key) || {}).name || T('Duo secret', 'Secret duo') : key);
+        const sharedText = T('🎁 a partagé un cadeau : 1 min de production pour tous les joueurs en ligne !', '🎁 shared a gift: 1 min of production for every player online!');
+        function bodyHtml(body, shared) {
+            if (shared) return { html: HG.esc(sharedText), jumbo: false };
             const parts = [];
             let at = 0, count = 0, text = '';
             body.replace(CODE, (code, key, n, index) => {
@@ -1676,12 +1902,12 @@
         // Messages of the same player within 5 minutes follow each other without repeating the name and avatar
         const SAME_RUN_MS = 5 * 60 * 1000;
         function line(m, prev) {
-            const b = bodyHtml(m.body);
+            const b = bodyHtml(m.body, m.shared);
             const run = prev && prev.dataset.user === m.user_id && Date.parse(m.at) - Number(prev.dataset.at) < SAME_RUN_MS;
             const del = m.mine || admin ? `<button type="button" class="xm-chat-del" data-del="${m.id}" title="${HG.esc(T('Supprimer le message', 'Delete the message'))}" aria-label="${HG.esc(T('Supprimer le message', 'Delete the message'))}">×</button>` : '';
             const head = run ? '' : `<img src="${HG.esc(m.avatar || '/static/images/base_avatar_big.png')}" alt="" loading="lazy" width="24" height="24" data-fallback="/static/images/base_avatar_big.png">
                 <div class="xm-chat-head">${m.profile === false ? `<span>${HG.esc(m.name)}</span>` : `<a href="/profile/${HG.esc(m.user_id)}">${HG.esc(m.name)}</a>`}<time>${clock.format(new Date(m.at))}</time></div>`;
-            return `<li class="xm-chat-msg${m.mine ? ' is-me' : ''}${run ? ' is-run' : ''}" data-id="${m.id}" data-user="${HG.esc(m.user_id)}" data-at="${Date.parse(m.at)}">
+            return `<li class="xm-chat-msg${m.shared ? ' is-gift' : ''}${m.mine ? ' is-me' : ''}${run ? ' is-run' : ''}" data-id="${m.id}" data-user="${HG.esc(m.user_id)}" data-at="${Date.parse(m.at)}">
                 ${head}<p class="xm-chat-body${b.jumbo ? ' is-jumbo' : ''}">${b.html}</p>${del}</li>`;
         }
         // Closed chat: the new messages of the others float over the page for a few seconds, in transparency
@@ -1689,7 +1915,7 @@
         const unreadBadge = el('xmChatUnread');
         let unread = 0;
         function ghost(m) {
-            const b = bodyHtml(m.body);
+            const b = bodyHtml(m.body, m.shared);
             const node = document.createElement('div');
             node.className = 'xm-chat-ghost';
             node.innerHTML = `<b>${HG.esc(m.name)}</b><span class="xm-chat-body${b.jumbo ? ' is-jumbo' : ''}">${b.html}</span>`;
@@ -1722,6 +1948,8 @@
             // Keep the last 150 messages on the page
             while (list.children.length > 150) list.firstElementChild.remove();
             if (atEnd || fresh.some(m => m.mine)) list.scrollTop = list.scrollHeight;
+            // Shared by someone else: the snowflakes are already on the server
+            if (!first && fresh.some(m => m.shared && !m.mine)) sync(true);
             if (!first && !isOpen()) {
                 const others = fresh.filter(m => !m.mine);
                 others.slice(-3).forEach(ghost);
@@ -1766,9 +1994,11 @@
             picker.innerHTML = `<p class="xm-chat-pick-head">${HG.esc(T('{n} / {total} émojis débloqués', '{n} / {total} emoji unlocked', { n: opened, total: emoji.length }))}</p>`
                 + '<div class="xm-chat-pick-grid">' + groups.map(g => `<div class="xm-chat-pick-group">${g.items.map(e => {
                     const what = e.tier
-                        ? T('{name} · palier {tier} (niveau {n})', '{name} · {tier} tier (level {n})', { name: nameOf(e.key), tier: tierName(e.tier), n: TIER_AT[e.tier - 1] })
+                        ? T('{name} · palier {tier} (niveau {n})', '{name} · {tier} tier (level {n})', { name: nameOf(e.key), tier: tierName(e.tier), n: tierLevels(e.key)[e.tier - 1] })
                         : nameOf(e.key);
-                    const title = e.open ? what : T('Verrouillé : {what}', 'Locked: {what}', { what });
+                    // An upgrade still under its garlands keeps its name secret here too
+                    const secret = VALUE[e.key] && !needMet(e.key);
+                    const title = e.open ? what : T('Verrouillé : {what}', 'Locked: {what}', { what: secret ? '???' : what });
                     return `<button type="button" class="xm-chat-pick${e.open ? '' : ' is-locked'}${e.tier ? ' t' + e.tier : ''}" data-code="${HG.esc(e.code)}" title="${HG.esc(title)}" aria-label="${HG.esc(title)}"${e.open ? '' : ' aria-disabled="true"'}>${emojiTag(e.key, e.tier, 20)}</button>`;
                 }).join('')}</div>`).join('') + '</div>';
         }

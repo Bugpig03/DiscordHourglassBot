@@ -1,5 +1,13 @@
 # Hourglass - WEB APP - CHANGELOG
 
+## Version 3.64.0 - Les Cadeaux du Père Noël - 22/12/2026
+- **Ajout** : le Père Noël lâche des cadeaux dans Le sablier enneigé. Quand tu entends « Ho ho ho ! », clique vite dessus : il reste environ une minute au sol. Un nouveau cadeau arrive toutes les 15 à 30 minutes.
+- **Ajout** : dans les cadeaux : de 1 à 10 minutes de production, une Frénésie (clics ×5 pendant 60 s), un cadeau partagé avec tous les joueurs en ligne, ou un émoji de chat très rare.
+- **Ajout** : quatre duos secrets à découvrir. Monte deux améliorations très haut pour débloquer un bonus et un émoji de chat ; le nouvel onglet « Duos » de la boutique donne des indices.
+- **Ajout** : trois nouvelles améliorations de fin de jeu : les Gants du Père Noël, qui relancent les clics, le Sablier cosmique et le Cœur de l'Hiver. Elles s'ouvrent l'une après l'autre, après le Sablier céleste.
+- **Ajout** : une page du jeu restée ouverte se met à jour toute seule quand une nouvelle version sort.
+- **Modification** : le Père Noël passe en silence quand il n'a pas de cadeau pour toi.
+
 ## Version 3.63.0 - Les Guirlandes de Noël - 21/12/2026
 - **Ajout** : le classement du Sablier enneigé a des pages pour voir les joueurs au-delà du top 10, en total récolté comme en production par seconde.
 - **Modification** : les améliorations encore trop chères sont emballées dans des guirlandes de Noël au lieu de chaînes ; elles couvrent toute la case, prix compris.

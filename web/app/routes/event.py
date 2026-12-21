@@ -58,11 +58,12 @@ def christmas():
     user_id = _member()
     status = game.status()
     upgrades = [{"key": u[0], "name": tr(u[1], u[2], lang), "what": tr(u[3], u[4], lang), "icon": u[5], "kind": u[6], "value": u[8], "base": u[7], "growth": game.GROWTH_OF.get(u[0], game.GROWTH),
+                 "max": game.max_level(u[0]), "need": game.NEEDS.get(u[0]),
                  "shared": u[0] not in game.NO_CLICK_SHARE,
                  "once": u[6] in game.ONCE} for u in game.UPGRADES]
     me = None
     if user_id and status == "open":
-        me = game.state(user_id)
+        me = _play(game.state(user_id))
     elif user_id and status == "closed":
         place, _players = game.rank_of(user_id)
         me = {"place": place}
@@ -82,6 +83,12 @@ def christmas():
         season=game.KEY.rsplit("-", 1)[-1],
         build=build(),
     )
+
+
+def _play(view: dict) -> dict:
+    """The member's game for the page, with the secret duos in their language."""
+    view["duos"] = game.duos(view["levels"], current_lang())
+    return view
 
 
 def _guard():
@@ -106,7 +113,7 @@ def christmas_sync():
     user_id = _member()
     view = game.sync(user_id, clicks)
     view["place"], view["players"] = game.rank_of(user_id)
-    return jsonify(view)
+    return jsonify(_play(view))
 
 
 @event_bp.route("/sablier-enneige/buy", methods=["POST"])
@@ -119,7 +126,7 @@ def christmas_buy():
     amount = "max" if amount == "max" else 10 if amount == 10 else 1
     view, error = game.buy(_member(), str(body.get("key") or ""), amount)
     view["error"] = error
-    return jsonify(view), (200 if not error else 409)
+    return jsonify(_play(view)), (200 if not error else 409)
 
 
 @event_bp.route("/sablier-enneige/golden", methods=["POST"])
@@ -129,7 +136,17 @@ def christmas_golden():
         return refused
     view, error = game.golden(_member())
     view["error"] = error
-    return jsonify(view), (200 if not error else 409)
+    return jsonify(_play(view)), (200 if not error else 409)
+
+
+@event_bp.route("/sablier-enneige/gift", methods=["POST"])
+def christmas_gift():
+    refused = _guard()
+    if refused:
+        return refused
+    view, error = game.open_gift(_member())
+    view["error"] = error
+    return jsonify(_play(view)), (200 if not error else 409)
 
 
 @event_bp.route("/sablier-enneige/ranking", methods=["GET"])

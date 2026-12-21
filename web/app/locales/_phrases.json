@@ -7367,10 +7367,6 @@
   "Attraper le flocon doré",
   "Catch the golden snowflake"
  ],
- "p2111": [
-  "Tout ×2 pendant {s} s",
-  "Everything ×2 for {s} s"
- ],
  "p2112": [
   "Youpi !",
   "Yippee!"
@@ -7734,5 +7730,177 @@
  "p2210": [
   "Mettre à jour",
   "Update"
+ ],
+ "p2211": [
+  "Sablier cosmique niv. {n}",
+  "Cosmic hourglass lvl {n}"
+ ],
+ "p2212": [
+  "S’ouvre avec",
+  "Opens with"
+ ],
+ "p2213": [
+  "{name} niv. {n}",
+  "{name} lvl {n}"
+ ],
+ "p2214": [
+  "Ton niveau",
+  "Your level"
+ ],
+ "p2215": [
+  "Compte toute ta production, Comète et Sablier céleste compris, jusqu’à 15 clics par seconde.",
+  "Counts your whole production, Comet and Celestial hourglass included, up to 15 clicks per second."
+ ],
+ "p2216": [
+  "Gants du Père Noël",
+  "Santa's gloves"
+ ],
+ "p2217": [
+  "+2 % de production en cliquant à fond",
+  "+2% production when clicking at full speed"
+ ],
+ "p2218": [
+  "Sablier cosmique",
+  "Cosmic hourglass"
+ ],
+ "p2219": [
+  "+5 % de production",
+  "+5% production"
+ ],
+ "p2220": [
+  "Cœur de l’Hiver niv. {n}",
+  "Heart of winter lvl {n}"
+ ],
+ "p2221": [
+  "Cœur de l’Hiver",
+  "Heart of winter"
+ ],
+ "p2222": [
+  "+10 % de production",
+  "+10% production"
+ ],
+ "p2224": [
+  "Tout ×{x} pendant {s} s",
+  "Everything ×{x} for {s} s"
+ ],
+ "p2225": [
+  "Ouvrir le cadeau du Père Noël",
+  "Open Santa’s gift"
+ ],
+ "p2227": [
+  "Cadeau : {m} min de production, +{n} flocons !",
+  "Gift: {m} min of production, +{n} snowflakes!"
+ ],
+ "p2228": [
+  "Monte des améliorations très haut pour le trouver.",
+  "Take upgrades very high to find it."
+ ],
+ "p2229": [
+  "Trouvé",
+  "Found"
+ ],
+ "p2230": [
+  "{n} / {total} trouvés",
+  "{n} / {total} found"
+ ],
+ "p2231": [
+  "Duo secret trouvé : {name} !",
+  "Secret duo found: {name}!"
+ ],
+ "p2232": [
+  "Duo secret",
+  "Secret duo"
+ ],
+ "p2233": [
+  "Bataille de boules de neige",
+  "Snowball fight"
+ ],
+ "p2234": [
+  "En cliquant, une boule de neige géante toutes les 30 s : 2 s de production",
+  "While clicking, a giant snowball every 30 s: 2 s of production"
+ ],
+ "p2235": [
+  "Des mains, de la neige… il ne manque que la bagarre.",
+  "Hands, snow… all that is missing is the fight."
+ ],
+ "p2236": [
+  "La Fabrique",
+  "The toy factory"
+ ],
+ "p2237": [
+  "+3 % de production",
+  "+3% production"
+ ],
+ "p2238": [
+  "Un artisan sans établi, un établi sans artisan…",
+  "A craftsman without a bench, a bench without a craftsman…"
+ ],
+ "p2239": [
+  "La Forêt magique",
+  "The magic forest"
+ ],
+ "p2240": [
+  "Le flocon doré donne ×4 au lieu de ×2",
+  "The golden snowflake gives ×4 instead of ×2"
+ ],
+ "p2241": [
+  "Quand la lumière du ciel touche les branches…",
+  "When the light of the sky touches the branches…"
+ ],
+ "p2242": [
+  "La Bonne Étoile",
+  "The lucky star"
+ ],
+ "p2243": [
+  "Le Père Noël lâche des cadeaux deux fois plus souvent",
+  "Santa drops gifts twice as often"
+ ],
+ "p2244": [
+  "Le voyageur de la nuit suit toujours la même lumière…",
+  "The night traveller always follows the same light…"
+ ],
+ "p2245": [
+  "Duos",
+  "Duos"
+ ],
+ "p2246": [
+  "Clics ×{x} pendant {s} s",
+  "Clicks ×{x} for {s} s"
+ ],
+ "p2248": [
+  "Cadeau rare : l’émoji Renne doré pour le chat !",
+  "Rare gift: the Golden reindeer emoji for the chat!"
+ ],
+ "p2249": [
+  "Cadeau partagé : 1 min de production pour toi et les joueurs en ligne !",
+  "Shared gift: 1 min of production for you and the players online!"
+ ],
+ "p2250": [
+  "Renne doré (cadeau rare)",
+  "Golden reindeer (rare gift)"
+ ],
+ "p2251": [
+  "🎁 a partagé un cadeau : 1 min de production pour tous les joueurs en ligne !",
+  "🎁 shared a gift: 1 min of production for every player online!"
+ ],
+ "p2256": [
+  "Frénésie ×{x}",
+  "Frenzy ×{x}"
+ ],
+ "p2257": [
+  "Renne doré !",
+  "Golden reindeer!"
+ ],
+ "p2258": [
+  "Cadeau partagé !",
+  "Shared gift!"
+ ],
+ "p2259": [
+  "+{m} min",
+  "+{m} min"
+ ],
+ "p2260": [
+  "Cadeau : Frénésie, clics ×{x} pendant 60 s !",
+  "Gift: Frenzy, clicks ×{x} for 60 s!"
  ]
 }

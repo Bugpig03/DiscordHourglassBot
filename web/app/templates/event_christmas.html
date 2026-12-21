@@ -101,6 +101,7 @@
                 <div class="xm-shop-tabs" role="tablist">
                     <button type="button" class="is-active" role="tab" aria-selected="true" data-shop-tab="levels">{{ tr('Améliorations', 'Upgrades') }}<small>{{ tr('jusqu’au niveau 100', 'up to level 100') }}</small></button>
                     <button type="button" role="tab" aria-selected="false" data-shop-tab="bonus">{{ tr('Bonus', 'Bonuses') }}<small>{{ tr('achat unique', 'bought once') }}</small></button>
+                    <button type="button" role="tab" aria-selected="false" data-shop-tab="duos">{{ tr('Duos', 'Duos') }}<small id="xmDuosCount"></small></button>
                 </div>
             </div>
             <div class="xm-shop-list">
@@ -119,6 +120,7 @@
                     </span>
                 </button>
                 {% endfor %}
+                <div class="xm-duos" id="xmDuos" hidden></div>
             </div>
         </section>
     </div>

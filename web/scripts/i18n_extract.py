@@ -80,6 +80,8 @@ def collect() -> list[tuple[str, str, str]]:
     from app.events import christmas
     for _key, name_fr, name_en, what_fr, what_en, *_rest in christmas.UPGRADES:
         data += [(name_fr, name_en), (what_fr, what_en)]
+    for _key, name_fr, name_en, what_fr, what_en, hint_fr, hint_en, _pair in christmas.DUOS:
+        data += [(name_fr, name_en), (what_fr, what_en), (hint_fr, hint_en)]
     for status in ("online", "idle", "dnd", "offline"):
         p = format_presence(status)
         data.append((p["label_fr"], p["label_en"]))

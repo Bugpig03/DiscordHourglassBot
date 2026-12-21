@@ -65,6 +65,129 @@ class Christmas(unittest.TestCase):
         self.assertAlmostEqual(rates({"snowman": 100})[1], 100 * 0.2 * 16)
         self.assertEqual(rates({"mittens": 50})[0], 1 + 50 * 4)
 
+    def test_end_game_upgrades(self):
+        """Santa's gloves and the cosmic hourglass: opened by the celestial hourglass only, fewer levels, and a click
+        bonus that never goes over 2 % of the production per level at the click limit."""
+        import json
+
+        from app.database import db
+        from app.events.christmas import MAX_CLICKS_PER_SECOND, buy, cost, is_open, rates, state, tier
+
+        self.assertEqual((cost("santa_gloves", 0), cost("cosmic_hourglass", 0)), (2.5e12, 6e12))
+        self.assertGreater(cost("santa_gloves", 0), cost("sky_hourglass", 0))
+        self.assertIsNone(cost("santa_gloves", 10))
+        self.assertIsNone(cost("cosmic_hourglass", 10))
+        self.assertEqual([tier(n, "cosmic_hourglass") for n in (2, 3, 5, 8, 10)], [0, 1, 2, 3, 4])
+        village = {"snowman": 10, "comet": 3, "sky_hourglass": 8}
+        click, second = rates(village)
+        gloves = rates({**village, "santa_gloves": 10})
+        self.assertAlmostEqual((gloves[0] - click) * MAX_CLICKS_PER_SECOND / second, 0.2)
+        self.assertEqual(gloves[1], second)  # nothing without clicking
+        self.assertAlmostEqual(rates({**village, "cosmic_hourglass": 10})[1], second * 1.5)
+
+        # The heart of winter opens with the cosmic hourglass, and both multiply each other
+        self.assertEqual((cost("winter_heart", 0), cost("winter_heart", 5)), (4e13, None))
+        self.assertAlmostEqual(rates({**village, "cosmic_hourglass": 10, "winter_heart": 5})[1], second * 1.5 * 1.5)
+        self.assertEqual([is_open("winter_heart", {"sky_hourglass": 20, "cosmic_hourglass": n}) for n in (1, 2)], [False, True])
+
+        state(ADMIN_ID)
+        for sky, gloves_error, cosmic_error in ((2, "locked", "locked"), (3, None, "locked"), (4, None, "locked"), (5, None, None)):
+            with self.subTest(sky=sky):
+                db.execute_sql("UPDATE event_players SET flakes = 1e17, upgrades = %s WHERE user_id = %s",
+                               (json.dumps({"sky_hourglass": sky}), ADMIN_ID))
+                self.assertEqual(buy(ADMIN_ID, "santa_gloves")[1], gloves_error)
+                self.assertEqual(buy(ADMIN_ID, "cosmic_hourglass", "max")[1], cosmic_error)
+        self.assertEqual(state(ADMIN_ID)["levels"]["cosmic_hourglass"], 10)  # "max" stops at its own top
+
+    def test_secret_duos(self):
+        """A duo is only told to who found it, and each one has its effect."""
+        import json
+
+        from app.database import db
+        from app.events.chat import emoji_of
+        from app.events.christmas import duos, duos_found, golden, rates, state, sync
+
+        half, both = {"elf": 100}, {"elf": 100, "workshop": 100}
+        self.assertEqual([d["have"] for d in duos({}, "fr")], [[]] * 4)
+        self.assertNotIn("Fabrique", json.dumps(duos(half, "fr"), ensure_ascii=False))
+        self.assertEqual((duos(half, "fr")[1]["have"], duos(both, "fr")[1]["name"]), (["elf"], "La Fabrique"))
+        self.assertEqual({e["code"] for e in emoji_of(both) if e["open"] and "duo" in e["code"]}, {":duo_factory:"})
+        self.assertAlmostEqual(rates(both)[1], (rates(half)[1] + rates({"workshop": 100})[1]) * 1.03, delta=1)
+        self.assertEqual(duos_found({"sleigh": 100, "north_star": 75}), {"duo_star"})
+
+        def play(levels, more=""):
+            state(MEMBER_ID)
+            db.execute_sql("UPDATE event_players SET upgrades = %s, last_tick = NOW() AT TIME ZONE 'UTC', click_budget_at = "
+                           f"(NOW() AT TIME ZONE 'UTC') - INTERVAL '10 seconds'{more} WHERE user_id = %s", (json.dumps(levels), MEMBER_ID))
+
+        # A giant snowball: 2 s of production with the clicks, then nothing for 30 s; never without a click
+        fight = {"mittens": 100, "snowman": 100}
+        play(fight)
+        self.assertEqual(sync(MEMBER_ID, 0)["snowball"], 0)
+        self.assertAlmostEqual(sync(MEMBER_ID, 3)["snowball"], rates(fight)[1] * 2)
+        self.assertEqual(sync(MEMBER_ID, 3)["snowball"], 0)
+        # The magic forest: x4 instead of x2
+        play({"fir_tree": 100, "aurora": 100}, ", golden_at = (NOW() AT TIME ZONE 'UTC') - INTERVAL '2 seconds'")
+        self.assertEqual(golden(MEMBER_ID)[0]["boost_x"], 4)
+
+    def test_gift(self):
+        from app.database import db
+        from app.events import christmas as game
+
+        view = game.state(MEMBER_ID)
+        self.assertGreater(view["gift_in"], 100)
+        self.assertEqual(game.open_gift(MEMBER_ID)[1], "early")
+        falling = ("UPDATE event_players SET upgrades = '{\"snowman\": 10}', boost_until = NULL, last_tick = NOW() AT TIME ZONE 'UTC', "
+                   "gift_at = (NOW() AT TIME ZONE 'UTC') - INTERVAL '%s seconds' WHERE user_id = %s")
+        rate = game.rates({"snowman": 10})[1]
+        for kind, value in (("minutes", 5), ("clicks", 20)):
+            with self.subTest(kind=kind), mock.patch.object(game, "GIFTS", ((100, kind, value),)):
+                db.execute_sql(falling, (20, MEMBER_ID))
+                before = game.state(MEMBER_ID)["total"]
+                view, error = game.open_gift(MEMBER_ID)
+                self.assertIsNone(error)
+                self.assertGreater(view["gift_in"], game.GIFT_EVERY[0] - 10)
+                self.assertEqual(game.open_gift(MEMBER_ID)[1], "early")  # opened once only
+                if kind == "minutes":
+                    self.assertAlmostEqual(view["total"] - before, rate * 300, delta=rate)
+                else:
+                    self.assertEqual((view["click_x"], view["per_click"]), (20, 20))
+                    db.execute_sql("UPDATE event_players SET click_budget_at = click_budget_at - INTERVAL '10 seconds' WHERE user_id = %s", (MEMBER_ID,))
+                    self.assertAlmostEqual(game.sync(MEMBER_ID, 5)["total"] - view["total"], 100, delta=rate)
+        # The rare emoji: once, then a big gift instead
+        from app.events import chat
+        for expected in ("emoji", "minutes"):
+            with mock.patch.object(game, "GIFTS", ((100, "emoji", 0), (0, "clicks", 20))):
+                state = chat.levels_of(MEMBER_ID)
+                self.assertEqual(any(e["open"] for e in chat.emoji_of(state) if e["key"] == game.RARE_EMOJI), expected == "minutes")
+                db.execute_sql("UPDATE event_players SET gift_at = (NOW() AT TIME ZONE 'UTC') - INTERVAL '20 seconds' WHERE user_id = %s", (MEMBER_ID,))
+                self.assertEqual(game.open_gift(MEMBER_ID)[0]["gift"]["kind"], expected)
+        # Shared: each player online gets a minute of their own production, the others nothing, and the chat tells it
+        db.execute_sql("DELETE FROM event_chat")
+        for user_id, seen in ((ADMIN_ID, 10), (UNKNOWN_ID, 600)):
+            game.state(user_id)
+            db.execute_sql("UPDATE event_players SET total = 0, flakes = 0, per_second = 5, last_tick = (NOW() AT TIME ZONE 'UTC') - INTERVAL '%s seconds' "
+                           "WHERE user_id = %s", (seen, user_id))
+        with mock.patch.object(game, "GIFTS", ((100, "shared", 1), (0, "clicks", 20))):
+            db.execute_sql("UPDATE event_players SET gift_at = (NOW() AT TIME ZONE 'UTC') - INTERVAL '20 seconds' WHERE user_id = %s", (MEMBER_ID,))
+            self.assertEqual(game.open_gift(MEMBER_ID)[0]["gift"]["players"], 1)
+        totals = dict(db.execute_sql("SELECT user_id, total FROM event_players").fetchall())
+        self.assertEqual((totals[ADMIN_ID], totals[UNKNOWN_ID]), (300, 0))
+        said = chat.messages(ADMIN_ID)["messages"]
+        self.assertEqual([(m["shared"], m["body"], m["user_id"]) for m in said], [(True, "", str(MEMBER_ID))])
+        self.assertEqual(chat.clean(chat.SHARED, {})[0], "shared")  # nobody can write that line by hand
+        db.execute_sql("DELETE FROM event_chat")
+        # A weaker boost never replaces a stronger one still running
+        now = game.utc_now()
+        running = {"boost_x": 4, "boost_until": now + timedelta(seconds=10)}
+        game._start_boost(running, now, 3)
+        self.assertEqual((running["boost_x"], game.boost_left(running, now)), (4, 60))
+        # Missed: too late to open it, another one is planned
+        db.execute_sql(falling, (game.GIFT_WINDOW + 5, MEMBER_ID))
+        self.assertEqual(game.open_gift(MEMBER_ID)[1], "early")
+        self.assertGreater(game.state(MEMBER_ID)["gift_in"], 200)
+        self.assertEqual(sum(g[0] for g in game.GIFTS), 100)
+
     def test_snapshots(self):
         """Timeline: one row per ranked player and 10-minute slot, written once whatever the number of workers,
         with the clicks counted by the server; nothing outside the event."""

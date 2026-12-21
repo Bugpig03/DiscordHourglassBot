@@ -2,7 +2,7 @@
 
 Pixel emoji: :key: is the sprite of an upgrade the member bought (level 1 at least), :key.N: its variant of tier N
 (1 Amethyst, 2 Gold, 3 Diamond, 4 Mythic: levels 25, 50, 75, 100), for the upgrades whose look changes with the tiers.
-:flake: is free. The server checks every emoji against the member's game when posting; the page draws them.
+:flake: is free; :duo_...: comes with a secret duo. The server checks every emoji against the member's game when posting; the page draws them.
 Anti-spam: a few seconds between two messages, a cap per minute, the same text not twice in a row.
 """
 
@@ -15,7 +15,8 @@ from app.events import christmas as game
 
 FREE = ("flake",)
 # Upgrades whose sprite takes the tier colors (the others look the same at every level: base emoji only)
-TIERED = ("mittens", "snowman", "elf", "sleigh", "fir_tree", "workshop", "north_star", "comet", "sky_hourglass")
+TIERED = ("mittens", "snowman", "elf", "sleigh", "fir_tree", "workshop", "north_star", "comet", "sky_hourglass",
+          "santa_gloves", "cosmic_hourglass", "winter_heart")
 MAX_CHARS = 200       # text of a message, each emoji counting as one character
 MAX_EMOJI = 12
 MIN_GAP_SECONDS = 3
@@ -23,6 +24,9 @@ MAX_PER_MINUTE = 10
 SAME_TEXT_SECONDS = 60
 HISTORY = 60          # messages given when the page opens
 EMOJI = re.compile(r":([a-z_]+)(?:\.([1-4]))?:")
+# Body of the line written when a player shares a gift: the page tells it in the language of the reader. A member
+# cannot post it (control characters are taken out of what they write)
+SHARED = "\x01shared"
 _CONTROL = re.compile(r"[\x00-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2060-\u2069]")
 
 
@@ -33,8 +37,11 @@ def emoji_of(levels: dict) -> list[dict]:
         key, level = u[0], int(levels.get(u[0], 0) or 0)
         out.append({"code": f":{key}:", "key": key, "tier": 0, "open": level >= 1})
         if key in TIERED:
-            reached = game.tier(level)
+            reached = game.tier(level, key)
             out += [{"code": f":{key}.{n}:", "key": key, "tier": n, "open": reached >= n} for n in range(1, 5)]
+    found = game.duos_found(levels)
+    out += [{"code": f":{d[0]}:", "key": d[0], "tier": 0, "open": d[0] in found} for d in game.DUOS]
+    out.append({"code": f":{game.RARE_EMOJI}:", "key": game.RARE_EMOJI, "tier": 0, "open": bool(levels.get(game.RARE_EMOJI))})
     return out
 
 
@@ -92,6 +99,10 @@ def post(user_id: int, text: str) -> tuple[dict | None, str | None]:
     return next((m for m in messages(user_id, after=new_id - 1)["messages"] if m["id"] == new_id), None), None
 
 
+def say_shared(user_id: int, now) -> None:
+    db.execute_sql("INSERT INTO event_chat (event_key, user_id, body, created_at) VALUES (%s, %s, %s, %s)", (game.KEY, user_id, SHARED, now))
+
+
 def messages(user_id: int | None, after: int = 0) -> dict:
     """Messages after this id (the last HISTORY when 0), oldest first, and the ids removed lately (so the open pages
     take them away)."""
@@ -103,7 +114,8 @@ def messages(user_id: int | None, after: int = 0) -> dict:
         "ORDER BY c.id DESC LIMIT %(n)s) m ORDER BY 1", params)
     removed = safe_rows("SELECT id FROM event_chat WHERE event_key = %s AND deleted_at >= %s",
                         (game.KEY, utc_now() - timedelta(minutes=10)))
-    return {"messages": [{"id": int(r[0]), "user_id": str(r[1]), "name": r[2] or str(r[1]), "avatar": r[3], "body": r[4],
+    return {"messages": [{"id": int(r[0]), "user_id": str(r[1]), "name": r[2] or str(r[1]), "avatar": r[3],
+                          "body": "" if r[4] == SHARED else r[4], "shared": r[4] == SHARED,
                           "at": r[5].isoformat() + "Z", "profile": bool(r[6]), "mine": bool(user_id and int(r[1]) == int(user_id))} for r in rows],
             "removed": [int(r[0]) for r in removed]}
 

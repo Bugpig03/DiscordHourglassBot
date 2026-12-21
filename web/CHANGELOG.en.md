@@ -3,6 +3,14 @@
 English version of the changelog, posted with the French one in the patch notes of the official Discord server.
 Older versions only exist in French (CHANGELOG.md).
 
+## Version 3.64.0 - Santa's Gifts - 22/12/2026
+- **Added**: Santa drops gifts in The Snowy Hourglass. When you hear "Ho ho ho!", click the gift quickly: it stays on the ground for about a minute. A new gift comes every 15 to 30 minutes.
+- **Added**: inside the gifts: 1 to 10 minutes of production, a Frenzy (clicks ×5 for 60 s), a gift shared with every player online, or a very rare chat emoji.
+- **Added**: four secret duos to discover. Take two upgrades very high to unlock a bonus and a chat emoji; the new "Duos" tab of the shop gives hints.
+- **Added**: three new end-game upgrades: Santa's Gloves, which make clicking worthwhile again, the Cosmic Hourglass and the Heart of Winter. They open one after the other, after the Celestial Hourglass.
+- **Added**: a game page left open updates itself when a new version is out.
+- **Changed**: Santa passes silently when he has no gift for you.
+
 ## Version 3.63.0 - The Christmas Garlands - 21/12/2026
 - **Added**: The Snowy Hourglass ranking has pages to see the players beyond the top 10, by total collected as well as by production per second.
 - **Changed**: upgrades still too expensive are wrapped in Christmas garlands instead of chains; they cover the whole line, price included.
