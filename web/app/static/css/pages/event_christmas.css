@@ -188,6 +188,9 @@ html[data-theme="light"] .xm { --xm-ice: #2f7fc4; --xm-ice-soft: rgba(47, 127, 1
     font: inherit;
     cursor: pointer;
 }
+/* overflow: clip (not hidden: the line keeps its full height in the list) — the light of the Mythic lines and the
+   shaking padlock never widen the list, which would show a sideways scrollbar */
+.xm-item { overflow: clip; }
 .xm-item:hover:not(:disabled) { background: var(--hgl-252833, #252833); }
 .xm-item:disabled { cursor: not-allowed; }
 .xm-item:disabled .xm-item-cost { color: var(--ar-muted); }
@@ -225,7 +228,7 @@ html[data-theme="light"] .xm { --xm-ice: #2f7fc4; --xm-ice-soft: rgba(47, 127, 1
 @keyframes xm-myth-glow { 50% { opacity: 1; } }
 @keyframes xm-myth-sheen { 0%, 40% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) { .xm-item.is-owned::before, .xm-item.is-owned::after { animation: none; } }
-/* Far out of reach: kept behind crossed chains and a padlock until the member gets close to its price */
+/* Far out of reach: kept behind crossed Christmas garlands and a padlock until the member gets close to its price */
 .xm-item { position: relative; }
 .xm-lock { display: none; }
 .xm-item.is-far .xm-item-icon,
@@ -233,10 +236,11 @@ html[data-theme="light"] .xm { --xm-ice: #2f7fc4; --xm-ice-soft: rgba(47, 127, 1
 .xm-item.is-far .xm-item-side { visibility: hidden; }
 .xm-item.is-far { background: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.025) 0 6px, transparent 6px 12px), var(--ar-panel-2); }
 .xm-item.is-far .xm-lock { display: block; position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-.xm-lock i { position: absolute; left: -10%; right: -10%; top: 50%; height: 12px; margin-top: -6px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8' shape-rendering='crispEdges'%3E%3Cpath fill='%235b667a' d='M0 1h8v6H0z'/%3E%3Cpath fill='%23b9c6e2' d='M1 0h6v1H1zM0 1h1v6H0zM7 1h1v6H7zM1 7h6v1H1z'/%3E%3Cpath fill='%23202838' d='M2 2h4v4H2z'/%3E%3Cpath fill='%23e8eefc' d='M1 1h2v1H1z'/%3E%3Cpath fill='%238e9bb3' d='M8 3h6v2H8z'/%3E%3Cpath fill='%23c9d3e6' d='M8 3h6v1H8z'/%3E%3C/svg%3E") repeat-x center / 21px 12px;
+/* Locked: two green Christmas garlands (fir needles, red and golden baubles) crossed over the line, and the padlock */
+.xm-lock i { position: absolute; left: -10%; right: -10%; top: 50%; height: 15px; margin-top: -8px; background: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='16'%20height='10'%20shape-rendering='crispEdges'%3E%3Cpath%20fill='%23174f2c'%20d='M0%203h16v4H0z'/%3E%3Cpath%20fill='%232e9a50'%20d='M0%202h2v1H0zM3%202h2v1H3zM6%201h1v2H6zM9%202h2v1H9zM12%201h1v2h-1zM14%202h2v1h-2zM1%207h1v1H1zM4%207h2v1H4zM8%207h1v2H8zM11%207h2v1h-2zM14%207h1v1h-1zM0%204h16v2H0z'/%3E%3Cpath%20fill='%235fcf7a'%20d='M1%203h2v1H1zM5%204h2v1H5zM9%203h2v1H9zM13%204h2v1h-2zM3%206h1v1H3zM11%206h1v1h-1z'/%3E%3Cpath%20fill='%23a51f2a'%20d='M3%205h3v3H3z'/%3E%3Cpath%20fill='%23e2433b'%20d='M3%205h2v2H3z'/%3E%3Cpath%20fill='%23ffb3a8'%20d='M3%205h1v1H3z'/%3E%3Cpath%20fill='%23b8860b'%20d='M11%205h3v3h-3z'/%3E%3Cpath%20fill='%23f5c542'%20d='M11%205h2v2h-2z'/%3E%3Cpath%20fill='%23fff1b8'%20d='M11%205h1v1h-1z'/%3E%3C/svg%3E") repeat-x center / 24px 15px;
     image-rendering: pixelated; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.45)); }
 .xm-lock i:first-child { transform: rotate(9deg); }
-.xm-lock i:nth-child(2) { transform: rotate(-9deg); }
+.xm-lock i:nth-child(2) { transform: rotate(-9deg); background-position-x: 9px; }
 .xm-lock b { position: absolute; left: 50%; top: 50%; width: 24px; height: 28px; margin: -15px 0 0 -12px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='14' shape-rendering='crispEdges'%3E%3Cpath fill='%23b9c6e2' d='M3 0h6v1H3zM2 1h2v5H2zM8 1h2v5H8z'/%3E%3Cpath fill='%23c99a2e' d='M0 6h12v8H0z'/%3E%3Cpath fill='%23f5c542' d='M1 6h10v6H1z'/%3E%3Cpath fill='%23ffe08a' d='M1 6h10v1H1z'/%3E%3Cpath fill='%231b1b24' d='M5 8h2v2H5zM5.5 10h1v2h-1z'/%3E%3C/svg%3E") no-repeat center / 24px 28px;
     image-rendering: pixelated; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.5)); }
 .xm-item.is-far:hover .xm-lock b { animation: xm-lock-shake 0.4s steps(4) 1; }
@@ -268,7 +272,7 @@ html[data-theme="light"] .xm { --xm-ice: #2f7fc4; --xm-ice-soft: rgba(47, 127, 1
 .xm-rank.is-top .xm-rank-place { color: var(--xm-ice); }
 .xm-rank:nth-child(1) .xm-rank-place { color: #ff8ad8; }
 .xm-rank-name { flex: 1; min-width: 0; color: var(--ar-fg); font-weight: 600; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.xm-rank-name:hover { text-decoration: underline; }
+a.xm-rank-name:hover { text-decoration: underline; }
 .xm-rank-total { color: var(--ar-fg); font-family: var(--ar-display); font-weight: 700; font-variant-numeric: tabular-nums; }
 .xm-rank-empty { color: var(--ar-muted); padding: 8px 0; }
 .xm-rank-head { display: flex; justify-content: space-between; padding: 0 12px 4px 46px; color: var(--ar-muted); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
@@ -287,6 +291,15 @@ html[data-theme="light"] .xm { --xm-ice: #2f7fc4; --xm-ice-soft: rgba(47, 127, 1
 .xm-rank-rate { color: #7fe0a8; font-size: 0.7rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .xm-rank.is-me { outline: 2px solid var(--xm-ice); outline-offset: -2px; }
 .xm-rank-gap { text-align: center; color: var(--ar-muted); letter-spacing: 0.3em; line-height: 1; }
+/* Pages of the ranking, under the list */
+.xm-rank-pager { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 10px; }
+.xm-rank-pager[hidden] { display: none; }
+.xm-rank-pager span { min-width: 92px; text-align: center; color: var(--ar-muted); font: 700 0.72rem var(--ar-display); letter-spacing: 0.08em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+.xm-rank-pager button { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 30px; padding: 0; border: 0;
+    clip-path: var(--cut-s); background: var(--ar-panel-2); color: var(--ar-fg); cursor: pointer; }
+.xm-rank-pager button:hover:not(:disabled) { background: var(--hgl-252833, #252833); color: var(--xm-ice); }
+.xm-rank-pager button:disabled { opacity: 0.35; cursor: default; }
+.xm-rank-pager button:focus-visible { outline: 2px solid var(--ar-accent-hi); outline-offset: 1px; }
 .xm-badge-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .xm-badge {
     display: flex;
@@ -791,7 +804,7 @@ html[data-theme="light"] .xm-mountains { opacity: 0.35; }
     .xm-buy-mode button { min-height: 34px; padding: 4px 12px; }
     .xm-shop-tabs { flex-basis: 100%; }
     .xm-shop-tabs button { flex: 1; min-height: 38px; padding: 4px 12px; font-size: 0.78rem; }
-    .xm-shop-list { grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; gap: 6px; flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; scrollbar-width: thin; }
+    .xm-shop-list { grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; gap: 6px; flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; padding-right: 4px; scrollbar-width: thin; }
     .xm-item { padding: 8px 10px; }
 }
 /* The snowy ground and the mountains follow its height (the rows of the village are placed in fractions of it) */
@@ -897,9 +910,9 @@ html[data-theme="light"] .xm-goal-bar { background: rgba(0, 0, 0, 0.08); }
 .xm-chat-msg.is-me { box-shadow: inset 2px 0 0 var(--xm-ice); }
 .xm-chat-msg img { grid-row: span 2; width: 24px; height: 24px; border-radius: 50%; object-fit: cover; margin-top: 1px; }
 .xm-chat-head { display: flex; align-items: baseline; gap: 7px; min-width: 0; line-height: 1.25; }
-.xm-chat-head a { overflow: hidden; color: var(--ar-fg); font: 700 0.78rem var(--ar-display); letter-spacing: 0.02em; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+.xm-chat-head a, .xm-chat-head span { overflow: hidden; color: var(--ar-fg); font: 700 0.78rem var(--ar-display); letter-spacing: 0.02em; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
 .xm-chat-head a:hover { text-decoration: underline; }
-.xm-chat-msg.is-me .xm-chat-head a { color: var(--xm-ice); }
+.xm-chat-msg.is-me .xm-chat-head a, .xm-chat-msg.is-me .xm-chat-head span { color: var(--xm-ice); }
 .xm-chat-head time { flex-shrink: 0; color: var(--ar-muted); font-size: 0.66rem; font-variant-numeric: tabular-nums; opacity: 0.75; }
 .xm-chat-body { grid-column: 2; margin: 1px 0 0; color: #d9dce6; font-size: 0.8rem; line-height: 1.42; overflow-wrap: anywhere; }
 .xm-chat-del { position: absolute; top: 2px; right: 4px; width: 20px; height: 20px; border: 0; background: none; color: var(--ar-muted); font-size: 0.95rem;

@@ -7671,10 +7671,6 @@
   "Ton total",
   "Your total"
  ],
- "p2193": [
-  "Les chaînes tombent quand tu approches de son prix.",
-  "The chains fall off when you get close to its price."
- ],
  "p2194": [
   "Tous ensemble Neige {y}",
   "All together Snow {y}"
@@ -7718,5 +7714,17 @@
  "p2205": [
   "Trier par total récolté",
   "Sort by total collected"
+ ],
+ "p2206": [
+  "Pages du classement",
+  "Ranking pages"
+ ],
+ "p2207": [
+  "Page {p} / {n}",
+  "Page {p} / {n}"
+ ],
+ "p2208": [
+  "Les guirlandes tombent quand tu approches de son prix.",
+  "The garlands come off when you get close to its price."
  ]
 }

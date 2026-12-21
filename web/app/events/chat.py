@@ -97,13 +97,14 @@ def messages(user_id: int | None, after: int = 0) -> dict:
     take them away)."""
     params = {"k": game.KEY, "after": max(0, int(after or 0)), "n": HISTORY}
     rows = safe_rows(
-        "SELECT * FROM (SELECT c.id, c.user_id, COALESCE(u.username, ''), u.avatar, c.body, c.created_at FROM event_chat c "
-        "LEFT JOIN users u ON u.user_id = c.user_id WHERE c.event_key = %(k)s AND c.deleted_at IS NULL AND c.id > %(after)s "
-        "ORDER BY c.id DESC LIMIT %(n)s) m ORDER BY id", params)
+        "SELECT * FROM (SELECT c.id, c.user_id, COALESCE(u.username, a.username, ''), COALESCE(u.avatar, a.avatar), c.body, c.created_at, "
+        "u.user_id IS NOT NULL FROM event_chat c LEFT JOIN users u ON u.user_id = c.user_id "
+        "LEFT JOIN web_accounts a ON a.user_id = c.user_id WHERE c.event_key = %(k)s AND c.deleted_at IS NULL AND c.id > %(after)s "
+        "ORDER BY c.id DESC LIMIT %(n)s) m ORDER BY 1", params)
     removed = safe_rows("SELECT id FROM event_chat WHERE event_key = %s AND deleted_at >= %s",
                         (game.KEY, utc_now() - timedelta(minutes=10)))
     return {"messages": [{"id": int(r[0]), "user_id": str(r[1]), "name": r[2] or str(r[1]), "avatar": r[3], "body": r[4],
-                          "at": r[5].isoformat() + "Z", "mine": bool(user_id and int(r[1]) == int(user_id))} for r in rows],
+                          "at": r[5].isoformat() + "Z", "profile": bool(r[6]), "mine": bool(user_id and int(r[1]) == int(user_id))} for r in rows],
             "removed": [int(r[0]) for r in removed]}
 
 

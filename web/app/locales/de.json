@@ -1654,7 +1654,6 @@
  "p2190": "Öffnet bei",
  "p2191": "{n} Flocken insgesamt",
  "p2192": "Dein Gesamt",
- "p2193": "Die Ketten fallen, wenn du dich seinem Preis näherst.",
  "p2194": "Alle zusammen Schnee {y}",
  "p2195": "Top {n} Schnee {y}",
  "p2196": "Teilnehmer Schnee {y}",
@@ -1665,5 +1664,8 @@
  "p2202": "Jede Stufe erhöht außerdem seine Produktion um 2,8 %.",
  "p2203": "Abkürzungen",
  "p2204": "Nach Produktion pro Sekunde sortieren",
- "p2205": "Nach Gesamtsumme sortieren"
+ "p2205": "Nach Gesamtsumme sortieren",
+ "p2206": "Seiten der Rangliste",
+ "p2207": "Seite {p} / {n}",
+ "p2208": "Die Girlanden fallen ab, wenn du dich seinem Preis näherst."
 }

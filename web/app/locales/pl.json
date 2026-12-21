@@ -1654,7 +1654,6 @@
  "p2190": "Otwiera się przy",
  "p2191": "{n} płatków łącznie",
  "p2192": "Twoja suma",
- "p2193": "Łańcuchy opadną, gdy zbliżysz się do jego ceny.",
  "p2194": "Wszyscy razem Śnieg {y}",
  "p2195": "Top {n} Śnieg {y}",
  "p2196": "Uczestnik Śnieg {y}",
@@ -1665,5 +1664,8 @@
  "p2202": "Każdy poziom zwiększa też jego produkcję o 2,8 %.",
  "p2203": "Skróty",
  "p2204": "Sortuj według produkcji na sekundę",
- "p2205": "Sortuj według zebranej sumy"
+ "p2205": "Sortuj według zebranej sumy",
+ "p2206": "Strony rankingu",
+ "p2207": "Strona {p} / {n}",
+ "p2208": "Girlandy opadają, gdy zbliżasz się do jego ceny."
 }

@@ -1654,7 +1654,6 @@
  "p2190": "Açılış",
  "p2191": "Toplam {n} kar tanesi",
  "p2192": "Toplamın",
- "p2193": "Fiyatına yaklaştığında zincirler düşer.",
  "p2194": "Hep birlikte Kar {y}",
  "p2195": "Top {n} Kar {y}",
  "p2196": "Katılımcı Kar {y}",
@@ -1665,5 +1664,8 @@
  "p2202": "Her seviye üretimini ayrıca %2,8 artırır.",
  "p2203": "Kısaltmalar",
  "p2204": "Saniye başına üretime göre sırala",
- "p2205": "Toplanan toplama göre sırala"
+ "p2205": "Toplanan toplama göre sırala",
+ "p2206": "Sıralama sayfaları",
+ "p2207": "Sayfa {p} / {n}",
+ "p2208": "Fiyatına yaklaştığında süsler düşer."
 }

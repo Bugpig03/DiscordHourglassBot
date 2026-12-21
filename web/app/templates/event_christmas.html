@@ -163,7 +163,7 @@
                 <li class="xm-rank{% if p.rank <= 5 %} is-top{% endif %}{% if me_id and p.user_id == me_id %} is-me{% endif %}">
                     <span class="xm-rank-place">{{ p.rank }}</span>
                     <span class="xm-rank-av"><img src="{{ p.avatar or url_for('static', filename='images/base_avatar_big.png') }}" alt="" loading="lazy" width="32" height="32" data-fallback="{{ url_for('static', filename='images/base_avatar_big.png') }}"></span>
-                    <a class="xm-rank-name" href="{{ url_for('user_profile.profile', username=p.user_id) }}">{{ p.name }}</a>{% if p.online %}{{ live_tag() }}{% endif %}
+                    {% if p.profile %}<a class="xm-rank-name" href="{{ url_for('user_profile.profile', username=p.user_id) }}">{{ p.name }}</a>{% else %}<span class="xm-rank-name">{{ p.name }}</span>{% endif %}{% if p.online %}{{ live_tag() }}{% endif %}
                     <span class="xm-rank-score"><span class="xm-rank-total" data-total="{{ p.total }}" data-rate="{{ p.rate }}">{{ p.total | round | int | num }}</span>{% if p.rate %}<small class="xm-rank-rate" data-rate="{{ p.rate }}"></small>{% endif %}</span>
                 </li>
             {% endmacro %}
@@ -176,6 +176,12 @@
                 {% endfor %}
                 {% if ranking.around %}{% if ranking.around[0].rank > ranking.top | length + 1 %}<li class="xm-rank-gap" aria-hidden="true">···</li>{% endif %}{% for p in ranking.around %}{{ rank_line(p, me_id) }}{% endfor %}{% endif %}
             </ol>
+            {% set pages = ((ranking.players + ranking.per_page - 1) // ranking.per_page) if ranking.players else 1 %}
+            <nav class="xm-rank-pager" id="xmRankPager" aria-label="{{ tr('Pages du classement', 'Ranking pages') }}"{% if pages <= 1 %} hidden{% endif %}>
+                <button type="button" data-page="-1" disabled aria-label="{{ tr('Page précédente', 'Previous page') }}"><svg width="12" height="12" viewBox="0 0 5 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M3 0h1v1H3zM2 1h1v1H2zM1 2h1v1H1zM0 3h1v1H0zM1 4h1v1H1zM2 5h1v1H2zM3 6h1v1H3z"/></svg></button>
+                <span data-pager-text data-label="{{ tr('Page {p} / {n}', 'Page {p} / {n}') }}">{{ tr('Page {p} / {n}', 'Page {p} / {n}', p=1, n=pages) }}</span>
+                <button type="button" data-page="1" aria-label="{{ tr('Page suivante', 'Next page') }}"><svg width="12" height="12" viewBox="0 0 5 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M1 0h1v1H1zM2 1h1v1H2zM3 2h1v1H3zM4 3h1v1H4zM3 4h1v1H3zM2 5h1v1H2zM1 6h1v1H1z"/></svg></button>
+            </nav>
         </section>
 
         <section class="xm-panel xm-badges">

@@ -168,8 +168,21 @@ class Christmas(unittest.TestCase):
         self.assertAlmostEqual(view["me"]["total"], 750, delta=5)
         self.assertEqual((view["place"], view["players"]), (1, 3))
         self.assertEqual(standings(UNKNOWN_ID, 1)["me"]["rank"], 3)  # own line even outside the top
+        # A player the bot never met (no member record): the name of their site login, and no profile link
+        db.execute_sql("INSERT INTO web_accounts (user_id, first_login_at, last_login_at, login_count, username, avatar) "
+                       "VALUES (%s, NOW(), NOW(), 1, 'newcomer', 'https://cdn.example/a.png')", (UNKNOWN_ID,))
+        try:
+            me = standings(UNKNOWN_ID, 1)["me"]
+            self.assertEqual((me["name"], me["avatar"], me["profile"]), ("newcomer", "https://cdn.example/a.png", False))
+            self.assertTrue(view["me"]["profile"])
+        finally:
+            db.execute_sql("DELETE FROM web_accounts WHERE user_id = %s", (UNKNOWN_ID,))
         # Outside the top: the players just above and below are shown too
         self.assertEqual([p["rank"] for p in standings(UNKNOWN_ID, 1)["around"]], [2, 3])
+        # Pages: the second page of 1 player holds place 2, without the near players; the member's place stays known
+        second = standings(UNKNOWN_ID, 1, page=2)
+        self.assertEqual(([p["rank"] for p in second["top"]], second["around"], second["place"], second["page"]), ([2], [], 3, 2))
+        self.assertEqual(standings(UNKNOWN_ID, 1, page=9)["top"], [])  # beyond the last page: empty, no error
         # Sorted on the production of right now: the best producers first, places 1, 2, 3…
         from app.events.christmas import producers
         db.execute_sql("UPDATE event_players SET per_second = 5 WHERE user_id = %s", (MEMBER_ID,))
@@ -177,6 +190,8 @@ class Christmas(unittest.TestCase):
         made = producers(None, 1)
         self.assertEqual([(p["user_id"], p["rank"], p["rate"]) for p in made["top"]], [(str(MEMBER_ID), 1, 5.0)])
         self.assertEqual(producers(ADMIN_ID, 1)["around"][0]["user_id"], str(ADMIN_ID))  # own line outside the top
+        self.assertEqual(made["count"], 2)  # the players producing, for the pages
+        self.assertEqual([p["user_id"] for p in producers(None, 1, page=2)["top"]], [str(ADMIN_ID)])
         db.execute_sql("UPDATE event_players SET per_second = 0, last_tick = last_tick + INTERVAL '300 seconds' "
                        "WHERE user_id = %s", (MEMBER_ID,))
         # Shared goal: everybody's snowflakes together

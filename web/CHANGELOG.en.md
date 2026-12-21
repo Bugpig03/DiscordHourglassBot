@@ -3,6 +3,16 @@
 English version of the changelog, posted with the French one in the patch notes of the official Discord server.
 Older versions only exist in French (CHANGELOG.md).
 
+## Version 3.63.0 - The Christmas Garlands - 21/12/2026
+- **Added**: The Snowy Hourglass ranking has pages to see the players beyond the top 10, by total collected as well as by production per second.
+- **Changed**: upgrades still too expensive are wrapped in Christmas garlands instead of chains; they cover the whole line, price included.
+- **Changed**: each upgrade takes the color of its tier (Amethyst, Gold, Diamond): frame, tint, icon, level and bar.
+- **Changed**: the game runs more smoothly on phones, with no visual change.
+- **Fixed**: a player the bot does not know yet shows with their Discord name and avatar in the ranking and the chat, instead of a number.
+- **Fixed**: the shop no longer shows a sideways scrollbar now and then.
+- **Fixed**: the Mythic frame of a maxed upgrade no longer runs over the text.
+- **Fixed**: on a server page, the members list counts the voice sessions in progress right away, like the server total: a member in voice for the first time shows up at once.
+
 ## Version 3.62.2 - The Mythic Upgrades - 21/12/2026
 - **Added**: in The Snowy Hourglass ranking, an icon to sort by production per second and see who produces the most right now.
 - **Added**: the shared goal badge shows with the other event badges.

@@ -1654,7 +1654,6 @@
  "p2190": "Se abre a",
  "p2191": "{n} copos en total",
  "p2192": "Tu total",
- "p2193": "Las cadenas caen cuando te acercas a su precio.",
  "p2194": "Todos juntos Nieve {y}",
  "p2195": "Top {n} Nieve {y}",
  "p2196": "Participante Nieve {y}",
@@ -1665,5 +1664,8 @@
  "p2202": "Cada nivel también aumenta su producción un 2,8 %.",
  "p2203": "Abreviaturas",
  "p2204": "Ordenar por producción por segundo",
- "p2205": "Ordenar por total recolectado"
+ "p2205": "Ordenar por total recolectado",
+ "p2206": "Páginas de la clasificación",
+ "p2207": "Página {p} / {n}",
+ "p2208": "Las guirnaldas caen cuando te acercas a su precio."
 }

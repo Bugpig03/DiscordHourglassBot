@@ -82,7 +82,7 @@
     const rankLine = (p, meId, byRate) => `<li class="xm-rank${p.rank <= 5 ? ' is-top' : ''}${meId && p.user_id === meId ? ' is-me' : ''}">
             <span class="xm-rank-place">${p.rank}</span>
             <span class="xm-rank-av"><img src="${HG.esc(p.avatar || '/static/images/base_avatar_big.png')}" alt="" loading="lazy" width="32" height="32" data-fallback="/static/images/base_avatar_big.png"></span>
-            <a class="xm-rank-name" href="/profile/${HG.esc(p.user_id)}">${HG.esc(p.name)}</a>${p.online ? LIVE_TAG : ''}
+            ${p.profile === false ? `<span class="xm-rank-name">${HG.esc(p.name)}</span>` : `<a class="xm-rank-name" href="/profile/${HG.esc(p.user_id)}">${HG.esc(p.name)}</a>`}${p.online ? LIVE_TAG : ''}
             <span class="xm-rank-score">${byRate
         ? `<b class="xm-rank-prod" title="${HG.esc(fmt.format(Math.floor(p.rate)))} /s">+${big(p.rate)}/s</b><small class="xm-rank-total" data-total="${p.total}" data-rate="${p.rate}"></small>`
         : `<span class="xm-rank-total" data-total="${p.total}" data-rate="${p.rate}"></span>${p.rate ? `<small class="xm-rank-rate" data-rate="${p.rate}"></small>` : ''}`}</span></li>`;
@@ -123,9 +123,40 @@
         sortButton.setAttribute('aria-label', next);
         document.getElementById('xmRankCol').textContent = byRate ? sortButton.dataset.rate : sortButton.dataset.total;
     }
-    let lastRanking = null;
+    let lastRanking = rankingData;
+    // Pages of 10 players (the near players around the member only come with the first one)
+    let rankPage = 1;
+    const pager = document.getElementById('xmRankPager');
+    function pagesOf(data) {
+        const count = rankSort === 'rate' && data.producers ? data.producers.count : data.players;
+        return Math.max(1, Math.ceil((count || 0) / (data.per_page || 10)));
+    }
+    function showPager(data) {
+        if (!pager) return;
+        const pages = pagesOf(data);
+        pager.hidden = pages <= 1;
+        const text = pager.querySelector('[data-pager-text]');
+        text.textContent = text.dataset.label.replace('{p}', fmt.format(rankPage)).replace('{n}', fmt.format(pages));
+        pager.querySelector('[data-page="-1"]').disabled = rankPage <= 1;
+        pager.querySelector('[data-page="1"]').disabled = rankPage >= pages;
+    }
+    let rankFetching = 0;
+    function loadRanking() {
+        const ask = ++rankFetching;
+        return fetch('/sablier-enneige/ranking?page=' + rankPage, { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null)
+            .then(data => { if (ask === rankFetching) drawRanking(data); }).catch(() => {});
+    }
+    pager?.addEventListener('click', e => {
+        const b = e.target.closest('button[data-page]');
+        if (!b || b.disabled || !lastRanking) return;
+        rankPage = Math.min(pagesOf(lastRanking), Math.max(1, rankPage + Number(b.dataset.page)));
+        showPager(lastRanking);
+        loadRanking();
+    });
     function drawRanking(data) {
-        if (!rankingList || !data || !data.top.length) return;
+        if (!rankingList || !data || !data.players) return;
+        // the list got shorter than the page shown (players left the production ranking): back to its last page
+        if (rankPage > pagesOf(data)) { rankPage = pagesOf(data); loadRanking(); return; }
         lastRanking = data;
         const meId = data.me ? data.me.user_id : null;
         const byRate = rankSort === 'rate' && data.producers;
@@ -135,6 +166,7 @@
         const around = view.around || [];
         if (around.length && around[0].rank > view.top.length + 1) html += '<li class="xm-rank-gap" aria-hidden="true">···</li>';
         html += around.map(p => rankLine(p, meId, byRate)).join('');
+        showPager(data);
         rankingList.innerHTML = html || `<li class="xm-rank-empty">${HG.esc(T('Personne ne produit encore de flocons.', 'Nobody produces snowflakes yet.'))}</li>`;
         overtakes(data);
         rankingCount.textContent = T('{n} joueurs', '{n} players', { n: fmt.format(data.players) })
@@ -180,14 +212,15 @@
     sortButton?.addEventListener('click', () => {
         rankSort = rankSort === 'rate' ? 'total' : 'rate';
         try { localStorage.setItem('hgXmasRankSort', rankSort); } catch (e) {}
-        drawRanking(lastRanking || rankingData);
+        // the other order has its own pages: back to the first one
+        if (rankPage !== 1) { rankPage = 1; loadRanking(); } else drawRanking(lastRanking || rankingData);
     });
     if (rankSort === 'rate' && rankingData) drawRanking(rankingData);
     if (root.dataset.status === 'open') {
         setInterval(() => { if (!document.hidden) rankingTick(); }, 1000);
         setInterval(() => {
             if (document.hidden) return;
-            fetch('/sablier-enneige/ranking', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(drawRanking).catch(() => {});
+            loadRanking();
         }, 20000);
     }
 
@@ -475,7 +508,7 @@
             item.classList.toggle('is-owned', price == null);
             const off = price == null || now.flakes < want.price;
             if (item.disabled !== off) item.disabled = off;
-            // An upgrade far out of reach stays chained until the member gets close to it (the first three are always shown)
+            // An upgrade far out of reach stays wrapped in garlands until the member gets close to it (the first three are always shown)
             item.classList.toggle('is-far', index > 2 && price != null && level === 0 && now.total < price * 0.25);
         });
         shopDots();
@@ -1484,13 +1517,13 @@
         if (item.dataset.info) return `<p class="is-info">${HG.esc(item.dataset.info)}</p>`;
         const key = item.dataset.key, u = VALUE[key];
         if (!u) return '';
-        // Still chained: nothing tells what it is, only when it opens
+        // Still wrapped in garlands: nothing tells what it is, only when it opens
         if (item.classList.contains('is-far')) {
             const open = game.costs[key] * 0.25;
             return `<h4>${HG.esc(T('Amélioration verrouillée', 'Locked upgrade'))}</h4><dl>`
                 + `<dt>${HG.esc(T('S’ouvre à', 'Opens at'))}</dt><dd>${HG.esc(T('{n} flocons au total', '{n} snowflakes in total', { n: big(open) }))}</dd>`
                 + `<dt>${HG.esc(T('Ton total', 'Your total'))}</dt><dd>${HG.esc(big(shown().total))}</dd></dl>`
-                + `<p>${HG.esc(T('Les chaînes tombent quand tu approches de son prix.', 'The chains fall off when you get close to its price.'))}</p>`;
+                + `<p>${HG.esc(T('Les guirlandes tombent quand tu approches de son prix.', 'The garlands come off when you get close to its price.'))}</p>`;
         }
         const levels = game.levels, level = levels[key] || 0, once = item.classList.contains('is-once');
         const now = ratesOf(levels), without = ratesOf({ ...levels, [key]: 0 });
@@ -1622,7 +1655,7 @@
             const run = prev && prev.dataset.user === m.user_id && Date.parse(m.at) - Number(prev.dataset.at) < SAME_RUN_MS;
             const del = m.mine || admin ? `<button type="button" class="xm-chat-del" data-del="${m.id}" title="${HG.esc(T('Supprimer le message', 'Delete the message'))}" aria-label="${HG.esc(T('Supprimer le message', 'Delete the message'))}">×</button>` : '';
             const head = run ? '' : `<img src="${HG.esc(m.avatar || '/static/images/base_avatar_big.png')}" alt="" loading="lazy" width="24" height="24" data-fallback="/static/images/base_avatar_big.png">
-                <div class="xm-chat-head"><a href="/profile/${HG.esc(m.user_id)}">${HG.esc(m.name)}</a><time>${clock.format(new Date(m.at))}</time></div>`;
+                <div class="xm-chat-head">${m.profile === false ? `<span>${HG.esc(m.name)}</span>` : `<a href="/profile/${HG.esc(m.user_id)}">${HG.esc(m.name)}</a>`}<time>${clock.format(new Date(m.at))}</time></div>`;
             return `<li class="xm-chat-msg${m.mine ? ' is-me' : ''}${run ? ' is-run' : ''}" data-id="${m.id}" data-user="${HG.esc(m.user_id)}" data-at="${Date.parse(m.at)}">
                 ${head}<p class="xm-chat-body${b.jumbo ? ' is-jumbo' : ''}">${b.html}</p>${del}</li>`;
         }

@@ -1654,7 +1654,6 @@
  "p2190": "Si apre a",
  "p2191": "{n} fiocchi in totale",
  "p2192": "Il tuo totale",
- "p2193": "Le catene cadono quando ti avvicini al suo prezzo.",
  "p2194": "Tutti insieme Neve {y}",
  "p2195": "Top {n} Neve {y}",
  "p2196": "Partecipante Neve {y}",
@@ -1665,5 +1664,8 @@
  "p2202": "Ogni livello aumenta anche la sua produzione del 2,8 %.",
  "p2203": "Abbreviazioni",
  "p2204": "Ordina per produzione al secondo",
- "p2205": "Ordina per totale raccolto"
+ "p2205": "Ordina per totale raccolto",
+ "p2206": "Pagine della classifica",
+ "p2207": "Pagina {p} / {n}",
+ "p2208": "Le ghirlande cadono quando ti avvicini al suo prezzo."
 }

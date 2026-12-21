@@ -1,5 +1,15 @@
 # Hourglass - WEB APP - CHANGELOG
 
+## Version 3.63.0 - Les Guirlandes de Noël - 21/12/2026
+- **Ajout** : le classement du Sablier enneigé a des pages pour voir les joueurs au-delà du top 10, en total récolté comme en production par seconde.
+- **Modification** : les améliorations encore trop chères sont emballées dans des guirlandes de Noël au lieu de chaînes ; elles couvrent toute la case, prix compris.
+- **Modification** : chaque amélioration prend la couleur de son palier (Améthyste, Or, Diamant) : cadre, teinte, icône, niveau et barre.
+- **Modification** : le jeu est plus fluide sur téléphone, sans changement visuel.
+- **Correctif** : un joueur que le bot ne connaît pas encore s'affiche avec son nom et son avatar Discord dans le classement et le chat, au lieu d'un numéro.
+- **Correctif** : la boutique n'affiche plus de barre de défilement horizontale par moments.
+- **Correctif** : le cadre Mythique d'une amélioration au maximum ne passe plus sur le texte.
+- **Correctif** : sur la page d'un serveur, la liste des membres compte tout de suite les sessions vocales en cours, comme le total du serveur : un membre en vocal pour la première fois apparaît aussitôt.
+
 ## Version 3.62.2 - Les Améliorations Mythiques - 21/12/2026
 - **Ajout** : dans le classement du Sablier enneigé, une icône pour trier par production par seconde et voir qui produit le plus en ce moment.
 - **Ajout** : le badge de l'objectif commun s'affiche avec les autres badges de l'événement.

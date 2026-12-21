@@ -18,8 +18,12 @@ def _member() -> int | None:
     return int(user["id"]) if user else None
 
 
-def _ranking_payload(user_id: int | None) -> dict:
-    return {**game.standings(user_id, 10), "community": game.community(), "producers": game.producers(user_id, 10)}
+RANK_PAGE = 10  # players per page of the ranking
+
+
+def _ranking_payload(user_id: int | None, page: int = 1) -> dict:
+    return {**game.standings(user_id, RANK_PAGE, page), "community": game.community(),
+            "producers": game.producers(user_id, RANK_PAGE, page), "per_page": RANK_PAGE}
 
 
 @event_bp.route("/sablier-enneige", methods=["GET"])
@@ -103,7 +107,8 @@ def christmas_golden():
 
 @event_bp.route("/sablier-enneige/ranking", methods=["GET"])
 def christmas_ranking():
-    return jsonify(_ranking_payload(_member()))
+    page = min(max(1, request.args.get("page", 1, type=int)), 10_000)
+    return jsonify(_ranking_payload(_member(), page))
 
 
 @event_bp.route("/sablier-enneige/chat", methods=["GET"])

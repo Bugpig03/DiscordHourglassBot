@@ -334,6 +334,11 @@ def golden(user_id: int) -> tuple[dict, str | None]:
 # ------------------------------------------------------------------------------------------- ranking and badges
 
 # Live total of a player: what was saved plus what the village made since the last visit (the page may be closed)
+# Name and avatar of a player: the bot's member record, else the Discord account of their site login (a player the
+# bot never met on a server has no member record, hence no profile page)
+NAME = "COALESCE(u.username, a.username, ''), COALESCE(u.avatar, a.avatar)"
+HAS_PROFILE = "u.user_id IS NOT NULL"
+JOIN_NAMES = "LEFT JOIN users u ON u.user_id = k.user_id LEFT JOIN web_accounts a ON a.user_id = k.user_id"
 _LIVE = ("p.total + p.per_second * GREATEST(0, EXTRACT(EPOCH FROM (%(until)s - GREATEST(p.last_tick, %(start)s)))::float8)")
 _RANKED = ("WITH r AS (SELECT p.user_id, " + _LIVE + " AS score, p.per_second, p.total_at, p.last_tick FROM event_players p "
            "WHERE p.event_key = %(k)s), "
@@ -352,44 +357,56 @@ NEAR = 2  # players shown just above and below the member, outside the top
 ONLINE_SECONDS = 75
 
 
-def standings(user_id: int | None = None, limit: int = 10) -> dict:
+def standings(user_id: int | None = None, limit: int = 10, page: int = 1) -> dict:
     """Ranking on the snowflakes collected during the event (spending never costs places), production of closed pages
     included: the best players (top), the member and the NEAR players above and below them when they are further down
     (around), how many play. rate is the live production per second, so the page can keep counting between two
     refreshes. online: the player has the game open right now; online_count: how many players do. The play time stays
-    private: only the member's own game gives it (_view)."""
+    private: only the member's own game gives it (_view). page: the places (page - 1) x limit + 1 to page x limit in
+    top; the near players only come with the first page."""
+    page = max(1, int(page or 1))
     rows = safe_rows(
-        _RANKED + "SELECT k.user_id, COALESCE(u.username, ''), u.avatar, k.score, k.per_second, k.place, n.players, "
-        "k.last_tick >= %(seen)s, n.online "
+        _RANKED + "SELECT k.user_id, " + NAME + ", k.score, k.per_second, k.place, n.players, "
+        "k.last_tick >= %(seen)s, n.online, " + HAS_PROFILE + ", n.mine "
         "FROM (SELECT COUNT(*) AS players, (SELECT place FROM ranked WHERE user_id = %(u)s) AS mine, "
         "COUNT(*) FILTER (WHERE last_tick >= %(seen)s) AS online FROM ranked) n "
-        "LEFT JOIN ranked k ON k.place <= %(limit)s OR k.place BETWEEN n.mine - %(near)s AND n.mine + %(near)s "
-        "LEFT JOIN users u ON u.user_id = k.user_id ORDER BY k.place",
-        _params(limit=limit, u=user_id or 0, near=NEAR, seen=utc_now() - timedelta(seconds=ONLINE_SECONDS)))
+        "LEFT JOIN ranked k ON k.place BETWEEN %(skip)s + 1 AND %(skip)s + %(limit)s "
+        "OR (%(first)s AND k.place BETWEEN n.mine - %(near)s AND n.mine + %(near)s) "
+        "" + JOIN_NAMES + " ORDER BY k.place",
+        _params(limit=limit, u=user_id or 0, near=NEAR, seen=utc_now() - timedelta(seconds=ONLINE_SECONDS),
+                skip=(page - 1) * limit, first=page == 1))
     live = status() == "open"
+    skip = (page - 1) * limit
     lines = [{"rank": int(r[5]), "user_id": str(r[0]), "name": r[1] or str(r[0]), "avatar": r[2], "total": float(r[3]),
-              "rate": float(r[4]) if live else 0.0, "online": bool(live and r[7])} for r in rows if r[0] is not None]
+              "rate": float(r[4]) if live else 0.0, "online": bool(live and r[7]), "profile": bool(r[9])} for r in rows if r[0] is not None]
     players = int(rows[0][6]) if rows else 0
     me = next((line for line in lines if user_id and line["user_id"] == str(user_id)), None)
-    return {"top": [line for line in lines if line["rank"] <= limit], "around": [line for line in lines if line["rank"] > limit],
-            "me": me, "place": me["rank"] if me else None, "players": players,
+    mine = rows[0][10] if rows else None  # the member's place, even when their line is on another page
+    in_page = lambda line: skip < line["rank"] <= skip + limit  # noqa: E731
+    return {"top": [line for line in lines if in_page(line)], "around": [line for line in lines if not in_page(line)],
+            "me": me, "place": int(mine) if mine else None, "players": players, "page": page,
             "online": int(rows[0][8] or 0) if rows and live else 0}
 
 
-def producers(user_id: int | None = None, limit: int = 10) -> dict:
+def producers(user_id: int | None = None, limit: int = 10, page: int = 1) -> dict:
     """Who makes the most snowflakes per second right now (live event only): the best producers, and the member's own
     line when further down. Same line shape as standings(), rank being the place by production."""
+    page = max(1, int(page or 1))
     if status() != "open":
-        return {"top": [], "around": []}
+        return {"top": [], "around": [], "count": 0}
     rows = safe_rows(
-        _RANKED + "SELECT k.user_id, COALESCE(u.username, ''), u.avatar, k.score, k.per_second, k.by_rate, k.last_tick >= %(seen)s "
-        "FROM (SELECT ranked.*, ROW_NUMBER() OVER (ORDER BY per_second DESC, score DESC, user_id ASC) AS by_rate "
-        "FROM ranked WHERE per_second > 0) k LEFT JOIN users u ON u.user_id = k.user_id "
-        "WHERE k.by_rate <= %(limit)s OR k.user_id = %(u)s ORDER BY k.by_rate",
-        _params(limit=limit, u=user_id or 0, seen=utc_now() - timedelta(seconds=ONLINE_SECONDS)))
+        _RANKED + "SELECT k.user_id, " + NAME + ", k.score, k.per_second, k.by_rate, k.last_tick >= %(seen)s, " + HAS_PROFILE + ", k.producing "
+        "FROM (SELECT ranked.*, ROW_NUMBER() OVER (ORDER BY per_second DESC, score DESC, user_id ASC) AS by_rate, "
+        "COUNT(*) OVER () AS producing "
+        "FROM ranked WHERE per_second > 0) k " + JOIN_NAMES + " "
+        "WHERE k.by_rate BETWEEN %(skip)s + 1 AND %(skip)s + %(limit)s OR (%(first)s AND k.user_id = %(u)s) ORDER BY k.by_rate",
+        _params(limit=limit, u=user_id or 0, seen=utc_now() - timedelta(seconds=ONLINE_SECONDS),
+                skip=(page - 1) * limit, first=page == 1))
+    skip = (page - 1) * limit
     lines = [{"rank": int(r[5]), "user_id": str(r[0]), "name": r[1] or str(r[0]), "avatar": r[2], "total": float(r[3]),
-              "rate": float(r[4]), "online": bool(r[6])} for r in rows]
-    return {"top": [line for line in lines if line["rank"] <= limit], "around": [line for line in lines if line["rank"] > limit]}
+              "rate": float(r[4]), "online": bool(r[6]), "profile": bool(r[7])} for r in rows]
+    return {"top": [line for line in lines if skip < line["rank"] <= skip + limit],
+            "around": [line for line in lines if not skip < line["rank"] <= skip + limit], "count": int(rows[0][8]) if rows else 0}
 
 
 def community() -> dict:
