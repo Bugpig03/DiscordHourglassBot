@@ -1176,10 +1176,6 @@ html[data-theme="light"] .xm-chat-body { color: var(--ar-fg); }
     /* In the game: the snowflake alone, the name keeps the room */
     .xm-rank-live { font-size: 0; gap: 0; }
     .xm-shop-tabs button:not([data-shop-tab="duos"]) small { display: none; }
-    /* Duo: the two pictures and the state on one line, the text under them */
-    .xm-duo { flex-wrap: wrap; }
-    .xm-duo > .xm-item-text { order: 3; flex: 1 0 100%; }
-    .xm-duo > :last-child { margin-left: auto; }
 }
 /* A finger needs more room than a mouse: same look, bigger area */
 @media (pointer: coarse) {
@@ -1202,3 +1198,12 @@ html[data-theme="light"] .xm-chat-body { color: var(--ar-fg); }
 .xm-item:not(.is-once) .xm-item-level:empty::before { content: "\00a0"; }
 /* Very small screen: two lines, always */
 @media (max-width: 380px) { .xm-item:not(.is-once) .xm-item-what { min-height: 2.9em; line-height: 1.45; white-space: normal; } }
+
+/* ================================================================ v17: duos, the sentence has the whole width */
+/* The two pictures, with the name and the state beside them; the sentence under them */
+.xm-duo { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; align-items: center; }
+.xm-duo > .xm-item-text { display: contents; }
+.xm-duo-pair { grid-area: 1 / 1 / 3 / 2; }
+.xm-duo .xm-item-name { grid-area: 1 / 2; align-self: end; line-height: 1.25; }
+.xm-duo > .xm-item-level { grid-area: 2 / 2; align-self: start; }
+.xm-duo .xm-item-what { grid-area: 3 / 1 / 4 / 3; margin-top: 7px; line-height: 1.5; text-wrap: pretty; }
