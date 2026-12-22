@@ -1091,9 +1091,6 @@ html[data-theme="light"] .xm-chat-body { color: var(--ar-fg); }
 .xm-scene .xm-thing:is(.l-sky, .l-fly, .l-line, .l-bell) { cursor: grab; }
 .xm-trail { position: absolute; width: 5px; height: 5px; margin: -2px 0 0 -2px; background: var(--c, #f5c542); animation: xm-trail 0.7s linear forwards; }
 @keyframes xm-trail { to { opacity: 0; scale: 0.2; translate: 0 14px; } }
-/* Stars brushed one after the other: a line links them, a constellation of the member */
-.xm-link { position: absolute; z-index: 2; height: 2px; transform-origin: 0 50%; pointer-events: none; background: repeating-linear-gradient(90deg, #dff1ff 0 6px, transparent 6px 10px); animation: xm-link 3s ease-out forwards; }
-@keyframes xm-link { from { opacity: 0; clip-path: inset(0 100% 0 0); } 12% { opacity: 1; clip-path: inset(0); } 65% { opacity: 0.9; } to { opacity: 0; } }
 .xm-scene .xm-thing.is-inside { visibility: hidden; animation-play-state: paused; }
 /* The divine elf: seated at the back, behind the firs; its legs swing (two pictures in turn) */
 .xm-scene .xm-thing.l-throne { left: 17%; bottom: calc(var(--xm-ground, 260px) * 0.86); z-index: 5; transform: translateX(-50%) scale(var(--grow, 1)); }
@@ -1157,3 +1154,43 @@ html[data-theme="light"] .xm-chat-body { color: var(--ar-fg); }
 .xm-news-ok:focus-visible { outline: 3px solid #10182f; outline-offset: -6px; }
 /* The buttons fill the first line: the countdown shares the second one with the sentence */
 @media (min-width: 1000px) { .xm-head .xm-sub { flex: 1 1 0; width: auto; min-width: 420px; margin: 0; } }
+
+/* ================================================================ v15: phones */
+.xm-made { white-space: nowrap; }
+@media (max-width: 760px) {
+    /* A shorter header: the game starts higher */
+    .xm-head .xm-audio { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; margin: 0; }
+    .xm-head .xm-sound { min-width: 0; text-align: left; }
+    .xm-head .xm-sub { display: none; }
+    .xm-item-tier small { font-size: 0.7rem; }
+    .xm-goal-head { flex-wrap: wrap; gap: 4px 10px; }
+    .xm-goal-head span { white-space: nowrap; }
+    /* Under 16px, an iPhone zooms the page when the field is touched */
+    .xm-chat-form input { font-size: 16px; }
+}
+@media (max-width: 520px) { .xm-duo-slot { width: 34px; height: 34px; } }
+@media (max-width: 380px) {
+    .xm-buy-mode button { padding: 6px 11px; }
+    .xm-head .xm-sound { padding: 5px 8px; font-size: 0.64rem; letter-spacing: 0; }
+    .xm-shop-tabs button { padding: 6px 3px; font-size: 0.66rem; letter-spacing: 0; }
+    /* In the game: the snowflake alone, the name keeps the room */
+    .xm-rank-live { font-size: 0; gap: 0; }
+    .xm-shop-tabs button:not([data-shop-tab="duos"]) small { display: none; }
+    /* Duo: the two pictures and the state on one line, the text under them */
+    .xm-duo { flex-wrap: wrap; }
+    .xm-duo > .xm-item-text { order: 3; flex: 1 0 100%; }
+    .xm-duo > :last-child { margin-left: auto; }
+}
+/* A finger needs more room than a mouse: same look, bigger area */
+@media (pointer: coarse) {
+    .xm-info { width: 32px; height: 32px; margin: -6px; border: 6px solid transparent; background-clip: padding-box; }
+    .xm-rank-sort { width: 36px; height: 36px; margin: -6px; border: 6px solid transparent; background-clip: padding-box; }
+    .xm-chat-close { width: 40px; height: 40px; margin: -6px; }
+    .xm-chat-del { top: -3px; right: 0; width: 30px; height: 30px; }
+}
+/* Phone on its side: the whole hourglass fits on the screen */
+@media (max-width: 999px) and (max-height: 500px) {
+    .xm { --xm-ground: 170px; }
+    .xm-play { min-height: 0; padding-bottom: 185px; }
+    .xm-play .xm-hg > svg:not(.xm-hg-layer) { width: auto; height: 230px; }
+}

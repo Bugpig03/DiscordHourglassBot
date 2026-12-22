@@ -2324,8 +2324,8 @@
         }, 9000);
     }
 
-    // ---- 13. The mouse brings the village to life: the snow swirls around it, what it brushes past reacts, the bear likes
-    // to be stroked, Santa can be hit by a snowball (just for fun, nothing is earned) ----
+    // ---- 13. The mouse brings the village to life: the snow swirls around it, the bear likes to be stroked,
+    // Santa can be hit by a snowball (just for fun, nothing is earned) ----
     function hearts(x, y, n) {
         for (let i = 0; i < n; i++) {
             const h = document.createElement('i');
@@ -2386,46 +2386,8 @@
         bubble(x, y - 4, night ? pick([T('Chut, je dors…', 'Shh, I’m sleeping…'), T('Bonne nuit, village !', 'Good night, village!')]) : pick([T('Je chauffe, je chauffe !', 'Warming up!'), T('Attention, la neige fond !', 'Careful, the snow is melting!')]));
         Sound.ping(night ? 523 : 880, 0.07);
     }
-    // Stars brushed one after the other are linked: five in a row make a constellation
-    let linked = [], linkedAt = 0;
-    function linkStar(star) {
-        const now = performance.now(), s = scene.getBoundingClientRect(), b = star.getBoundingClientRect();
-        const spot = { star, x: b.left - s.left + b.width / 2, y: b.top - s.top + b.height / 2 };
-        if (now - linkedAt > 2500) linked = [];
-        linkedAt = now;
-        const from = linked[linked.length - 1];
-        if (linked.some(c => c.star === star)) return;
-        linked.push(spot);
-        if (!from) return;
-        const line = document.createElement('i');
-        line.className = 'xm-link';
-        line.style.left = from.x + 'px';
-        line.style.top = from.y + 'px';
-        line.style.width = Math.hypot(spot.x - from.x, spot.y - from.y) + 'px';
-        line.style.transform = `rotate(${Math.atan2(spot.y - from.y, spot.x - from.x)}rad)`;
-        scene.appendChild(line);
-        setTimeout(() => line.remove(), 3000);
-        Sound.ping([1047, 1175, 1319, 1568, 1760][Math.min(4, linked.length - 1)], 0.05);
-        if (linked.length < 5) return;
-        linked.forEach(c => sparks(c.x, c.y, 6, ['#fff3c4', '#9fe7ff', '#ffffff']));
-        bubble(spot.x, spot.y - 14, T('Une constellation !', 'A constellation!'));
-        linked = [];
-    }
-    // What the mouse brushes past; `side`: where it goes (-1 or 1)
-    const BRUSH = {
-        fir_tree: (t, side) => nudge(t, [{ transform: 'rotate(0)' }, { transform: `rotate(${11 * side}deg)` }, { transform: `rotate(${-5 * side}deg)` }, { transform: 'rotate(0)' }], 650),
-        snowman: (t, side) => nudge(t, [{ transform: 'rotate(0)' }, { transform: `rotate(${14 * side}deg)` }, { transform: `rotate(${-9 * side}deg)` }, { transform: `rotate(${4 * side}deg)` }, { transform: 'rotate(0)' }], 800),
-        elf: t => nudge(t, [{ transform: 'translateY(0)' }, { transform: 'translateY(-13px)' }, { transform: 'translateY(0)' }], 340),
-        workshop: t => nudge(t, [{ transform: 'scale(1, 1)' }, { transform: 'scale(1.06, 0.94)' }, { transform: 'scale(1, 1)' }], 300),
-        bells: (t, side) => { Sound.ping(pick([1319, 1568, 1760, 2093]), 0.05); return nudge(t, [{ transform: 'rotate(0)' }, { transform: `rotate(${24 * side}deg)` }, { transform: `rotate(${-16 * side}deg)` }, { transform: 'rotate(0)' }], 700); },
-        north_star: t => nudge(t, [{ transform: 'scale(1) rotate(0)' }, { transform: 'scale(1.5) rotate(72deg)' }, { transform: 'scale(1) rotate(144deg)' }], 600),
-        mittens: (t, side) => nudge(t, [{ transform: 'rotate(0)' }, { transform: `rotate(${16 * side}deg)` }, { transform: `rotate(${-10 * side}deg)` }, { transform: 'rotate(0)' }], 700),
-    };
-    Object.assign(BRUSH, { comet: BRUSH.north_star, sky_hourglass: BRUSH.north_star, cosmic_hourglass: BRUSH.north_star, winter_heart: BRUSH.north_star, santa_gloves: BRUSH.mittens,
-        sleigh: t => nudge(t, [{ transform: 'translateY(0)' }, { transform: 'translateY(-10px) rotate(-6deg)' }, { transform: 'translateY(0)' }], 450) });
     if (scene && !reduceMotion) {
-        const brushed = new WeakMap();
-        let last = null, sceneBox = null, boxAt = 0, rub = 0, rubX = 0, rubWay = 0, rubAt = 0, purrAt = -1e9;
+        let sceneBox = null, boxAt = 0, rub = 0, rubX = 0, rubWay = 0, rubAt = 0, purrAt = -1e9;
         window.addEventListener('scroll', () => { sceneBox = null; }, { passive: true });
         play.addEventListener('pointermove', e => {
             if (e.pointerType === 'touch' || lite || busy()) return;
@@ -2435,17 +2397,6 @@
             mouse.y = e.clientY - sceneBox.top;
             mouse.vx = between(mouse.vx + e.movementX * 0.12, -9, 9);
             mouse.vy = between(mouse.vy + e.movementY * 0.12, -9, 9);
-            const thing = grip ? null : e.target.closest('.xm-thing');
-            if (thing === last) return;
-            last = thing;
-            const move = thing && BRUSH[thing.dataset.thing];
-            if (!move || thing.dataset.poked || now - (brushed.get(thing) || -1e9) < 900) return;
-            brushed.set(thing, now);
-            move(thing, e.movementX < 0 ? -1 : 1);
-            if (thing.dataset.thing === 'north_star') linkStar(thing);
-            if (thing.dataset.thing === 'fir_tree') {  // a little snow falls from its branches
-                for (let i = 0; i < 4; i++) flakes.push(Object.assign(newFlake(false), { x: mouse.x + later(-14, 14), y: mouse.y + later(-10, 10), v: later(0.8, 1.8) }));
-            }
         }, { passive: true });
         // Stroked: the mouse goes back and forth over the bear
         play.addEventListener('pointermove', e => {
