@@ -8099,10 +8099,6 @@
   "Compte toute ta production, Comète et Sablier céleste compris. Limite : 10 clics par seconde, 20 pendant un bonus, ours compris.",
   "Counts your whole production, Comet and Celestial hourglass included. Limit: 10 clicks per second, 20 during a bonus, the bear’s included."
  ],
- "p2342": [
-  "En cliquant (toi ou l’ours), une boule de neige géante toutes les 30 s : 2 s de production",
-  "While clicking (you or the bear), a giant snowball every 30 s: 2 s of production"
- ],
  "p2343": [
   "Mise à jour",
   "Update"
@@ -8258,5 +8254,9 @@
  "p2382": [
   "+{n} flocons/s",
   "+{n} snowflakes/s"
+ ],
+ "p2383": [
+  "Toutes les 30 s, un clic (de toi ou de l’ours) lance une boule de neige géante : tu gagnes d’un coup 2 secondes de ta production",
+  "Every 30 s, a click (yours or the bear’s) throws a giant snowball: you get 2 seconds of your production at once"
  ]
 }

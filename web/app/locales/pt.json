@@ -1762,7 +1762,6 @@
  "p2339": "Clique comigo!",
  "p2340": "Acordado, ele clica no limite: 10 por segundo. Durante um bônus, sobe para 20: clique com ele!",
  "p2341": "Conta toda a sua produção, incluindo o Cometa e a Ampulheta celeste. Limite: 10 cliques por segundo, 20 durante um bônus, urso incluído.",
- "p2342": "Ao clicar (você ou o urso), uma bola de neve gigante a cada 30 s: 2 s de produção",
  "p2343": "Atualização",
  "p2344": "Novidades na vila!",
  "p2345": "O Urso de Natal",
@@ -1801,5 +1800,6 @@
  "p2379": "Estou esquentando!",
  "p2380": "Cuidado, a neve está derretendo!",
  "p2381": "+{n} floco/s",
- "p2382": "+{n} flocos/s"
+ "p2382": "+{n} flocos/s",
+ "p2383": "A cada 30 s, um clique (seu ou do urso) lança uma bola de neve gigante: você ganha de uma vez 2 segundos da sua produção"
 }

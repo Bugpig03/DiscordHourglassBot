@@ -73,7 +73,8 @@ STAR_HOURS = (20, 24)  # Paris time, every evening: more production for who is t
 STAR_BONUS = 0.2
 DUOS = (
     ("duo_snowball", "Bataille de boules de neige", "Snowball fight",
-     "En cliquant (toi ou l’ours), une boule de neige géante toutes les 30 s : 2 s de production", "While clicking (you or the bear), a giant snowball every 30 s: 2 s of production",
+     "Toutes les 30 s, un clic (de toi ou de l’ours) lance une boule de neige géante : tu gagnes d’un coup 2 secondes de ta production",
+     "Every 30 s, a click (yours or the bear’s) throws a giant snowball: you get 2 seconds of your production at once",
      "Des mains, de la neige… il ne manque que la bagarre.", "Hands, snow… all that is missing is the fight.",
      (("mittens", 100), ("snowman", 100))),
     ("duo_factory", "La Fabrique", "The toy factory", "+3 % de production", "+3% production",

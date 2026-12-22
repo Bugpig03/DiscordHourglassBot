@@ -1762,7 +1762,6 @@
  "p2339": "Klick mit mir!",
  "p2340": "Wach klickt er am Limit: 10 pro Sekunde. Während eines Bonus sind es 20: Klick mit!",
  "p2341": "Zählt deine gesamte Produktion, „Weihnachtskomet“ und „Himmelssanduhr“ inklusive. Limit: 10 Klicks pro Sekunde, 20 während eines Bonus, Bär inklusive.",
- "p2342": "Beim Klicken (du oder der Bär) alle 30 s ein riesiger Schneeball: 2 s Produktion",
  "p2343": "Update",
  "p2344": "Neues im Dorf!",
  "p2345": "Der Weihnachtsbär",
@@ -1801,5 +1800,6 @@
  "p2379": "Ich heize schon ein!",
  "p2380": "Vorsicht, der Schnee schmilzt!",
  "p2381": "+{n} Flocke/s",
- "p2382": "+{n} Flocken/s"
+ "p2382": "+{n} Flocken/s",
+ "p2383": "Alle 30 s wirft ein Klick (von dir oder vom Bären) einen riesigen Schneeball: Du bekommst auf einmal 2 Sekunden deiner Produktion"
 }

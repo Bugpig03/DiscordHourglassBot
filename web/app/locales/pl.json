@@ -1762,7 +1762,6 @@
  "p2339": "Klikaj ze mną!",
  "p2340": "Gdy nie śpi, klika na limicie: 10 na sekundę. Podczas bonusu limit rośnie do 20: klikaj z nim!",
  "p2341": "Liczy całą twoją produkcję, razem z Kometą i Niebiańską klepsydrą. Limit: 10 kliknięć na sekundę, 20 podczas bonusu, razem z misiem.",
- "p2342": "Podczas klikania (ty lub miś) co 30 s gigantyczna śnieżka: 2 s produkcji",
  "p2343": "Aktualizacja",
  "p2344": "Nowości w wiosce!",
  "p2345": "Świąteczny miś",
@@ -1801,5 +1800,6 @@
  "p2379": "Już grzeję, już grzeję!",
  "p2380": "Uwaga, śnieg się topi!",
  "p2381": "+{n} płatek/s",
- "p2382": "+{n} płatków/s"
+ "p2382": "+{n} płatków/s",
+ "p2383": "Co 30 s kliknięcie (twoje lub misia) rzuca gigantyczną śnieżkę: dostajesz od razu 2 sekundy swojej produkcji"
 }

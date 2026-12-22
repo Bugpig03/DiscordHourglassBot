@@ -1762,7 +1762,6 @@
  "p2339": "Clicca con me!",
  "p2340": "Da sveglio, clicca al limite: 10 al secondo. Durante un bonus sale a 20: clicca con lui!",
  "p2341": "Conta tutta la tua produzione, Cometa e Clessidra celeste comprese. Limite: 10 clic al secondo, 20 durante un bonus, orso compreso.",
- "p2342": "Cliccando (tu o l’orso), una palla di neve gigante ogni 30 s: 2 s di produzione",
  "p2343": "Aggiornamento",
  "p2344": "Novità al villaggio!",
  "p2345": "L’Orso di Natale",
@@ -1801,5 +1800,6 @@
  "p2379": "Mi sto scaldando!",
  "p2380": "Attenzione, la neve si scioglie!",
  "p2381": "+{n} fiocco/s",
- "p2382": "+{n} fiocchi/s"
+ "p2382": "+{n} fiocchi/s",
+ "p2383": "Ogni 30 s, un clic (tuo o dell’orso) lancia una palla di neve gigante: ottieni in un colpo 2 secondi della tua produzione"
 }
