@@ -1543,7 +1543,7 @@
             name: jackpot ? T('Jackpot !', 'Jackpot!') : g.value >= 5 ? T('Gros cadeau', 'Big gift') : g.value >= 3 ? T('Beau cadeau', 'Nice gift') : T('Petit cadeau', 'Small gift'),
             why: T('Tu reçois d’un coup ce que ton village produit en {m} min.', 'You get at once what your village makes in {m} min.', { m: g.value }) };
     }
-    // The gift opens over the whole page: it shakes, the lid flies off, the prizes roll in the light and stop on the
+    // The gift opens over the village, the shop and the ranking stay in reach: it shakes, the lid flies off, the prizes roll in the light and stop on the
     // one won, then its name and what it does. answer: promise of the gift the server gave (null: too late)
     function openChest(answer) {
         const box = document.createElement('dialog');
@@ -1553,16 +1553,20 @@
                 <span class="xm-chest-box"><span class="xm-chest-lid">${sprite(GIFT.slice(0, 5), 12, 'gift', 0)}</span>${sprite(GIFT.slice(5), 12, 'gift', 0)}</span></div>
             <div class="xm-chest-text" aria-live="polite"><h3></h3><strong></strong><p></p></div>
             <button type="button" class="xm-chest-ok">${HG.esc(T('Récupérer', 'Collect'))}</button>`;
-        root.appendChild(box);
+        play.appendChild(box);
         const prize = box.querySelector('.xm-chest-prize'), ok = box.querySelector('.xm-chest-ok');
         const wait = ms => new Promise(done => setTimeout(done, reduceMotion ? 0 : ms));
         const show = rows => { prize.innerHTML = spriteFit(rows, 84, 'prize', 0); };
         const closed = new Promise(done => box.addEventListener('close', done, { once: true }));
         ok.disabled = true;
         // Only the button (or Escape) closes it, once the prize is shown: a click meant for the hourglass does not
-        box.addEventListener('cancel', e => { if (ok.disabled) e.preventDefault(); });
+        box.addEventListener('keydown', e => { if (e.key === 'Escape' && !ok.disabled) box.close(); });
         ok.addEventListener('click', () => box.close());
-        box.showModal();
+        box.setAttribute('aria-label', T('Cadeau du Père Noël', 'Santa’s gift'));
+        box.show();
+        // On a phone the village may be partly out of the screen: bring the gift back in view
+        const seen = [box.querySelector('.xm-chest-top'), ok].map(node => node.getBoundingClientRect());
+        if (seen[0].top < 70 || seen[1].bottom > innerHeight) box.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
         Sound.rustle();
         (async () => {
             await wait(800);
@@ -1658,7 +1662,7 @@
             + `<span class="xm-item-text"><span class="xm-item-name">${HG.esc(d.name || '???')}</span>`
             + `<span class="xm-item-what">${HG.esc(d.what || (d.hint ? '« ' + d.hint + ' »' : T('Monte des améliorations très haut pour le trouver.', 'Take upgrades very high to find it.')))}</span></span>`
             + `<span class="xm-item-level">${d.found ? HG.esc(T('Complété', 'Completed')) : d.have.length + '/2'}</span></div>`).join('');
-        setText(el('xmDuosCount'), T('{n} / {total} complétés', '{n} / {total} completed', { n: list.filter(d => d.found).length, total: list.length }));
+        setText(el('xmDuosCount'), list.filter(d => d.found).length + ' / ' + list.length);
         const fresh = list.filter(d => d.found && !duoSeen.includes(d.key));
         if (!fresh.length) return;
         duoSeen.push(...fresh.map(d => d.key));

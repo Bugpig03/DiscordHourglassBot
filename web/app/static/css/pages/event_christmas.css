@@ -491,7 +491,7 @@ html[data-theme="light"] .xm-scene { background: linear-gradient(180deg, #5f86c2
 /* ================================================================ v3: the village is the background of the whole game */
 .xm-play { min-height: 700px; padding-bottom: 160px; background: #0a1533; }
 .xm-play > .xm-scene { position: absolute; inset: 0; width: auto; height: auto; clip-path: none; z-index: 0; }
-.xm-play > :not(.xm-scene):not(.xm-lights):not(.xm-golden):not(.xm-gift) { position: relative; z-index: 5; }
+.xm-play > :not(.xm-scene):not(.xm-lights):not(.xm-golden):not(.xm-gift):not(.xm-chest) { position: relative; z-index: 5; }
 .xm-play .xm-lights { z-index: 6; }
 .xm-play .xm-scene-ground { height: 136px; }
 .xm-play .xm-thing.l-back { bottom: 76px; }
@@ -582,15 +582,16 @@ html[data-theme="light"] .xm-play { background: #6f97cf; }
 /* Shop: tabs (upgrades up to level 100 / bonuses bought once) and a grid of cards */
 .xm-shop-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .xm-shop-head .xm-h2 { margin: 0; }
-.xm-shop-tabs { display: flex; gap: 4px; }
+.xm-shop-tabs { display: grid; grid-template-columns: 1.45fr 1.1fr 0.8fr; gap: 4px; }
+.xm-shop-tabs button, .xm-shop-tabs small { min-width: 0; max-width: 100%; overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
 .xm-shop-tabs button {
-    position: relative; display: flex; flex-direction: column; align-items: flex-start; min-height: 44px; padding: 6px 18px; border: 0;
-    clip-path: var(--slant); background: var(--ar-panel-2); color: var(--ar-muted); cursor: pointer;
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 44px; padding: 6px 18px; border: 0;
+    clip-path: var(--slant); background: color-mix(in srgb, var(--ar-fg) 10%, var(--ar-panel-2)); color: var(--ar-fg); cursor: pointer;
     font-family: var(--ar-display); font-size: 0.85rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
 }
 .xm-shop-tabs button small { font-family: var(--ar-body); font-size: 0.68rem; font-weight: 500; letter-spacing: 0; text-transform: none; opacity: 0.8; }
 .xm-shop-tabs button.is-active { background: var(--xm-gold); color: #2a1d05; }
-.xm-shop-tabs button.has-ready:not(.is-active)::after { content: ""; position: absolute; top: 6px; right: 10px; width: 8px; height: 8px; background: #5fd58d; box-shadow: 0 0 6px #5fd58d; }
+.xm-shop-tabs button.has-ready:not(.is-active)::after { content: ""; position: absolute; top: 5px; right: 10px; width: 6px; height: 6px; background: #5fd58d; box-shadow: 0 0 6px #5fd58d; }
 .xm-shop-tabs button:focus-visible { outline: 2px solid var(--ar-accent-hi); outline-offset: 2px; }
 .xm-shop-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; max-height: none; overflow: visible; padding: 0; }
 
@@ -775,9 +776,9 @@ html[data-theme="light"] .xm-mountains { opacity: 0.35; }
 
 /* Amount to buy: x1, x10, max */
 .xm-buy-mode { display: flex; gap: 2px; margin-left: auto; margin-right: 12px; }
-.xm-buy-mode button { min-height: 44px; padding: 6px 16px; border: 0; background: var(--ar-panel-2); color: var(--ar-muted); font-family: var(--ar-display);
+.xm-buy-mode button { min-height: 44px; padding: 6px 16px; border: 0; background: color-mix(in srgb, var(--ar-fg) 10%, var(--ar-panel-2)); color: var(--ar-fg); font-family: var(--ar-display);
     font-weight: 700; cursor: pointer; clip-path: var(--slant); }
-.xm-buy-mode button:hover { color: var(--ar-fg); }
+:is(.xm-buy-mode, .xm-shop-tabs) button:not(.is-active):hover { background: color-mix(in srgb, var(--ar-fg) 18%, var(--ar-panel-2)); }
 .xm-buy-mode button.is-active { background: var(--xm-ice, #9fe7ff); color: #0b1a33; }
 .xm-buy-mode button:focus-visible { outline: 2px solid var(--ar-accent-hi); outline-offset: 2px; }
 @media (max-width: 760px) { .xm-buy-mode { margin: 0; } }
@@ -798,12 +799,12 @@ html[data-theme="light"] .xm-mountains { opacity: 0.35; }
     .xm-play .xm-hg > svg:not(.xm-hg-layer) { height: clamp(170px, calc(var(--xm-h) - var(--xm-ground) - 215px), 368px); width: auto; }
     .xm-play .xm-hourglass { padding: 8px 20px; }
     .xm-shop { display: flex; flex-direction: column; min-height: 0; height: var(--xm-h); padding: 12px; overflow: hidden; }
-    .xm-shop-head { margin-bottom: 10px; gap: 8px; }
+    .xm-shop-head { margin: 6px 0 10px; gap: 8px; }
     .xm-shop-head .xm-h2 { font-size: 1rem; }
     .xm-buy-mode { margin: 0 0 0 auto; }
     .xm-buy-mode button { min-height: 34px; padding: 4px 12px; }
     .xm-shop-tabs { flex-basis: 100%; }
-    .xm-shop-tabs button { flex: 1 1 auto; min-height: 38px; padding: 4px 18px 4px 12px; font-size: 0.78rem; }
+    .xm-shop-tabs button { min-height: 44px; padding: 4px 10px; font-size: 0.78rem; }
     .xm-shop-list { grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; gap: 6px; flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; padding-right: 4px; scrollbar-width: thin; }
     .xm-item { padding: 8px 10px; }
 }
@@ -1013,7 +1014,7 @@ html[data-theme="light"] .xm-chat-body { color: var(--ar-fg); }
 @media (prefers-reduced-motion: reduce) { .xm-gift, .xm-gift *, .xm-giant i { animation: none !important; } }
 @media (max-width: 520px) {
     .xm-shop-tabs { flex-basis: 100%; min-width: 0; }
-    .xm-shop-tabs button { flex: 1 1 auto; min-width: 0; padding: 6px 14px 6px 10px; font-size: 0.74rem; letter-spacing: 0.02em; }
+    .xm-shop-tabs button { padding: 6px 8px; font-size: 0.74rem; letter-spacing: 0.02em; }
     .xm-shop-tabs button.has-ready:not(.is-active)::after { right: 4px; }
     .xm-duo { gap: 10px; padding: 10px; }
 }
@@ -1023,11 +1024,10 @@ html[data-theme="light"] .xm-chat-body { color: var(--ar-fg); }
 /* Santa's gift on the snow says it can be opened */
 .xm-gift-tip { position: absolute; left: 50%; bottom: 100%; padding: 2px 10px; transform: translateX(-50%); clip-path: var(--slant); background: #fff; color: #a8322a;
     font-family: var(--ar-display); font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
-/* Opened over the whole page: the gift shakes, the lid flies off, the prizes roll, then what was won and what it does */
-.xm-chest { --look: var(--xm-gold); width: min(440px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 16px); margin: auto; padding: 18px 20px 22px; border: 0; overflow: hidden;
-    clip-path: var(--cut-m); background: radial-gradient(circle at 50% 38%, #24345f, #0d1428 72%); color: #fff; text-align: center; }
-.xm-chest[open] { display: flex; flex-direction: column; align-items: center; animation: xm-chest-in 0.25s ease-out; }
-.xm-chest::backdrop { background: rgba(4, 7, 18, 0.82); }
+/* Opened over the village: the gift shakes, the lid flies off, the prizes roll, then what was won and what it does */
+.xm-chest { --look: var(--xm-gold); position: absolute; inset: 0; z-index: 8; width: auto; height: auto; max-width: none; max-height: none; margin: 0; padding: 14px 16px; border: 0;
+    overflow: hidden; background: radial-gradient(circle at 50% 38%, rgba(36, 52, 95, 0.95), rgba(9, 14, 30, 0.95) 65%); color: #fff; text-align: center; }
+.xm-chest[open] { display: flex; flex-direction: column; align-items: center; justify-content: center; animation: xm-chest-in 0.25s ease-out; }
 .xm-chest[data-look="ice"] { --look: #9fe7ff; }
 .xm-chest[data-look="red"] { --look: #ff8a7e; }
 .xm-chest[data-look="green"] { --look: #6fe0a0; }
@@ -1064,5 +1064,4 @@ html[data-theme="light"] .xm-chat-body { color: var(--ar-fg); }
 @keyframes xm-chest-turn { to { transform: rotate(360deg); } }
 @keyframes xm-chest-won { from { transform: scale(0.4); } }
 @keyframes xm-chest-bit { 0% { opacity: 1; } 45% { transform: translate(var(--dx), var(--dy)); opacity: 1; } 100% { transform: translate(var(--dx), calc(var(--dy) + 190px)) rotate(200deg); opacity: 0; } }
-@media (max-height: 560px) { .xm-chest { overflow-y: auto; } .xm-chest-stage { height: 215px; } .xm-chest-prize { top: 8px; } .xm-chest-rays { top: 60px; } .xm-chest-text { min-height: 0; } }
 @media (prefers-reduced-motion: reduce) { .xm-chest, .xm-chest * { animation: none !important; } .xm-chest:is(.is-rolling, .is-won) .xm-chest-lid { opacity: 0; } }

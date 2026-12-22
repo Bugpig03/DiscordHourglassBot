@@ -47,10 +47,11 @@ GIFT_WINDOW = 75  # the sleigh, the fall and a minute on the ground
 # What a gift holds: chance in %, kind, value
 #   minutes: of the member's production; clicks: each click x this for BOOST_SECONDS
 #   shared: minutes for the member and for every player online (each one of their own production), told in the chat
-#   emoji: the golden reindeer of the chat, only found here; once owned, a gift of GIFT_JACKPOT minutes instead
+#   emoji: the golden reindeer of the chat, only found here; once owned, a gift of GIFT_AGAIN minutes instead
 GIFT_JACKPOT = 10
-GIFTS = ((28, "minutes", 1), (24, "minutes", 3), (15, "clicks", 5), (12, "minutes", 5), (10, "shared", 1),
-         (8, "minutes", GIFT_JACKPOT), (3, "emoji", 0))
+GIFT_AGAIN = 3
+GIFTS = ((35, "minutes", 1), (25, "minutes", 3), (15, "clicks", 5), (10, "shared", 1), (7, "minutes", 5),
+         (5, "minutes", GIFT_JACKPOT), (3, "emoji", 0))
 GIFT_SHOW = 7  # seconds the page takes to open the gift: added to the click multiplier, so that none of it is lost
 RARE_EMOJI = "rare_deer"  # kept with the upgrade levels of the member (1: found); the rules of the game ignore it
 
@@ -489,7 +490,7 @@ def open_gift(user_id: int) -> tuple[dict, str | None]:
         if game["gift_at"] <= now:  # past its window, _load has already planned the next one
             _chance, kind, value = random.choices(GIFTS, weights=[g[0] for g in GIFTS])[0]
             if kind == "emoji" and game["upgrades"].get(RARE_EMOJI):
-                kind, value = "minutes", GIFT_JACKPOT
+                kind, value = "minutes", GIFT_AGAIN
             gift = {"kind": kind, "value": value, "gained": 0.0}
             if kind == "emoji":
                 game["upgrades"][RARE_EMOJI] = 1

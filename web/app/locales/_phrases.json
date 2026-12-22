@@ -7867,10 +7867,6 @@
   "Complété",
   "Completed"
  ],
- "p2266": [
-  "{n} / {total} complétés",
-  "{n} / {total} completed"
- ],
  "p2267": [
   "Duo secret complété : {name} !",
   "Secret duo completed: {name}!"
