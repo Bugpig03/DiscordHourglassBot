@@ -7187,10 +7187,6 @@
   "niv. {n}",
   "lvl {n}"
  ],
- "p2059": [
-  "Doucement ! Au-delà de 15 clics par seconde, les clics ne comptent pas.",
-  "Easy! Beyond 15 clicks per second, clicks do not count."
- ],
  "p2060": [
   "Moufles",
   "Mittens"
@@ -7743,17 +7739,9 @@
   "Ton niveau",
   "Your level"
  ],
- "p2215": [
-  "Compte toute ta production, Comète et Sablier céleste compris, jusqu’à 15 clics par seconde.",
-  "Counts your whole production, Comet and Celestial hourglass included, up to 15 clicks per second."
- ],
  "p2216": [
   "Gants du Père Noël",
   "Santa's gloves"
- ],
- "p2217": [
-  "+2 % de production en cliquant à fond",
-  "+2% production when clicking at full speed"
  ],
  "p2218": [
   "Sablier cosmique",
@@ -7794,10 +7782,6 @@
  "p2233": [
   "Bataille de boules de neige",
   "Snowball fight"
- ],
- "p2234": [
-  "En cliquant, une boule de neige géante toutes les 30 s : 2 s de production",
-  "While clicking, a giant snowball every 30 s: 2 s of production"
  ],
  "p2235": [
   "Des mains, de la neige… il ne manque que la bagarre.",
@@ -7870,10 +7854,6 @@
  "p2267": [
   "Duo secret complété : {name} !",
   "Secret duo completed: {name}!"
- ],
- "p2268": [
-  "Monte tes améliorations très haut (niveau 75 ou 100) : un indice apparaît ici.",
-  "Take your upgrades very high (level 75 or 100): a hint shows up here."
  ],
  "p2269": [
   "Trouve la deuxième grâce à l’indice, et monte-la aussi.",
@@ -7954,5 +7934,233 @@
  "p2289": [
   "Flocons : +{n}",
   "Snowflakes: +{n}"
+ ],
+ "p2290": [
+  "Pour les petits PC et téléphones : le jeu reste le même, avec beaucoup moins d’effets et d’animations",
+  "For slow computers and phones: the same game, with far fewer effects and animations"
+ ],
+ "p2291": [
+  "Mode patate : activé",
+  "Potato mode: on"
+ ],
+ "p2292": [
+  "Mode patate : coupé",
+  "Potato mode: off"
+ ],
+ "p2293": [
+  "Hé, pose-moi !",
+  "Hey, put me down!"
+ ],
+ "p2294": [
+  "Je vole !",
+  "I’m flying!"
+ ],
+ "p2295": [
+  "Wouhou !",
+  "Woohoo!"
+ ],
+ "p2296": [
+  "Doucement !",
+  "Easy!"
+ ],
+ "p2297": [
+  "J’ai le vertige !",
+  "I’m dizzy!"
+ ],
+ "p2298": [
+  "Mes racines !",
+  "My roots!"
+ ],
+ "p2299": [
+  "Encore !",
+  "Again!"
+ ],
+ "p2300": [
+  "Ouille !",
+  "Ouch!"
+ ],
+ "p2301": [
+  "Même pas mal !",
+  "Didn’t hurt!"
+ ],
+ "p2302": [
+  "Ma carotte !",
+  "My carrot!"
+ ],
+ "p2303": [
+  "Bien au chaud !",
+  "Nice and warm!"
+ ],
+ "p2304": [
+  "Ahh, il fait bon !",
+  "Ahh, so cozy!"
+ ],
+ "p2305": [
+  "Miam, du chocolat !",
+  "Yum, chocolate!"
+ ],
+ "p2306": [
+  "Attrape-moi !",
+  "Catch me!"
+ ],
+ "p2307": [
+  "Lutin divin niv. {n}",
+  "Divine elf lvl {n}"
+ ],
+ "p2311": [
+  "Ho ! Trop lourd pour toi !",
+  "Ho! Too heavy for you!"
+ ],
+ "p2312": [
+  "Je te bénis, petit !",
+  "Bless you, little one!"
+ ],
+ "p2313": [
+  "Quelle belle vue…",
+  "What a lovely view…"
+ ],
+ "p2314": [
+  "Lutin divin",
+  "Divine elf"
+ ],
+ "p2315": [
+  "+15 % de production",
+  "+15% production"
+ ],
+ "p2316": [
+  "Poussière d’étoiles",
+  "Stardust"
+ ],
+ "p2318": [
+  "L’une passe, l’autre reste… lève les yeux le soir.",
+  "One passes, the other stays… look up in the evening."
+ ],
+ "p2319": [
+  "Heure des étoiles : +20 %",
+  "Star time: +20%"
+ ],
+ "p2320": [
+  "Heure des étoiles : +20 % de production jusqu’à minuit, tant que tu es là !",
+  "Star time: +20% production until midnight, as long as you are here!"
+ ],
+ "p2321": [
+  "De 20 h à minuit (heure de Paris), +20 % de production tant que le jeu est ouvert",
+  "From 8 pm to midnight (Paris time), +20% production while the game is open"
+ ],
+ "p2323": [
+  "Réveille-moi !",
+  "Wake me up!"
+ ],
+ "p2324": [
+  "Il dort. Réveillé : +{n} flocons par seconde",
+  "Asleep. Awake: +{n} snowflakes per second"
+ ],
+ "p2325": [
+  "Porte : {name}",
+  "Wears: {name}"
+ ],
+ "p2326": [
+  "Grrr… au travail !",
+  "Grrr… back to work!"
+ ],
+ "p2327": [
+  "Reparti pour 8 h !",
+  "Good for 8 more hours!"
+ ],
+ "p2328": [
+  "Réveillé, il rapporte",
+  "Awake, it makes"
+ ],
+ "p2330": [
+  "Ours de Noël",
+  "Christmas bear"
+ ],
+ "p2331": [
+  "Clique 10 fois par seconde pendant 8 h, même page fermée. Réveille-le quand il dort !",
+  "Clicks 10 times a second for 8 h, even with the page closed. Wake it up when it sleeps!"
+ ],
+ "p2336": [
+  "+0,1 % de ta production par clic, ceux de l’ours compris",
+  "+0.1% of your production per click, the bear’s included"
+ ],
+ "p2337": [
+  "Doucement ! Au-delà de 10 clics par seconde (20 pendant un bonus), ours compris, les clics ne comptent pas.",
+  "Easy! Beyond 10 clicks per second (20 during a bonus), the bear’s included, clicks do not count."
+ ],
+ "p2338": [
+  "L’ours clique déjà à fond pour toi. Reviens cliquer pendant un bonus !",
+  "The bear already clicks at full speed for you. Come back to click during a bonus!"
+ ],
+ "p2339": [
+  "Clique avec moi !",
+  "Click with me!"
+ ],
+ "p2340": [
+  "Réveillé, il clique à la limite : 10 par seconde. Pendant un bonus, elle passe à 20 : clique avec lui !",
+  "Awake, it clicks at the limit: 10 per second. During a bonus it goes up to 20: click along!"
+ ],
+ "p2341": [
+  "Compte toute ta production, Comète et Sablier céleste compris. Limite : 10 clics par seconde, 20 pendant un bonus, ours compris.",
+  "Counts your whole production, Comet and Celestial hourglass included. Limit: 10 clicks per second, 20 during a bonus, the bear’s included."
+ ],
+ "p2342": [
+  "En cliquant (toi ou l’ours), une boule de neige géante toutes les 30 s : 2 s de production",
+  "While clicking (you or the bear), a giant snowball every 30 s: 2 s of production"
+ ],
+ "p2343": [
+  "Mise à jour",
+  "Update"
+ ],
+ "p2344": [
+  "Du nouveau au village !",
+  "What is new in the village!"
+ ],
+ "p2345": [
+  "L’Ours de Noël",
+  "The Christmas bear"
+ ],
+ "p2346": [
+  "Il clique pour toi pendant 8 h, même page fermée. Quand il s’endort, reviens le réveiller ! Il t’attend dans les bonus de la boutique.",
+  "It clicks for you for 8 h, even with the page closed. When it falls asleep, come back and wake it up! It is waiting in the shop, under Bonuses."
+ ],
+ "p2347": [
+  "Clique au bon moment",
+  "Click at the right time"
+ ],
+ "p2348": [
+  "La limite passe à 10 clics par seconde, ours compris. Pendant un bonus, elle monte à 20 : c’est là que tes clics font la différence !",
+  "The limit is now 10 clicks per second, the bear’s included. During a bonus it goes up to 20: that is when your clicks make the difference!"
+ ],
+ "p2349": [
+  "Attrape-les tous",
+  "Catch them all"
+ ],
+ "p2350": [
+  "Lutins, sapins et bonshommes de neige : attrape-les, déplace-les, lance-les !",
+  "Elves, fir trees and snowmen: grab them, move them, throw them!"
+ ],
+ "p2351": [
+  "Mode patate",
+  "Potato mode"
+ ],
+ "p2352": [
+  "Le jeu rame ? Active-le en haut de la page : moins d’effets, même partie.",
+  "Is the game slow? Turn it on at the top of the page: fewer effects, same game."
+ ],
+ "p2353": [
+  "Et des secrets…",
+  "And some secrets…"
+ ],
+ "p2354": [
+  "De nouvelles surprises se cachent dans le jeu. À toi de les trouver !",
+  "New surprises are hidden in the game. Find them yourself!"
+ ],
+ "p2355": [
+  "C’est parti !",
+  "Let’s go!"
+ ],
+ "p2357": [
+  "Monte tes améliorations très haut (niveau 75 ou 100) : un indice apparaît ici.",
+  "Take your upgrades very high (level 75 or 100): a hint shows up here."
  ]
 }

@@ -82,6 +82,8 @@ def _keepsake(levels: dict, lang: str) -> str:
         parts.append(tr("Sablier cosmique niv. {n}", "Cosmic hourglass lvl {n}", lang, n=int(levels["cosmic_hourglass"])))
     if levels.get("winter_heart"):
         parts.append(tr("Cœur de l’Hiver niv. {n}", "Heart of winter lvl {n}", lang, n=int(levels["winter_heart"])))
+    if levels.get("divine_elf"):
+        parts.append(tr("Lutin divin niv. {n}", "Divine elf lvl {n}", lang, n=int(levels["divine_elf"])))
     return (" " + " · ".join(parts) + ".") if parts else ""
 
 

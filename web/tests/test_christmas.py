@@ -67,7 +67,7 @@ class Christmas(unittest.TestCase):
 
     def test_end_game_upgrades(self):
         """Santa's gloves and the cosmic hourglass: opened by the celestial hourglass only, fewer levels, and a click
-        bonus that never goes over 2 % of the production per level at the click limit."""
+        bonus that never goes over 1.5 % of the production per level at the click limit."""
         import json
 
         from app.database import db
@@ -81,7 +81,7 @@ class Christmas(unittest.TestCase):
         village = {"snowman": 10, "comet": 3, "sky_hourglass": 8}
         click, second = rates(village)
         gloves = rates({**village, "santa_gloves": 10})
-        self.assertAlmostEqual((gloves[0] - click) * MAX_CLICKS_PER_SECOND / second, 0.2)
+        self.assertAlmostEqual((gloves[0] - click) * MAX_CLICKS_PER_SECOND / second, 0.1)
         self.assertEqual(gloves[1], second)  # nothing without clicking
         self.assertAlmostEqual(rates({**village, "cosmic_hourglass": 10})[1], second * 1.5)
 
@@ -89,6 +89,11 @@ class Christmas(unittest.TestCase):
         self.assertEqual((cost("winter_heart", 0), cost("winter_heart", 5)), (4e13, None))
         self.assertAlmostEqual(rates({**village, "cosmic_hourglass": 10, "winter_heart": 5})[1], second * 1.5 * 1.5)
         self.assertEqual([is_open("winter_heart", {"sky_hourglass": 20, "cosmic_hourglass": n}) for n in (1, 2)], [False, True])
+        # The divine elf: three levels, opened by the heart of winter
+        self.assertEqual((cost("divine_elf", 0), cost("divine_elf", 1), cost("divine_elf", 3)), (1e14, 1.8e14, None))
+        self.assertAlmostEqual(rates({**village, "divine_elf": 3})[1], second * 1.45)
+        self.assertEqual([is_open("divine_elf", {"winter_heart": n}) for n in (1, 2)], [False, True])
+        self.assertEqual([tier(n, "divine_elf") for n in (1, 2, 3)], [1, 2, 4])
 
         state(ADMIN_ID)
         for sky, gloves_error, cosmic_error in ((2, "locked", "locked"), (3, None, "locked"), (4, None, "locked"), (5, None, None)):
@@ -108,7 +113,7 @@ class Christmas(unittest.TestCase):
         from app.events.christmas import duos, duos_found, golden, rates, state, sync
 
         half, both = {"elf": 100}, {"elf": 100, "workshop": 100}
-        self.assertEqual([d["have"] for d in duos({}, "fr")], [[]] * 4)
+        self.assertEqual([d["have"] for d in duos({}, "fr")], [[]] * 5)
         self.assertNotIn("Fabrique", json.dumps(duos(half, "fr"), ensure_ascii=False))
         self.assertEqual((duos(half, "fr")[1]["have"], duos(both, "fr")[1]["name"]), (["elf"], "La Fabrique"))
         self.assertEqual({e["code"] for e in emoji_of(both) if e["open"] and "duo" in e["code"]}, {":duo_factory:"})
@@ -129,6 +134,114 @@ class Christmas(unittest.TestCase):
         # The magic forest: x4 instead of x2
         play({"fir_tree": 100, "aurora": 100}, ", golden_at = (NOW() AT TIME ZONE 'UTC') - INTERVAL '2 seconds'")
         self.assertEqual(golden(MEMBER_ID)[0]["boost_x"], 4)
+
+    def test_evening_of_the_stars(self):
+        """Stardust duo: +20 % from 20:00 to midnight in Paris, only for the time spent with the page open."""
+        import json
+        from datetime import datetime, timedelta
+
+        from app.database import db
+        from app.events import christmas as game
+
+        duo = {"comet": 75, "north_star": 100}
+        self.assertEqual(game.duos_found(duo), {"duo_stardust"})
+        for utc, left in ((datetime(2026, 12, 25, 18, 59, 50), 0), (datetime(2026, 12, 25, 19), 4 * 3600),
+                          (datetime(2026, 12, 25, 22, 59), 60), (datetime(2026, 12, 25, 23), 0)):
+            self.assertEqual(game.star_left(duo, utc), left)
+            self.assertEqual(game.star_left({"comet": 75}, utc), 0)
+
+        per_second = game.rates(duo)[1]
+
+        def made(now, gap, levels=duo):
+            game.state(MEMBER_ID)
+            db.execute_sql("UPDATE event_players SET flakes = 0, upgrades = %s, last_tick = %s, boost_until = NULL WHERE user_id = %s",
+                           (json.dumps(levels), now - timedelta(seconds=gap), MEMBER_ID))
+            with db.atomic():
+                return game._load(MEMBER_ID, now, lock=True)["flakes"] / per_second
+
+        old = game.start, game.end
+        game.start, game.end = lambda: datetime(2026, 12, 20, 23), lambda: datetime(2026, 12, 31, 22, 59, 59)
+        try:
+            self.assertAlmostEqual(made(datetime(2026, 12, 25, 21), 30), 36)
+            self.assertAlmostEqual(made(datetime(2026, 12, 25, 19, 0, 10), 30), 32)  # 10 s of it under the stars
+            self.assertAlmostEqual(made(datetime(2026, 12, 25, 23, 0, 10), 30), 34)    # 20 s before midnight
+            self.assertAlmostEqual(made(datetime(2026, 12, 25, 15), 30), 30)
+            self.assertAlmostEqual(made(datetime(2026, 12, 25, 21), 600), 600)         # page closed
+        finally:
+            game.start, game.end = old
+
+    def test_comet_price(self):
+        """The price of the comet climbs by 30 % a level up to level 25, then by 5 %."""
+        from app.events.christmas import cost
+
+        self.assertAlmostEqual(cost("comet", 24), 3e9 * 1.3 ** 24, delta=1)
+        self.assertAlmostEqual(cost("comet", 25) / cost("comet", 24), 1.05, places=6)
+        self.assertAlmostEqual(cost("comet", 74), 3e9 * 1.3 ** 24 * 1.05 ** 50, delta=1e3)
+        self.assertIsNone(cost("comet", 100))
+
+    def test_bear(self):
+        """The bear clicks 10 times a second until it falls asleep, page closed included; it fills
+        the limit of clicks alone, except during a bonus; the ranking follows it."""
+        import json
+
+        from app.database import db
+        from app.events.christmas import buy, cost, rates, standings, state, sync, wake_bear
+
+        self.assertEqual((cost("bear", 0), cost("bear", 1)), (1e7, None))
+        state(MEMBER_ID)
+        self.assertEqual(wake_bear(MEMBER_ID)[1], "none")
+        db.execute_sql("UPDATE event_players SET flakes = 1e7 WHERE user_id = %s", (MEMBER_ID,))
+        game, error = buy(MEMBER_ID, "bear")
+        self.assertIsNone(error)
+        self.assertAlmostEqual(game["bear_left"], 8 * 3600, delta=2)
+
+        levels = {"bear": 1, "mittens": 10, "hot_chocolate": 1}
+        click = rates(levels)[0]
+
+        def play(closed, awake_until, more=""):
+            db.execute_sql("UPDATE event_players SET upgrades = %s, flakes = 0, total = 0, boost_until = NULL, click_until = NULL, "
+                           f"last_tick = NOW() AT TIME ZONE 'UTC' - INTERVAL '{closed} seconds', click_budget_at = NOW() AT TIME ZONE 'UTC' - INTERVAL '{closed} seconds', "
+                           f"bear_until = NOW() AT TIME ZONE 'UTC' + INTERVAL '{awake_until} seconds'{more} WHERE user_id = %s", (json.dumps(levels), MEMBER_ID))
+
+        play(1000, 500)
+        game = state(MEMBER_ID)
+        self.assertAlmostEqual(game["total"] / click, 10_000, delta=30)
+        self.assertAlmostEqual(game["per_second"], 10 * click)  # shown with the production
+        play(1000, -400)  # fell asleep 400 s ago
+        game = state(MEMBER_ID)
+        self.assertAlmostEqual(game["total"] / click, 6000, delta=30)
+        self.assertEqual((game["bear_left"], game["per_second"]), (0, 0))
+        self.assertAlmostEqual(wake_bear(MEMBER_ID)[0]["bear_left"], 8 * 3600, delta=2)
+
+        # Ranking of a closed page: the same total before the member comes back
+        play(1000, -400, ", bear_rate = " + str(10 * click))
+        self.assertAlmostEqual(standings(MEMBER_ID)["me"]["total"] / click, 6000, delta=30)
+
+        # 10 seconds: 100 clicks of the bear, nothing more for the member's; the clicks made are still counted
+        ahead = ", click_until = NOW() AT TIME ZONE 'UTC' + INTERVAL '30 seconds'"
+        for clicks, together in ((0, 100), (40, 100), (150, 100)):
+            with self.subTest(clicks=clicks):
+                play(10, 500, ", clicks = 0")
+                game = sync(MEMBER_ID, clicks)
+                self.assertAlmostEqual(game["total"] / click, together, delta=2)
+                self.assertEqual((game["accepted"], game["click_room"]), (0, 0))
+                self.assertEqual(db.execute_sql("SELECT clicks FROM event_players WHERE user_id = %s", (MEMBER_ID,)).fetchone()[0], clicks)
+        # With the duo, the bear throws the giant snowball (2 s of production) without any click, every 30 s
+        db.execute_sql("UPDATE event_players SET upgrades = %s, snowball_at = NULL, click_until = NULL, bear_until = NOW() AT TIME ZONE 'UTC' + INTERVAL '1 hour' "
+                       "WHERE user_id = %s", (json.dumps({"bear": 1, "mittens": 100, "snowman": 100}), MEMBER_ID))
+        game = sync(MEMBER_ID, 0)
+        self.assertAlmostEqual(game["snowball"], 2 * rates({"mittens": 100, "snowman": 100})[1], places=3)
+        self.assertGreater(game["snowball_in"], 28)
+        self.assertEqual(sync(MEMBER_ID, 0)["snowball"], 0)
+        db.execute_sql("UPDATE event_players SET snowball_at = NULL, bear_until = NULL WHERE user_id = %s", (MEMBER_ID,))
+        self.assertEqual(sync(MEMBER_ID, 0)["snowball"], 0)  # no bear awake: a click is needed
+
+        # Clicks x5: up to 100 of the member's on top, each one five times; asleep, 200
+        for awake, clicks, together in ((500, 40, 300), (500, 150, 600), (-60, 300, 1000)):
+            with self.subTest(awake=awake, clicks=clicks):
+                play(10, awake)
+                db.execute_sql("UPDATE event_players SET clicks = 0" + ahead + " WHERE user_id = %s", (MEMBER_ID,))
+                self.assertAlmostEqual(sync(MEMBER_ID, clicks)["total"] / click, together, delta=12)
 
     def test_gift(self):
         from app.database import db
@@ -216,9 +329,21 @@ class Christmas(unittest.TestCase):
         from app.events.christmas import sync
 
         first = sync(ADMIN_ID, 10_000)
-        self.assertLessEqual(first["accepted"], 15 * 3)  # a fresh game only has a couple of seconds of budget
+        self.assertLessEqual(first["accepted"], 10 * 3)  # a fresh game only has a couple of seconds of budget
         second = sync(ADMIN_ID, 500)
         self.assertLessEqual(second["accepted"], 5)  # the budget was used: almost nothing more right away
+
+        # 10 a second, 20 for the seconds of a bonus (a golden snowflake and a click multiplier at once count once)
+        from app.database import db
+        ago = "NOW() AT TIME ZONE 'UTC' - INTERVAL '{} seconds'"
+        ahead = "NOW() AT TIME ZONE 'UTC' + INTERVAL '30 seconds'"
+        for boost, click, expected in (("NULL", "NULL", 100), (ahead, "NULL", 200), ("NULL", ahead, 200), (ahead, ahead, 200), (ago.format(6), "NULL", 140)):
+            with self.subTest(boost=boost, click=click):
+                db.execute_sql(f"UPDATE event_players SET last_tick = {ago.format(10)}, click_budget_at = {ago.format(10)}, "
+                               f"boost_until = {boost}, click_until = {click} WHERE user_id = %s", (ADMIN_ID,))
+                self.assertAlmostEqual(sync(ADMIN_ID, 1000)["accepted"], expected, delta=2)
+                self.assertLessEqual(sync(ADMIN_ID, 1000)["accepted"], 5)
+        db.execute_sql("UPDATE event_players SET boost_until = NULL, click_until = NULL WHERE user_id = %s", (ADMIN_ID,))
 
     def test_buy_and_production(self):
         from app.database import db

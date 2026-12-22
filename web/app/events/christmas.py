@@ -2,7 +2,8 @@
 
 Members only (Discord login), from 21 to 31 December 2026 (Paris time). The server alone moves the figures:
 - production per second runs from last_tick to now (also while the page is closed), never past the end;
-- clicks come in batches and are accepted within a budget of MAX_CLICKS_PER_SECOND (an auto-clicker gains nothing);
+- clicks come in batches and are accepted within a budget of MAX_CLICKS_PER_SECOND, BONUS_CLICKS_PER_SECOND during a bonus, the bear's
+  clicks included (an auto-clicker gains almost nothing: the bear already does the same for everyone);
 - prices and effects are computed here; the page only shows a prediction between two syncs.
 The ranking is the total collected during the event (spending never costs places); ties go to who got there first.
 When the event is over, award() hands out the badges (event_badges): 100 snowflakes or more, then the top 5.
@@ -27,7 +28,8 @@ START = datetime(2026, 12, 20, 23, 0, 0)
 END = datetime(2026, 12, 31, 22, 59, 59)
 PARTICIPANT_MIN = 100  # snowflakes collected to earn the participant badge
 TOP = 5
-MAX_CLICKS_PER_SECOND = 15
+MAX_CLICKS_PER_SECOND = 10
+BONUS_CLICKS_PER_SECOND = 20  # while a golden snowflake or a click multiplier runs
 CLICK_BUDGET_SECONDS = 30  # unused click allowance kept at most (a pause does not stack thousands of clicks)
 MAX_CLICKS_PER_SYNC = 2000
 # Golden snowflake: the server decides when one falls (every 4 to 12 minutes for a member on the page), it can be
@@ -53,6 +55,10 @@ GIFT_AGAIN = 3
 GIFTS = ((35, "minutes", 1), (25, "minutes", 3), (15, "clicks", 5), (10, "shared", 1), (7, "minutes", 5),
          (5, "minutes", GIFT_JACKPOT), (3, "emoji", 0))
 GIFT_SHOW = 7  # seconds the page takes to open the gift: added to the click multiplier, so that none of it is lost
+# The Christmas bear: clicks for the member, page open or closed, until it falls asleep and has to be woken up. Its
+# clicks fill the limit alone: awake, the member's own clicks only count during a bonus, when the limit is higher
+BEAR_CLICKS = MAX_CLICKS_PER_SECOND
+BEAR_SECONDS = 8 * 3600
 RARE_EMOJI = "rare_deer"  # kept with the upgrade levels of the member (1: found); the rules of the game ignore it
 
 # Secret duos: two upgrades at these levels unlock an effect and a chat emoji. The shop only tells what the member
@@ -63,9 +69,11 @@ SNOWBALL_SECONDS = 2  # of production in each
 FACTORY_BONUS = 0.03
 FOREST_BOOST = 4      # the golden snowflake instead of BOOST
 STAR_GIFTS = 2        # gifts this many times as often
+STAR_HOURS = (20, 24)  # Paris time, every evening: more production for who is there to see the stars (page open)
+STAR_BONUS = 0.2
 DUOS = (
     ("duo_snowball", "Bataille de boules de neige", "Snowball fight",
-     "En cliquant, une boule de neige géante toutes les 30 s : 2 s de production", "While clicking, a giant snowball every 30 s: 2 s of production",
+     "En cliquant (toi ou l’ours), une boule de neige géante toutes les 30 s : 2 s de production", "While clicking (you or the bear), a giant snowball every 30 s: 2 s of production",
      "Des mains, de la neige… il ne manque que la bagarre.", "Hands, snow… all that is missing is the fight.",
      (("mittens", 100), ("snowman", 100))),
     ("duo_factory", "La Fabrique", "The toy factory", "+3 % de production", "+3% production",
@@ -77,6 +85,10 @@ DUOS = (
     ("duo_star", "La Bonne Étoile", "The lucky star", "Le Père Noël lâche des cadeaux deux fois plus souvent", "Santa drops gifts twice as often",
      "Le voyageur de la nuit suit toujours la même lumière…", "The night traveller always follows the same light…",
      (("sleigh", 100), ("north_star", 75))),
+    ("duo_stardust", "Poussière d’étoiles", "Stardust", "De 20 h à minuit (heure de Paris), +20 % de production tant que le jeu est ouvert",
+     "From 8 pm to midnight (Paris time), +20% production while the game is open",
+     "L’une passe, l’autre reste… lève les yeux le soir.", "One passes, the other stays… look up in the evening.",
+     (("comet", 75), ("north_star", 100))),
 )
 
 # key, label fr, label en, what it does fr, en, pixel icon, kind, base cost, value
@@ -85,6 +97,7 @@ DUOS = (
 #   value x the production per second (bought once)
 #   click_rate: each click also gives value x the WHOLE production per second and level (repeatable, no tier boost)
 #   auto_add: production x (1 + value x level) (repeatable, no tier boost)
+#   helper: the bear (bought once), value clicks per second while it is awake
 UPGRADES = [
     ("mittens", "Moufles", "Mittens", "+1 flocon par clic", "+1 snowflake per click", "mitten", "click", 20, 1),
     ("snowman", "Bonhomme de neige", "Snowman", "+0,2 flocon par seconde", "+0.2 snowflake per second", "snowman", "auto", 15, 0.2),
@@ -107,22 +120,29 @@ UPGRADES = [
     ("sky_hourglass", "Sablier céleste", "Celestial hourglass", "+5 000 000 flocons par seconde", "+5,000,000 snowflakes per second",
      "hourglass", "auto", 2_000_000_000_000, 5_000_000),
     # End of the game: opened by the level of another upgrade (NEEDS), not by the snowflakes, and few levels
-    # (MAX_OF). The gloves reward clicking, from a price above the celestial hourglass: +2 % of the production per level at MAX_CLICKS_PER_SECOND
-    ("santa_gloves", "Gants du Père Noël", "Santa's gloves", "+2 % de production en cliquant à fond",
-     "+2% production when clicking at full speed", "mitten", "click_rate", 2_500_000_000_000, 0.02 / MAX_CLICKS_PER_SECOND),
+    # (MAX_OF). The gloves reward clicking, from a price above the celestial hourglass: +0.1 % of the production per level at each click
+    ("santa_gloves", "Gants du Père Noël", "Santa's gloves", "+0,1 % de ta production par clic, ceux de l’ours compris",
+     "+0.1% of your production per click, the bear’s included", "mitten", "click_rate", 2_500_000_000_000, 0.001),
     ("cosmic_hourglass", "Sablier cosmique", "Cosmic hourglass", "+5 % de production", "+5% production",
      "hourglass", "auto_add", 6_000_000_000_000, 0.05),
     ("winter_heart", "Cœur de l’Hiver", "Heart of winter", "+10 % de production", "+10% production",
      "heart", "auto_add", 40_000_000_000_000, 0.1),
+    ("divine_elf", "Lutin divin", "Divine elf", "+15 % de production", "+15% production",
+     "elf", "auto_add", 100_000_000_000_000, 0.15),
+    ("bear", "Ours de Noël", "Christmas bear", "Clique 10 fois par seconde pendant 8 h, même page fermée. Réveille-le quand il dort !",
+     "Clicks 10 times a second for 8 h, even with the page closed. Wake it up when it sleeps!", "bear", "helper", 10_000_000, BEAR_CLICKS),
     ("fireplace", "Feu de cheminée", "Fireplace", "Production x3", "Production x3", "flame", "auto_mult", 60_000_000, 3),
 ]
 GROWTH = 1.1375
-GROWTH_OF = {"comet": 1.3, "sky_hourglass": 1.35, "santa_gloves": 1.15, "cosmic_hourglass": 1.8, "winter_heart": 1.8}  # price x this at each level instead of GROWTH
+# Past this level, the price climbs by this much only: the comet stays within reach up to the level of its duo
+SOFT_OF = {"comet": (25, 1.05)}
+GROWTH_OF = {"comet": 1.3, "sky_hourglass": 1.35, "santa_gloves": 1.15, "cosmic_hourglass": 1.8, "winter_heart": 1.8, "divine_elf": 1.8}  # price x this at each level instead of GROWTH
 NO_CLICK_SHARE = ("comet", "sky_hourglass")  # its production is left out of the frost gloves (it never raises the clicks)
 MAX_LEVEL = 100
-MAX_OF = {"santa_gloves": 10, "cosmic_hourglass": 10, "winter_heart": 5}  # highest level, when it is not MAX_LEVEL
+MAX_OF = {"santa_gloves": 10, "cosmic_hourglass": 10, "winter_heart": 5, "divine_elf": 3}  # highest level, when it is not MAX_LEVEL
 # Level of another upgrade that opens it
-NEEDS = {"santa_gloves": ("sky_hourglass", 3), "cosmic_hourglass": ("sky_hourglass", 5), "winter_heart": ("cosmic_hourglass", 2)}
+NEEDS = {"santa_gloves": ("sky_hourglass", 3), "cosmic_hourglass": ("sky_hourglass", 5), "winter_heart": ("cosmic_hourglass", 2),
+         "divine_elf": ("winter_heart", 2)}
 # Tiers of a repeatable upgrade: new look in the village and the shop. Its effect doubles every 25 levels, spread
 # over the levels (x2^(level/25), +2.8 % a level) instead of a jump at each tier: never less than the old steps
 TIER_LEVELS = (25, 50, 75, 100)
@@ -132,7 +152,7 @@ AWAY_MIN_SECONDS = 300
 # Shared goal: the snowflakes collected by all the players together; reached at the end, every participant gets a badge
 COMMUNITY_GOAL = 1e15
 BY_KEY = {u[0]: u for u in UPGRADES}
-ONCE = ("click_mult", "auto_mult", "click_share")
+ONCE = ("click_mult", "auto_mult", "click_share", "helper")
 
 
 def _env_time(name: str, default: datetime) -> datetime:
@@ -178,7 +198,9 @@ def cost(key: str, level: int) -> float | None:
         return None if level >= 1 else float(u[7])
     if level >= max_level(key):
         return None
-    return float(math.ceil(u[7] * GROWTH_OF.get(key, GROWTH) ** level))
+    growth, (soft, slow) = GROWTH_OF.get(key, GROWTH), SOFT_OF.get(key, (MAX_LEVEL, 1.0))
+    steep = min(level, soft - 1)
+    return float(math.ceil(u[7] * growth ** steep * slow ** (level - steep)))
 
 
 def max_level(key: str) -> int:
@@ -216,6 +238,19 @@ def duos(levels: dict, lang: str) -> list[dict]:
     return out
 
 
+def star_window(now: datetime) -> tuple[datetime, datetime]:
+    """Start and end of the evening of the stars on this Paris day (UTC+1 during the event)."""
+    paris = now + timedelta(hours=1)
+    day = datetime(paris.year, paris.month, paris.day) - timedelta(hours=1)
+    return day + timedelta(hours=STAR_HOURS[0]), day + timedelta(hours=STAR_HOURS[1])
+
+
+def star_left(levels: dict, now: datetime) -> float:
+    """Seconds left of the evening of the stars, for who found its duo (0: not now)."""
+    first, last = star_window(now)
+    return (last - now).total_seconds() if first <= now < last and "duo_stardust" in duos_found(levels) else 0.0
+
+
 def rates(levels: dict) -> tuple[float, float]:
     """(snowflakes per click, snowflakes per second) for these upgrade levels."""
     per_click, per_second, click_mult, auto_mult, share = 1.0, 0.0, 1.0, 1.0, 0.0
@@ -251,7 +286,7 @@ def rates(levels: dict) -> tuple[float, float]:
 
 # ------------------------------------------------------------------------------------------- one member's game
 
-_COLUMNS = "flakes, total, clicks, upgrades, last_tick, click_budget_at, total_at, golden_at, boost_until, play_seconds, boost_x, gift_at, snowball_at, click_until"
+_COLUMNS = "flakes, total, clicks, upgrades, last_tick, click_budget_at, total_at, golden_at, boost_until, play_seconds, boost_x, gift_at, snowball_at, click_until, bear_until"
 # Play time: the open page talks to the server at least every 30 seconds (more often when clicking), so a gap of
 # at most PLAY_GAP_SECONDS between two requests is time spent playing; a longer one means the page was closed or hidden
 PLAY_GAP_SECONDS = 45
@@ -270,19 +305,36 @@ def _load(user_id: int, now: datetime, lock: bool) -> dict:
     upgrades = row[3] if isinstance(row[3], dict) else json.loads(row[3] or "{}")
     game = {"flakes": float(row[0]), "total": float(row[1]), "clicks": int(row[2]), "upgrades": upgrades,
             "last_tick": row[4], "click_budget_at": row[5], "total_at": row[6], "golden_at": row[7], "boost_until": row[8],
-            "play_seconds": float(row[9] or 0), "boost_x": float(row[10] or BOOST), "gift_at": row[11], "snowball_at": row[12], "click_until": row[13]}
+            "play_seconds": float(row[9] or 0), "boost_x": float(row[10] or BOOST), "gift_at": row[11], "snowball_at": row[12], "click_until": row[13],
+            "bear_until": row[14]}
     # Production runs until now, never outside the event
     until = min(now, end())
     since = max(game["last_tick"], start())
     seconds = (until - since).total_seconds()
+    game["elapsed"] = min(CLICK_BUDGET_SECONDS, max(0.0, seconds))
+    starry = 0.0  # seconds spent under the stars: only with the page open
     if 0 < (until - game["last_tick"]).total_seconds() <= PLAY_GAP_SECONDS:
         game["play_seconds"] += (until - game["last_tick"]).total_seconds()
+        if "duo_stardust" in duos_found(upgrades):
+            first, last = star_window(since)
+            starry = max(0.0, (min(until, last) - max(since, first)).total_seconds())
     if seconds > 0:
+        # Click budget of the member: more during a bonus, less what the bear clicks while it is awake
+        extra = bonus_seconds(game, since, until) * (BONUS_CLICKS_PER_SECOND / MAX_CLICKS_PER_SECOND - 1)
+        awake = max(0.0, (min(until, game["bear_until"]) - since).total_seconds()) if game["bear_until"] else 0.0
+        game["click_budget_at"] += timedelta(seconds=awake * BEAR_CLICKS / MAX_CLICKS_PER_SECOND - extra)
         # During a boost, the production counts boost_x times (only the part of the time it covered)
         boosted = 0.0
         if game["boost_until"]:
             boosted = max(0.0, (min(until, game["boost_until"]) - max(since, game["boost_until"] - timedelta(seconds=BOOST_SECONDS))).total_seconds())
-        gained = rates(upgrades)[1] * (seconds + (game["boost_x"] - 1) * boosted)
+        gained = rates(upgrades)[1] * (seconds + (game["boost_x"] - 1) * boosted + STAR_BONUS * starry)
+        if game["bear_until"]:
+            awake_to = min(until, game["bear_until"])
+            awake = max(0.0, (awake_to - since).total_seconds())
+            if awake and game["boost_until"]:
+                in_boost = (min(awake_to, game["boost_until"]) - max(since, game["boost_until"] - timedelta(seconds=BOOST_SECONDS))).total_seconds()
+                gained += bear_rate(upgrades) * (game["boost_x"] - 1) * max(0.0, in_boost)
+            gained += bear_rate(upgrades) * awake
         if gained > 0:
             game["flakes"] += gained
             game["total"] += gained
@@ -304,12 +356,12 @@ def _save(user_id: int, game: dict) -> None:
     # per_second is kept for the ranking: it adds what a member's village made since their last visit
     db.execute_sql("UPDATE event_players SET flakes = %s, total = %s, clicks = %s, upgrades = %s, last_tick = %s, "
                    "click_budget_at = %s, total_at = %s, per_second = %s, golden_at = %s, boost_until = %s, play_seconds = %s, "
-                   "boost_x = %s, gift_at = %s, snowball_at = %s, click_until = %s "
+                   "boost_x = %s, gift_at = %s, snowball_at = %s, click_until = %s, bear_until = %s, bear_rate = %s "
                    "WHERE event_key = %s AND user_id = %s",
                    (game["flakes"], game["total"], game["clicks"], json.dumps(game["upgrades"]), game["last_tick"],
                     game["click_budget_at"], game["total_at"], rates(game["upgrades"])[1], game["golden_at"],
                     game["boost_until"], game["play_seconds"], game["boost_x"], game["gift_at"], game["snowball_at"],
-                    game["click_until"], KEY, user_id))
+                    game["click_until"], game["bear_until"], bear_rate(game["upgrades"]), KEY, user_id))
 
 
 def boost_left(game: dict, now: datetime) -> float:
@@ -326,6 +378,36 @@ def clicks_left(game: dict, now: datetime) -> float:
     return max(0.0, (game["click_until"] - now).total_seconds()) if game.get("click_until") else 0.0
 
 
+def bonus_seconds(game: dict, since: datetime, until: datetime) -> float:
+    """Seconds from since to until with a golden snowflake or a click multiplier running (both at once count once)."""
+    spans = []
+    for end, length in ((game["boost_until"], BOOST_SECONDS), (game["click_until"], BOOST_SECONDS + GIFT_SHOW)):
+        if end:
+            first, last = max(since, end - timedelta(seconds=length)), min(until, end)
+            if last > first:
+                spans.append((first, last))
+    total = sum((last - first).total_seconds() for first, last in spans)
+    if len(spans) == 2:
+        total -= max(0.0, (min(spans[0][1], spans[1][1]) - max(spans[0][0], spans[1][0])).total_seconds())
+    return total
+
+
+def click_room(game: dict, now: datetime) -> int:
+    """Clicks a second the member can add right now: the limit, less the bear's."""
+    bonus = boost_left(game, now) or click_x(game, now) > 1
+    return (BONUS_CLICKS_PER_SECOND if bonus else MAX_CLICKS_PER_SECOND) - (BEAR_CLICKS if bear_left(game, now) else 0)
+
+
+def bear_rate(levels: dict) -> float:
+    """Snowflakes a second the bear makes while it is awake (0: no bear)."""
+    return BEAR_CLICKS * rates(levels)[0] if levels.get("bear") else 0.0
+
+
+def bear_left(game: dict, now: datetime) -> float:
+    """Seconds before the bear falls asleep (0: asleep, or no bear)."""
+    return max(0.0, (game["bear_until"] - now).total_seconds()) if game.get("bear_until") else 0.0
+
+
 def click_x(game: dict, now: datetime) -> int:
     return next(g[2] for g in GIFTS if g[1] == "clicks") if clicks_left(game, now) else 1
 
@@ -338,9 +420,12 @@ def _start_boost(game: dict, now: datetime, x: float) -> None:
 
 def _view(game: dict, now: datetime) -> dict:
     per_click, per_second = rates(game["upgrades"])
-    boost = boost_left(game, now)
-    if boost:
-        per_click, per_second = per_click * game["boost_x"], per_second * game["boost_x"]
+    boost, stars = boost_left(game, now), star_left(game["upgrades"], now)
+    per_click *= boost_now(game, now)
+    per_second *= boost_now(game, now) + (STAR_BONUS if stars else 0)  # the two bonuses add up
+    bear = bear_rate(game["upgrades"]) * boost_now(game, now)
+    if bear_left(game, now):
+        per_second += bear
     per_click *= click_x(game, now)
     levels = {u[0]: int(game["upgrades"].get(u[0], 0)) for u in UPGRADES}
     return {
@@ -360,6 +445,14 @@ def _view(game: dict, now: datetime) -> dict:
         "boost_x": game["boost_x"],
         "clicks_left": clicks_left(game, now),
         "click_x": click_x(game, now),
+        "stars_left": stars,
+        # The bear: what it makes a second awake (already in per_second), and before it falls asleep
+        "bear": bear,
+        "bear_left": bear_left(game, now),
+        "click_room": click_room(game, now),
+        # Before the next giant snowball (None: duo not found)
+        "snowball_in": (max(0.0, SNOWBALL_EVERY - (now - game["snowball_at"]).total_seconds()) if game.get("snowball_at") else 0.0)
+        if "duo_snowball" in duos_found(levels) else None,
         # The same for Santa's gift
         "gift_in": (game["gift_at"] - now).total_seconds() if game.get("gift_at") else None,
         "gift_window": GIFT_WINDOW,
@@ -389,11 +482,14 @@ def sync(user_id: int, clicks: int) -> dict:
     clicks = max(0, min(int(clicks), MAX_CLICKS_PER_SYNC))
     with db.atomic():
         game = _load(user_id, now, lock=True)
+        # Clicks made, for the figures of the event (those the bear made useless too), within what a hand or a tool can do
+        made = max(0, min(clicks, int(game["elapsed"] * BONUS_CLICKS_PER_SECOND)))
         budget_from = max(game["click_budget_at"], now - timedelta(seconds=CLICK_BUDGET_SECONDS))
         available = (now - budget_from).total_seconds() * MAX_CLICKS_PER_SECOND
         accepted = min(clicks, int(available))
         snowball = 0.0
-        if accepted:
+        game["clicks"] += max(made, accepted)
+        if accepted or made or bear_left(game, now):  # the bear throws the giant snowball too, page open
             per_click, per_second = rates(game["upgrades"])
             if ("duo_snowball" in duos_found(game["upgrades"])
                     and (not game["snowball_at"] or now >= game["snowball_at"] + timedelta(seconds=SNOWBALL_EVERY))):
@@ -402,9 +498,10 @@ def sync(user_id: int, clicks: int) -> dict:
             gained = accepted * per_click * click_x(game, now) * boost_now(game, now) + snowball
             game["flakes"] += gained
             game["total"] += gained
-            game["clicks"] += accepted
             game["total_at"] = now
         game["click_budget_at"] = now - timedelta(seconds=(available - accepted) / MAX_CLICKS_PER_SECOND)
+        if not click_room(game, now):
+            game["click_budget_at"] = now  # what a bonus left unused is not kept
         _save(user_id, game)
     view = _view(game, now)
     view["accepted"] = accepted
@@ -445,8 +542,26 @@ def buy(user_id: int, key: str, amount: int | str = 1) -> tuple[dict, str | None
                 level += len(prices)
         if not error:
             game["upgrades"][key] = level
+            if key == "bear":
+                game["bear_until"] = now + timedelta(seconds=BEAR_SECONDS)
+                game["click_budget_at"] = now
         _save(user_id, game)
     return _view(game, now), error
+
+
+def wake_bear(user_id: int) -> tuple[dict, str | None]:
+    """Wake the bear up, or keep it awake: 8 hours from now, never added up. (game, None) or (game, error: closed / none)."""
+    now = utc_now()
+    if status(now) != "open":
+        return state(user_id), "closed"
+    with db.atomic():
+        game = _load(user_id, now, lock=True)
+        owned = bool(game["upgrades"].get("bear"))
+        if owned:
+            game["bear_until"] = now + timedelta(seconds=BEAR_SECONDS)
+            game["click_budget_at"] = now
+        _save(user_id, game)
+    return _view(game, now), (None if owned else "none")
 
 
 def golden(user_id: int) -> tuple[dict, str | None]:
@@ -520,7 +635,10 @@ NAME = "COALESCE(u.username, a.username, ''), COALESCE(u.avatar, a.avatar)"
 HAS_PROFILE = "u.user_id IS NOT NULL"
 JOIN_NAMES = "LEFT JOIN users u ON u.user_id = k.user_id LEFT JOIN web_accounts a ON a.user_id = k.user_id"
 _LIVE = ("p.total + p.per_second * GREATEST(0, EXTRACT(EPOCH FROM (%(until)s - GREATEST(p.last_tick, %(start)s)))::float8)")
-_RANKED = ("WITH r AS (SELECT p.user_id, " + _LIVE + " AS score, p.per_second, p.total_at, p.last_tick FROM event_players p "
+# What the bear made since then, as long as it was awake, and what it makes right now
+_BEAR = ("p.bear_rate * GREATEST(0, EXTRACT(EPOCH FROM (LEAST(%(until)s, COALESCE(p.bear_until, %(start)s)) - GREATEST(p.last_tick, %(start)s)))::float8)")
+_BEAR_NOW = "CASE WHEN p.bear_until > %(until)s THEN p.bear_rate ELSE 0 END"
+_RANKED = ("WITH r AS (SELECT p.user_id, " + _LIVE + " + " + _BEAR + " AS score, p.per_second + " + _BEAR_NOW + " AS per_second, p.total_at, p.last_tick FROM event_players p "
            "WHERE p.event_key = %(k)s), "
            "ranked AS (SELECT r.*, ROW_NUMBER() OVER (ORDER BY score DESC, total_at ASC, user_id ASC) AS place, "
            "COUNT(*) OVER () AS players FROM r WHERE score > 0) ")
@@ -657,7 +775,7 @@ def snapshot(now: datetime | None = None) -> int:
     cur = db.execute_sql(
         _RANKED + "INSERT INTO event_snapshots (event_key, at, user_id, score, flakes, per_second, clicks, upgrades) "
         "SELECT %(k)s, %(at)s, k.user_id, k.score, p.flakes + p.per_second * GREATEST(0, EXTRACT(EPOCH FROM "
-        "(%(until)s - GREATEST(p.last_tick, %(start)s)))::float8), k.per_second, p.clicks, p.upgrades "
+        "(%(until)s - GREATEST(p.last_tick, %(start)s)))::float8) + " + _BEAR + ", k.per_second, p.clicks, p.upgrades "
         "FROM ranked k JOIN event_players p ON p.event_key = %(k)s AND p.user_id = k.user_id "
         "ON CONFLICT DO NOTHING", params)
     return cur.rowcount or 0

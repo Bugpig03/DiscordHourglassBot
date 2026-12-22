@@ -57,7 +57,7 @@ def christmas():
     lang = current_lang()
     user_id = _member()
     status = game.status()
-    upgrades = [{"key": u[0], "name": tr(u[1], u[2], lang), "what": tr(u[3], u[4], lang), "icon": u[5], "kind": u[6], "value": u[8], "base": u[7], "growth": game.GROWTH_OF.get(u[0], game.GROWTH),
+    upgrades = [{"key": u[0], "name": tr(u[1], u[2], lang), "what": tr(u[3], u[4], lang), "icon": u[5], "kind": u[6], "value": u[8], "base": u[7], "growth": game.GROWTH_OF.get(u[0], game.GROWTH), "soft": game.SOFT_OF.get(u[0]),
                  "max": game.max_level(u[0]), "need": game.NEEDS.get(u[0]),
                  "shared": u[0] not in game.NO_CLICK_SHARE,
                  "once": u[6] in game.ONCE} for u in game.UPGRADES]
@@ -135,6 +135,16 @@ def christmas_golden():
     if refused:
         return refused
     view, error = game.golden(_member())
+    view["error"] = error
+    return jsonify(_play(view)), (200 if not error else 409)
+
+
+@event_bp.route("/sablier-enneige/bear", methods=["POST"])
+def christmas_bear():
+    refused = _guard()
+    if refused:
+        return refused
+    view, error = game.wake_bear(_member())
     view["error"] = error
     return jsonify(_play(view)), (200 if not error else 409)
 

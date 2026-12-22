@@ -374,7 +374,7 @@ a.xm-rank-name:hover { text-decoration: underline; }
 /* Figures in color */
 .xm-flakes small { color: var(--xm-gold); }
 .xm-rates span:first-child b { color: #ff7a6e; }
-.xm-rates span:last-child b { color: #5fd58d; }
+.xm-rates span:nth-child(2) b { color: #5fd58d; }
 .xm-me b { color: var(--xm-gold); }
 
 /* Shop: one color per kind (clicks red, production green, bonuses gold, frost blue) */
@@ -491,7 +491,7 @@ html[data-theme="light"] .xm-scene { background: linear-gradient(180deg, #5f86c2
 /* ================================================================ v3: the village is the background of the whole game */
 .xm-play { min-height: 700px; padding-bottom: 160px; background: #0a1533; }
 .xm-play > .xm-scene { position: absolute; inset: 0; width: auto; height: auto; clip-path: none; z-index: 0; }
-.xm-play > :not(.xm-scene):not(.xm-lights):not(.xm-golden):not(.xm-gift):not(.xm-chest) { position: relative; z-index: 5; }
+.xm-play > :not(.xm-scene):not(.xm-lights):not(.xm-golden):not(.xm-gift):not(.xm-chest):not(.xm-bear) { position: relative; z-index: 5; }
 .xm-play .xm-lights { z-index: 6; }
 .xm-play .xm-scene-ground { height: 136px; }
 .xm-play .xm-thing.l-back { bottom: 76px; }
@@ -954,6 +954,8 @@ html[data-theme="light"] .xm-goal-bar { background: rgba(0, 0, 0, 0.08); }
 .xm-chat-pick.is-locked { cursor: not-allowed; opacity: 0.25; filter: grayscale(1); }
 .xm-chat-pick.is-locked:hover { transform: none; background: transparent; }
 .xm-chat-pick.is-locked svg { filter: none; }
+.xm-chat-pick.is-locked b { color: #fff; font: 700 1rem var(--ar-display); }
+html[data-theme="light"] .xm-chat-pick.is-locked b { color: var(--ar-fg); }
 html[data-theme="light"] .xm-chat-body { color: var(--ar-fg); }
 @media (max-width: 640px) {
     .xm-chat { left: 10px; right: 10px; bottom: 10px; }
@@ -1065,3 +1067,70 @@ html[data-theme="light"] .xm-chat-body { color: var(--ar-fg); }
 @keyframes xm-chest-won { from { transform: scale(0.4); } }
 @keyframes xm-chest-bit { 0% { opacity: 1; } 45% { transform: translate(var(--dx), var(--dy)); opacity: 1; } 100% { transform: translate(var(--dx), calc(var(--dy) + 190px)) rotate(200deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .xm-chest, .xm-chest * { animation: none !important; } .xm-chest:is(.is-rolling, .is-won) .xm-chest-lid { opacity: 0; } }
+
+/* ================================================================ v14: toys, and the potato mode */
+/* Elves, snowmen and firs can be picked up and thrown */
+.xm-scene { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.xm-scene :is([data-thing="elf"], [data-thing="snowman"], [data-thing="fir_tree"]) { cursor: grab; }
+.xm-scene.is-holding, .xm-scene.is-holding * { cursor: grabbing; }
+.xm-scene .xm-thing.is-held { animation: none; will-change: translate; pointer-events: none; }
+.xm-scene .xm-thing.is-held:not(.is-calm) .xm-px { animation-duration: 0.16s; }
+.xm-scene .xm-thing.is-inside { visibility: hidden; animation-play-state: paused; }
+/* The divine elf: seated at the back, behind the firs; its legs swing (two pictures in turn) */
+.xm-scene .xm-thing.l-throne { left: 17%; bottom: calc(var(--xm-ground, 260px) * 0.86); z-index: 5; transform: translateX(-50%) scale(var(--grow, 1)); }
+.xm-scene .l-throne .xm-px + .xm-px { position: absolute; left: 0; top: 0; opacity: 0; animation: xm-legs 1.8s step-end infinite; }
+@keyframes xm-legs { 50% { opacity: 1; } }
+@media (max-width: 760px) { .xm-scene .xm-thing.l-throne { transform: translateX(-50%) scale(calc(var(--grow, 1) * 0.72)); } }
+/* The Christmas bear, sitting on the hourglass (placed by event_christmas.js): taps it (two pictures in turn), or sleeps until it is woken up */
+.xm.has-bear .xm-hourglass { margin-top: 48px; }
+.xm.has-bear .xm-hint { background: rgba(8, 14, 34, 0.88); }
+#xmToast { pointer-events: none; }
+.xm-bear { position: absolute; z-index: 7; padding: 0; border: 0; background: none; color: #fff; cursor: pointer;
+    transform: translate(-50%, -100%); font-family: var(--ar-display); }
+.xm-bear:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.xm-bear-body { position: relative; display: block; transform-origin: 50% 100%; }
+.xm-bear-body .xm-px { display: block; }
+.xm-bear-body .xm-px + .xm-px { position: absolute; left: 0; top: 0; }
+.xm-bear:not(.is-asleep) .xm-px { animation: xm-bear-tap 0.4s step-end infinite; }
+.xm-bear:not(.is-asleep) .xm-px + .xm-px { animation-delay: -0.2s; }
+@keyframes xm-bear-tap { 0% { opacity: 1; } 50% { opacity: 0; } }
+.xm-bear.is-asleep .xm-bear-body { animation: xm-bear-breath 3s ease-in-out infinite; }
+@keyframes xm-bear-breath { 50% { transform: scale(1.03, 0.96); } }
+.xm-bear-time { position: absolute; left: calc(100% + 4px); top: 42%; padding: 2px 10px; clip-path: var(--slant); background: rgba(8, 14, 34, 0.75); color: #9fe7ff;
+    font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
+.xm-bear.is-asleep .xm-bear-time { background: #fff; color: #a8322a; }
+.xm-bear.is-bonus .xm-bear-time { background: #ffd23f; color: #1b1b24; }
+.xm-bear-zzz { position: absolute; left: 88%; top: -2%; display: none; color: #dfe9ff; font-size: 1.1rem; font-weight: 700; animation: xm-bear-zzz 2.4s ease-out infinite; }
+.xm-bear.is-asleep .xm-bear-zzz { display: block; }
+@keyframes xm-bear-zzz { from { opacity: 0; transform: none; } 30% { opacity: 1; } to { opacity: 0; transform: translate(18px, -34px); } }
+.xm-bear-tip { position: absolute; left: 50%; bottom: calc(100% + 6px); display: none; flex-direction: column; gap: 2px; padding: 8px 14px; transform: translateX(-50%); background: #10182f;
+    box-shadow: inset 0 0 0 2px #9fe7ff; color: #fff; font-family: var(--ar-body); font-size: 0.85rem; white-space: nowrap; pointer-events: none; }
+.xm-bear-tip b { font-family: var(--ar-display); color: #ffe08a; }
+.xm-bear-tip small { color: #b9c6e2; }
+.xm-bear:is(:hover, :focus-visible):not(.is-talking) .xm-bear-tip { display: flex; }
+@media (prefers-reduced-motion: reduce) { .xm-bear * { animation: none !important; } }
+.xm.is-lite :is(.xm-bear-body, .xm-bear-zzz) { animation: none; opacity: 1; }
+/* The evening of the stars */
+.xm-stars { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; clip-path: var(--slant); background: #4a3aa8; color: #ffe08a; font-style: normal; font-weight: 700; }
+.xm-stars[hidden] { display: none; }
+.xm.is-stars .xm-play > .xm-scene { background: linear-gradient(180deg, #0b0a2e 0%, #2b1f63 55%, #5a3f8f 100%); }
+.xm-shoot.is-gold { height: 3px; background: linear-gradient(90deg, transparent, #ffe08a 70%, #fff); }
+/* Potato mode, chosen by the member: the same game with far fewer sprites, animations and glows */
+.xm.is-lite :is(.xm-snow, .xm-snowfall, .xm-thing.is-more:not(.is-held)), .xm.is-lite .xm-thing:not(.is-puff)::before, .xm.is-lite :is(.xm-thing, .xm-swag)::after { display: none; }
+.xm.is-lite .xm-thing:not(.l-walk):not(.l-fly), .xm.is-lite :is(.xm-px, .xm-lights i, .xm-aurora, .xm-warm, .xm-hg-frost, .xm-item-icon svg, .xm-rank-live svg, .xm-boost, .xm-hourglass .xm-sprite),
+.xm.is-lite :is(.xm-scene, .xm-scene-sky, .xm-item)::after, .xm.is-lite .xm-item::before { animation: none !important; will-change: auto !important; }
+.xm.is-lite :is(.xm-aurora, .xm-px, .xm-item-icon svg, .xm-golden, .xm-gift, .xm-santa, .xm-hourglass, .xm-hourglass .xm-sprite) { filter: none !important; }
+.xm.is-lite .xm-chat-ghost { backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+/* What is new in the game: a window shown once per big update */
+.xm-news { width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; padding: 24px 26px; overflow-y: auto; border: 0; clip-path: var(--cut-s); background: #10182f; color: #dfe6f7; }
+.xm-news::backdrop { background: rgba(5, 9, 22, 0.78); }
+.xm-news-title { margin: 12px 0 16px; color: #fff; font: italic 700 1.5rem var(--ar-display); text-transform: uppercase; }
+.xm-news ul { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.xm-news li { display: grid; grid-template-columns: 48px 1fr; gap: 14px; align-items: center; font-size: 0.9rem; line-height: 1.45; }
+.xm-news li > i { display: grid; place-items: center; width: 48px; height: 48px; background: rgba(159, 211, 255, 0.1); color: #d9a066; font: 700 1.5rem var(--ar-display); }
+.xm-news li b { display: block; color: #ffd23f; font-family: var(--ar-display); }
+.xm-news li.is-secret > i, .xm-news li.is-secret b { color: #c3b5ff; }
+.xm-news-ok { display: block; width: 100%; min-height: 46px; margin-top: 20px; border: 0; clip-path: var(--slant); background: #ffd23f; color: #1b1b24; font: 700 1rem var(--ar-display); cursor: pointer; }
+.xm-news-ok:hover { background: #fff; }
+.xm-news-ok:focus-visible { outline: 3px solid #10182f; outline-offset: -6px; }
