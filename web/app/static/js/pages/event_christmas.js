@@ -2542,23 +2542,34 @@
     render();
     sync(true);
 
-    // ---- What is new: once per big update, for the members who already played (a new player has nothing to catch up) ----
+    // ---- What is new: the newest update opens once, for the members who already played (a new player has nothing to
+    // catch up); the button of the header shows every one of them again ----
     (function news() {
         const box = el('xmNews');
         if (!box || typeof box.showModal !== 'function') return;
-        let seen = null;
-        try { seen = localStorage.getItem('hgXmasNews'); } catch (e) { return; /* private mode: it would open at every visit */ }
-        if (seen === box.dataset.news) return;
-        const done = () => { try { localStorage.setItem('hgXmasNews', box.dataset.news); } catch (e) { /* storage full */ } };
-        if (!(game.total > 0)) { done(); return; }
+        const updates = box.querySelectorAll('section');
+        const day = new Intl.DateTimeFormat(HG.locale, { day: 'numeric', month: 'long', timeZone: 'UTC' });
+        box.querySelectorAll('time').forEach(t => { t.textContent = day.format(new Date(t.dateTime)); });
         box.querySelectorAll('[data-sprite]').forEach(i => { i.innerHTML = spriteFit(SPRITES[i.dataset.sprite], 34, i.dataset.sprite, 0); });
+        const show = all => {
+            updates.forEach((u, i) => { u.hidden = !all && i > 0; });
+            box.showModal();
+            box.scrollTop = 0;
+        };
+        const done = () => { try { localStorage.setItem('hgXmasNews', box.dataset.news); } catch (e) { /* storage full */ } };
         box.querySelector('.xm-news-ok').addEventListener('click', () => box.close());
         box.addEventListener('click', e => { if (e.target === box) box.close(); });
         box.addEventListener('close', done);
-        // Never over another window of the site
+        el('xmNewsOpen').addEventListener('click', () => show(true));
+        let seen = null;
+        try { seen = localStorage.getItem('hgXmasNews'); } catch (e) { return; /* private mode: it would open at every visit */ }
+        if (seen === box.dataset.news) return;
+        if (!(game.total > 0)) { done(); return; }
+        // Never over another window of the site, nor twice when the button was faster
         (function open() {
+            if (stored('hgXmasNews') === box.dataset.news) return;
             if (document.hidden || document.querySelector('dialog[open]')) { setTimeout(open, 1000); return; }
-            box.showModal();
+            show(false);
         })();
     })();
 })();

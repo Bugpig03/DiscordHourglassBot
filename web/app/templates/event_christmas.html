@@ -31,6 +31,7 @@
             <button type="button" class="xm-sound is-on" id="xmMusic" aria-pressed="true" data-on="{{ tr('Musique : activée', 'Music: on') }}" data-off="{{ tr('Musique : coupée', 'Music: off') }}">{{ pixel_icon('headphones', 14) }}<span>{{ tr('Musique : activée', 'Music: on') }}</span></button>
             <button type="button" class="xm-sound is-on" id="xmSfx" aria-pressed="true" data-on="{{ tr('Sons : activés', 'Sounds: on') }}" data-off="{{ tr('Sons : coupés', 'Sounds: off') }}">{{ pixel_icon('bell', 14) }}<span>{{ tr('Sons : activés', 'Sounds: on') }}</span></button>
             <button type="button" class="xm-sound" id="xmLite" aria-pressed="false" title="{{ tr('Pour les petits PC et téléphones : le jeu reste le même, avec beaucoup moins d’effets et d’animations', 'For slow computers and phones: the same game, with far fewer effects and animations') }}" data-on="{{ tr('Mode patate : activé', 'Potato mode: on') }}" data-off="{{ tr('Mode patate : coupé', 'Potato mode: off') }}">{{ pixel_icon('potato', 14) }}<span>{{ tr('Mode patate : coupé', 'Potato mode: off') }}</span></button>
+            <button type="button" class="xm-sound" id="xmNewsOpen" title="{{ tr('Revoir les dernières mises à jour du jeu', 'See the latest updates of the game again') }}">{{ pixel_icon('megaphone', 14) }}<span>{{ tr('Nouveautés', 'News') }}</span></button>
         </div>
         {% endif %}
         <p class="xm-timer">{{ tr('Fin dans', 'Ends in') }} <strong data-countdown="end">…</strong></p>
@@ -132,10 +133,12 @@
             </div>
         </section>
     </div>
-    {# What is new in the game: opens once for each data-news, for the members who already played. Change data-news
-       and the lines only for a big update; never tell the secrets (hidden upgrades, duos, gifts) #}
+    {# What is new in the game: one section per big update since 3.65, the newest first. The newest opens by itself once
+       (data-news), for the members who already played; the "Nouveautés" button shows them all. For a big update only:
+       add a section on top and change data-news; never tell the secrets (hidden upgrades, duos, gifts) #}
     <dialog class="xm-news" id="xmNews" data-news="3.65" aria-labelledby="xmNewsTitle">
-        <span class="xm-tag">{{ pixel_icon('snowflake', 12) }}{{ tr('Mise à jour', 'Update') }}</span>
+        <section>
+        <span class="xm-tag">{{ pixel_icon('snowflake', 12) }}{{ tr('Mise à jour', 'Update') }}</span><time datetime="2026-12-22"></time>
         <h2 class="xm-news-title" id="xmNewsTitle">{{ tr('Du nouveau au village !', 'What is new in the village!') }}</h2>
         <ul>
             <li><i data-sprite="bear"></i><span><b>{{ tr('L’Ours de Noël', 'The Christmas bear') }}</b>{{ tr('Il clique pour toi pendant 8 h, même page fermée. Quand il s’endort, reviens le réveiller ! Il t’attend dans les bonus de la boutique.', 'It clicks for you for 8 h, even with the page closed. When it falls asleep, come back and wake it up! It is waiting in the shop, under Bonuses.') }}</span></li>
@@ -144,6 +147,7 @@
             <li><i>{{ pixel_icon('potato', 30) }}</i><span><b>{{ tr('Mode patate', 'Potato mode') }}</b>{{ tr('Le jeu rame ? Active-le en haut de la page : moins d’effets, même partie.', 'Is the game slow? Turn it on at the top of the page: fewer effects, same game.') }}</span></li>
             <li class="is-secret"><i>?</i><span><b>{{ tr('Et des secrets…', 'And some secrets…') }}</b>{{ tr('De nouvelles surprises se cachent dans le jeu. À toi de les trouver !', 'New surprises are hidden in the game. Find them yourself!') }}</span></li>
         </ul>
+        </section>
         <button type="button" class="xm-news-ok" autofocus>{{ tr('C’est parti !', 'Let’s go!') }}</button>
     </dialog>
     <div class="xm-toast" id="xmToast" data-cut-skip role="status" hidden></div>

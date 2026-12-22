@@ -1124,6 +1124,8 @@ html[data-theme="light"] .xm-chat-body { color: var(--ar-fg); }
 
 /* What is new in the game: a window shown once per big update */
 .xm-news { width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; padding: 24px 26px; overflow-y: auto; border: 0; clip-path: var(--cut-s); background: #10182f; color: #dfe6f7; }
+.xm-news section + section { margin-top: 26px; padding-top: 24px; border-top: 2px solid rgba(159, 211, 255, 0.18); }
+.xm-news time { margin-left: 10px; color: #9fb0d4; font-size: 0.85rem; }
 .xm-news::backdrop { background: rgba(5, 9, 22, 0.78); }
 .xm-news-title { margin: 12px 0 16px; color: #fff; font: italic 700 1.5rem var(--ar-display); text-transform: uppercase; }
 .xm-news ul { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
@@ -1134,3 +1136,5 @@ html[data-theme="light"] .xm-chat-body { color: var(--ar-fg); }
 .xm-news-ok { display: block; width: 100%; min-height: 46px; margin-top: 20px; border: 0; clip-path: var(--slant); background: #ffd23f; color: #1b1b24; font: 700 1rem var(--ar-display); cursor: pointer; }
 .xm-news-ok:hover { background: #fff; }
 .xm-news-ok:focus-visible { outline: 3px solid #10182f; outline-offset: -6px; }
+/* The buttons fill the first line: the countdown shares the second one with the sentence */
+@media (min-width: 1000px) { .xm-head .xm-sub { flex: 1 1 0; width: auto; min-width: 420px; margin: 0; } }
