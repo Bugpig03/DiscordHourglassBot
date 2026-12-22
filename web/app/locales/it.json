@@ -1646,7 +1646,6 @@
  "p2184": "Chiudi la chat",
  "p2185": "+{n} fiocco per clic",
  "p2186": "+{n} fiocchi per clic",
- "p2187": "+{n} fiocco al secondo",
  "p2188": "+{n} fiocchi al secondo",
  "p2189": "Potenziamento bloccato",
  "p2190": "Si apre a",
@@ -1800,5 +1799,7 @@
  "p2377": "Shh, sto dormendo…",
  "p2378": "Buonanotte, villaggio!",
  "p2379": "Mi sto scaldando!",
- "p2380": "Attenzione, la neve si scioglie!"
+ "p2380": "Attenzione, la neve si scioglie!",
+ "p2381": "+{n} fiocco/s",
+ "p2382": "+{n} fiocchi/s"
 }

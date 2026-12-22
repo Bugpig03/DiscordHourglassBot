@@ -7635,10 +7635,6 @@
   "+{n} flocons par clic",
   "+{n} snowflakes per click"
  ],
- "p2187": [
-  "+{n} flocon par seconde",
-  "+{n} snowflake per second"
- ],
  "p2188": [
   "+{n} flocons par seconde",
   "+{n} snowflakes per second"
@@ -8254,5 +8250,13 @@
  "p2380": [
   "Attention, la neige fond !",
   "Careful, the snow is melting!"
+ ],
+ "p2381": [
+  "+{n} flocon/s",
+  "+{n} snowflake/s"
+ ],
+ "p2382": [
+  "+{n} flocons/s",
+  "+{n} snowflakes/s"
  ]
 }

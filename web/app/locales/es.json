@@ -1646,7 +1646,6 @@
  "p2184": "Cerrar el chat",
  "p2185": "+{n} copo por clic",
  "p2186": "+{n} copos por clic",
- "p2187": "+{n} copo por segundo",
  "p2188": "+{n} copos por segundo",
  "p2189": "Mejora bloqueada",
  "p2190": "Se abre a",
@@ -1800,5 +1799,7 @@
  "p2377": "Shh, estoy durmiendo…",
  "p2378": "¡Buenas noches, pueblo!",
  "p2379": "¡Ya caliento, ya caliento!",
- "p2380": "¡Cuidado, la nieve se derrite!"
+ "p2380": "¡Cuidado, la nieve se derrite!",
+ "p2381": "+{n} copo/s",
+ "p2382": "+{n} copos/s"
 }

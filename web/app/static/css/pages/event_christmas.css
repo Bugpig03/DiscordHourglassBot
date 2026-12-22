@@ -1194,3 +1194,11 @@ html[data-theme="light"] .xm-chat-body { color: var(--ar-fg); }
     .xm-play { min-height: 0; padding-bottom: 185px; }
     .xm-play .xm-hg > svg:not(.xm-hg-layer) { width: auto; height: 230px; }
 }
+
+/* ================================================================ v16: the shop does not move from x1 to x10 or Max */
+/* One line for the gain, room kept for the price and for the level: the height of a card never depends on the amount */
+.xm-item:not(.is-once) .xm-item-what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xm-item:not(.is-once) .xm-item-side { min-width: 86px; white-space: nowrap; }
+.xm-item:not(.is-once) .xm-item-level:empty::before { content: "\00a0"; }
+/* Very small screen: two lines, always */
+@media (max-width: 380px) { .xm-item:not(.is-once) .xm-item-what { min-height: 2.9em; line-height: 1.45; white-space: normal; } }

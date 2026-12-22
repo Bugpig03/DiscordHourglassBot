@@ -1646,7 +1646,6 @@
  "p2184": "Zamknij czat",
  "p2185": "+{n} płatka na kliknięcie",
  "p2186": "+{n} płatków na kliknięcie",
- "p2187": "+{n} płatka na sekundę",
  "p2188": "+{n} płatków na sekundę",
  "p2189": "Zablokowane ulepszenie",
  "p2190": "Otwiera się przy",
@@ -1800,5 +1799,7 @@
  "p2377": "Cii, śpię…",
  "p2378": "Dobranoc, wiosko!",
  "p2379": "Już grzeję, już grzeję!",
- "p2380": "Uwaga, śnieg się topi!"
+ "p2380": "Uwaga, śnieg się topi!",
+ "p2381": "+{n} płatek/s",
+ "p2382": "+{n} płatków/s"
 }

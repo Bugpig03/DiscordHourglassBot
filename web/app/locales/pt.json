@@ -1646,7 +1646,6 @@
  "p2184": "Fechar o chat",
  "p2185": "+{n} floco por clique",
  "p2186": "+{n} flocos por clique",
- "p2187": "+{n} floco por segundo",
  "p2188": "+{n} flocos por segundo",
  "p2189": "Melhoria bloqueada",
  "p2190": "Abre com",
@@ -1800,5 +1799,7 @@
  "p2377": "Psiu, estou dormindo…",
  "p2378": "Boa noite, vila!",
  "p2379": "Estou esquentando!",
- "p2380": "Cuidado, a neve está derretendo!"
+ "p2380": "Cuidado, a neve está derretendo!",
+ "p2381": "+{n} floco/s",
+ "p2382": "+{n} flocos/s"
 }

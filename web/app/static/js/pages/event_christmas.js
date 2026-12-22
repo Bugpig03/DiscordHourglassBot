@@ -529,7 +529,7 @@
         const gain = click ? next.click - base.click : next.second - base.second;
         const shown = gain >= 10 ? big(gain) : fmtRate.format(gain);
         if (click) return gain < 2 ? T('+{n} flocon par clic', '+{n} snowflake per click', { n: shown }) : T('+{n} flocons par clic', '+{n} snowflakes per click', { n: shown });
-        return gain < 2 ? T('+{n} flocon par seconde', '+{n} snowflake per second', { n: shown }) : T('+{n} flocons par seconde', '+{n} snowflakes per second', { n: shown });
+        return gain < 2 ? T('+{n} flocon/s', '+{n} snowflake/s', { n: shown }) : T('+{n} flocons/s', '+{n} snowflakes/s', { n: shown });
     }
     // Buy one level, ten (all must be affordable), or as many as the snowflakes pay for
     const GROWTH = parseFloat(root.dataset.growth) || 1.14;

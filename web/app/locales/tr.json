@@ -1646,7 +1646,6 @@
  "p2184": "Sohbeti kapat",
  "p2185": "Tık başına +{n} kar tanesi",
  "p2186": "Tık başına +{n} kar tanesi",
- "p2187": "Saniyede +{n} kar tanesi",
  "p2188": "Saniyede +{n} kar tanesi",
  "p2189": "Kilitli geliştirme",
  "p2190": "Açılış",
@@ -1800,5 +1799,7 @@
  "p2377": "Şşt, uyuyorum…",
  "p2378": "İyi geceler, köy!",
  "p2379": "Isınıyorum, ısınıyorum!",
- "p2380": "Dikkat, kar eriyor!"
+ "p2380": "Dikkat, kar eriyor!",
+ "p2381": "+{n} kar tanesi/sn",
+ "p2382": "+{n} kar tanesi/sn"
 }
