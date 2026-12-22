@@ -51,6 +51,7 @@ GIFT_WINDOW = 75  # the sleigh, the fall and a minute on the ground
 GIFT_JACKPOT = 10
 GIFTS = ((28, "minutes", 1), (24, "minutes", 3), (15, "clicks", 5), (12, "minutes", 5), (10, "shared", 1),
          (8, "minutes", GIFT_JACKPOT), (3, "emoji", 0))
+GIFT_SHOW = 7  # seconds the page takes to open the gift: added to the click multiplier, so that none of it is lost
 RARE_EMOJI = "rare_deer"  # kept with the upgrade levels of the member (1: found); the rules of the game ignore it
 
 # Secret duos: two upgrades at these levels unlock an effect and a chat emoji. The shop only tells what the member
@@ -493,7 +494,7 @@ def open_gift(user_id: int) -> tuple[dict, str | None]:
             if kind == "emoji":
                 game["upgrades"][RARE_EMOJI] = 1
             elif kind == "clicks":
-                game["click_until"] = now + timedelta(seconds=BOOST_SECONDS)
+                game["click_until"] = now + timedelta(seconds=BOOST_SECONDS + GIFT_SHOW)
             else:
                 gift["gained"] = max(rates(game["upgrades"])) * value * 60  # a village just started: its clicks
                 game["flakes"] += gift["gained"]

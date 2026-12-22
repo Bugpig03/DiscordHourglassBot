@@ -323,13 +323,21 @@
             BARS.forEach((chord, bar) => CHORDS[chord].forEach(n => pad(hz(n), start + bar * 6 * EIGHTH, 6 * EIGHTH, 0.035)));
             timer = setTimeout(() => { if (musicOn) play(); }, (t - ctx.currentTime + 3) * 1000);
         }
+        // Santa's laugh: a recording, read once the sound is on
+        let laugh = null, laughAsked = false;
+        function readLaugh() {
+            if (laughAsked || !root.dataset.hoho) return;
+            laughAsked = true;
+            fetch(root.dataset.hoho).then(r => (r.ok ? r.arrayBuffer() : Promise.reject(new Error('sound'))))
+                .then(data => ctx.decodeAudioData(data)).then(buffer => { laugh = buffer; }).catch(() => { laughAsked = false; });
+        }
         const SCALE = [523, 587, 659, 784, 880, 1047];  // C major pentatonic: in tune with the song
         return {
             get musicOn() { return musicOn; },
             get sfxOn() { return sfxOn; },
             get ready() { return !!ctx && ctx.state === 'running'; },
             // Browsers only let a page play audio after a first click or key: called then
-            wake() { bus(); if (ctx.state !== 'running') ctx.resume(); },
+            wake() { bus(); if (ctx.state !== 'running') ctx.resume(); readLaugh(); },
             startMusic() {
                 bus(); ctx.resume();
                 if (musicOn) return;
@@ -343,27 +351,13 @@
                 if (music) { const m = music; m.gain.setTargetAtTime(0, ctx.currentTime, 0.15); setTimeout(() => m.disconnect(), 800); music = null; }
             },
             setSfx(value) { sfxOn = value; },
-            // "Ho ho ho!": three deep breaths, a low voice through the two resonances of an open "o"
             hoho() {
-                if (!sfxOn || !ctx || ctx.state !== 'running') return;
-                if (!sfx) sfx = channel();
-                [[0, 138, 0.3], [0.38, 128, 0.3], [0.76, 116, 0.55]].forEach(([at, freq, length]) => {
-                    const t = ctx.currentTime + at, voice = ctx.createOscillator(), g = ctx.createGain();
-                    voice.type = 'sawtooth';
-                    voice.frequency.setValueAtTime(freq * 1.12, t);
-                    voice.frequency.exponentialRampToValueAtTime(freq * 0.82, t + length);
-                    g.gain.setValueAtTime(0.0001, t);
-                    g.gain.exponentialRampToValueAtTime(0.9, t + 0.06);
-                    g.gain.exponentialRampToValueAtTime(0.0001, t + length);
-                    [[430, 1], [820, 0.5]].forEach(([center, level]) => {
-                        const f = ctx.createBiquadFilter(), v = ctx.createGain();
-                        f.type = 'bandpass'; f.frequency.value = center; f.Q.value = 5;
-                        v.gain.value = level;
-                        voice.connect(f); f.connect(v); v.connect(g);
-                    });
-                    g.connect(sfx);
-                    voice.start(t); voice.stop(t + length + 0.05);
-                });
+                if (!sfxOn || !ctx || ctx.state !== 'running' || !laugh) return;
+                const voice = ctx.createBufferSource(), g = ctx.createGain();
+                voice.buffer = laugh;
+                g.gain.value = 1;
+                voice.connect(g); g.connect(ctx.destination);  // straight out: the recording has its own room
+                voice.start();
             },
             // Wrapping paper: short bursts of filtered noise
             rustle() {
@@ -1472,7 +1466,7 @@
         if (on) {
             boostSynced = false;
             setText(boostPill.querySelector('b'), [left > 0 ? T('Tout ×{x} pendant {s} s', 'Everything ×{x} for {s} s', { x: boostX, s: left }) : '',
-                clicks > 0 ? T('Clics ×{x} pendant {s} s', 'Clicks ×{x} for {s} s', { x: clickX, s: clicks }) : ''].filter(Boolean).join(' · '));
+                clicks > 0 ? T('Clics ×{x} pendant {s} s', 'Clicks ×{x} for {s} s', { x: clickX, s: Math.min(60, clicks) }) : ''].filter(Boolean).join(' · '));
         } else if (!boostSynced) {
             boostSynced = true;  // the boost is over: the server gives the normal figures back
             sync(true);
@@ -1528,21 +1522,92 @@
         giftWindow = data.gift_window || giftWindow;
     }
     giftPlan(game);
-    // The lid flies off, light and sparks come out, and what the gift held rises above it
-    function unwrapped(node, g) {
-        const rare = g.kind === 'emoji' || (g.kind === 'minutes' && g.value >= 10);
-        const [rows, text] = g.kind === 'clicks' ? [SPRITES.mittens, T('Frénésie ×{x}', 'Frenzy ×{x}', { x: g.value })]
-            : g.kind === 'emoji' ? [RARE_DEER, T('Renne doré !', 'Golden reindeer!')]
-            : g.kind === 'shared' ? [GIFT, T('Cadeau partagé !', 'Shared gift!')]
-            : [GOLD, T('+{m} min', '+{m} min', { m: g.value })];
-        node.classList.remove('is-shaking');
-        node.classList.add('is-open');
-        node.classList.toggle('is-rare', rare);
-        node.insertAdjacentHTML('beforeend', `<span class="xm-prize">${spriteFit(rows, 44, 'prize', 0)}<b>${HG.esc(text)}</b></span>`);
-        Sound.unwrap(rare);
-        if (reduceMotion || !scene) return;
-        const box = node.getBoundingClientRect(), sbox = scene.getBoundingClientRect();
-        sparks(box.left - sbox.left + box.width / 2, box.top - sbox.top + 20, rare ? 34 : 20);
+    // What a gift holds, told to the member: picture, name, what they get, and what it means
+    const PRIZES = [GOLD, SPRITES.mittens, GIFT, RARE_DEER, SPRITES.sky_hourglass];
+    function prizeOf(g) {
+        const got = T('Flocons : +{n}', 'Snowflakes: +{n}', { n: big(g.gained) });
+        if (g.kind === 'clicks') {
+            return { rows: SPRITES.mittens, look: 'red', name: T('Frénésie', 'Frenzy'), got: T('Clics ×{x} pendant 60 s', 'Clicks ×{x} for 60 s', { x: g.value }),
+                why: T('Clique vite sur le sablier : chaque clic te rapporte {x} fois plus !', 'Click the hourglass fast: each click gives you {x} times more!', { x: g.value }) };
+        }
+        if (g.kind === 'emoji') {
+            return { rows: RARE_DEER, look: 'myth', rare: true, name: T('Renne doré', 'Golden reindeer'), got: T('Émoji rare débloqué', 'Rare emoji unlocked'),
+                why: T('Il t’attend dans les émojis de la discussion. On ne le trouve que dans les cadeaux !', 'It is waiting in the chat emoji. It is only found in gifts!') };
+        }
+        if (g.kind === 'shared') {
+            return { rows: GIFT, look: 'green', name: T('Cadeau partagé', 'Shared gift'), got,
+                why: T('Tu reçois 1 min de ta production, et chaque joueur en ligne reçoit 1 min de la sienne grâce à toi.', 'You get 1 min of your production, and every player online gets 1 min of theirs thanks to you.') };
+        }
+        const jackpot = g.value >= 10;
+        return { rows: jackpot ? SPRITES.sky_hourglass : GOLD, look: jackpot ? 'gold' : 'ice', rare: jackpot, got,
+            name: jackpot ? T('Jackpot !', 'Jackpot!') : g.value >= 5 ? T('Gros cadeau', 'Big gift') : g.value >= 3 ? T('Beau cadeau', 'Nice gift') : T('Petit cadeau', 'Small gift'),
+            why: T('Tu reçois d’un coup ce que ton village produit en {m} min.', 'You get at once what your village makes in {m} min.', { m: g.value }) };
+    }
+    // The gift opens over the whole page: it shakes, the lid flies off, the prizes roll in the light and stop on the
+    // one won, then its name and what it does. answer: promise of the gift the server gave (null: too late)
+    function openChest(answer) {
+        const box = document.createElement('dialog');
+        box.className = 'xm-chest';
+        box.innerHTML = `<p class="xm-chest-top">${HG.esc(T('Cadeau du Père Noël', 'Santa’s gift'))}</p>
+            <div class="xm-chest-stage"><i class="xm-chest-rays"></i><span class="xm-chest-prize"></span>
+                <span class="xm-chest-box"><span class="xm-chest-lid">${sprite(GIFT.slice(0, 5), 12, 'gift', 0)}</span>${sprite(GIFT.slice(5), 12, 'gift', 0)}</span></div>
+            <div class="xm-chest-text" aria-live="polite"><h3></h3><strong></strong><p></p></div>
+            <button type="button" class="xm-chest-ok">${HG.esc(T('Récupérer', 'Collect'))}</button>`;
+        root.appendChild(box);
+        const prize = box.querySelector('.xm-chest-prize'), ok = box.querySelector('.xm-chest-ok');
+        const wait = ms => new Promise(done => setTimeout(done, reduceMotion ? 0 : ms));
+        const show = rows => { prize.innerHTML = spriteFit(rows, 84, 'prize', 0); };
+        const closed = new Promise(done => box.addEventListener('close', done, { once: true }));
+        ok.disabled = true;
+        // Only the button (or Escape) closes it, once the prize is shown: a click meant for the hourglass does not
+        box.addEventListener('cancel', e => { if (ok.disabled) e.preventDefault(); });
+        ok.addEventListener('click', () => box.close());
+        box.showModal();
+        Sound.rustle();
+        (async () => {
+            await wait(800);
+            box.classList.add('is-rolling');
+            Sound.ping(392, 0.14);
+            const delays = [...Array(12).fill(75), 100, 130, 170, 220, 290, 380];
+            for (let i = 0; i < delays.length && !reduceMotion; i++) {
+                show(PRIZES[i % PRIZES.length]);
+                Sound.ping(523 * Math.pow(2, (i % 12) / 12), 0.06);
+                await wait(delays[i]);
+            }
+            const g = await answer;
+            if (!g) {
+                box.close();
+                showToast(T('Trop tard, le cadeau a disparu. Un autre arrive bientôt !', 'Too late, the gift is gone. Another one is coming soon!'), '#2b6cb0', true, 5000);
+                return;
+            }
+            const won = prizeOf(g);
+            show(won.rows);
+            box.querySelector('h3').textContent = won.name;
+            box.querySelector('strong').textContent = won.got;
+            box.querySelector('.xm-chest-text p').textContent = won.why;
+            box.dataset.look = won.look;
+            box.classList.remove('is-rolling');
+            box.classList.add('is-won');
+            box.classList.toggle('is-rare', !!won.rare);
+            Sound.unwrap(won.rare);
+            if (!reduceMotion) {
+                for (let i = 0; i < (won.rare ? 44 : 24); i++) {
+                    const bit = document.createElement('i');
+                    bit.className = 'xm-chest-bit';
+                    bit.style.background = pick(SPARK);
+                    bit.style.setProperty('--dx', later(-230, 230) + 'px');
+                    bit.style.setProperty('--dy', later(-230, -60) + 'px');
+                    bit.style.animationDelay = later(0, 0.25) + 's';
+                    box.querySelector('.xm-chest-stage').appendChild(bit);
+                }
+            }
+            await wait(500);
+            ok.disabled = false;
+            ok.focus({ preventScroll: true });
+            // The frenzy runs: do not keep the member away from the hourglass
+            setTimeout(() => { if (box.open) box.close(); }, g.kind === 'clicks' ? 6000 : 20000);
+        })();
+        return closed.then(() => box.remove());
     }
     // from: height it falls from, in fraction of the scene (none: already on the snow, the sleigh was not seen)
     function giftLand(x, from) {
@@ -1552,7 +1617,7 @@
         node.type = 'button';
         node.className = 'xm-gift' + (from == null ? '' : ' is-falling');
         node.setAttribute('aria-label', T('Ouvrir le cadeau du Père Noël', 'Open Santa’s gift'));
-        node.innerHTML = `<i class="xm-gift-rays"></i><span class="xm-gift-box"><span class="xm-gift-lid">${sprite(GIFT.slice(0, 5), 5, 'gift', 0)}</span>${sprite(GIFT.slice(5), 5, 'gift', 0)}</span>`;
+        node.innerHTML = `<b class="xm-gift-tip">${HG.esc(T('Ouvre-moi !', 'Open me!'))}</b><span class="xm-gift-box">${sprite(GIFT, 5, 'gift', 0)}</span>`;
         node.style.left = x * 100 + '%';
         if (from != null) node.style.setProperty('--drop', Math.round(play.clientHeight * (0.85 - from)) + 'px');
         play.appendChild(node);
@@ -1560,27 +1625,10 @@
         node.addEventListener('click', () => {
             clearTimeout(gone);
             node.disabled = true;
-            node.classList.remove('is-falling');
-            node.classList.add('is-shaking');
-            Sound.rustle();
-            const shaken = new Promise(done => setTimeout(done, reduceMotion ? 0 : 650));
-            queue(() => sendClicks().then(({ data }) => apply(data))
-                .then(() => post('/sablier-enneige/gift', {})))
-                .then(data => shaken.then(() => data))
-                .then(data => {
-                    apply(data);
-                    if (!data || !data.gift) return false;
-                    const g = data.gift;
-                    unwrapped(node, g);
-                    // Once the gift was seen: the message would cover it on a small screen
-                    setTimeout(() => showToast(g.kind === 'clicks' ? T('Cadeau : Frénésie, clics ×{x} pendant 60 s !', 'Gift: Frenzy, clicks ×{x} for 60 s!', { x: g.value })
-                        : g.kind === 'emoji' ? T('Cadeau rare : l’émoji Renne doré pour le chat !', 'Rare gift: the Golden reindeer emoji for the chat!')
-                        : g.kind === 'shared' ? T('Cadeau partagé : 1 min de production pour toi et les joueurs en ligne !', 'Shared gift: 1 min of production for you and the players online!')
-                        : T('Cadeau : {m} min de production, +{n} flocons !', 'Gift: {m} min of production, +{n} snowflakes!', { m: g.value, n: big(g.gained) }), '#ff9b8e', true, 5000), 1800);
-                    return true;
-                })
-                .catch(() => false)
-                .then(opened => setTimeout(() => { node.remove(); giftNode = null; }, opened ? 2800 : 0));
+            const answer = queue(() => sendClicks().then(({ data }) => apply(data)).then(() => post('/sablier-enneige/gift', {})))
+                .then(data => { apply(data); return data && data.gift; }).catch(() => null);
+            node.remove();
+            openChest(answer).then(() => { giftNode = null; });
         });
     }
     setInterval(() => {
@@ -1596,7 +1644,7 @@
     }, 500);
 
     // ---- 11. Secret duos: the server only gives what the member found ----
-    const duoBox = el('xmDuos');
+    const duoBox = el('xmDuosList');
     let duoSeen = null, duoDrawn = '';
     try { duoSeen = JSON.parse(localStorage.getItem('hgXmasDuos') || '[]'); } catch (e) { /* private mode */ }
     if (!Array.isArray(duoSeen)) duoSeen = [];
@@ -1609,15 +1657,15 @@
             + `<span class="xm-duo-pair">${slot(d.have[0])}<i></i>${slot(d.have[1])}</span>`
             + `<span class="xm-item-text"><span class="xm-item-name">${HG.esc(d.name || '???')}</span>`
             + `<span class="xm-item-what">${HG.esc(d.what || (d.hint ? '« ' + d.hint + ' »' : T('Monte des améliorations très haut pour le trouver.', 'Take upgrades very high to find it.')))}</span></span>`
-            + `<span class="xm-item-level">${d.found ? HG.esc(T('Trouvé', 'Found')) : d.have.length + '/2'}</span></div>`).join('');
-        setText(el('xmDuosCount'), T('{n} / {total} trouvés', '{n} / {total} found', { n: list.filter(d => d.found).length, total: list.length }));
+            + `<span class="xm-item-level">${d.found ? HG.esc(T('Complété', 'Completed')) : d.have.length + '/2'}</span></div>`).join('');
+        setText(el('xmDuosCount'), T('{n} / {total} complétés', '{n} / {total} completed', { n: list.filter(d => d.found).length, total: list.length }));
         const fresh = list.filter(d => d.found && !duoSeen.includes(d.key));
         if (!fresh.length) return;
         duoSeen.push(...fresh.map(d => d.key));
         try { localStorage.setItem('hgXmasDuos', JSON.stringify(duoSeen)); } catch (e) { /* private mode */ }
         const wait = game.away ? 7600 : 700;  // after the "while you were away" message
         fresh.forEach((d, i) => setTimeout(() => {
-            showToast(T('Duo secret trouvé : {name} !', 'Secret duo found: {name}!', { name: d.name }), '#c99a2e', false, 5000);
+            showToast(T('Duo secret complété : {name} !', 'Secret duo completed: {name}!', { name: d.name }), '#c99a2e', false, 5000);
             [0, 130, 260, 390].forEach((ms, n) => setTimeout(() => Sound.ping([784, 1047, 1319, 1568][n], 0.12), ms));
         }, wait + i * 5200));
     }

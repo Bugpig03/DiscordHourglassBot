@@ -7335,10 +7335,6 @@
   "Boutique",
   "Shop"
  ],
- "p2101": [
-  "jusqu’au niveau 100",
-  "up to level 100"
- ],
  "p2102": [
   "Bonus",
   "Bonuses"
@@ -7787,25 +7783,9 @@
   "Ouvrir le cadeau du Père Noël",
   "Open Santa’s gift"
  ],
- "p2227": [
-  "Cadeau : {m} min de production, +{n} flocons !",
-  "Gift: {m} min of production, +{n} snowflakes!"
- ],
  "p2228": [
   "Monte des améliorations très haut pour le trouver.",
   "Take upgrades very high to find it."
- ],
- "p2229": [
-  "Trouvé",
-  "Found"
- ],
- "p2230": [
-  "{n} / {total} trouvés",
-  "{n} / {total} found"
- ],
- "p2231": [
-  "Duo secret trouvé : {name} !",
-  "Secret duo found: {name}!"
  ],
  "p2232": [
   "Duo secret",
@@ -7867,14 +7847,6 @@
   "Clics ×{x} pendant {s} s",
   "Clicks ×{x} for {s} s"
  ],
- "p2248": [
-  "Cadeau rare : l’émoji Renne doré pour le chat !",
-  "Rare gift: the Golden reindeer emoji for the chat!"
- ],
- "p2249": [
-  "Cadeau partagé : 1 min de production pour toi et les joueurs en ligne !",
-  "Shared gift: 1 min of production for you and the players online!"
- ],
  "p2250": [
   "Renne doré (cadeau rare)",
   "Golden reindeer (rare gift)"
@@ -7883,24 +7855,108 @@
   "🎁 a partagé un cadeau : 1 min de production pour tous les joueurs en ligne !",
   "🎁 shared a gift: 1 min of production for every player online!"
  ],
- "p2256": [
-  "Frénésie ×{x}",
-  "Frenzy ×{x}"
+ "p2261": [
+  "à monter en niveau",
+  "to level up"
  ],
- "p2257": [
-  "Renne doré !",
-  "Golden reindeer!"
+ "p2262": [
+  "Comment ça marche",
+  "How it works"
  ],
- "p2258": [
-  "Cadeau partagé !",
-  "Shared gift!"
+ "p2265": [
+  "Complété",
+  "Completed"
  ],
- "p2259": [
-  "+{m} min",
-  "+{m} min"
+ "p2266": [
+  "{n} / {total} complétés",
+  "{n} / {total} completed"
  ],
- "p2260": [
-  "Cadeau : Frénésie, clics ×{x} pendant 60 s !",
-  "Gift: Frenzy, clicks ×{x} for 60 s!"
+ "p2267": [
+  "Duo secret complété : {name} !",
+  "Secret duo completed: {name}!"
+ ],
+ "p2268": [
+  "Monte tes améliorations très haut (niveau 75 ou 100) : un indice apparaît ici.",
+  "Take your upgrades very high (level 75 or 100): a hint shows up here."
+ ],
+ "p2269": [
+  "Trouve la deuxième grâce à l’indice, et monte-la aussi.",
+  "Use the hint to find the second one, and take it up too."
+ ],
+ "p2270": [
+  "Duo complété : tu gagnes un bonus permanent et un émoji de chat.",
+  "Duo completed: you get a permanent bonus and a chat emoji."
+ ],
+ "p2272": [
+  "Frénésie",
+  "Frenzy"
+ ],
+ "p2273": [
+  "Clics ×{x} pendant 60 s",
+  "Clicks ×{x} for 60 s"
+ ],
+ "p2274": [
+  "Clique vite sur le sablier : chaque clic te rapporte {x} fois plus !",
+  "Click the hourglass fast: each click gives you {x} times more!"
+ ],
+ "p2275": [
+  "Renne doré",
+  "Golden reindeer"
+ ],
+ "p2276": [
+  "Émoji rare débloqué",
+  "Rare emoji unlocked"
+ ],
+ "p2277": [
+  "Il t’attend dans les émojis de la discussion. On ne le trouve que dans les cadeaux !",
+  "It is waiting in the chat emoji. It is only found in gifts!"
+ ],
+ "p2278": [
+  "Cadeau partagé",
+  "Shared gift"
+ ],
+ "p2279": [
+  "Tu reçois 1 min de ta production, et chaque joueur en ligne reçoit 1 min de la sienne grâce à toi.",
+  "You get 1 min of your production, and every player online gets 1 min of theirs thanks to you."
+ ],
+ "p2280": [
+  "Jackpot !",
+  "Jackpot!"
+ ],
+ "p2281": [
+  "Gros cadeau",
+  "Big gift"
+ ],
+ "p2282": [
+  "Beau cadeau",
+  "Nice gift"
+ ],
+ "p2283": [
+  "Petit cadeau",
+  "Small gift"
+ ],
+ "p2284": [
+  "Tu reçois d’un coup ce que ton village produit en {m} min.",
+  "You get at once what your village makes in {m} min."
+ ],
+ "p2285": [
+  "Cadeau du Père Noël",
+  "Santa’s gift"
+ ],
+ "p2286": [
+  "Récupérer",
+  "Collect"
+ ],
+ "p2287": [
+  "Trop tard, le cadeau a disparu. Un autre arrive bientôt !",
+  "Too late, the gift is gone. Another one is coming soon!"
+ ],
+ "p2288": [
+  "Ouvre-moi !",
+  "Open me!"
+ ],
+ "p2289": [
+  "Flocons : +{n}",
+  "Snowflakes: +{n}"
  ]
 }

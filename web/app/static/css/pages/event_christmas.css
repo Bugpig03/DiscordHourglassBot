@@ -1000,6 +1000,8 @@ html[data-theme="light"] .xm-chat-body { color: var(--ar-fg); }
 @keyframes xm-giant-gain { 0% { opacity: 0; transform: none; } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-46px); } }
 .xm-duos { display: flex; flex-direction: column; gap: 8px; }
 .xm-duos[hidden] { display: none; }
+.xm-tip .is-info { white-space: pre-line; }
+.xm-duos-head { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--ar-muted); font-size: 0.8rem; }
 .xm-duo { display: flex; align-items: center; gap: 12px; padding: 12px; clip-path: var(--cut-s); background: var(--ar-panel-2); box-shadow: inset 3px 0 0 color-mix(in srgb, var(--ar-muted) 40%, transparent); }
 .xm-duo.is-half { box-shadow: inset 3px 0 0 var(--xm-ice); }
 .xm-duo.is-found { background: color-mix(in srgb, var(--xm-gold) 14%, var(--ar-panel-2)); box-shadow: inset 3px 0 0 var(--xm-gold); }
@@ -1008,7 +1010,7 @@ html[data-theme="light"] .xm-chat-body { color: var(--ar-fg); }
 .xm-duo.is-found .xm-duo-pair > i { background: var(--xm-gold); }
 .xm-duo-slot { display: grid; place-items: center; width: 42px; height: 42px; background: rgba(0, 0, 0, 0.3); color: var(--ar-muted); font-family: var(--ar-display); font-size: 1.2rem; }
 .xm-duo.is-found .xm-item-level { color: var(--xm-gold); }
-@media (prefers-reduced-motion: reduce) { .xm-gift, .xm-gift *, .xm-giant i { animation: none !important; } .xm-gift.is-open .xm-gift-lid { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .xm-gift, .xm-gift *, .xm-giant i { animation: none !important; } }
 @media (max-width: 520px) {
     .xm-shop-tabs { flex-basis: 100%; min-width: 0; }
     .xm-shop-tabs button { flex: 1 1 auto; min-width: 0; padding: 6px 14px 6px 10px; font-size: 0.74rem; letter-spacing: 0.02em; }
@@ -1018,23 +1020,49 @@ html[data-theme="light"] .xm-chat-body { color: var(--ar-fg); }
 .xm-chat-msg.is-gift { background: color-mix(in srgb, var(--xm-gold) 14%, transparent); }
 .xm-chat-msg.is-gift .xm-chat-body { color: var(--xm-gold); }
 
-/* Santa's gift is opened: it shakes, the lid flies off in a burst of light, the prize rises */
-.xm-gift:disabled { cursor: default; scale: 1; color: inherit; }
-.xm-gift-lid { position: relative; z-index: 2; display: block; }
-.xm-gift.is-shaking .xm-gift-box { animation: xm-gift-shake 0.65s linear; }
-@keyframes xm-gift-shake { 0%, 100% { transform: none; } 15% { transform: rotate(-6deg); } 30% { transform: rotate(7deg) scale(1.04); } 45% { transform: rotate(-9deg) scale(1.08); }
-    60% { transform: rotate(10deg) scale(1.12); } 75% { transform: rotate(-12deg) scale(1.16); } 90% { transform: scale(1.22, 0.86); } }
-.xm-gift.is-open .xm-gift-box { animation: xm-gift-pop 2.8s ease-out forwards; }
-@keyframes xm-gift-pop { 0% { transform: scale(0.9, 1.2); } 8% { transform: scale(1.15, 0.85); } 16%, 80% { transform: none; opacity: 1; } 100% { transform: scale(0.6); opacity: 0; } }
-.xm-gift.is-open .xm-gift-lid { animation: xm-gift-lid 0.9s cubic-bezier(0.2, 0.7, 0.5, 1) forwards; }
-@keyframes xm-gift-lid { 50% { opacity: 1; } 100% { transform: translate(70px, -130px) rotate(200deg); opacity: 0; } }
-.xm-gift-rays { position: absolute; left: 50%; top: 40%; width: 220px; height: 220px; margin: -110px; opacity: 0; pointer-events: none;
-    background: repeating-conic-gradient(rgba(255, 226, 138, 0.75) 0 12deg, transparent 12deg 30deg);
-    -webkit-mask: radial-gradient(closest-side, #000 20%, transparent); mask: radial-gradient(closest-side, #000 20%, transparent); }
-.xm-gift.is-open .xm-gift-rays { animation: xm-gift-rays 2.6s ease-out forwards; }
-.xm-gift.is-rare .xm-gift-rays { width: 340px; height: 340px; margin: -170px; }
-@keyframes xm-gift-rays { 0% { transform: scale(0.2); opacity: 0; } 12% { transform: scale(1) rotate(10deg); opacity: 1; } 75% { opacity: 0.8; } 100% { transform: scale(1.1) rotate(80deg); opacity: 0; } }
-.xm-prize { position: absolute; left: 50%; bottom: 60%; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none;
-    transform: translate(-50%, -70px); animation: xm-prize 2.8s cubic-bezier(0.2, 1.3, 0.4, 1) forwards; }
-.xm-prize b { padding: 3px 12px; clip-path: var(--slant); background: #1b1b24; color: var(--xm-gold); font-family: var(--ar-display); font-size: 1.05rem; font-weight: 700; white-space: nowrap; }
-@keyframes xm-prize { 0% { transform: translate(-50%, 20px) scale(0.2); opacity: 0; } 18% { transform: translate(-50%, -70px) scale(1); opacity: 1; } 85% { transform: translate(-50%, -78px); opacity: 1; } 100% { transform: translate(-50%, -110px); opacity: 0; } }
+/* Santa's gift on the snow says it can be opened */
+.xm-gift-tip { position: absolute; left: 50%; bottom: 100%; padding: 2px 10px; transform: translateX(-50%); clip-path: var(--slant); background: #fff; color: #a8322a;
+    font-family: var(--ar-display); font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
+/* Opened over the whole page: the gift shakes, the lid flies off, the prizes roll, then what was won and what it does */
+.xm-chest { --look: var(--xm-gold); width: min(440px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 16px); margin: auto; padding: 18px 20px 22px; border: 0; overflow: hidden;
+    clip-path: var(--cut-m); background: radial-gradient(circle at 50% 38%, #24345f, #0d1428 72%); color: #fff; text-align: center; }
+.xm-chest[open] { display: flex; flex-direction: column; align-items: center; animation: xm-chest-in 0.25s ease-out; }
+.xm-chest::backdrop { background: rgba(4, 7, 18, 0.82); }
+.xm-chest[data-look="ice"] { --look: #9fe7ff; }
+.xm-chest[data-look="red"] { --look: #ff8a7e; }
+.xm-chest[data-look="green"] { --look: #6fe0a0; }
+.xm-chest[data-look="myth"] { --look: #ff8ad8; }
+.xm-chest-top { margin: 0; color: #b9c6e2; font-family: var(--ar-display); font-size: 0.8rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.xm-chest-stage { position: relative; width: 100%; height: 270px; flex-shrink: 0; }
+.xm-chest-box { position: absolute; left: 50%; bottom: 8px; width: 132px; margin-left: -66px; transform-origin: 50% 100%; animation: xm-chest-shake 0.8s linear; }
+.xm-chest svg { display: block; }
+.xm-chest-lid { position: relative; z-index: 1; display: block; }
+.xm-chest:is(.is-rolling, .is-won) .xm-chest-lid { animation: xm-chest-lid 0.7s ease-out forwards; }
+.xm-chest-rays { position: absolute; left: 50%; top: 82px; width: 420px; height: 420px; margin: -210px; opacity: 0;
+    background: repeating-conic-gradient(color-mix(in srgb, var(--look) 55%, transparent) 0 12deg, transparent 12deg 30deg);
+    -webkit-mask: radial-gradient(closest-side, #000 15%, transparent); mask: radial-gradient(closest-side, #000 15%, transparent); }
+.xm-chest:is(.is-rolling, .is-won) .xm-chest-rays { opacity: 0.55; animation: xm-chest-turn 14s linear infinite; }
+.xm-chest.is-won .xm-chest-rays { opacity: 1; }
+.xm-chest-prize { position: absolute; left: 50%; top: 40px; display: grid; place-items: center; width: 104px; height: 104px; margin-left: -52px; opacity: 0; }
+.xm-chest:is(.is-rolling, .is-won) .xm-chest-prize { opacity: 1; background: rgba(8, 14, 34, 0.75); box-shadow: 0 0 0 3px var(--look); }
+.xm-chest.is-won .xm-chest-prize { animation: xm-chest-won 0.5s cubic-bezier(0.3, 1.8, 0.5, 1); }
+.xm-chest-bit { position: absolute; left: 50%; top: 150px; width: 7px; height: 7px; opacity: 0; pointer-events: none; animation: xm-chest-bit 1.4s ease-out forwards; }
+.xm-chest-text { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 128px; margin-top: 10px; visibility: hidden; }
+.xm-chest.is-won .xm-chest-text { visibility: visible; animation: xm-chest-in 0.35s ease-out; }
+.xm-chest-text h3 { margin: 0; color: var(--look); font-family: var(--ar-display); font-size: 1.7rem; font-weight: 700; line-height: 1.1; text-transform: uppercase; }
+.xm-chest-text strong { font-family: var(--ar-display); font-size: 1.25rem; }
+.xm-chest-text p { max-width: 34ch; margin: 0; color: #c9d6ee; font-size: 0.95rem; line-height: 1.4; }
+.xm-chest-ok { min-height: 46px; margin-top: 14px; padding: 8px 36px; border: 0; clip-path: var(--slant); background: var(--look); color: #14182a; font-family: var(--ar-display);
+    font-size: 1rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer; }
+.xm-chest-ok:disabled { visibility: hidden; }
+.xm-chest-ok:hover { background: #fff; }
+.xm-chest-ok:focus-visible { outline: 3px solid #fff; outline-offset: -5px; }
+@keyframes xm-chest-in { from { opacity: 0; transform: scale(0.92); } }
+@keyframes xm-chest-shake { 0%, 100% { transform: none; } 15% { transform: rotate(-5deg); } 30% { transform: rotate(6deg); } 45% { transform: rotate(-8deg) scale(1.04); } 60% { transform: rotate(9deg) scale(1.07); }
+    75% { transform: rotate(-10deg) scale(1.1); } 90% { transform: scale(1.15, 0.85); } }
+@keyframes xm-chest-lid { 60% { opacity: 1; } 100% { transform: translate(150px, -190px) rotate(230deg); opacity: 0; } }
+@keyframes xm-chest-turn { to { transform: rotate(360deg); } }
+@keyframes xm-chest-won { from { transform: scale(0.4); } }
+@keyframes xm-chest-bit { 0% { opacity: 1; } 45% { transform: translate(var(--dx), var(--dy)); opacity: 1; } 100% { transform: translate(var(--dx), calc(var(--dy) + 190px)) rotate(200deg); opacity: 0; } }
+@media (max-height: 560px) { .xm-chest { overflow-y: auto; } .xm-chest-stage { height: 215px; } .xm-chest-prize { top: 8px; } .xm-chest-rays { top: 60px; } .xm-chest-text { min-height: 0; } }
+@media (prefers-reduced-motion: reduce) { .xm-chest, .xm-chest * { animation: none !important; } .xm-chest:is(.is-rolling, .is-won) .xm-chest-lid { opacity: 0; } }

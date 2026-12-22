@@ -17,7 +17,8 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/event_christmas.css', v=asset_version('css/pages/event_christmas.css')) }}">
 
 <div class="xm" id="xmRoot" data-status="{{ status }}" data-start="{{ start_iso }}" data-end="{{ end_iso }}" data-growth="{{ growth }}" data-max-level="{{ max_level }}"
-     data-csrf="{{ csrf_token() }}" data-signed="{{ '1' if current_user else '' }}" data-build="{{ build }}">
+     data-csrf="{{ csrf_token() }}" data-signed="{{ '1' if current_user else '' }}" data-build="{{ build }}"
+     data-hoho="{{ url_for('static', filename='sounds/santa_hoho.mp3', v=asset_version('sounds/santa_hoho.mp3')) }}">
     <div class="xm-snow" aria-hidden="true"></div>
 
     <header class="xm-head">
@@ -99,7 +100,7 @@
                     <button type="button" data-buy-mode="max" aria-pressed="false">{{ tr('Max', 'Max') }}</button>
                 </div>
                 <div class="xm-shop-tabs" role="tablist">
-                    <button type="button" class="is-active" role="tab" aria-selected="true" data-shop-tab="levels">{{ tr('Améliorations', 'Upgrades') }}<small>{{ tr('jusqu’au niveau 100', 'up to level 100') }}</small></button>
+                    <button type="button" class="is-active" role="tab" aria-selected="true" data-shop-tab="levels">{{ tr('Améliorations', 'Upgrades') }}<small>{{ tr('à monter en niveau', 'to level up') }}</small></button>
                     <button type="button" role="tab" aria-selected="false" data-shop-tab="bonus">{{ tr('Bonus', 'Bonuses') }}<small>{{ tr('achat unique', 'bought once') }}</small></button>
                     <button type="button" role="tab" aria-selected="false" data-shop-tab="duos">{{ tr('Duos', 'Duos') }}<small id="xmDuosCount"></small></button>
                 </div>
@@ -120,7 +121,12 @@
                     </span>
                 </button>
                 {% endfor %}
-                <div class="xm-duos" id="xmDuos" hidden></div>
+                <div class="xm-duos" id="xmDuos" hidden>
+                    <p class="xm-duos-head">{{ tr('Comment ça marche', 'How it works') }} {{ info('1. ' ~ tr('Monte tes améliorations très haut (niveau 75 ou 100) : un indice apparaît ici.', 'Take your upgrades very high (level 75 or 100): a hint shows up here.')
+                        ~ '\n2. ' ~ tr('Trouve la deuxième grâce à l’indice, et monte-la aussi.', 'Use the hint to find the second one, and take it up too.')
+                        ~ '\n3. ' ~ tr('Duo complété : tu gagnes un bonus permanent et un émoji de chat.', 'Duo completed: you get a permanent bonus and a chat emoji.')) }}</p>
+                    <div class="xm-duos" id="xmDuosList"></div>
+                </div>
             </div>
         </section>
     </div>
