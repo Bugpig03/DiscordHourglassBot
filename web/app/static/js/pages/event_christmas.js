@@ -1196,16 +1196,25 @@
         render();
     });
 
+    const buying = new Map();  // purchases on their way, by upgrade
     items.forEach(item => item.addEventListener('click', () => {
         if (item.disabled) return;
-        item.disabled = true;
+        const key = item.dataset.key, once = item.classList.contains('is-once');
+        const amount = once ? 1 : buyMode === 'max' ? 'max' : Number(buyMode);
+        // The button stays active while the server answers, so that purchases can follow each other: a few wait their
+        // turn (a single one for "Max" and for what is bought once)
+        const waiting = buying.get(key) || 0;
+        if (waiting >= (once || amount === 'max' ? 1 : 4)) return;
+        buying.set(key, waiting + 1);
         // Pending clicks first, so the server counts them before the purchase
-        const amount = item.classList.contains('is-once') ? 1 : buyMode === 'max' ? 'max' : Number(buyMode);
-        queue(() => sendClicks().then(({ data }) => apply(data))
-            .then(() => post('/sablier-enneige/buy', { key: item.dataset.key, amount })))
+        queue(() => (pending ? sendClicks().then(({ data }) => apply(data)) : Promise.resolve())
+            .then(() => (waiting && plan(key, game.levels[key] || 0, game.costs[key], shown().flakes, once).price > shown().flakes ? null
+                : post('/sablier-enneige/buy', { key, amount }))))
+            .finally(() => { buying.set(key, buying.get(key) - 1); })
             .then(data => {
-                apply.fresh = item.dataset.key;
+                if (data) apply.fresh = key;
                 apply(data);
+                if (tipItem === item) tipShow(item);  // the figures of the next one, at once
                 if (data && !data.error) {
                     Sound.ping(1047, 0.12);
                     setTimeout(() => Sound.ping(1568, 0.1), 120);
@@ -2537,10 +2546,15 @@
         item.addEventListener('mouseenter', () => tipShow(item));
         item.addEventListener('mouseleave', tipHide);
         item.addEventListener('focus', () => tipShow(item));
-        item.addEventListener('blur', tipHide);
+        // A button that gets disabled (not enough snowflakes left) loses the focus: the mouse is still on it
+        item.addEventListener('blur', () => { if (!item.matches(':hover')) tipHide(); });
     });
     document.querySelector('.xm-shop-list')?.addEventListener('scroll', tipHide, { passive: true });
-    setInterval(() => { if (tipItem) { tip.innerHTML = tipHtml(tipItem); tipPlace(); } }, 400);
+    setInterval(() => {
+        // Left while it was disabled: some browsers say nothing
+        if (tipItem?.dataset.key && !tipItem.matches(':hover') && document.activeElement !== tipItem) tipHide();
+        if (tipItem) { tip.innerHTML = tipHtml(tipItem); tipPlace(); }
+    }, 400);
 
     // ---- Chat: messages of the players, with the pixel emoji each one unlocked (:key: and :key.N: for a tier) ----
     (() => {
