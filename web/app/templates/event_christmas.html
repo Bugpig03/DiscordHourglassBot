@@ -74,6 +74,8 @@
                 <div class="xm-scene-ground"></div>
                 <p class="xm-scene-empty">{{ tr('Tes achats apparaîtront ici.', 'What you buy will show up here.') }}</p>
             </div>
+            {# In front of the hourglass: what the member holds or throws, and the speech bubbles #}
+            <div class="xm-front" id="xmFront" aria-hidden="true"></div>
             <div class="xm-lights" aria-hidden="true">{% for i in range(18) %}<i></i>{% endfor %}</div>
             <div class="xm-figures">
                 <div class="xm-flakes"><span id="xmFlakes">0</span><small>{{ tr('flocons', 'snowflakes') }}</small></div>

@@ -491,7 +491,7 @@ html[data-theme="light"] .xm-scene { background: linear-gradient(180deg, #5f86c2
 /* ================================================================ v3: the village is the background of the whole game */
 .xm-play { min-height: 700px; padding-bottom: 160px; background: #0a1533; }
 .xm-play > .xm-scene { position: absolute; inset: 0; width: auto; height: auto; clip-path: none; z-index: 0; }
-.xm-play > :not(.xm-scene):not(.xm-lights):not(.xm-golden):not(.xm-gift):not(.xm-chest):not(.xm-bear) { position: relative; z-index: 5; }
+.xm-play > :not(.xm-scene):not(.xm-lights):not(.xm-golden):not(.xm-gift):not(.xm-chest):not(.xm-bear):not(.xm-front) { position: relative; z-index: 5; }
 .xm-play .xm-lights { z-index: 6; }
 .xm-play .xm-scene-ground { height: 136px; }
 .xm-play .xm-thing.l-back { bottom: 76px; }
@@ -692,7 +692,7 @@ html[data-theme="light"] .xm-mountains { opacity: 0.35; }
 .xm-scene[data-time="day"] .xm-scene-sky { opacity: 0.15; }
 .xm-scene[data-time="dawn"] .xm-scene-sky, .xm-scene[data-time="dusk"] .xm-scene-sky { opacity: 0.5; }
 .xm-scene[data-time="day"] .xm-mountains { opacity: 0.45; filter: brightness(1.6); }
-.xm-celestial { position: absolute; top: 150px; left: 24%; z-index: 1; pointer-events: none; filter: drop-shadow(0 0 14px rgba(255, 240, 200, 0.55)); }
+.xm-celestial { position: absolute; top: 150px; left: 24%; z-index: 1; filter: drop-shadow(0 0 14px rgba(255, 240, 200, 0.55)); }
 .xm-celestial svg { display: block; }
 .xm-scene[data-time="day"] .xm-celestial, .xm-scene[data-time="dawn"] .xm-celestial { left: auto; right: 24%; filter: drop-shadow(0 0 18px rgba(255, 210, 120, 0.8)); }
 /* Lit windows glow at dusk and at night */
@@ -724,7 +724,7 @@ html[data-theme="light"] .xm-mountains { opacity: 0.35; }
 @keyframes xm-gust-r { 20%, 70% { transform: skewX(-9deg); } 45% { transform: skewX(-5deg); } }
 @keyframes xm-gust-l { 20%, 70% { transform: skewX(9deg); } 45% { transform: skewX(5deg); } }
 /* 7. Santa and his reindeer */
-.xm-santa { position: absolute; left: 0; z-index: 65; pointer-events: none; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.35)); }
+.xm-santa { position: absolute; left: 0; z-index: 65; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.35)); }
 .xm-santa svg { display: block; }
 .xm-santa::after { content: ""; position: absolute; right: 100%; top: 60%; width: 120px; height: 4px; background: linear-gradient(90deg, transparent, rgba(245, 197, 66, 0.9)); }
 .xm-santa-say { position: absolute; left: 6px; bottom: 100%; margin-bottom: 4px; padding: 2px 8px; background: #fff; color: #a8322a; font-family: var(--ar-display);
@@ -751,7 +751,7 @@ html[data-theme="light"] .xm-mountains { opacity: 0.35; }
     content: ""; position: absolute; inset: 20% 0 0; z-index: -1; display: block; background: radial-gradient(closest-side, rgba(255, 200, 90, 0.45), transparent); animation: none;
 }
 /* The glow of the tiers is in the pictures too; the sprites stay crisp, the margin around them holds the glow */
-.xm-scene .xm-thing .xm-px { filter: none !important; image-rendering: auto; }
+:is(.xm-scene, .xm-front) .xm-thing .xm-px { filter: none !important; image-rendering: auto; }
 .xm-thing:not(.l-fly):not(.l-sky):not(.l-line):not(.l-bell) { margin-bottom: -6px; }
 
 /* ================================================================ v10: golden boost, sprites that react to a click */
@@ -906,7 +906,10 @@ html[data-theme="light"] .xm-goal-bar { background: rgba(0, 0, 0, 0.08); }
 .xm-chat-empty { margin: auto; padding: 0 20px; color: var(--ar-muted); text-align: center; }
 .xm-chat-msg { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: 9px; margin-top: 8px; padding: 3px 26px 3px 8px; }
 .xm-chat-msg.is-run, .xm-chat-msg.is-run-lost { margin-top: 0; }
-.xm-chat-msg:first-child { margin-top: 0; }
+.xm-chat-msg:first-child, .xm-chat-day + .xm-chat-msg { margin-top: 0; }
+.xm-chat-day { display: flex; align-items: center; gap: 10px; margin: 12px 8px 6px; color: var(--ar-muted); font-family: var(--ar-display); font-size: 0.7rem; font-weight: 600; }
+.xm-chat-day:first-child { margin-top: 2px; }
+.xm-chat-day::before, .xm-chat-day::after { content: ""; flex: 1; height: 1px; background: currentColor; opacity: 0.3; }
 .xm-chat-msg:hover { background: var(--ar-panel-2); }
 .xm-chat-msg.is-me { box-shadow: inset 2px 0 0 var(--xm-ice); }
 .xm-chat-msg img { grid-row: span 2; width: 24px; height: 24px; border-radius: 50%; object-fit: cover; margin-top: 1px; }
@@ -1069,12 +1072,28 @@ html[data-theme="light"] .xm-chat-body { color: var(--ar-fg); }
 @media (prefers-reduced-motion: reduce) { .xm-chest, .xm-chest * { animation: none !important; } .xm-chest:is(.is-rolling, .is-won) .xm-chest-lid { opacity: 0; } }
 
 /* ================================================================ v14: toys, and the potato mode */
-/* Elves, snowmen and firs can be picked up and thrown */
+/* Elves, snowmen, firs and houses can be picked up and thrown */
 .xm-scene { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.xm-scene :is([data-thing="elf"], [data-thing="snowman"], [data-thing="fir_tree"]) { cursor: grab; }
+.xm-scene :is([data-thing="elf"], [data-thing="snowman"], [data-thing="fir_tree"], [data-thing="workshop"]) { cursor: grab; }
 .xm-scene.is-holding, .xm-scene.is-holding * { cursor: grabbing; }
-.xm-scene .xm-thing.is-held { animation: none; will-change: translate; pointer-events: none; }
-.xm-scene .xm-thing.is-held:not(.is-calm) .xm-px { animation-duration: 0.16s; }
+.xm-scene .xm-thing.is-held { animation: none; visibility: hidden; pointer-events: none; }
+/* What is held or in the air is a copy, drawn in front of the hourglass; the real one waits, hidden, in the village */
+.xm-front { position: absolute; inset: 0; z-index: 8; overflow: hidden; contain: layout paint style; pointer-events: none; }
+.xm-front .xm-thing { left: 0; bottom: 0; animation: none; will-change: translate; }
+.xm-front .xm-thing:not(.is-calm) .xm-px { animation-duration: 0.16s; }
+.xm-front .xm-chute { animation: none; }
+.xm-heart { position: absolute; color: #ff6b8b; font-size: 1.1rem; line-height: 1; text-shadow: 0 0 2px #1b1b24, 0 1px 0 #1b1b24; animation: xm-heart 1.2s ease-out forwards; }
+@keyframes xm-heart { from { opacity: 0; scale: 0.4; } 25% { opacity: 1; scale: 1.1; } to { opacity: 0; translate: var(--dx) -64px; } }
+.xm-santa, .xm-celestial { cursor: pointer; }
+/* The sky can be played with too: the figures over it let the mouse through */
+.xm-play .xm-figures { pointer-events: none; }
+.xm-play .xm-figures [title] { pointer-events: auto; }
+.xm-scene .xm-thing:is(.l-sky, .l-fly, .l-line, .l-bell) { cursor: grab; }
+.xm-trail { position: absolute; width: 5px; height: 5px; margin: -2px 0 0 -2px; background: var(--c, #f5c542); animation: xm-trail 0.7s linear forwards; }
+@keyframes xm-trail { to { opacity: 0; scale: 0.2; translate: 0 14px; } }
+/* Stars brushed one after the other: a line links them, a constellation of the member */
+.xm-link { position: absolute; z-index: 2; height: 2px; transform-origin: 0 50%; pointer-events: none; background: repeating-linear-gradient(90deg, #dff1ff 0 6px, transparent 6px 10px); animation: xm-link 3s ease-out forwards; }
+@keyframes xm-link { from { opacity: 0; clip-path: inset(0 100% 0 0); } 12% { opacity: 1; clip-path: inset(0); } 65% { opacity: 0.9; } to { opacity: 0; } }
 .xm-scene .xm-thing.is-inside { visibility: hidden; animation-play-state: paused; }
 /* The divine elf: seated at the back, behind the firs; its legs swing (two pictures in turn) */
 .xm-scene .xm-thing.l-throne { left: 17%; bottom: calc(var(--xm-ground, 260px) * 0.86); z-index: 5; transform: translateX(-50%) scale(var(--grow, 1)); }

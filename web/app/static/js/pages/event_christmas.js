@@ -782,7 +782,7 @@
     };
     // Same thing for any depth of the ground (a sprite the member moved)
     const depthAt = (f, key) => ({ bottom: f, scale: 0.6 + (0.854 - f) * 0.597, z: Math.round(10 + (0.854 - f) * 53) + (ORDER[key] || 0) });
-    let moved = {};  // snowmen and firs the member moved: key + number -> [left in %, depth]
+    let moved = {};  // what the member moved: key + number -> [left in %, depth on the ground, or top in % in the sky]
     try { moved = JSON.parse(localStorage.getItem('hgXmasMoved') || '{}') || {}; } catch (e) { /* private mode */ }
     function placeThing(thing, key, i, spot, level) {
         thing.dataset.n = i;
@@ -827,8 +827,9 @@
             thing.style.animationDelay = (-i * 4) + 's';
         } else if (spot.layer === 'sky') {
             const x = rand(key, i, 'x') * 100;
-            thing.style.left = (x > 36 && x < 64 ? (x < 50 ? x - 16 : x + 16) : x) + '%';
-            thing.style.top = (4 + rand(key, i, 'y') * 34) + '%';
+            const put = moved[key + i];  // where the member put it, else its own spot
+            thing.style.left = (put ? put[0] : x > 36 && x < 64 ? (x < 50 ? x - 16 : x + 16) : x) + '%';
+            thing.style.top = (put ? put[1] : 4 + rand(key, i, 'y') * 34) + '%';
             thing.style.setProperty('--k', 0.6 + rand(key, i, 's') * 0.6);
             thing.style.animationDelay = (-rand(key, i, 'a') * 3) + 's';
         } else {
@@ -1288,6 +1289,10 @@
     const pen = snowCv.getContext && snowCv.getContext('2d');
     const flakes = [];
     let wind = 0, windTarget = 0, snowRun = false;
+    // Toy held with the mouse (section 12). While it is an hourglass of the sky, the snow falls upwards
+    let grip = null, flow = 1;
+    const HOURGLASSES = ['sky_hourglass', 'cosmic_hourglass'];
+    const mouse = { x: 0, y: 0, vx: 0, vy: 0 };  // over the game: it pushes the falling snow (section 13)
     function snowSize() { snowCv.width = scene.clientWidth; snowCv.height = scene.clientHeight; }
     function snowWanted() { return Math.round(Math.min(260, 25 + 30 * Math.log10(1 + (game.per_second || 0)))); }
     function newFlake(top) {
@@ -1303,9 +1308,18 @@
         wind += (windTarget - wind) * 0.03;
         pen.clearRect(0, 0, snowCv.width, snowCv.height);
         pen.fillStyle = '#ffffff';
+        mouse.vx *= 0.86;
+        mouse.vy *= 0.86;
+        const pushes = Math.abs(mouse.vx) + Math.abs(mouse.vy) > 0.5;
+        flow += ((grip && grip.toy && HOURGLASSES.includes(grip.toy.key) ? -2 : 1) - flow) * 0.06;
         for (const f of flakes) {
+            if (pushes) {
+                const near = 1 - Math.hypot(f.x - mouse.x, f.y - mouse.y) / 90;
+                if (near > 0) { f.x += mouse.vx * near; f.y += mouse.vy * near; }
+            }
             f.sway += 0.02;
-            f.y += f.v;
+            f.y += f.v * flow;
+            if (flow < 0 && f.y < -8) f.y = snowCv.height + 4;
             f.x += Math.sin(f.sway) * 0.35 + wind * (0.6 + f.s * 0.2);
             if (f.y > snowCv.height + 6) Object.assign(f, newFlake(true));
             if (f.x > snowCv.width + 8) f.x = -6; else if (f.x < -8) f.x = snowCv.width + 6;
@@ -1458,12 +1472,13 @@
     })(true);
 
     // ---- 8. Snowball fights between the elves ----
-    function smallPuff(x, y) {
+    const front = el('xmFront');
+    function smallPuff(x, y, layer) {
         const puff = document.createElement('i');
         puff.className = 'xm-puff is-small';
         puff.style.left = x + 'px';
         puff.style.top = y + 'px';
-        scene.appendChild(puff);
+        (layer || scene).appendChild(puff);
         setTimeout(() => puff.remove(), 600);
     }
     function tossBall(x0, y0, x1, y1, ms, hit) {
@@ -1909,7 +1924,7 @@
         b.textContent = text;
         b.style.left = x + 'px';
         b.style.top = y + 'px';
-        scene.appendChild(b);
+        front.appendChild(b);
         setTimeout(() => b.remove(), 1300);
     }
     const POKE = {
@@ -1940,11 +1955,19 @@
         scene.addEventListener('click', e => {
             if (justDropped) return;
             const thing = e.target.closest('.xm-thing');
+            const santa = e.target.closest('.xm-santa');
+            if (e.target.closest('.xm-celestial')) { pokeSky(); return; }
             if (!thing && !reduceMotion && thrown < 6) {  // nothing there: a snowball lands on the spot
                 const s = scene.getBoundingClientRect();
-                const x = e.clientX - s.left, y = e.clientY - s.top;
+                // Santa flies on while the ball is in the air: thrown a little ahead of him
+                const x = e.clientX - s.left + (santa ? s.width * 0.047 : 0), y = e.clientY - s.top;
                 thrown += 1;
-                tossBall(s.width * later(0.3, 0.7), s.height, x, y, 420, () => { thrown -= 1; Sound.ping(440, 0.04); });
+                tossBall(s.width * later(0.3, 0.7), s.height, x, y, 420, () => {
+                    thrown -= 1;
+                    Sound.ping(440, 0.04);
+                    if (santa) santaHit(santa);
+                    else if (!lite && y < s.height - groundHeight() - 20) firework(x, y);
+                });
                 return;
             }
             if (!thing || thing.dataset.poked) return;
@@ -1971,45 +1994,69 @@
         });
     }
 
-    // ---- 12. Toys: the elves, the snowmen and the firs can be picked up, carried, dropped and thrown (just for fun).
+    // ---- 12. Toys: the elves, the snowmen, the firs and the houses can be picked up, carried, dropped and thrown (just for fun).
     // Mouse: press and move. Touch: hold a moment, so that a swipe still scrolls the page. One loop, running only while
     // something is held or in the air ----
-    const TOYS = { elf: 0.5, snowman: 0.3, fir_tree: 0.12 };  // how much each one bounces
+    const TOYS = { elf: 0.5, snowman: 0.3, fir_tree: 0.12, workshop: 0.15 };
+    // In the sky, nothing falls: what is thrown glides (drag: how fast it slows down) and stays where it stops; what hangs
+    // from a line springs back to its place
+    const SKY = { north_star: 1.5, comet: 0.55, sky_hourglass: 2, cosmic_hourglass: 2, winter_heart: 2.2, sleigh: 1.8 };
+    const HUNG = ['bells', 'mittens', 'santa_gloves'];
+    const TRAIL = { north_star: ['#f5c542', '#fff3c4'], comet: ['#9fe7ff', '#ffffff', '#6fb6ff'], winter_heart: ['#ff8ad8', '#9fe7ff'], sleigh: ['#f5c542', '#ffffff'] };
+    const CHIME = { north_star: 1568, comet: 1319, winter_heart: 1047, sleigh: 784, bells: 2093 };  // how much each one bounces
     const GRAB = {
         elf: [T('Hé, pose-moi !', 'Hey, put me down!'), T('Je vole !', 'I’m flying!'), T('Wouhou !', 'Woohoo!')],
         snowman: [T('Doucement !', 'Easy!'), T('J’ai le vertige !', 'I’m dizzy!')],
         fir_tree: [T('Mes racines !', 'My roots!')],
+        north_star: [T('Fais un vœu !', 'Make a wish!')],
+        comet: [T('Accroche-toi !', 'Hold on!')],
+        sky_hourglass: [T('Le temps recule !', 'Time runs backwards!')],
+        cosmic_hourglass: [T('Le temps recule !', 'Time runs backwards!')],
+        sleigh: [T('Qui conduit ?', 'Who is driving?')],
+        workshop: [T('On déménage ?', 'Are we moving?'), T('Ma vaisselle !', 'My dishes!')],
     };
     const LANDED = [T('Encore !', 'Again!'), T('Ouille !', 'Ouch!'), T('Même pas mal !', 'Didn’t hurt!')];
     const toys = new Map();
-    let grip = null, toysAt = 0, justDropped = false, everHeld = false;
+    let toysAt = 0, justDropped = false, everHeld = false;
     try { everHeld = localStorage.getItem('hgXmasToy') === '1'; } catch (e) { /* private mode */ }
     const between = (n, min, max) => Math.min(max, Math.max(min, n));
     const groundHeight = () => scene.querySelector('.xm-scene-ground').offsetHeight;
     function hold() {
         const { thing, id } = grip, key = thing.dataset.thing;
+        // Measured at rest, not in the middle of a jump
+        thing.getAnimations().forEach(move => { if (!move.animationName) move.finish(); });
         const s = scene.getBoundingClientRect(), box = thing.getBoundingClientRect();
-        const t = toys.get(thing) || { thing, key, px: thing.querySelector('.xm-px'), a: 0 };
-        // x: middle, y: height above the bottom of the scene (6: margin of the sprites)
-        Object.assign(t, { x: box.left - s.left + box.width / 2, y: s.bottom - box.bottom + 6, vx: 0, vy: 0, held: true, hits: 0, onto: null,
+        // A copy is carried in front of the hourglass, the real one stays hidden in the village until it lands
+        const node = thing.cloneNode(true);
+        const t = { thing, node, key, px: node.querySelector('.xm-px'), a: 0 };
+        t.drag = SKY[key];
+        t.hung = HUNG.includes(key);
+        t.sky = t.hung || t.drag != null;
+        // x: middle, y: height above the bottom of the scene (6: margin of the sprites of the ground)
+        Object.assign(t, { x: box.left - s.left + box.width / 2, y: s.bottom - box.bottom + (t.sky ? 0 : 6), vx: 0, vy: 0, held: true, hits: 0, onto: null,
             w: s.width, h: s.height, ground: groundHeight(), tall: box.height });
         t.floor = between(t.y, t.ground * 0.05, t.ground * 0.854);
-        t.dx = grip.x - s.left - t.x;
-        t.dy = s.bottom - grip.y - t.y;
+        t.from = t.floor;
+        t.home = [t.x, t.y];
+        t.dx = grip.x0 - s.left - t.x;
+        t.dy = s.bottom - grip.y0 - t.y;
         grip.toy = t;
         toys.set(thing, t);
         thing.classList.add('is-held');
-        Object.assign(thing.style, { left: '0', bottom: '0', zIndex: 65 });
+        node.removeAttribute('data-thing');
+        Object.assign(node.style, { left: '0', top: 'auto', bottom: '0', zIndex: 1 });
+        front.appendChild(node);
         drawToy(t);
         scene.classList.add('is-holding');
         try { scene.setPointerCapture(id); } catch (e) { /* pointer already gone */ }
         if (!everHeld) { everHeld = true; try { localStorage.setItem('hgXmasToy', '1'); } catch (e) { /* private mode */ } }
-        if (Math.random() < 0.7) bubble(t.x, t.h - t.y - t.tall, pick(GRAB[key]));
-        Sound.ping(988, 0.06);
+        if (GRAB[key] && Math.random() < 0.7) bubble(t.x, t.h - t.y - t.tall, pick(GRAB[key]));
+        if (key === 'winter_heart') hearts(t.x, t.h - t.y - t.tall / 2, lite ? 3 : 7);
+        Sound.ping(CHIME[key] || 988, 0.06);
         if (!toysAt) { toysAt = performance.now(); requestAnimationFrame(toysFrame); }
     }
     function drawToy(t) {
-        t.thing.style.translate = `${t.x.toFixed(1)}px ${(-t.y).toFixed(1)}px`;
+        t.node.style.translate = `${t.x.toFixed(1)}px ${(-t.y).toFixed(1)}px`;
         if (t.px) t.px.style.rotate = t.a.toFixed(1) + 'deg';
     }
     function toysFrame(now) {
@@ -2024,18 +2071,27 @@
                 t.x = x;
                 t.y = y;
                 t.a += (between(t.vx * 0.04, -40, 40) - t.a) * 0.2;
-                // Held over the snow: it will stand right there. Held in the air: it falls back at the same depth
-                if (y <= t.ground * 0.854) {
+                // Held over the snow: it will stand right there. Let go in the air: it falls back at the depth it came from
+                if (t.sky) trail(t, now);
+                else if (y <= t.ground * 0.854) {
                     t.floor = y;
-                    t.thing.style.setProperty('--k', depthAt(y / t.ground, t.key).scale.toFixed(2));
+                    t.node.style.setProperty('--k', depthAt(y / t.ground, t.key).scale.toFixed(2));
                 }
+            } else if (t.sky) {
+                if (glide(t, dt, now)) { settleSky(t); return; }
             } else {
                 t.vy -= 2200 * dt;
+                if (t.chute) {  // an elf let go from high up comes down slowly
+                    t.vy = Math.max(t.vy, -150);
+                    t.vx = Math.sin(now / 420) * 45;
+                    t.a = -t.vx * 0.2;
+                }
                 t.x += t.vx * dt;
                 t.y += t.vy * dt;
                 if (t.x < 8 || t.x > t.w - 8) { t.x = between(t.x, 8, t.w - 8); t.vx *= -0.6; }
                 if (t.y > t.h - 20) { t.y = t.h - 20; t.vy = Math.min(0, t.vy); }
-                if (t.key !== 'fir_tree') t.a += between(t.vx * 0.9, -700, 700) * dt;
+                bump(t);
+                if ((t.key === 'elf' || t.key === 'snowman') && !t.chute) t.a += between(t.vx * 0.9, -700, 700) * dt;
                 if (t.y <= t.floor && t.vy <= 0) {
                     const hit = -t.vy;
                     t.y = t.floor;
@@ -2048,6 +2104,85 @@
             drawToy(t);
         });
         if (toys.size) requestAnimationFrame(toysFrame); else toysAt = 0;
+    }
+    // One step of what floats; true once it has stopped
+    function glide(t, dt, now) {
+        if (t.hung) {  // on a spring
+            t.vx += ((t.home[0] - t.x) * 190 - t.vx * 7) * dt;
+            t.vy += ((t.home[1] - t.y) * 190 - t.vy * 7) * dt;
+            t.x += t.vx * dt;
+            t.y += t.vy * dt;
+            t.a = between(t.vx * 0.05, -40, 40);
+            return Math.hypot(t.vx, t.vy) < 25 && Math.hypot(t.x - t.home[0], t.y - t.home[1]) < 2;
+        }
+        const slow = Math.exp(-t.drag * dt), low = t.ground + 24;
+        t.vx *= slow;
+        t.vy *= slow;
+        if (t.y < low) t.vy += 1400 * dt;  // too low: it floats back up to the sky
+        t.x += t.vx * dt;
+        t.y += t.vy * dt;
+        if (t.key === 'comet') {  // goes round: out on one side, back on the other
+            if (t.x > t.w + 40) t.x = -40; else if (t.x < -40) t.x = t.w + 40;
+        } else {
+            if (t.x < 14 || t.x > t.w - 14) { t.x = between(t.x, 14, t.w - 14); t.vx *= -0.7; }
+            bump(t);
+        }
+        if (t.y > t.h - t.tall - 8) { t.y = t.h - t.tall - 8; t.vy *= -0.6; }
+        const speed = Math.hypot(t.vx, t.vy);
+        if (t.key === 'north_star' && speed > 150) t.a += between(t.vx * 0.9, -700, 700) * dt;
+        else if (t.key === 'north_star') t.a += (Math.round(t.a / 360) * 360 - t.a) * Math.min(1, 6 * dt);
+        else t.a = between(t.vx * 0.04, -30, 30);
+        trail(t, now);
+        return speed < 22 && t.y >= low && t.x > 0 && t.x < t.w && Math.abs(t.a - Math.round(t.a / 360) * 360) < 4;
+    }
+    function trail(t, now) {
+        if (lite || !TRAIL[t.key] || now - (t.trailAt || 0) < 28 || Math.hypot(t.vx, t.vy) < 160) return;
+        t.trailAt = now;
+        const bit = document.createElement('i');
+        bit.className = 'xm-trail';
+        bit.style.left = t.x + later(-6, 6) + 'px';
+        bit.style.top = t.h - t.y - t.tall / 2 + later(-6, 6) + 'px';
+        bit.style.setProperty('--c', pick(TRAIL[t.key]));
+        front.prepend(bit);
+        setTimeout(() => bit.remove(), 700);
+    }
+    // Back in the sky: it stays there (kept on this device), a sleigh drives on from there, what hangs is home
+    function settleSky(t) {
+        const { thing, key } = t;
+        toys.delete(thing);
+        t.node.remove();
+        const top = +((t.h - t.y - thing.offsetHeight) / t.h * 100).toFixed(2);
+        thing.classList.remove('is-held');
+        if (t.hung) return;
+        thing.style.top = top + '%';
+        if (key === 'sleigh') {  // its ride goes from -15 % to 115 % of the scene
+            thing.style.animationDelay = -parseFloat(thing.style.getPropertyValue('--dur')) * ((t.x - thing.offsetWidth / 2) / t.w + 0.15) / 1.3 + 's';
+            return;
+        }
+        const left = +(t.x / t.w * 100).toFixed(2);
+        thing.style.left = left + '%';
+        moved[key + thing.dataset.n] = [left, top];
+        try { localStorage.setItem('hgXmasMoved', JSON.stringify(moved)); } catch (e) { /* private mode */ }
+    }
+    // Thrown at the hourglass, it bounces off it (nothing is earned: it is not a click)
+    function overGlass(t) {
+        const y = t.h - t.y - t.tall / 2;
+        return t.glass && t.x > t.glass.left && t.x < t.glass.right && y > t.glass.top && y < t.glass.bottom;
+    }
+    function bump(t) {
+        const over = overGlass(t);
+        if (over && !t.over && Math.hypot(t.vx, t.vy) > 300) {
+            const side = Math.min(Math.abs(t.x - t.glass.left), Math.abs(t.x - t.glass.right));
+            const top = Math.abs(t.h - t.y - t.tall / 2 - t.glass.top);
+            if (side < top) { t.x = t.vx > 0 ? t.glass.left : t.glass.right; t.vx *= -0.6; } else { t.y += t.vy < 0 ? 6 : -6; t.vy *= -0.5; }
+            hit();
+            smallPuff(t.x, t.h - t.y - t.tall / 2, front);
+            Sound.ping(523, 0.08);
+            if (t.key === 'elf' && !t.boing) { t.boing = true; bubble(t.x, t.h - t.y - t.tall, T('Boing !', 'Boing!')); }
+            t.over = overGlass(t);
+            return;
+        }
+        t.over = over;
     }
     // First touch of the snow: a puff, the neighbours jump, a snowman thrown too hard breaks and gets back up
     function landToy(t, hit) {
@@ -2065,16 +2200,25 @@
         ofKind('elf').filter(elf => elf !== t.thing && !toys.has(elf)).map(elf => [elf, elf.getBoundingClientRect()])
             .filter(([, b]) => Math.abs(b.left - s.left + b.width / 2 - t.x) < 100 && Math.abs(b.bottom - s.top - top) < 70).slice(0, 6)
             .forEach(([elf]) => nudge(elf, [{ transform: 'translateY(0)' }, { transform: 'translateY(-16px)' }, { transform: 'translateY(0)' }], 360));
+        // The snowmen around fall like pins, then get back up
+        const pins = ofKind('snowman').filter(man => man !== t.thing && !toys.has(man)).map(man => [man, man.getBoundingClientRect()])
+            .map(([man, b]) => [man, b.left - s.left + b.width / 2 - t.x, b.bottom - s.top - top])
+            .filter(([, dx, dy]) => Math.abs(dx) < 90 && Math.abs(dy) < 50).slice(0, 8);
+        pins.forEach(([man, dx]) => {
+            const lie = `rotate(${dx < 0 ? -84 : 84}deg)`;
+            nudge(man, [{ transform: 'rotate(0)' }, { transform: lie, offset: 0.18 }, { transform: lie, offset: 0.65 }, { transform: 'rotate(0)' }], 1700, 'ease-in-out');
+        });
+        if (pins.length >= 3) bubble(t.x, top - 40, T('Strike !', 'Strike!'));
     }
     // Back in the village: a snowman or a fir stays there (kept on this device), an elf walks on from there
     function settleToy(t) {
         const { thing, key } = t, f = between(t.floor / t.ground, 0.05, 0.854), spot = depthAt(f, key);
+        const px = thing.querySelector('.xm-px');
         toys.delete(thing);
+        t.node.remove();
         thing.classList.remove('is-held');
-        thing.style.translate = '';
         thing.style.zIndex = spot.z;
         thing.style.setProperty('--k', spot.scale.toFixed(2));
-        if (t.px) t.px.style.rotate = '';
         if (key === 'elf') {
             thing.style.left = '';
             thing.style.bottom = onGround((f + 14 / t.ground).toFixed(3), 14);
@@ -2087,8 +2231,8 @@
             moved[key + thing.dataset.n] = [left, +f.toFixed(3)];
             try { localStorage.setItem('hgXmasMoved', JSON.stringify(moved)); } catch (e) { /* private mode */ }
         }
-        if (t.broken && t.px) {
-            t.px.animate([{ scale: '1.5 0.15' }, { scale: '1.5 0.15', offset: 0.55 }, { scale: '0.9 1.15', offset: 0.85 }, { scale: '1 1' }], { duration: 1500, easing: 'ease-out' });
+        if (t.broken && px) {
+            px.animate([{ scale: '1.5 0.15' }, { scale: '1.5 0.15', offset: 0.55 }, { scale: '0.9 1.15', offset: 0.85 }, { scale: '1 1' }], { duration: 1500, easing: 'ease-out' });
         } else {
             nudge(thing, [{ transform: 'scale(1, 1)' }, { transform: 'scale(1.15, 0.8)' }, { transform: 'scale(1, 1)' }], 220);
         }
@@ -2126,11 +2270,26 @@
         if (!t) return;
         scene.classList.remove('is-holding');
         t.held = false;
+        const s = scene.getBoundingClientRect(), g = hgEl.getBoundingClientRect();
+        t.glass = { left: g.left - s.left, right: g.right - s.left, top: g.top - s.top, bottom: g.bottom - s.top };
+        t.over = overGlass(t);
+        if (!t.sky && t.y > t.ground * 0.854) {
+            t.floor = t.from;
+            t.node.style.setProperty('--k', depthAt(t.from / t.ground, t.key).scale.toFixed(2));
+        }
         t.vx = dropped ? between(t.vx, -1500, 1500) : 0;
         t.vy = dropped ? between(t.vy, -1500, 1500) : 0;
         if (Math.hypot(t.vx, t.vy) < 300) {
             t.vx = t.vy = t.a = 0;
-            const under = document.elementsFromPoint(x, y).map(n => n.closest('.xm-thing')).filter(n => n && n !== t.thing && !toys.has(n));
+            const at = document.elementsFromPoint(x, y);
+            if (dropped && bearNode && at.some(n => bearNode.contains(n))) bearHug(t);
+            if (t.key === 'north_star') starOnTree(at, s);
+            if (t.key === 'elf' && t.y - t.floor > 200) {
+                t.chute = document.createElement('i');
+                t.chute.className = 'xm-chute';
+                t.node.appendChild(t.chute);
+            }
+            const under = at.map(n => n.closest('.xm-thing')).filter(n => n && n !== t.thing && !toys.has(n));
             // In a packed village an elf still finds the house, the fire or the chocolate behind the others
             t.onto = (t.key === 'elf' && under.find(n => ['workshop', 'fireplace', 'hot_chocolate'].includes(n.dataset.thing))) || under[0] || null;
         }
@@ -2140,7 +2299,7 @@
     if (scene && !reduceMotion) {
         scene.addEventListener('pointerdown', e => {
             const thing = e.target.closest('.xm-thing');
-            if (e.button || grip || !thing || !(thing.dataset.thing in TOYS)) return;
+            if (e.button || grip || !thing || !(thing.dataset.thing in TOYS || thing.dataset.thing in SKY || HUNG.includes(thing.dataset.thing))) return;
             grip = { thing, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch' };
             if (grip.touch) grip.timer = setTimeout(hold, 220);
         });
@@ -2153,7 +2312,8 @@
         });
         window.addEventListener('pointerup', e => { if (grip && e.pointerId === grip.id) release(true); });
         window.addEventListener('pointercancel', e => { if (grip && e.pointerId === grip.id) release(false); });
-        scene.addEventListener('touchmove', e => { if (grip && grip.toy && e.cancelable) e.preventDefault(); }, { passive: false });
+        // On the whole game, not only the village: the layer of the hourglass is wider than what it shows
+        play.addEventListener('touchmove', e => { if (grip && grip.toy && e.cancelable) e.preventDefault(); }, { passive: false });
         scene.addEventListener('contextmenu', e => { if (grip) e.preventDefault(); });
         // Until the member tried it once, an elf asks for it now and then
         setInterval(() => {
@@ -2162,6 +2322,147 @@
             const s = scene.getBoundingClientRect(), box = pick(elves).getBoundingClientRect(), x = box.left - s.left + box.width / 2;
             if (x > 50 && x < s.width - 50) bubble(x, box.top - s.top - 4, T('Attrape-moi !', 'Catch me!'));
         }, 9000);
+    }
+
+    // ---- 13. The mouse brings the village to life: the snow swirls around it, what it brushes past reacts, the bear likes
+    // to be stroked, Santa can be hit by a snowball (just for fun, nothing is earned) ----
+    function hearts(x, y, n) {
+        for (let i = 0; i < n; i++) {
+            const h = document.createElement('i');
+            h.className = 'xm-heart';
+            h.textContent = '♥';
+            h.style.left = x + later(-30, 30) + 'px';
+            h.style.top = y + later(-10, 14) + 'px';
+            h.style.animationDelay = i * 90 + 'ms';
+            h.style.opacity = '0';
+            h.style.setProperty('--dx', later(-20, 20) + 'px');
+            front.appendChild(h);
+            setTimeout(() => h.remove(), 1250 + i * 90);
+        }
+    }
+    function bearHearts() {
+        const s = scene.getBoundingClientRect(), b = bearNode.getBoundingClientRect();
+        if (!reduceMotion) hearts(b.left - s.left + b.width / 2, b.top - s.top + b.height * 0.3, lite ? 3 : 6);
+        Sound.ping(784, 0.08);
+    }
+    // A villager dropped on the bear
+    function bearHug(t) {
+        bearHearts();
+        bearSays(!bearAwake() ? T('Zzz… doudou…', 'Zzz… cuddly…') : t.key === 'elf' ? T('Câlin !', 'Hug!') : T('Pour moi ?', 'For me?'));
+    }
+    function santaHit(ride) {
+        if (!ride.isConnected) return;
+        let say = ride.querySelector('.xm-santa-say');
+        if (!say) { say = document.createElement('b'); say.className = 'xm-santa-say'; ride.appendChild(say); }
+        say.textContent = pick([T('Bien visé !', 'Nice shot!'), T('Hé ! Qui a lancé ça ?', 'Hey! Who threw that?'), T('Attention à ta liste !', 'Mind your wish list!')]);
+        nudge(ride, [{ transform: 'rotate(0)' }, { transform: 'translateY(8px) rotate(5deg)' }, { transform: 'translateY(-4px) rotate(-3deg)' }, { transform: 'rotate(0)' }], 600);
+    }
+    // A snowball that bursts in the sky: a small firework
+    function firework(x, y) {
+        const color = pick([['#f5c542', '#fff3c4'], ['#ff8ad8', '#ffffff'], ['#6fb6ff', '#9fe7ff'], ['#5fd58d', '#e5483a']]);
+        sparks(x, y, 12, color);
+        setTimeout(() => sparks(x, y, 8, color), 130);
+        Sound.ping(pick([1047, 1175, 1319, 1568]), 0.05);
+    }
+    // A star held out to a fir: the fir lights up, the star goes back to the sky
+    function starOnTree(at, s) {
+        const tree = at.map(n => n.closest('.xm-thing')).find(n => n && n.dataset.thing === 'fir_tree');
+        if (!tree) return;
+        const b = tree.getBoundingClientRect(), x = b.left - s.left + b.width / 2, y = b.top - s.top;
+        POKE.fir_tree(tree);
+        sparks(x, y + 6, 16, ['#f5c542', '#fff3c4', '#e5483a', '#5fd58d']);
+        bubble(x, y - 6, T('Je brille !', 'I’m shining!'));
+        [1047, 1319, 1568].forEach((hz, i) => setTimeout(() => Sound.ping(hz, 0.07), i * 90));
+    }
+    // The moon or the sun
+    function pokeSky() {
+        const s = scene.getBoundingClientRect(), b = sky.getBoundingClientRect(), x = b.left - s.left + b.width / 2, y = b.top - s.top;
+        const night = phase === 'night' || phase === 'dusk';
+        if (!reduceMotion) {
+            nudge(sky, night ? [{ transform: 'rotate(0)' }, { transform: 'rotate(-22deg)' }, { transform: 'rotate(16deg)' }, { transform: 'rotate(0)' }]
+                : [{ transform: 'rotate(0) scale(1)' }, { transform: 'rotate(90deg) scale(1.25)' }, { transform: 'rotate(180deg) scale(1)' }], 900, 'ease-in-out');
+            sparks(x, y + b.height / 2, 12, night ? ['#dfe9ff', '#9fb8ff', '#ffffff'] : ['#f5c542', '#ffe9a8', '#ff9d4d']);
+        }
+        bubble(x, y - 4, night ? pick([T('Chut, je dors…', 'Shh, I’m sleeping…'), T('Bonne nuit, village !', 'Good night, village!')]) : pick([T('Je chauffe, je chauffe !', 'Warming up!'), T('Attention, la neige fond !', 'Careful, the snow is melting!')]));
+        Sound.ping(night ? 523 : 880, 0.07);
+    }
+    // Stars brushed one after the other are linked: five in a row make a constellation
+    let linked = [], linkedAt = 0;
+    function linkStar(star) {
+        const now = performance.now(), s = scene.getBoundingClientRect(), b = star.getBoundingClientRect();
+        const spot = { star, x: b.left - s.left + b.width / 2, y: b.top - s.top + b.height / 2 };
+        if (now - linkedAt > 2500) linked = [];
+        linkedAt = now;
+        const from = linked[linked.length - 1];
+        if (linked.some(c => c.star === star)) return;
+        linked.push(spot);
+        if (!from) return;
+        const line = document.createElement('i');
+        line.className = 'xm-link';
+        line.style.left = from.x + 'px';
+        line.style.top = from.y + 'px';
+        line.style.width = Math.hypot(spot.x - from.x, spot.y - from.y) + 'px';
+        line.style.transform = `rotate(${Math.atan2(spot.y - from.y, spot.x - from.x)}rad)`;
+        scene.appendChild(line);
+        setTimeout(() => line.remove(), 3000);
+        Sound.ping([1047, 1175, 1319, 1568, 1760][Math.min(4, linked.length - 1)], 0.05);
+        if (linked.length < 5) return;
+        linked.forEach(c => sparks(c.x, c.y, 6, ['#fff3c4', '#9fe7ff', '#ffffff']));
+        bubble(spot.x, spot.y - 14, T('Une constellation !', 'A constellation!'));
+        linked = [];
+    }
+    // What the mouse brushes past; `side`: where it goes (-1 or 1)
+    const BRUSH = {
+        fir_tree: (t, side) => nudge(t, [{ transform: 'rotate(0)' }, { transform: `rotate(${11 * side}deg)` }, { transform: `rotate(${-5 * side}deg)` }, { transform: 'rotate(0)' }], 650),
+        snowman: (t, side) => nudge(t, [{ transform: 'rotate(0)' }, { transform: `rotate(${14 * side}deg)` }, { transform: `rotate(${-9 * side}deg)` }, { transform: `rotate(${4 * side}deg)` }, { transform: 'rotate(0)' }], 800),
+        elf: t => nudge(t, [{ transform: 'translateY(0)' }, { transform: 'translateY(-13px)' }, { transform: 'translateY(0)' }], 340),
+        workshop: t => nudge(t, [{ transform: 'scale(1, 1)' }, { transform: 'scale(1.06, 0.94)' }, { transform: 'scale(1, 1)' }], 300),
+        bells: (t, side) => { Sound.ping(pick([1319, 1568, 1760, 2093]), 0.05); return nudge(t, [{ transform: 'rotate(0)' }, { transform: `rotate(${24 * side}deg)` }, { transform: `rotate(${-16 * side}deg)` }, { transform: 'rotate(0)' }], 700); },
+        north_star: t => nudge(t, [{ transform: 'scale(1) rotate(0)' }, { transform: 'scale(1.5) rotate(72deg)' }, { transform: 'scale(1) rotate(144deg)' }], 600),
+        mittens: (t, side) => nudge(t, [{ transform: 'rotate(0)' }, { transform: `rotate(${16 * side}deg)` }, { transform: `rotate(${-10 * side}deg)` }, { transform: 'rotate(0)' }], 700),
+    };
+    Object.assign(BRUSH, { comet: BRUSH.north_star, sky_hourglass: BRUSH.north_star, cosmic_hourglass: BRUSH.north_star, winter_heart: BRUSH.north_star, santa_gloves: BRUSH.mittens,
+        sleigh: t => nudge(t, [{ transform: 'translateY(0)' }, { transform: 'translateY(-10px) rotate(-6deg)' }, { transform: 'translateY(0)' }], 450) });
+    if (scene && !reduceMotion) {
+        const brushed = new WeakMap();
+        let last = null, sceneBox = null, boxAt = 0, rub = 0, rubX = 0, rubWay = 0, rubAt = 0, purrAt = -1e9;
+        window.addEventListener('scroll', () => { sceneBox = null; }, { passive: true });
+        play.addEventListener('pointermove', e => {
+            if (e.pointerType === 'touch' || lite || busy()) return;
+            const now = performance.now();
+            if (!sceneBox || now - boxAt > 1000) { sceneBox = scene.getBoundingClientRect(); boxAt = now; }
+            mouse.x = e.clientX - sceneBox.left;
+            mouse.y = e.clientY - sceneBox.top;
+            mouse.vx = between(mouse.vx + e.movementX * 0.12, -9, 9);
+            mouse.vy = between(mouse.vy + e.movementY * 0.12, -9, 9);
+            const thing = grip ? null : e.target.closest('.xm-thing');
+            if (thing === last) return;
+            last = thing;
+            const move = thing && BRUSH[thing.dataset.thing];
+            if (!move || thing.dataset.poked || now - (brushed.get(thing) || -1e9) < 900) return;
+            brushed.set(thing, now);
+            move(thing, e.movementX < 0 ? -1 : 1);
+            if (thing.dataset.thing === 'north_star') linkStar(thing);
+            if (thing.dataset.thing === 'fir_tree') {  // a little snow falls from its branches
+                for (let i = 0; i < 4; i++) flakes.push(Object.assign(newFlake(false), { x: mouse.x + later(-14, 14), y: mouse.y + later(-10, 10), v: later(0.8, 1.8) }));
+            }
+        }, { passive: true });
+        // Stroked: the mouse goes back and forth over the bear
+        play.addEventListener('pointermove', e => {
+            if (!bearNode || grip || !bearNode.contains(e.target)) return;
+            const now = performance.now(), way = Math.sign(e.clientX - rubX);
+            if (now - rubAt > 600) { rub = 0; rubX = e.clientX; rubWay = 0; rubAt = now; return; }
+            if (Math.abs(e.clientX - rubX) < 8) return;
+            if (way !== rubWay) rub += 1;
+            rubWay = way;
+            rubX = e.clientX;
+            rubAt = now;
+            if (rub < 4 || now - purrAt < 4000) return;
+            rub = 0;
+            purrAt = now;
+            bearHearts();
+            bearSays(bearAwake() ? pick([T('Hihi, ça chatouille !', 'Hee hee, that tickles!'), T('Encore des papouilles !', 'More cuddles!')]) : T('Mmh… encore cinq minutes…', 'Mmh… five more minutes…'));
+        }, { passive: true });
     }
 
     // ---- Tooltip of an upgrade: what it makes now (and its share of the production), what the next purchase adds,
@@ -2311,6 +2612,31 @@
         const rowsOf = key => SPRITES[key] || SHOP_ONLY[key] || EXTRA[key];
         const CODE = /:([a-z_]+)(?:\.([1-4]))?:/g;
         const clock = new Intl.DateTimeFormat(HG.locale, { hour: '2-digit', minute: '2-digit' });
+        const fullDate = new Intl.DateTimeFormat(HG.locale, { dateStyle: 'full', timeStyle: 'short' });
+        const dayName = new Intl.DateTimeFormat(HG.locale, { weekday: 'long', day: 'numeric', month: 'long' });
+        const nearDay = new Intl.RelativeTimeFormat(HG.locale, { numeric: 'auto' });  // today, yesterday
+        const dayOf = ms => new Date(ms).toDateString();
+        // A line with the day above the first message of each day (put again after each change of the list)
+        let drawnOn = '';
+        function drawDays() {
+            list.querySelectorAll('.xm-chat-day').forEach(d => d.remove());
+            const now = new Date(), today = now.toDateString();
+            const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1).toDateString();
+            drawnOn = today;
+            let last = '';
+            list.querySelectorAll('.xm-chat-msg').forEach(msg => {
+                const at = Number(msg.dataset.at), day = dayOf(at);
+                if (day === last) return;
+                last = day;
+                const text = day === today ? nearDay.format(0, 'day') : day === yesterday ? nearDay.format(-1, 'day') : dayName.format(at);
+                const sep = document.createElement('li');
+                sep.className = 'xm-chat-day';
+                sep.textContent = text.charAt(0).toLocaleUpperCase(HG.locale) + text.slice(1);
+                msg.before(sep);
+            });
+        }
+        // Past midnight, "today" becomes "yesterday"
+        setInterval(() => { if (drawnOn && drawnOn !== new Date().toDateString()) drawDays(); }, 30000);
         let known = new Set();
         let emoji = [];
         let admin = false;
@@ -2357,10 +2683,11 @@
         const SAME_RUN_MS = 5 * 60 * 1000;
         function line(m, prev) {
             const b = bodyHtml(m.body, m.shared);
-            const run = prev && prev.dataset.user === m.user_id && Date.parse(m.at) - Number(prev.dataset.at) < SAME_RUN_MS;
+            const run = prev && prev.dataset.user === m.user_id && Date.parse(m.at) - Number(prev.dataset.at) < SAME_RUN_MS
+                && dayOf(Date.parse(m.at)) === dayOf(Number(prev.dataset.at));
             const del = m.mine || admin ? `<button type="button" class="xm-chat-del" data-del="${m.id}" title="${HG.esc(T('Supprimer le message', 'Delete the message'))}" aria-label="${HG.esc(T('Supprimer le message', 'Delete the message'))}">×</button>` : '';
             const head = run ? '' : `<img src="${HG.esc(m.avatar || '/static/images/base_avatar_big.png')}" alt="" loading="lazy" width="24" height="24" data-fallback="/static/images/base_avatar_big.png">
-                <div class="xm-chat-head">${m.profile === false ? `<span>${HG.esc(m.name)}</span>` : `<a href="/profile/${HG.esc(m.user_id)}">${HG.esc(m.name)}</a>`}<time>${clock.format(new Date(m.at))}</time></div>`;
+                <div class="xm-chat-head">${m.profile === false ? `<span>${HG.esc(m.name)}</span>` : `<a href="/profile/${HG.esc(m.user_id)}">${HG.esc(m.name)}</a>`}<time datetime="${HG.esc(m.at)}" title="${HG.esc(fullDate.format(new Date(m.at)))}">${clock.format(new Date(m.at))}</time></div>`;
             return `<li class="xm-chat-msg${m.shared ? ' is-gift' : ''}${m.mine ? ' is-me' : ''}${run ? ' is-run' : ''}" data-id="${m.id}" data-user="${HG.esc(m.user_id)}" data-at="${Date.parse(m.at)}">
                 ${head}<p class="xm-chat-body${b.jumbo ? ' is-jumbo' : ''}">${b.html}</p>${del}</li>`;
         }
@@ -2394,13 +2721,14 @@
                 if (next && next.classList.contains('is-run')) next.outerHTML = next.outerHTML.replace(' is-run', ' is-run-lost');
             });
             const fresh = (data.messages || []).filter(m => m.id > lastId && !list.querySelector(`[data-id="${m.id}"]`));
-            if (!fresh.length) return;
+            if (!fresh.length) { if ((data.removed || []).length) drawDays(); return; }
             const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
             list.querySelector('.xm-chat-empty')?.remove();
             fresh.forEach(m => list.insertAdjacentHTML('beforeend', line(m, list.lastElementChild)));
             lastId = Math.max(lastId, ...fresh.map(m => m.id));
             // Keep the last 150 messages on the page
             while (list.children.length > 150) list.firstElementChild.remove();
+            drawDays();
             if (atEnd || fresh.some(m => m.mine)) list.scrollTop = list.scrollHeight;
             // Shared by someone else: the snowflakes are already on the server
             if (!first && fresh.some(m => m.shared && !m.mine)) sync(true);
