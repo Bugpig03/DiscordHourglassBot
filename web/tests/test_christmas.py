@@ -87,22 +87,39 @@ class Christmas(unittest.TestCase):
         more = {**village, "comet": 60}
         self.assertAlmostEqual((rates({**more, "santa_gloves": 10})[0] - rates(more)[0]) / (gloves[0] - click), 1)
         self.assertEqual(gloves[1], second)  # nothing without clicking
-        self.assertAlmostEqual(rates({**village, "cosmic_hourglass": 10})[1], second * 1.55)
+        self.assertAlmostEqual(rates({**village, "cosmic_hourglass": 10})[1], second * 1.57)
+        self.assertAlmostEqual(rates({**village, "cosmic_hourglass": 1})[1], second * 1.12)
+
+        # The % upgrades raise the production alone: the clicks stay the same, with both pairs of gloves
+        late = {"cosmic_hourglass": 10, "winter_heart": 5, "divine_elf": 5, "divine_snowman": 5, "reindeer": 5, "ice_queen": 5, "ice_king": 5}
+        clicker = {**village, "mittens": 20, "frost_gloves": 1, "bells": 1, "santa_gloves": 3}
+        self.assertAlmostEqual(rates({**clicker, **late})[0], rates(clicker)[0])
+
+        # Bought in order, the first level of each one makes 1.7 times what the one before makes, for about 2.5 times its price
+        levels, made, paid = dict(village), None, None
+        for key in late:
+            before = rates(levels)[1]
+            levels[key] = 1
+            gain, price = rates(levels)[1] - before, cost(key, 0)
+            if made:
+                self.assertAlmostEqual(gain / made, 1.7, delta=0.03)
+                self.assertAlmostEqual(price / paid, 2.5, delta=0.2)
+            made, paid = gain, price
 
         # The heart of winter opens with the cosmic hourglass, and both multiply each other
-        self.assertEqual((cost("winter_heart", 0), cost("winter_heart", 5)), (4e13, None))
-        self.assertAlmostEqual(rates({**village, "cosmic_hourglass": 10, "winter_heart": 5})[1], second * 1.55 * 1.75)
+        self.assertEqual((cost("winter_heart", 0), cost("winter_heart", 5)), (1.5e13, None))
+        self.assertAlmostEqual(rates({**village, "cosmic_hourglass": 10, "winter_heart": 5})[1], second * 1.57 * 1.54)
         self.assertEqual([is_open("winter_heart", {"sky_hourglass": 20, "cosmic_hourglass": n}) for n in (1, 2)], [False, True])
         # The divine elf: five levels, opened by the heart of winter
-        self.assertEqual((cost("divine_elf", 0), cost("divine_elf", 1), cost("divine_elf", 5)), (1e14, 1.8e14, None))
-        self.assertAlmostEqual(rates({**village, "divine_elf": 5})[1], second * 2.1)
+        self.assertEqual((cost("divine_elf", 0), cost("divine_elf", 1), cost("divine_elf", 5)), (4e13, 8.8e13, None))
+        self.assertAlmostEqual(rates({**village, "divine_elf": 5})[1], second * 1.78)
         self.assertEqual([is_open("divine_elf", {"winter_heart": n}) for n in (1, 2)], [False, True])
         self.assertEqual([tier(n, "divine_elf") for n in (1, 2, 3, 4, 5)], [0, 1, 2, 3, 4])
-        # The first level gives 10 % more than the next ones
-        self.assertAlmostEqual(rates({**village, "divine_elf": 1})[1], second * 1.3)
+        # The first level gives more than the next ones
+        self.assertAlmostEqual(rates({**village, "divine_elf": 1})[1], second * 1.26)
         # The divine snowman, the reindeer, the ice queen, then the ice king: each one opens with the first level of the one before
-        for key, before, price, gain in (("divine_snowman", "divine_elf", 1.5e14, 2.35), ("reindeer", "divine_snowman", 2.5e14, 2.6),
-                                         ("ice_queen", "reindeer", 3.5e14, 2.85), ("ice_king", "ice_queen", 4.5e14, 3.1)):
+        for key, before, price, gain in (("divine_snowman", "divine_elf", 1e14, 2.03), ("reindeer", "divine_snowman", 2.5e14, 2.32),
+                                         ("ice_queen", "reindeer", 6e14, 2.56), ("ice_king", "ice_queen", 1.5e15, 2.74)):
             with self.subTest(key=key):
                 self.assertEqual((cost(key, 0), cost(key, 5)), (price, None))
                 self.assertAlmostEqual(rates({**village, key: 5})[1] / second, gain)

@@ -548,7 +548,7 @@
         return gain < 2 ? T('+{n} flocon/s', '+{n} snowflake/s', { n: shown }) : T('+{n} flocons/s', '+{n} snowflakes/s', { n: shown });
     }
     // Santa's gloves: their % first, then what it makes in snowflakes
-    const rateText = (part, flakes) => T('+{n} par clic', '+{n} per click', { n: fmtPercent.format(part) }) + ' (' + (flakes >= 10 ? big(flakes) : fmtRate.format(flakes)) + ')';
+    const rateText = (part, flakes) => T('+{n} par clic', '+{n} per click', { n: fmtPercent.format(part) }) + ' (' + (flakes >= 10 ? big(Number(flakes.toPrecision(3))) : fmtRate.format(flakes)) + ')';  // three digits: it fits on its line
     // Buy one level, ten (all must be affordable), or as many as the snowflakes pay for
     const GROWTH = parseFloat(root.dataset.growth) || 1.14;
     const MAX_LEVEL = parseInt(root.dataset.maxLevel, 10) || 100;
@@ -2598,7 +2598,7 @@
     // ---- Tooltip of an upgrade: what it makes now (and its share of the production), what the next purchase adds,
     // how long it takes to pay for itself, and the next tier. Same rules as the server (app/events/christmas.py).
     function ratesOf(levels) {
-        let perClick = 1, perSecond = 0, clickMult = 1, autoMult = 1, share = 0, clickRate = 0, unshared = 0, rated = 0;
+        let perClick = 1, perSecond = 0, clickMult = 1, autoMult = 1, share = 0, clickRate = 0, unshared = 0, rated = 0, late = 1;
         UPG.forEach(u => {
             const level = levels[u.key] || 0;
             if (!level) return;
@@ -2613,11 +2613,11 @@
             else if (u.kind === 'auto_mult') autoMult *= u.value;
             else if (u.kind === 'click_share') share += u.value;
             else if (u.kind === 'click_rate') clickRate += u.value * level;
-            else if (u.kind === 'auto_add') autoMult *= 1 + (u.start || 0) + u.value * level;
+            else if (u.kind === 'auto_add') late *= 1 + (u.start || 0) + u.value * level;  // the production alone, never the clicks
         });
         autoMult *= game.duo_mult || 1;
         perSecond *= autoMult;
-        return { click: perClick * clickMult + share * (perSecond - unshared * autoMult) + clickRate * rated * autoMult, second: perSecond };
+        return { click: perClick * clickMult + share * (perSecond - unshared * autoMult) + clickRate * rated * autoMult, second: perSecond * late };
     }
     const amount = n => (n >= 10 ? big(n) : fmtRate.format(n));
     function duration(seconds) {
@@ -2655,7 +2655,7 @@
         const now = ratesOf(levels), without = ratesOf({ ...levels, [key]: 0 });
         const tier = tierOf(level, key);
         const rows = [];
-        const rateLong = (n, flakes) => T('+{p} par clic ({n} flocons)', '+{p} per click ({n} snowflakes)', { p: fmtPercent.format(u.value * n), n: amount(flakes) })
+        const rateLong = (n, flakes) => T('{p} par clic ({n} flocons)', '{p} per click ({n} snowflakes)', { p: fmtPercent.format(u.value * n), n: amount(flakes) })
             .replace(/\(.*\)/, x => x.replace(/ /g, '\u00a0'));  // the snowflakes stay on one line
         const clicky = u.kind === 'click' || u.kind === 'click_mult' || u.kind === 'click_share' || u.kind === 'click_rate';
         // What it makes now
@@ -2678,8 +2678,9 @@
             const next = level + want.n;
             const after = ratesOf({ ...levels, [key]: next });
             const plusSecond = after.second - now.second, plusClick = after.click - now.click;
-            rows.push([once ? T('Si tu l’achètes', 'If you buy it') : (want.n > 1 ? T('Niveaux {a} → {b}', 'Levels {a} → {b}', { a: level, b: next }) : T('Niveau suivant', 'Next level')),
-                u.kind === 'click_rate' ? rateLong(want.n, plusClick) : [plusSecond > 0 ? T('+{n} /s', '+{n} /s', { n: amount(plusSecond) }) : '', plusClick > 0.001 ? T('+{n} par clic', '+{n} per click', { n: amount(plusClick) }) : ''].filter(Boolean).join(' · ') || '–', true]);
+            // Santa's gloves: the whole of what they make after the purchase, to compare with the line above
+            rows.push([once ? T('Si tu l’achètes', 'If you buy it') : u.kind === 'click_rate' ? T('Au niveau {n}', 'At level {n}', { n: next }) : (want.n > 1 ? T('Niveaux {a} → {b}', 'Levels {a} → {b}', { a: level, b: next }) : T('Niveau suivant', 'Next level')),
+                u.kind === 'click_rate' ? rateLong(next, after.click - without.click) : [plusSecond > 0 ? T('+{n} /s', '+{n} /s', { n: amount(plusSecond) }) : '', plusClick > 0.001 && !u.rated ? T('+{n} par clic', '+{n} per click', { n: amount(plusClick) }) : ''].filter(Boolean).join(' · ') || '–', true]);
             if (plusSecond > 0) rows.push([T('Rentabilisé en', 'Pays for itself in'), duration(want.price / plusSecond)]);
             if (!once && tierOf(next, key) > tier) {
                 notes += `<p class="is-tier">${HG.esc(T('Palier {name} atteint : nouveau look dans le village !', '{name} tier reached: a new look in the village!', { name: TIERS[tierOf(next, key)].name }))}</p>`;
@@ -2688,7 +2689,7 @@
             rows.push([T('Achat', 'Purchase'), once ? T('Acquis', 'Owned') : T('Niveau maximum', 'Max level')]);
         }
         if (u.kind === 'click_rate') {
-            const text = T('Chaque niveau ajoute à tes clics {p} de la production par seconde du Sablier céleste. Les clics de l’ours en profitent aussi.', 'Each level adds {p} of the Celestial hourglass’s production per second to your clicks. The bear’s clicks get it too.', { p: '|' });
+            const text = T('Chaque niveau ajoute à tes clics {p} de la production par seconde du Sablier céleste, sans les bonus en % des améliorations suivantes. Les clics de l’ours en profitent aussi.', 'Each level adds {p} of the Celestial hourglass’s production per second to your clicks, without the % bonuses of the next upgrades. The bear’s clicks get it too.', { p: '|' });
             notes += `<p>${HG.esc(text).replace('|', `<b>${HG.esc(fmtPercent.format(u.value))}</b>`)}</p>`;
         } else if (u.start) {
             const percent = n => fmtRate.format(n * 100);

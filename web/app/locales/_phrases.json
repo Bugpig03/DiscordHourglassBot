@@ -8011,10 +8011,6 @@
   "Lutin divin",
   "Divine elf"
  ],
- "p2315": [
-  "+15 % de production",
-  "+15% production"
- ],
  "p2316": [
   "Poussière d’étoiles",
   "Stardust"
@@ -8267,17 +8263,9 @@
   "Ma tête…",
   "My head…"
  ],
- "p2394": [
-  "+20 % de production",
-  "+20% production"
- ],
  "p2395": [
   "Bonhomme de neige divin",
   "Divine snowman"
- ],
- "p2396": [
-  "+25 % de production",
-  "+25% production"
  ],
  "p2399": [
   "Renne niv. {n}",
@@ -8307,14 +8295,6 @@
   "Reine des glaces",
   "Ice queen"
  ],
- "p2408": [
-  "+30 % de production",
-  "+30% production"
- ],
- "p2409": [
-  "+35 % de production",
-  "+35% production"
- ],
  "p2410": [
   "Roi des glaces niv. {n}",
   "Ice king lvl {n}"
@@ -8330,10 +8310,6 @@
  "p2413": [
   "Roi des glaces",
   "Ice king"
- ],
- "p2414": [
-  "+40 % de production",
-  "+40% production"
  ],
  "p2415": [
   "Le premier niveau ajoute {a} % de production, chacun des suivants {b} %.",
@@ -8415,14 +8391,6 @@
   "Ces deux-là prêtent volontiers leur auréole.",
   "These two gladly lend their halo."
  ],
- "p2463": [
-  "+{p} par clic ({n} flocons)",
-  "+{p} per click ({n} snowflakes)"
- ],
- "p2464": [
-  "Chaque niveau ajoute à tes clics {p} de la production par seconde du Sablier céleste. Les clics de l’ours en profitent aussi.",
-  "Each level adds {p} of the Celestial hourglass’s production per second to your clicks. The bear’s clicks get it too."
- ],
  "p2465": [
   "Encore plus loin !",
   "Even further!"
@@ -8434,5 +8402,41 @@
  "p2467": [
   "Nouvelles améliorations",
   "New upgrades"
+ ],
+ "p2468": [
+  "{p} par clic ({n} flocons)",
+  "{p} per click ({n} snowflakes)"
+ ],
+ "p2469": [
+  "Au niveau {n}",
+  "At level {n}"
+ ],
+ "p2470": [
+  "Chaque niveau ajoute à tes clics {p} de la production par seconde du Sablier céleste, sans les bonus en % des améliorations suivantes. Les clics de l’ours en profitent aussi.",
+  "Each level adds {p} of the Celestial hourglass’s production per second to your clicks, without the % bonuses of the next upgrades. The bear’s clicks get it too."
+ ],
+ "p2471": [
+  "+9 % de production",
+  "+9% production"
+ ],
+ "p2472": [
+  "+13 % de production",
+  "+13% production"
+ ],
+ "p2473": [
+  "+17 % de production",
+  "+17% production"
+ ],
+ "p2474": [
+  "+22 % de production",
+  "+22% production"
+ ],
+ "p2475": [
+  "+26 % de production",
+  "+26% production"
+ ],
+ "p2476": [
+  "+29 % de production",
+  "+29% production"
  ]
 }
