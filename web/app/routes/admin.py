@@ -32,10 +32,10 @@ BOT_LOG_KINDS = {
 @admin_bp.route("/admin", methods=["GET"])
 @admin_required
 def admin_page():
-    from app.admin.game import wiki_items
+    from app.admin.game import wiki_groups
 
     show_game = is_game_admin()
-    return render_template("admin.html", show_game=show_game, wiki_items=wiki_items(current_lang()) if show_game else [])
+    return render_template("admin.html", show_game=show_game, wiki_groups=wiki_groups(current_lang()) if show_game else [])
 
 
 @admin_bp.route("/admin/data", methods=["GET"])
@@ -69,7 +69,7 @@ def admin_game():
 @admin_required
 @game_admin_required
 def admin_game_wiki():
-    """Christmas game: every upgrade level by level, in the village of ?player= (left out: the admin's own one)."""
+    """Christmas game: every upgrade level by level, the duos and the events, in the village of ?player= (left out: the admin's own one)."""
     from app.admin.game import compute_wiki
 
     lang = current_lang()

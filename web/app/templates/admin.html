@@ -393,9 +393,17 @@
 
         <section id="tab-wiki" class="graphs-tab-pane" data-no-period>
             <div class="adm-wiki">
-                <section class="an-card adm-wiki-list" id="wikiList" aria-label="{{tr('Améliorations', 'Upgrades')}}">
-                    {% for item in wiki_items %}<button type="button" data-item="{{ item.key }}" aria-pressed="false">{{ pixel_icon(item.icon, 16) }}<span>{{ item.name }}</span><b></b></button>
-                    {% endfor %}
+                <section class="an-card adm-wiki-side">
+                    <input type="search" class="adm-select" id="wikiSearch" placeholder="{{tr('Rechercher…', 'Search…')}}" aria-label="{{tr('Rechercher dans le wiki', 'Search the wiki')}}" autocomplete="off">
+                    <div class="adm-wiki-list" id="wikiList">
+                        {% for group in wiki_groups %}<div role="group" aria-labelledby="wikiGroup{{ loop.index }}">
+                            <h3 id="wikiGroup{{ loop.index }}">{{ group.name }} <small>{{ group['items'] | length }}</small></h3>
+                            {% for item in group['items'] %}<button type="button" data-item="{{ item.key }}" aria-pressed="false">{{ pixel_icon(item.icon, 16) }}<span>{{ item.name }}</span><b></b></button>
+                            {% endfor %}
+                        </div>
+                        {% endfor %}
+                        <p id="wikiNone" role="status" hidden>{{tr('Aucun résultat', 'No results')}}</p>
+                    </div>
                 </section>
                 <section class="an-card">
                     <div class="an-card-head"><div><h2 class="an-card-title" id="wikiName">{{tr('Chargement…', 'Loading…')}}</h2><p class="an-card-desc" id="wikiWhat"></p></div>
@@ -403,10 +411,10 @@
                     </div>
                     <div class="adm-stats" id="wikiStats"></div>
                     <ul class="adm-wiki-notes" id="wikiNotes"></ul>
-                    <h3 class="adm-game-sub">{{tr('Niveau par niveau', 'Level by level')}}</h3>
+                    <h3 class="adm-game-sub" id="wikiTableTitle">{{tr('Niveau par niveau', 'Level by level')}}</h3>
                     <p class="an-card-desc" id="wikiHint"></p>
                     <div class="adm-grid-scroll adm-wiki-scroll"><table class="adm-grid" id="wikiLevels"><thead></thead><tbody></tbody></table></div>
-                    <h3 class="adm-game-sub">{{tr('Joueurs qui l’ont', 'Players who own it')}} · <span id="wikiOwnersCount"></span></h3>
+                    <h3 class="adm-game-sub" id="wikiOwnersTitle">{{tr('Joueurs qui l’ont', 'Players who own it')}} · <span id="wikiOwnersCount"></span></h3>
                     <ul class="adm-levels" id="wikiOwners"></ul>
                 </section>
             </div>

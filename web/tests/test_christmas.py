@@ -448,6 +448,16 @@ class Christmas(unittest.TestCase):
                 self.assertAlmostEqual(rows[-1]["spent"], sum(r["price"] for r in rows), delta=rows[-1]["spent"] * 1e-9)
                 click, second = rates({**levels, item["key"]: len(rows)})
                 self.assertEqual((rows[-1]["click"], rows[-1]["rate"]), (click, second))
+        # Every entry of the list has its page, whatever the language; the odds of a gift make 100 %
+        from app.admin.game import wiki_groups
+        for lang in ("fr", "en"):
+            with self.app.test_request_context():
+                full = compute_wiki(lang, str(ADMIN_ID))
+                listed = [i["key"] for g in wiki_groups(lang) for i in g["items"]]
+            self.assertEqual(sorted(listed), sorted(i["key"] for i in full["items"] + full["pages"]))
+            self.assertNotIn("{", "".join(p["what"] + "".join(map(str, sum(p["notes"], []))) for p in full["pages"]))
+        gift = next(p for p in wiki["pages"] if p["key"] == "event_gift")
+        self.assertAlmostEqual(sum(row[1]["percent"] for row in gift["table"]["rows"]), 1)
         # Alone in an empty village, a producer makes exactly the effect told
         snowman = next(i for i in empty["items"] if i["key"] == "snowman")["levels"]
         for row in snowman:

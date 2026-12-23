@@ -857,7 +857,7 @@
  ],
  "p0281": [
   "Aucun résultat",
-  "No result"
+  "No results"
  ],
  "p0282": [
   "Bot en ligne",
@@ -8874,5 +8874,469 @@
  "p2624": [
   "+8 500 000 000 000 flocons par seconde",
   "+8,500,000,000,000 snowflakes per second"
+ ],
+ "p2625": [
+  "Flocon doré",
+  "Golden snowflake"
+ ],
+ "p2626": [
+  "Règles",
+  "Rules"
+ ],
+ "p2627": [
+  "Limite de clics",
+  "Click limit"
+ ],
+ "p2628": [
+  "Page fermée",
+  "Page closed"
+ ],
+ "p2629": [
+  "Fin et badges",
+  "End and badges"
+ ],
+ "p2630": [
+  "{a} à {b} min",
+  "{a} to {b} min"
+ ],
+ "p2631": [
+  "Sommeil",
+  "Sleep"
+ ],
+ "p2632": [
+  "il s’endort au bout de {n} h ; le réveiller repart pour {n} h, sans jamais s’additionner",
+  "it falls asleep after {n} h; waking it up starts {n} h again, never added up"
+ ],
+ "p2633": [
+  "Avec les bonus",
+  "With the bonuses"
+ ],
+ "p2634": [
+  "le flocon doré multiplie ses clics, la Frénésie d’un cadeau non",
+  "the golden snowflake multiplies its clicks, the Frenzy of a gift does not"
+ ],
+ "p2635": [
+  "éveillé, il la remplit à lui seul : le joueur n’ajoute des clics que pendant un bonus",
+  "awake, it fills it alone: the player only adds clicks during a bonus"
+ ],
+ "p2636": [
+  "Ne compte pas",
+  "Leaves out"
+ ],
+ "p2637": [
+  "la Comète de Noël, le Sablier céleste et toutes les améliorations à partir du Sablier cosmique",
+  "the Christmas comet, the Celestial hourglass and every upgrade from the Cosmic hourglass on"
+ ],
+ "p2638": [
+  "Compte seulement",
+  "Only counts"
+ ],
+ "p2639": [
+  "la production du Sablier céleste, multiplicateurs compris",
+  "the production of the Celestial hourglass, multipliers included"
+ ],
+ "p2640": [
+  "En moyenne",
+  "On average"
+ ],
+ "p2641": [
+  "Condition",
+  "Condition"
+ ],
+ "p2642": [
+  "seulement avec la page du jeu ouverte",
+  "only with the game page open"
+ ],
+ "p2643": [
+  "+{n} % de production",
+  "+{n}% production"
+ ],
+ "p2644": [
+  "le flocon doré multiplie aussi la boule",
+  "the golden snowflake multiplies the ball too"
+ ],
+ "p2645": [
+  "Portée",
+  "Scope"
+ ],
+ "p2646": [
+  "toute la production, dernières améliorations comprises",
+  "the whole production, last upgrades included"
+ ],
+ "p2647": [
+  "Rythme",
+  "Pace"
+ ],
+ "p2648": [
+  "un cadeau toutes les {t} après un cadeau ouvert",
+  "a gift every {t} after an opened one"
+ ],
+ "p2649": [
+  "s’ajoute au flocon doré : ×2 devient ×2,2",
+  "adds up with the golden snowflake: ×2 becomes ×2.2"
+ ],
+ "p2650": [
+  "Allonge",
+  "Makes longer"
+ ],
+ "p2651": [
+  "flocon doré, Frénésie, ours, auréole et bal des glaces",
+  "golden snowflake, Frenzy, bear, halo and ice ball"
+ ],
+ "p2652": [
+  "Tirage",
+  "Draw"
+ ],
+ "p2653": [
+  "au hasard parmi les améliorations de production du joueur, même les petites",
+  "at random among the player’s production upgrades, even the small ones"
+ ],
+ "p2654": [
+  "le flocon doré ne multiplie pas l’auréole",
+  "the golden snowflake does not multiply the halo"
+ ],
+ "p2655": [
+  "au même moment pour tous les joueurs qui ont le duo",
+  "at the same time for every player with the duo"
+ ],
+ "p2656": [
+  "s’ajoute au flocon doré : ×2 devient ×3",
+  "adds up with the golden snowflake: ×2 becomes ×3"
+ ],
+ "p2657": [
+  "Coût des deux",
+  "Cost of both"
+ ],
+ "p2658": [
+  "du niveau 1 au niveau demandé",
+  "from level 1 to the level needed"
+ ],
+ "p2659": [
+  "Indice donné au joueur",
+  "Hint given to the player"
+ ],
+ "p2660": [
+  "Ce qu’il faut",
+  "What it takes"
+ ],
+ "p2661": [
+  "Niveau demandé",
+  "Level needed"
+ ],
+ "p2662": [
+  "Dans ce village",
+  "In this village"
+ ],
+ "p2663": [
+  "Coût",
+  "Cost"
+ ],
+ "p2664": [
+  "{n} min de production",
+  "{n} min of production"
+ ],
+ "p2665": [
+  "{n} min de production, et autant de la leur pour les joueurs en ligne",
+  "{n} min of production, and as much of their own for the players online"
+ ],
+ "p2666": [
+  "clics à la main ×{x} pendant {s} s",
+  "hand-made clicks ×{x} for {s} s"
+ ],
+ "p2667": [
+  "émoji rare du chat ; déjà trouvé : {n} min de production",
+  "rare chat emoji; already found: {n} min of production"
+ ],
+ "p2668": [
+  "il ne se passe rien : il faut être sur le jeu",
+  "nothing happens: the player has to be on the game"
+ ],
+ "p2669": [
+  "Un flocon doré tombe : attrapé à temps, il multiplie la production et les clics.",
+  "A golden snowflake falls: caught in time, it multiplies the production and the clicks."
+ ],
+ "p2670": [
+  "Effet",
+  "Effect"
+ ],
+ "p2671": [
+  "pendant {s} s, {here}",
+  "for {s} s, {here}"
+ ],
+ "p2672": [
+  "Rapporte",
+  "Brings"
+ ],
+ "p2673": [
+  "de production en plus, {here}",
+  "of extra production, {here}"
+ ],
+ "p2674": [
+  "Tombe toutes les",
+  "Falls every"
+ ],
+ "p2675": [
+  "attrapé ou raté",
+  "caught or missed"
+ ],
+ "p2676": [
+  "Temps pour l’attraper",
+  "Time to catch it"
+ ],
+ "p2677": [
+  "Premier flocon",
+  "First one"
+ ],
+ "p2678": [
+  "{t} après la toute première visite",
+  "{t} after the very first visit"
+ ],
+ "p2679": [
+  "elle monte à {n} par seconde pendant l’effet",
+  "it goes up to {n} a second during the effect"
+ ],
+ "p2680": [
+  "Multiplie aussi",
+  "Also multiplies"
+ ],
+ "p2681": [
+  "les clics de l’ours et la boule de neige géante",
+  "the clicks of the bear and the giant snowball"
+ ],
+ "p2682": [
+  "Deux à la suite",
+  "Two in a row"
+ ],
+ "p2683": [
+  "le temps repart de zéro, il ne s’additionne pas",
+  "the time starts again, it does not add up"
+ ],
+ "p2684": [
+  "La Forêt magique donne ×{x} au lieu de ×{y}, Le Temps suspendu le fait durer 20 % de plus",
+  "The magic forest gives ×{x} instead of ×{y}, Time stands still makes it last 20% longer"
+ ],
+ "p2685": [
+  "Le Père Noël passe en traîneau et lâche un cadeau : un clic l’ouvre.",
+  "Santa flies by in his sleigh and drops a gift: a click opens it."
+ ],
+ "p2686": [
+  "Passe toutes les",
+  "Comes every"
+ ],
+ "p2687": [
+  "après un cadeau ouvert, {here}",
+  "after an opened gift, {here}"
+ ],
+ "p2688": [
+  "Après un cadeau raté",
+  "After a missed gift"
+ ],
+ "p2689": [
+  "Temps pour l’ouvrir",
+  "Time to open it"
+ ],
+ "p2690": [
+  "passage du traîneau compris",
+  "flight of the sleigh included"
+ ],
+ "p2691": [
+  "Rapporte en moyenne",
+  "Brings on average"
+ ],
+ "p2692": [
+  "hors Frénésie et renne doré, {here}",
+  "without Frenzy and golden reindeer, {here}"
+ ],
+ "p2693": [
+  "Premier cadeau",
+  "First gift"
+ ],
+ "p2694": [
+  "Production comptée",
+  "Production counted"
+ ],
+ "p2695": [
+  "celle de base, sans le flocon doré ni les autres effets temporaires ; au début du jeu, les clics s’ils sont plus forts",
+  "the basic one, without the golden snowflake or the other temporary effects; early in the game, the clicks if they are stronger"
+ ],
+ "p2696": [
+  "ne multiplie pas les clics de l’ours ; la limite monte à {n} clics par seconde",
+  "does not multiply the clicks of the bear; the limit goes up to {n} clicks a second"
+ ],
+ "p2697": [
+  "annoncé dans la discussion",
+  "told in the chat"
+ ],
+ "p2698": [
+  "La Bonne Étoile double le rythme, Le Temps suspendu allonge la Frénésie de 20 %",
+  "The lucky star doubles the pace, Time stands still makes the Frenzy 20% longer"
+ ],
+ "p2699": [
+  "Contenu du cadeau",
+  "What a gift holds"
+ ],
+ "p2700": [
+  "Cadeau",
+  "Gift"
+ ],
+ "p2701": [
+  "Chance",
+  "Chance"
+ ],
+ "p2702": [
+  "Rapporte ici",
+  "Brings here"
+ ],
+ "p2703": [
+  "Les flocons récoltés par tous les joueurs ensemble.",
+  "The snowflakes collected by all the players together."
+ ],
+ "p2704": [
+  "tous les joueurs",
+  "every player"
+ ],
+ "p2705": [
+  "Étape 1",
+  "Step 1"
+ ],
+ "p2706": [
+  "atteinte",
+  "reached"
+ ],
+ "p2707": [
+  "Étape 2",
+  "Step 2"
+ ],
+ "p2708": [
+  "cachée tant que la première n’est pas atteinte",
+  "hidden until the first one is reached"
+ ],
+ "p2709": [
+  "Récompense",
+  "Reward"
+ ],
+ "p2710": [
+  "un badge pour chaque joueur à {n} flocons ou plus ; celui de l’étape 2 remplace celui de l’étape 1",
+  "a badge for each player with {n} snowflakes or more; the one of step 2 replaces the one of step 1"
+ ],
+ "p2711": [
+  "Remis",
+  "Given"
+ ],
+ "p2712": [
+  "à la fin de l’événement, sur le total final",
+  "at the end of the event, on the final total"
+ ],
+ "p2713": [
+  "Le serveur n’accepte qu’un certain nombre de clics par seconde, ours compris.",
+  "The server only accepts so many clicks a second, the bear’s included."
+ ],
+ "p2714": [
+  "En temps normal",
+  "Normally"
+ ],
+ "p2715": [
+  "Pendant un bonus",
+  "During a bonus"
+ ],
+ "p2716": [
+  "flocon doré ou Frénésie",
+  "golden snowflake or Frenzy"
+ ],
+ "p2717": [
+  "Ours éveillé",
+  "Bear awake"
+ ],
+ "p2718": [
+  "pris sur la limite",
+  "taken from the limit"
+ ],
+ "p2719": [
+  "Réserve",
+  "Reserve"
+ ],
+ "p2720": [
+  "jusqu’à {n} s de clics non utilisés sont gardées, sauf quand l’ours remplit la limite",
+  "up to {n} s of unused clicks are kept, except when the bear fills the limit"
+ ],
+ "p2721": [
+  "Compteur de clics",
+  "Click counter"
+ ],
+ "p2722": [
+  "il compte les clics du joueur, jamais ceux de l’ours",
+  "it counts the player’s clicks, never the bear’s"
+ ],
+ "p2723": [
+  "Le village continue de produire quand la page est fermée.",
+  "The village keeps producing while the page is closed."
+ ],
+ "p2724": [
+  "Continue",
+  "Goes on"
+ ],
+ "p2725": [
+  "la production de base, et l’ours jusqu’à ce qu’il s’endorme",
+  "the basic production, and the bear until it falls asleep"
+ ],
+ "p2726": [
+  "S’arrête",
+  "Stops"
+ ],
+ "p2727": [
+  "flocon doré, cadeaux, boule de neige, Poussière d’étoiles, auréole et bal des glaces",
+  "golden snowflake, gifts, snowball, Stardust, halo and ice ball"
+ ],
+ "p2728": [
+  "Résumé au retour",
+  "Summary on return"
+ ],
+ "p2729": [
+  "affiché après {n} min d’absence",
+  "shown after {n} min away"
+ ],
+ "p2730": [
+  "compté seulement avec la page ouverte et affichée",
+  "only counted with the page open and shown"
+ ],
+ "p2731": [
+  "Le jeu s’arrête le 31 décembre à 23 h 59 (heure de Paris).",
+  "The game stops on 31 December at 11:59 pm (Paris time)."
+ ],
+ "p2732": [
+  "sur le total récolté : acheter ne fait jamais perdre de places ; à égalité, le premier arrivé passe devant",
+  "on the total collected: buying never costs places; on a tie, the first one there is ahead"
+ ],
+ "p2733": [
+  "Participant",
+  "Participant"
+ ],
+ "p2734": [
+  "{n} flocons ou plus",
+  "{n} snowflakes or more"
+ ],
+ "p2735": [
+  "Podium",
+  "Podium"
+ ],
+ "p2736": [
+  "un badge différent pour chacun des {n} premiers",
+  "a different badge for each of the first {n}"
+ ],
+ "p2737": [
+  "un badge de plus pour tous les participants s’il est atteint",
+  "one more badge for every participant if it is reached"
+ ],
+ "p2738": [
+  "Rechercher…",
+  "Search…"
+ ],
+ "p2739": [
+  "Rechercher dans le wiki",
+  "Search the wiki"
+ ],
+ "p2740": [
+  "jusqu’à {n}",
+  "up to {n}"
  ]
 }

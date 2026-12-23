@@ -709,7 +709,18 @@ a.an-rank-name:hover { color: var(--accent-hi); }
 .adm-pick-step:disabled { opacity: 0.35; cursor: default; }
 /* Wiki of the game: the upgrades on the left, the page of one of them on the right */
 .adm-wiki { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 14px; align-items: start; }
-.adm-wiki-list { display: flex; flex-direction: column; gap: 1px; padding: 8px; }
+.adm-wiki-side { position: sticky; top: 84px; display: flex; flex-direction: column; gap: 8px; max-height: calc(100vh - 150px); padding: 8px; }
+.adm-wiki-side .adm-select { flex: none; width: 100%; max-width: none; }
+.adm-wiki-list { min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+.adm-wiki-list [role="group"] { display: flex; flex-direction: column; gap: 1px; }
+.adm-wiki-list [hidden] { display: none; }
+.adm-wiki-list h3 { display: flex; justify-content: space-between; margin: 0; padding: 12px 8px 4px; color: var(--text); font-size: 12px; font-weight: 600; }
+.adm-wiki-list [role="group"]:first-child h3 { padding-top: 2px; }
+.adm-wiki-list h3 small { color: var(--muted); font-weight: 500; }
+.adm-wiki-list p { margin: 0; padding: 8px; color: var(--muted); font-size: 13px; }
+.adm-wiki-link { padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.adm-wiki-link:hover { color: var(--accent); }
+.adm-grid.is-text td { white-space: normal; }
 .adm-wiki-list button { display: flex; align-items: center; gap: 9px; padding: 6px 8px; border: 0; background: none; color: var(--soft); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .adm-wiki-list button span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .adm-wiki-list button b { color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
@@ -734,7 +745,7 @@ a.an-rank-name:hover { color: var(--accent-hi); }
 }
 @media (max-width: 900px) {
     .adm-wiki { grid-template-columns: minmax(0, 1fr); }
-    .adm-wiki-list { max-height: 250px; overflow: auto; }
+    .adm-wiki-side { position: static; max-height: 300px; }
     #gamePlayer, #wikiName { scroll-margin-top: 135px; }
     .an-card-head:has(.adm-pick) { flex-direction: column; align-items: stretch; }
     .adm-pick .adm-select { flex: 1; min-width: 0; max-width: none; }

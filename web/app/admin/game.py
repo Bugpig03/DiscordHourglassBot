@@ -1,5 +1,5 @@
 """Figures of the "Christmas game" section of the admin page (/admin/game): players, production, clicks, play time,
-upgrades, duos and chat; and its wiki (/admin/game/wiki): every upgrade, level by level. Read only: nothing here changes a game. The rules are in app/events/christmas.py."""
+upgrades, duos and chat; and its wiki (/admin/game/wiki): every upgrade level by level, the duos, the events and the rules. Read only: nothing here changes a game. The rules are in app/events/christmas.py."""
 
 import json
 from collections import Counter
@@ -167,8 +167,178 @@ def compute_game(lang: str) -> dict:
 
 # ------------------------------------------------------------------------------------------- wiki of the upgrades
 
-def wiki_items(lang: str) -> list[dict]:
-    return [{"key": u[0], "name": tr(u[1], u[2], lang), "icon": u[5]} for u in game.UPGRADES]
+def wiki_groups(lang: str) -> list[dict]:
+    """The list of the wiki: upgrades, bonuses (bought once), secret duos, events and rules."""
+    def upgrades(once: bool) -> list[dict]:
+        return [{"key": u[0], "name": tr(u[1], u[2], lang), "icon": u[5]} for u in game.UPGRADES if (u[6] in game.ONCE) == once]
+    return [
+        {"name": tr("Améliorations", "Upgrades", lang), "items": upgrades(False)},
+        {"name": tr("Bonus", "Bonuses", lang), "items": upgrades(True)},
+        {"name": tr("Duos", "Duos", lang), "items": [{"key": d[0], "name": tr(d[1], d[2], lang), "icon": "sparkle"} for d in game.DUOS]},
+        {"name": tr("Événements", "Events", lang), "items": [
+            {"key": "event_golden", "name": tr("Flocon doré", "Golden snowflake", lang), "icon": "snowflake"},
+            {"key": "event_gift", "name": tr("Cadeau du Père Noël", "Santa’s gift", lang), "icon": "sleigh"},
+            {"key": "event_goal", "name": tr("Objectif commun", "Shared goal", lang), "icon": "target"}]},
+        {"name": tr("Règles", "Rules", lang), "items": [
+            {"key": "rule_clicks", "name": tr("Limite de clics", "Click limit", lang), "icon": "zap"},
+            {"key": "rule_away", "name": tr("Page fermée", "Page closed", lang), "icon": "moon"},
+            {"key": "rule_end", "name": tr("Fin et badges", "End and badges", lang), "icon": "trophy"}]},
+    ]
+
+
+def _decimal(n: float, lang: str) -> str:
+    text = f"{n:.1f}"
+    return text if lang == "en" else text.replace(".", ",")
+
+
+def _span(seconds: tuple, lang: str) -> str:
+    return tr("{a} à {b} min", "{a} to {b} min", lang, a=f"{seconds[0] / 60:g}".replace(".", "." if lang == "en" else ","), b=f"{seconds[1] / 60:g}".replace(".", "." if lang == "en" else ","))
+
+
+def _upgrade_notes(key: str, lang: str) -> list[list[str]]:
+    """What the figures of an upgrade do not tell."""
+    if key == "bear":
+        return [
+            [tr("Sommeil", "Sleep", lang), tr("il s’endort au bout de {n} h ; le réveiller repart pour {n} h, sans jamais s’additionner", "it falls asleep after {n} h; waking it up starts {n} h again, never added up", lang, n=game.BEAR_SECONDS // 3600)],
+            [tr("Avec les bonus", "With the bonuses", lang), tr("le flocon doré multiplie ses clics, la Frénésie d’un cadeau non", "the golden snowflake multiplies its clicks, the Frenzy of a gift does not", lang)],
+            [tr("Limite de clics", "Click limit", lang), tr("éveillé, il la remplit à lui seul : le joueur n’ajoute des clics que pendant un bonus", "awake, it fills it alone: the player only adds clicks during a bonus", lang)]]
+    if key == "frost_gloves":
+        return [[tr("Ne compte pas", "Leaves out", lang), tr("la Comète de Noël, le Sablier céleste et toutes les améliorations à partir du Sablier cosmique", "the Christmas comet, the Celestial hourglass and every upgrade from the Cosmic hourglass on", lang)]]
+    if key == "santa_gloves":
+        return [[tr("Compte seulement", "Only counts", lang), tr("la production du Sablier céleste, multiplicateurs compris", "the production of the Celestial hourglass, multipliers included", lang)]]
+    return []
+
+
+def _duo_notes(key: str, lang: str) -> list[list[str]]:
+    average, only_open = tr("En moyenne", "On average", lang), [tr("Condition", "Condition", lang), tr("seulement avec la page du jeu ouverte", "only with the game page open", lang)]
+    if key == "duo_snowball":
+        return [[average, tr("+{n} % de production", "+{n}% production", lang, n=_decimal(100 * game.SNOWBALL_SECONDS / game.SNOWBALL_EVERY, lang))],
+                [tr("Avec les bonus", "With the bonuses", lang), tr("le flocon doré multiplie aussi la boule", "the golden snowflake multiplies the ball too", lang)], only_open]
+    if key == "duo_factory":
+        return [[tr("Portée", "Scope", lang), tr("toute la production, dernières améliorations comprises", "the whole production, last upgrades included", lang)]]
+    if key == "duo_star":
+        return [[tr("Rythme", "Pace", lang), tr("un cadeau toutes les {t} après un cadeau ouvert", "a gift every {t} after an opened one", lang, t=_span(tuple(s / game.STAR_GIFTS for s in game.GIFT_EVERY), lang))]]
+    if key == "duo_stardust":
+        return [[tr("Avec les bonus", "With the bonuses", lang), tr("s’ajoute au flocon doré : ×2 devient ×2,2", "adds up with the golden snowflake: ×2 becomes ×2.2", lang)], only_open]
+    if key == "duo_time":
+        return [[tr("Allonge", "Makes longer", lang), tr("flocon doré, Frénésie, ours, auréole et bal des glaces", "golden snowflake, Frenzy, bear, halo and ice ball", lang)]]
+    if key == "duo_halo":
+        return [[tr("Tirage", "Draw", lang), tr("au hasard parmi les améliorations de production du joueur, même les petites", "at random among the player’s production upgrades, even the small ones", lang)],
+                [tr("Avec les bonus", "With the bonuses", lang), tr("le flocon doré ne multiplie pas l’auréole", "the golden snowflake does not multiply the halo", lang)], only_open]
+    if key == "duo_ball":
+        return [[average, tr("+{n} % de production", "+{n}% production", lang, n=_decimal(100 * game.BALL_BONUS * game.BALL_SECONDS / game.BALL_EVERY, lang))],
+                [tr("Rythme", "Pace", lang), tr("au même moment pour tous les joueurs qui ont le duo", "at the same time for every player with the duo", lang)],
+                [tr("Avec les bonus", "With the bonuses", lang), tr("s’ajoute au flocon doré : ×2 devient ×3", "adds up with the golden snowflake: ×2 becomes ×3", lang)], only_open]
+    return []
+
+
+def _duo_pages(players: list[dict], levels: dict, name: dict, lang: str) -> list[dict]:
+    out = []
+    for key, name_fr, name_en, what_fr, what_en, hint_fr, hint_en, pair in game.DUOS:
+        out.append({
+            "key": key, "name": tr(name_fr, name_en, lang), "what": tr(what_fr, what_en, lang), "done": key in game.duos_found(levels),
+            "stats": [[tr("Coût des deux", "Cost of both", lang), {"flakes": sum(_spent(k)[level] for k, level in pair)}, tr("du niveau 1 au niveau demandé", "from level 1 to the level needed", lang)]],
+            "notes": [*_duo_notes(key, lang), [tr("Indice donné au joueur", "Hint given to the player", lang), tr(hint_fr, hint_en, lang)]],
+            "table": {"title": tr("Ce qu’il faut", "What it takes", lang),
+                      "head": [tr("Amélioration", "Upgrade", lang), tr("Niveau demandé", "Level needed", lang), tr("Dans ce village", "In this village", lang), tr("Coût", "Cost", lang)],
+                      "rows": [[{"item": k, "name": name[k]}, level, levels.get(k, 0), {"flakes": _spent(k)[level]}] for k, level in pair]},
+            "owners": [{"id": p["id"], "name": p["name"]} for p in players if key in p["duos"]],
+        })
+    return out
+
+
+def _gift_rows(levels: dict, lang: str) -> list[list]:
+    """What a gift may hold: name, chance, content, and what it brings in this village."""
+    click, second = game.rates(levels)
+    names = {1: tr("Petit cadeau", "Small gift", lang), 3: tr("Beau cadeau", "Nice gift", lang), 5: tr("Gros cadeau", "Big gift", lang),
+             game.GIFT_JACKPOT: tr("Jackpot !", "Jackpot!", lang)}
+    lasts = game.longer(levels, game.BOOST_SECONDS)
+    # Clicks the player can add by hand during the bonus
+    room = game.BONUS_CLICKS_PER_SECOND - (game.BEAR_CLICKS if levels.get("bear") else 0)
+    out = []
+    for chance, kind, value in game.GIFTS:
+        gain = max(click, second) * value * 60
+        if kind == "minutes":
+            row = [names[value], tr("{n} min de production", "{n} min of production", lang, n=value), {"flakes": gain}]
+        elif kind == "shared":
+            row = [tr("Cadeau partagé", "Shared gift", lang), tr("{n} min de production, et autant de la leur pour les joueurs en ligne", "{n} min of production, and as much of their own for the players online", lang, n=value), {"flakes": gain}]
+        elif kind == "clicks":
+            row = [tr("Frénésie", "Frenzy", lang), tr("clics à la main ×{x} pendant {s} s", "hand-made clicks ×{x} for {s} s", lang, x=value, s=f"{lasts:g}"), {"flakes": click * value * room * lasts, "most": True}]
+        else:
+            row = [tr("Renne doré", "Golden reindeer", lang), tr("émoji rare du chat ; déjà trouvé : {n} min de production", "rare chat emoji; already found: {n} min of production", lang, n=game.GIFT_AGAIN), "—"]
+        out.append([row[0], {"percent": chance / 100}, *row[1:]])
+    return out
+
+
+def _event_pages(levels: dict, lang: str) -> list[dict]:
+    """The events and the rules, with the figures of app/events/christmas.py."""
+    second = game.rates(levels)[1]
+    found = game.duos_found(levels)
+    boost = game.FOREST_BOOST if "duo_forest" in found else game.BOOST
+    lasts = game.longer(levels, game.BOOST_SECONDS)
+    often = game.STAR_GIFTS if "duo_star" in found else 1
+    goal = game.community()
+    here = tr("dans ce village", "in this village", lang)
+    closed = [tr("Page fermée", "Page closed", lang), tr("il ne se passe rien : il faut être sur le jeu", "nothing happens: the player has to be on the game", lang)]
+    pages = {
+        "event_golden": {
+            "what": tr("Un flocon doré tombe : attrapé à temps, il multiplie la production et les clics.", "A golden snowflake falls: caught in time, it multiplies the production and the clicks.", lang),
+            "stats": [[tr("Effet", "Effect", lang), f"×{boost}", tr("pendant {s} s, {here}", "for {s} s, {here}", lang, s=f"{lasts:g}", here=here)],
+                      [tr("Rapporte", "Brings", lang), {"flakes": second * (boost - 1) * lasts}, tr("de production en plus, {here}", "of extra production, {here}", lang, here=here)],
+                      [tr("Tombe toutes les", "Falls every", lang), _span(game.GOLDEN_EVERY, lang), tr("attrapé ou raté", "caught or missed", lang)],
+                      [tr("Temps pour l’attraper", "Time to catch it", lang), f"{game.GOLDEN_WINDOW} s", ""]],
+            "notes": [[tr("Premier flocon", "First one", lang), tr("{t} après la toute première visite", "{t} after the very first visit", lang, t=_span(game.GOLDEN_FIRST, lang))],
+                      [tr("Limite de clics", "Click limit", lang), tr("elle monte à {n} par seconde pendant l’effet", "it goes up to {n} a second during the effect", lang, n=game.BONUS_CLICKS_PER_SECOND)],
+                      [tr("Multiplie aussi", "Also multiplies", lang), tr("les clics de l’ours et la boule de neige géante", "the clicks of the bear and the giant snowball", lang)],
+                      [tr("Deux à la suite", "Two in a row", lang), tr("le temps repart de zéro, il ne s’additionne pas", "the time starts again, it does not add up", lang)],
+                      [tr("Duos", "Duos", lang), tr("La Forêt magique donne ×{x} au lieu de ×{y}, Le Temps suspendu le fait durer 20 % de plus", "The magic forest gives ×{x} instead of ×{y}, Time stands still makes it last 20% longer", lang, x=game.FOREST_BOOST, y=game.BOOST)],
+                      closed]},
+        "event_gift": {
+            "what": tr("Le Père Noël passe en traîneau et lâche un cadeau : un clic l’ouvre.", "Santa flies by in his sleigh and drops a gift: a click opens it.", lang),
+            "stats": [[tr("Passe toutes les", "Comes every", lang), _span(tuple(s / often for s in game.GIFT_EVERY), lang), tr("après un cadeau ouvert, {here}", "after an opened gift, {here}", lang, here=here)],
+                      [tr("Après un cadeau raté", "After a missed gift", lang), _span(game.GIFT_RETRY, lang), ""],
+                      [tr("Temps pour l’ouvrir", "Time to open it", lang), f"{game.GIFT_WINDOW} s", tr("passage du traîneau compris", "flight of the sleigh included", lang)],
+                      [tr("Rapporte en moyenne", "Brings on average", lang), {"flakes": max(game.rates(levels)) * 60 * sum(c * v for c, k, v in game.GIFTS if k in ("minutes", "shared")) / 100}, tr("hors Frénésie et renne doré, {here}", "without Frenzy and golden reindeer, {here}", lang, here=here)]],
+            "notes": [[tr("Premier cadeau", "First gift", lang), tr("{t} après la toute première visite", "{t} after the very first visit", lang, t=_span(game.GIFT_FIRST, lang))],
+                      [tr("Production comptée", "Production counted", lang), tr("celle de base, sans le flocon doré ni les autres effets temporaires ; au début du jeu, les clics s’ils sont plus forts", "the basic one, without the golden snowflake or the other temporary effects; early in the game, the clicks if they are stronger", lang)],
+                      [tr("Frénésie", "Frenzy", lang), tr("ne multiplie pas les clics de l’ours ; la limite monte à {n} clics par seconde", "does not multiply the clicks of the bear; the limit goes up to {n} clicks a second", lang, n=game.BONUS_CLICKS_PER_SECOND)],
+                      [tr("Cadeau partagé", "Shared gift", lang), tr("annoncé dans la discussion", "told in the chat", lang)],
+                      [tr("Duos", "Duos", lang), tr("La Bonne Étoile double le rythme, Le Temps suspendu allonge la Frénésie de 20 %", "The lucky star doubles the pace, Time stands still makes the Frenzy 20% longer", lang)],
+                      closed],
+            "table": {"title": tr("Contenu du cadeau", "What a gift holds", lang),
+                      "head": [tr("Cadeau", "Gift", lang), tr("Chance", "Chance", lang), tr("Contenu", "Content", lang), tr("Rapporte ici", "Brings here", lang)],
+                      "rows": _gift_rows(levels, lang)}},
+        "event_goal": {
+            "what": tr("Les flocons récoltés par tous les joueurs ensemble.", "The snowflakes collected by all the players together.", lang),
+            "stats": [[tr("Récoltés", "Collected", lang), {"flakes": goal["total"]}, tr("tous les joueurs", "every player", lang)],
+                      [tr("Étape 1", "Step 1", lang), {"flakes": game.COMMUNITY_GOAL}, tr("atteinte", "reached", lang) if goal["step"] == 2 else tr("en cours", "in progress", lang)],
+                      [tr("Étape 2", "Step 2", lang), {"flakes": game.COMMUNITY_GOAL_2}, tr("cachée tant que la première n’est pas atteinte", "hidden until the first one is reached", lang)]],
+            "notes": [[tr("Récompense", "Reward", lang), tr("un badge pour chaque joueur à {n} flocons ou plus ; celui de l’étape 2 remplace celui de l’étape 1", "a badge for each player with {n} snowflakes or more; the one of step 2 replaces the one of step 1", lang, n=game.PARTICIPANT_MIN)],
+                      [tr("Remis", "Given", lang), tr("à la fin de l’événement, sur le total final", "at the end of the event, on the final total", lang)]]},
+        "rule_clicks": {
+            "what": tr("Le serveur n’accepte qu’un certain nombre de clics par seconde, ours compris.", "The server only accepts so many clicks a second, the bear’s included.", lang),
+            "stats": [[tr("En temps normal", "Normally", lang), f"{game.MAX_CLICKS_PER_SECOND} /s", ""],
+                      [tr("Pendant un bonus", "During a bonus", lang), f"{game.BONUS_CLICKS_PER_SECOND} /s", tr("flocon doré ou Frénésie", "golden snowflake or Frenzy", lang)],
+                      [tr("Ours éveillé", "Bear awake", lang), f"{game.BEAR_CLICKS} /s", tr("pris sur la limite", "taken from the limit", lang)]],
+            "notes": [[tr("Réserve", "Reserve", lang), tr("jusqu’à {n} s de clics non utilisés sont gardées, sauf quand l’ours remplit la limite", "up to {n} s of unused clicks are kept, except when the bear fills the limit", lang, n=game.CLICK_BUDGET_SECONDS)],
+                      [tr("Compteur de clics", "Click counter", lang), tr("il compte les clics du joueur, jamais ceux de l’ours", "it counts the player’s clicks, never the bear’s", lang)]]},
+        "rule_away": {
+            "what": tr("Le village continue de produire quand la page est fermée.", "The village keeps producing while the page is closed.", lang),
+            "stats": [],
+            "notes": [[tr("Continue", "Goes on", lang), tr("la production de base, et l’ours jusqu’à ce qu’il s’endorme", "the basic production, and the bear until it falls asleep", lang)],
+                      [tr("S’arrête", "Stops", lang), tr("flocon doré, cadeaux, boule de neige, Poussière d’étoiles, auréole et bal des glaces", "golden snowflake, gifts, snowball, Stardust, halo and ice ball", lang)],
+                      [tr("Résumé au retour", "Summary on return", lang), tr("affiché après {n} min d’absence", "shown after {n} min away", lang, n=game.AWAY_MIN_SECONDS // 60)],
+                      [tr("Temps de jeu", "Play time", lang), tr("compté seulement avec la page ouverte et affichée", "only counted with the page open and shown", lang)]]},
+        "rule_end": {
+            "what": tr("Le jeu s’arrête le 31 décembre à 23 h 59 (heure de Paris).", "The game stops on 31 December at 11:59 pm (Paris time).", lang),
+            "stats": [],
+            "notes": [[tr("Classement", "Ranking", lang), tr("sur le total récolté : acheter ne fait jamais perdre de places ; à égalité, le premier arrivé passe devant", "on the total collected: buying never costs places; on a tie, the first one there is ahead", lang)],
+                      [tr("Participant", "Participant", lang), tr("{n} flocons ou plus", "{n} snowflakes or more", lang, n=game.PARTICIPANT_MIN)],
+                      [tr("Podium", "Podium", lang), tr("un badge différent pour chacun des {n} premiers", "a different badge for each of the first {n}", lang, n=game.TOP)],
+                      [tr("Objectif commun", "Shared goal", lang), tr("un badge de plus pour tous les participants s’il est atteint", "one more badge for every participant if it is reached", lang)]]},
+    }
+    names = {i["key"]: i["name"] for g in wiki_groups(lang) for i in g["items"]}
+    return [{"key": key, "name": names[key], "done": False, "table": None, "owners": None, **page} for key, page in pages.items()]
 
 
 def _effect(upgrade: tuple, level: int) -> float:
@@ -200,7 +370,8 @@ def _level_rows(upgrade: tuple, levels: dict) -> list[dict]:
 
 
 def compute_wiki(lang: str, player_id: str) -> dict:
-    """Every upgrade level by level, worked out in the village of this player (unknown: an empty village)."""
+    """Every upgrade level by level, then the pages of the duos, events and rules (pages), worked out in the village of
+    this player (unknown: an empty village)."""
     now = utc_now()
     players = _players(now, game.status(now) == "open")
     chosen = next((p for p in players if p["id"] == player_id), None)
@@ -214,12 +385,12 @@ def compute_wiki(lang: str, player_id: str) -> dict:
             "growth": game.GROWTH_OF.get(key, game.GROWTH), "soft": {"after": soft[0], "growth": soft[1]} if soft else None,
             "needs": {"name": name[need[0]], "level": need[1]} if need else None,
             "opens": [{"name": name[k], "level": n[1]} for k, n in game.NEEDS.items() if n[0] == key],
-            "duos": [{"name": tr(d[1], d[2], lang), "what": tr(d[3], d[4], lang), "level": dict(d[7])[key],
+            "duos": [{"key": d[0], "name": tr(d[1], d[2], lang), "what": tr(d[3], d[4], lang), "level": dict(d[7])[key],
                       "with": [{"name": name[k], "level": level} for k, level in d[7] if k != key]} for d in game.DUOS if key in dict(d[7])],
             "level": levels.get(key, 0),
             "owners": [{"id": p["id"], "name": p["name"], "level": p["levels"][key]}
                        for p in sorted(players, key=lambda p: (-p["levels"].get(key, 0), p["rank"])) if key in p["levels"]],
-            "levels": _level_rows(u, levels),
+            "levels": _level_rows(u, levels), "notes": _upgrade_notes(key, lang),
         })
     return {"player": chosen["id"] if chosen else "", "players": [{"id": p["id"], "name": p["name"], "rank": p["rank"]} for p in players],
-            "items": items}
+            "items": items, "pages": _duo_pages(players, levels, name, lang) + _event_pages(levels, lang)}
