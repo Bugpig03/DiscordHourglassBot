@@ -40,7 +40,7 @@ REDIRECTS = {
     "/news": "/",
 }
 
-ADMIN_PAGES = ["/admin", "/admin/data", "/admin/game", "/admin/logs", "/admin/news", "/admin/patchnotes"]
+ADMIN_PAGES = ["/admin", "/admin/data", "/admin/game", "/admin/game/wiki", "/admin/logs", "/admin/news", "/admin/patchnotes"]
 
 # Addresses the sweep leaves alone: they leave the site (Discord sign-in), change the session or need a secret
 SWEEP_SKIP = re.compile(r"^/(auth/|login$|set_language|internal/|static/|webhooks/|csp-report)")
@@ -180,9 +180,10 @@ class Pages(unittest.TestCase):
         with mock.patch.object(Config, "ADMIN_USER_IDS", frozenset({str(ADMIN_ID), str(MEMBER_ID)})):
             page = self.client.get("/admin")
             self.assertEqual(page.status_code, 200)
-            for trace in ("tab-game", "admin_game.js", "Jeu de Noël"):
+            for trace in ("tab-game", "tab-wiki", "admin_game", "Jeu de Noël", "Wiki du jeu"):
                 self.assertNotIn(trace, page.get_data(as_text=True))
             self.assertEqual(self.client.get("/admin/game").status_code, 404)
+            self.assertEqual(self.client.get("/admin/game/wiki").status_code, 404)
         # The owner taken out of the admins loses it too
         with mock.patch.object(Config, "GAME_ADMIN_USER_ID", str(MEMBER_ID)):
             self.assertEqual(self.client.get("/admin/game").status_code, 404)

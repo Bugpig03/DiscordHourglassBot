@@ -97,7 +97,7 @@ def load(name: str) -> dict:
         return {}
 
 
-ADMIN_ONLY = ("admin.html", "admin.js", "admin.py", "admin_game.js", "admin_news.js", "admin_patchnotes.js")
+ADMIN_ONLY = ("admin.html", "admin.js", "admin.py", "admin_game.js", "admin_game_wiki.js", "admin_news.js", "admin_patchnotes.js")
 
 
 def admin_only(where: str) -> bool:

@@ -27,6 +27,8 @@
         if (m >= 2880) return `${HG.fmt(Math.floor(m / 1440))} ${T('j', 'd')} ${Math.floor(m % 1440 / 60)} h`;
         return m >= 60 ? `${HG.fmt(Math.floor(m / 60))} h ${String(m % 60).padStart(2, '0')}` : `${m} min`;
     }
+    // Time an upgrade takes to pay for itself (null: it never does)
+    const payText = s => (s === null ? '—' : s < 60 ? '< 1 min' : span(s));
     const since = iso => (new Date(game.generated_at) - new Date(iso)) / 1000;
     const seenText = p => (p.online ? T('en jeu', 'playing') : T('il y a {t}', '{t} ago', { t: span(since(p.seen)) }));
     const moment = v => new Date(v).toLocaleString(HG.locale, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -118,20 +120,40 @@
         const p = game.players.find(x => x.id === chosen);
         $('gamePlayer').hidden = !p;
         if (!p) return;
+        const pick = $('gamePlayerPick');
+        // Left alone while it is open: a new list would close it
+        if (document.activeElement !== pick || pick.value !== p.id) {
+            pick.innerHTML = game.players.map(x => `<option value="${HG.esc(x.id)}">${x.rank}. ${HG.esc(x.name)}</option>`).join('');
+            pick.value = p.id;
+        }
+        $('gamePlayerPrev').disabled = p === game.players[0];
+        $('gamePlayerNext').disabled = p === game.players[game.players.length - 1];
         $('gamePlayerName').innerHTML = p.url ? `<a class="adm-link" href="${HG.esc(p.url)}">${HG.esc(p.name)}</a>` : HG.esc(p.name);
         $('gamePlayerDesc').textContent = T('{r}e au classement, joue depuis le {d}', 'Rank {r}, playing since {d}', { r: p.rank, d: moment(p.joined) }).replace(/^1e /, '1er ');
         const first = game.players[0];
         renderStats($('gamePlayerStats'), [
             [T('Total', 'Total'), big(p.total), p === first ? T('en tête', 'in the lead') : T('{n} % du premier', '{n}% of the leader', { n: HG.fmt(p.total / first.total * 100) })],
             [T('Production', 'Production'), perSecond(p.rate), p.hour === null ? '' : T('+{n} en 1 h', '+{n} in 1 h', { n: big(p.hour) })],
+            [T('Par clic', 'Per click'), big(p.per_click), T('sans bonus temporaire', 'without a temporary bonus')],
             [T('En réserve', 'Unspent'), big(p.flakes), T('{n} % du total', '{n}% of the total', { n: HG.fmt(p.flakes / Math.max(1, p.total) * 100) })],
             [T('Clics à la main', 'Clicks by hand'), HG.fmt(p.clicks), p.play >= 60 ? T('{n} par minute de jeu', '{n} per minute played', { n: HG.fmt(p.clicks / (p.play / 60)) }) : ''],
             [T('Temps de jeu', 'Play time'), span(p.play), seenText(p)],
+            [T('Gain sur 24 h', 'Gain in 24 h'), big(p.day), ''],
+            [T('Messages du chat', 'Chat messages'), HG.fmt(p.messages), ''],
         ]);
         curves('gamePlayerChart', [{ name: p.name, color: ACCENT, values: p.series.rate }], perSecond);
-        const chip = (name, level, max) => `<li${level >= max ? ' class="is-max"' : ''}>${HG.esc(name)}${max > 1 ? ` <b>${level}</b> / ${max}` : ''}</li>`;
-        $('gamePlayerLevels').innerHTML = game.upgrades.filter(u => p.levels[u.key]).map(u => chip(u.name, p.levels[u.key], u.max)).join('') || `<li>${T('Aucune', 'None')}</li>`;
-        $('gamePlayerDuos').innerHTML = game.duos.filter(d => p.duos.includes(d.key)).map(d => chip(d.name, 1, 1)).join('') || `<li>${T('Aucun', 'None')}</li>`;
+        const labels = [T('Amélioration', 'Upgrade'), T('Niveau', 'Level'), T('Dépensé', 'Spent'), T('Part', 'Share'), T('Prochain niveau', 'Next level'), T('Rentabilisé en', 'Pays for itself in')];
+        $('gamePlayerLevels').tHead.innerHTML = `<tr>${labels.map((l, i) => `<th scope="col"${i ? '' : ' class="is-name"'}><span>${l}</span></th>`).join('')}</tr>`;
+        const mine = new Map(p.items.map(i => [i.key, i]));
+        $('gamePlayerLevels').tBodies[0].innerHTML = game.upgrades.map(u => {
+            const i = mine.get(u.key);
+            const name = `<td class="is-name"><button type="button" class="adm-user" data-item="${u.key}"><span class="adm-cut">${HG.esc(u.name)}</span></button></td>`;
+            if (!i) return `<tr class="is-off">${name}<td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>`;
+            const top = i.next === null;
+            return `<tr>${name}<td>${u.max > 1 ? `${i.level} / ${u.max}` : T('acheté', 'bought')}</td><td>${big(i.spent)}</td>
+                <td>${i.share <= 0 ? '—' : i.share < 0.001 ? `< ${HG.fmt(0.1, 1)} %` : `${HG.fmt(i.share * 100, 1)} %`}</td><td>${top ? (u.max > 1 ? T('au maximum', 'maxed') : '—') : big(i.next)}</td><td>${top ? '—' : payText(i.payback)}</td></tr>`;
+        }).join('');
+        $('gamePlayerDuos').innerHTML = game.duos.filter(d => p.duos.includes(d.key)).map(d => `<li class="is-max">${HG.esc(d.name)}</li>`).join('') || `<li>${T('Aucun', 'None')}</li>`;
     }
 
     function drawRace() {
@@ -190,7 +212,26 @@
         if (on) load();
     }
 
+    function choose(id, scroll) {
+        chosen = id;
+        if (!game) return;
+        drawPlayers();
+        drawPlayer();
+        if (scroll) $('gamePlayer').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    function step(by) {
+        const next = game.players[game.players.findIndex(p => p.id === chosen) + by];
+        if (next) choose(next.id);
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
+        $('gamePlayerPick').addEventListener('change', e => choose(e.target.value));
+        $('gamePlayerPrev').addEventListener('click', () => step(-1));
+        $('gamePlayerNext').addEventListener('click', () => step(1));
+        $('gamePlayerLevels').addEventListener('click', e => {
+            const item = e.target.closest('[data-item]');
+            if (item) window.HGWiki.open(item.dataset.item, chosen);
+        });
         $('gamePlayers').addEventListener('click', e => {
             const by = e.target.closest('[data-sort]'), row = e.target.closest('[data-player]');
             if (by) {
@@ -201,10 +242,7 @@
                 drawPlayers();
                 $('gamePlayers').querySelector(`[data-sort="${key}"]`).focus();
             } else if (row) {
-                chosen = row.dataset.player;
-                drawPlayers();
-                drawPlayer();
-                $('gamePlayer').scrollIntoView({ behavior: 'smooth', block: 'start' });
+                choose(row.dataset.player, true);
             }
         });
         document.querySelectorAll('#gameRace button').forEach(btn => btn.addEventListener('click', () => {
@@ -214,5 +252,12 @@
         }));
     });
 
-    window.HGGame = { show, load };
+    // A player's details, asked by the wiki: shown at once, then again with fresh figures
+    function open(id) {
+        choose(id);
+        switchGraphTab('tab-game');
+        $('gamePlayer').scrollIntoView({ block: 'start' });
+    }
+
+    window.HGGame = { show, load, open, big, payText };
 })();

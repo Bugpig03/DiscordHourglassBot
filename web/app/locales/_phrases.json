@@ -8674,5 +8674,201 @@
  "p2535": [
   "Mise à jour impossible, chiffres précédents affichés",
   "Update failed, previous figures shown"
+ ],
+ "p2536": [
+  "Wiki du jeu",
+  "Game wiki"
+ ],
+ "p2537": [
+  "Joueur précédent",
+  "Previous player"
+ ],
+ "p2538": [
+  "Joueur affiché",
+  "Player shown"
+ ],
+ "p2539": [
+  "Joueur suivant",
+  "Next player"
+ ],
+ "p2540": [
+  "« Part » : ce que sa production perdrait sans elle. « Rentabilisé en » : pour le prochain niveau, à 10 clics par seconde. Clique sur une amélioration pour l’ouvrir dans le wiki, avec son village.",
+  "“Share”: what the production would lose without it. “Pays for itself in”: for the next level, at 10 clicks a second. Click an upgrade to open it in the wiki, with this village."
+ ],
+ "p2541": [
+  "Village de",
+  "Village of"
+ ],
+ "p2542": [
+  "Niveau par niveau",
+  "Level by level"
+ ],
+ "p2543": [
+  "Joueurs qui l’ont",
+  "Players who own it"
+ ],
+ "p2544": [
+  "Par clic",
+  "Per click"
+ ],
+ "p2545": [
+  "sans bonus temporaire",
+  "without a temporary bonus"
+ ],
+ "p2546": [
+  "Gain sur 24 h",
+  "Gain in 24 h"
+ ],
+ "p2547": [
+  "Dépensé",
+  "Spent"
+ ],
+ "p2548": [
+  "Part",
+  "Share"
+ ],
+ "p2549": [
+  "Prochain niveau",
+  "Next level"
+ ],
+ "p2550": [
+  "acheté",
+  "bought"
+ ],
+ "p2551": [
+  "au maximum",
+  "maxed"
+ ],
+ "p2554": [
+  "Production par clic",
+  "Production per click"
+ ],
+ "p2555": [
+  "Sablier céleste par clic",
+  "Celestial hourglass per click"
+ ],
+ "p2556": [
+  "Bonus de production",
+  "Production bonus"
+ ],
+ "p2557": [
+  "Clics par seconde",
+  "Clicks per second"
+ ],
+ "p2558": [
+  "(par niveau)",
+  "(per level)"
+ ],
+ "p2559": [
+  "Prix",
+  "Price"
+ ],
+ "p2560": [
+  "s’achète une seule fois",
+  "bought once"
+ ],
+ "p2561": [
+  "dans ce village",
+  "in this village"
+ ],
+ "p2562": [
+  "Niveau 1",
+  "Level 1"
+ ],
+ "p2563": [
+  "Tout acheter",
+  "Everything"
+ ],
+ "p2564": [
+  "du niveau 1 au niveau {n}",
+  "from level 1 to level {n}"
+ ],
+ "p2565": [
+  "Hausse du prix",
+  "Price growth"
+ ],
+ "p2566": [
+  "puis ×{x} après le niveau {n}",
+  "then ×{x} after level {n}"
+ ],
+ "p2567": [
+  "à chaque niveau",
+  "at each level"
+ ],
+ "p2569": [
+  "{name} niveau {n}",
+  "{name} level {n}"
+ ],
+ "p2570": [
+  "Ouvre au niveau {n}",
+  "Opens at level {n}"
+ ],
+ "p2571": [
+  "Force",
+  "Strength"
+ ],
+ "p2572": [
+  "en plus de s’ajouter, l’effet double tous les 25 niveaux, petit à petit",
+  "on top of adding up, the effect doubles every 25 levels, little by little"
+ ],
+ "p2573": [
+  "Duo au niveau {n}",
+  "Duo at level {n}"
+ ],
+ "p2574": [
+  "avec",
+  "with"
+ ],
+ "p2575": [
+  "Colonnes de droite : dans le village de {name}, avec toutes ses autres améliorations. ",
+  "Columns on the right: in the village of {name}, with all their other upgrades. "
+ ],
+ "p2576": [
+  "Colonnes de droite : dans un village vide, sans aucune autre amélioration. ",
+  "Columns on the right: in an empty village, without any other upgrade. "
+ ],
+ "p2577": [
+  "« Rentabilisé en » compte 10 clics par seconde, le rythme de l’ours, sans bonus temporaire.",
+  "“Pays for itself in” counts 10 clicks a second, the pace of the bear, without temporary bonuses."
+ ],
+ "p2578": [
+  "Prix cumulé",
+  "Total price"
+ ],
+ "p2580": [
+  "Gain /s",
+  "Gain /s"
+ ],
+ "p2582": [
+  "ici",
+  "here"
+ ],
+ "p2583": [
+  "palier {n}",
+  "tier {n}"
+ ],
+ "p2584": [
+  "duo",
+  "duo"
+ ],
+ "p2585": [
+  "Personne (village vide)",
+  "Nobody (empty village)"
+ ],
+ "p2586": [
+  "Flocons /clic",
+  "Snowflakes /click"
+ ],
+ "p2587": [
+  "Flocons /s",
+  "Snowflakes /s"
+ ],
+ "p2588": [
+  "Ajout",
+  "Added"
+ ],
+ "p2589": [
+  "Gain /clic",
+  "Gain /click"
  ]
 }

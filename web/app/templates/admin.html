@@ -47,6 +47,7 @@
             {% if show_game %}
             <div class="adm-nav-group">{{tr('Événement', 'Event')}}</div>
             {{ nav('tab-game', 'snowflake', tr('Jeu de Noël', 'Christmas game')) }}
+            {{ nav('tab-wiki', 'star', tr('Wiki du jeu', 'Game wiki')) }}
             {% endif %}
             <div class="adm-nav-group">{{tr('Technique', 'Technical')}}</div>
             {{ nav('tab-bot', 'bot', 'Bot', 'navBadgeBot') }}
@@ -362,12 +363,19 @@
                 <div class="adm-grid-scroll"><table class="adm-grid" id="gamePlayers"><thead></thead><tbody></tbody></table></div>
             </section>
             <section class="an-card" id="gamePlayer" hidden>
-                <div class="an-card-head"><div><h2 class="an-card-title" id="gamePlayerName"></h2><p class="an-card-desc" id="gamePlayerDesc"></p></div></div>
+                <div class="an-card-head"><div><h2 class="an-card-title" id="gamePlayerName"></h2><p class="an-card-desc" id="gamePlayerDesc"></p></div>
+                    <div class="adm-pick">
+                        <button type="button" class="adm-pick-step" id="gamePlayerPrev" aria-label="{{tr('Joueur précédent', 'Previous player')}}">‹</button>
+                        <select class="adm-select" id="gamePlayerPick" aria-label="{{tr('Joueur affiché', 'Player shown')}}"></select>
+                        <button type="button" class="adm-pick-step" id="gamePlayerNext" aria-label="{{tr('Joueur suivant', 'Next player')}}">›</button>
+                    </div>
+                </div>
                 <div class="adm-stats" id="gamePlayerStats"></div>
                 <h3 class="adm-game-sub">{{tr('Production par seconde', 'Production per second')}}</h3>
                 <div class="an-chart an-chart-sm"><canvas id="gamePlayerChart"></canvas></div>
                 <h3 class="adm-game-sub">{{tr('Améliorations', 'Upgrades')}}</h3>
-                <ul class="adm-levels" id="gamePlayerLevels"></ul>
+                <p class="an-card-desc">{{tr('« Part » : ce que sa production perdrait sans elle. « Rentabilisé en » : pour le prochain niveau, à 10 clics par seconde. Clique sur une amélioration pour l’ouvrir dans le wiki, avec son village.', '“Share”: what the production would lose without it. “Pays for itself in”: for the next level, at 10 clicks a second. Click an upgrade to open it in the wiki, with this village.')}}</p>
+                <div class="adm-grid-scroll"><table class="adm-grid" id="gamePlayerLevels"><thead></thead><tbody></tbody></table></div>
                 <h3 class="adm-game-sub">{{tr('Duos complétés', 'Completed duos')}}</h3>
                 <ul class="adm-levels" id="gamePlayerDuos"></ul>
             </section>
@@ -379,6 +387,27 @@
                 <section class="an-card">
                     {{ card(tr('Duos secrets', 'Secret duos'), tr('Joueurs qui les ont complétés. Survole une ligne pour voir qui.', 'Players who completed them. Hover a line to see who.')) }}
                     <ol class="an-rank" id="gameDuos"></ol>
+                </section>
+            </div>
+        </section>
+
+        <section id="tab-wiki" class="graphs-tab-pane" data-no-period>
+            <div class="adm-wiki">
+                <section class="an-card adm-wiki-list" id="wikiList" aria-label="{{tr('Améliorations', 'Upgrades')}}">
+                    {% for item in wiki_items %}<button type="button" data-item="{{ item.key }}" aria-pressed="false">{{ pixel_icon(item.icon, 16) }}<span>{{ item.name }}</span><b></b></button>
+                    {% endfor %}
+                </section>
+                <section class="an-card">
+                    <div class="an-card-head"><div><h2 class="an-card-title" id="wikiName">{{tr('Chargement…', 'Loading…')}}</h2><p class="an-card-desc" id="wikiWhat"></p></div>
+                        <label class="adm-pick adm-wiki-pick"><span>{{tr('Village de', 'Village of')}}</span><select class="adm-select" id="wikiPlayer"></select></label>
+                    </div>
+                    <div class="adm-stats" id="wikiStats"></div>
+                    <ul class="adm-wiki-notes" id="wikiNotes"></ul>
+                    <h3 class="adm-game-sub">{{tr('Niveau par niveau', 'Level by level')}}</h3>
+                    <p class="an-card-desc" id="wikiHint"></p>
+                    <div class="adm-grid-scroll adm-wiki-scroll"><table class="adm-grid" id="wikiLevels"><thead></thead><tbody></tbody></table></div>
+                    <h3 class="adm-game-sub">{{tr('Joueurs qui l’ont', 'Players who own it')}} · <span id="wikiOwnersCount"></span></h3>
+                    <ul class="adm-levels" id="wikiOwners"></ul>
                 </section>
             </div>
         </section>
@@ -421,7 +450,8 @@
 </div>
 <script type="application/json" id="hgPageConfig">{{ {"current_lang": current_lang}|tojson }}</script>
 <script src="{{ url_for('static', filename='js/pages/admin.js', v=asset_version('js/pages/admin.js')) }}" defer></script>
-{% if show_game %}<script src="{{ url_for('static', filename='js/pages/admin_game.js', v=asset_version('js/pages/admin_game.js')) }}" defer></script>{% endif %}
+{% if show_game %}<script src="{{ url_for('static', filename='js/pages/admin_game.js', v=asset_version('js/pages/admin_game.js')) }}" defer></script>
+<script src="{{ url_for('static', filename='js/pages/admin_game_wiki.js', v=asset_version('js/pages/admin_game_wiki.js')) }}" defer></script>{% endif %}
 <script src="{{ url_for('static', filename='js/pages/admin_patchnotes.js', v=asset_version('js/pages/admin_patchnotes.js')) }}" defer></script>
 <script src="{{ url_for('static', filename='js/pages/admin_news.js', v=asset_version('js/pages/admin_news.js')) }}" defer></script>
 </body>

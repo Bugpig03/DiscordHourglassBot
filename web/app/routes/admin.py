@@ -7,6 +7,7 @@ from app.admin import security_log
 from app.admin.access import admin_required, game_admin_required, is_game_admin
 from app.admin.audience import flush as flush_audience
 from app.admin.dashboard import ADMIN_PERIODS, DEFAULT_PERIOD, compute_admin_data, compute_security
+from app.auth import get_current_user
 from app.cache import cache
 from app.database import db
 from app.i18n import current_lang
@@ -31,7 +32,10 @@ BOT_LOG_KINDS = {
 @admin_bp.route("/admin", methods=["GET"])
 @admin_required
 def admin_page():
-    return render_template("admin.html", show_game=is_game_admin())
+    from app.admin.game import wiki_items
+
+    show_game = is_game_admin()
+    return render_template("admin.html", show_game=show_game, wiki_items=wiki_items(current_lang()) if show_game else [])
 
 
 @admin_bp.route("/admin/data", methods=["GET"])
@@ -57,6 +61,21 @@ def admin_game():
 
     lang = current_lang()
     response = jsonify(cache.get_or_set(("admin_game", lang), GAME_CACHE_SECONDS, lambda: compute_game(lang)))
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@admin_bp.route("/admin/game/wiki", methods=["GET"])
+@admin_required
+@game_admin_required
+def admin_game_wiki():
+    """Christmas game: every upgrade level by level, in the village of ?player= (left out: the admin's own one)."""
+    from app.admin.game import compute_wiki
+
+    lang = current_lang()
+    player = request.args.get("player", str(get_current_user()["id"]))
+    player = player if player.isdigit() and len(player) <= 20 else ""
+    response = jsonify(cache.get_or_set(("admin_game_wiki", lang, player), GAME_CACHE_SECONDS, lambda: compute_wiki(lang, player)))
     response.headers["Cache-Control"] = "no-store"
     return response
 

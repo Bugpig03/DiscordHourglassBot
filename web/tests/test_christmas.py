@@ -432,6 +432,34 @@ class Christmas(unittest.TestCase):
         self.assertEqual(next((u["owners"], u["maxed"]) for u in data["upgrades"] if u["key"] == "snowman"), (1, 1))
         db.execute_sql("DELETE FROM event_snapshots")
 
+    def test_admin_wiki(self):
+        """Wiki of the game: prices, effects and gains of each level are those of the rules, in the village asked."""
+        from app.admin.game import compute_wiki
+        from app.database import db
+        from app.events.christmas import BY_KEY, UPGRADES, cost, max_level, rates, sync
+
+        sync(ADMIN_ID, 20)
+        db.execute_sql("UPDATE event_players SET total = 1000, upgrades = '{\"snowman\": 7, \"bells\": 1, \"elf\": 3}' WHERE user_id = %s", (ADMIN_ID,))
+        with self.app.test_request_context():
+            wiki, empty = compute_wiki("fr", str(ADMIN_ID)), compute_wiki("fr", "")
+        self.assertEqual([i["key"] for i in wiki["items"]], [u[0] for u in UPGRADES])
+        self.assertEqual((wiki["player"], empty["player"]), (str(ADMIN_ID), ""))
+        levels = {"snowman": 7, "bells": 1, "elf": 3}
+        for item in wiki["items"]:
+            with self.subTest(item=item["key"]):
+                rows = item["levels"]
+                self.assertEqual(len(rows), 1 if BY_KEY[item["key"]][6] in ("click_mult", "auto_mult", "click_share", "helper") else max_level(item["key"]))
+                self.assertEqual([r["price"] for r in rows], [cost(item["key"], n) for n in range(len(rows))])
+                self.assertAlmostEqual(rows[-1]["spent"], sum(r["price"] for r in rows), delta=rows[-1]["spent"] * 1e-9)
+                click, second = rates({**levels, item["key"]: len(rows)})
+                self.assertEqual((rows[-1]["click"], rows[-1]["rate"]), (click, second))
+        # Alone in an empty village, a producer makes exactly the effect told
+        snowman = next(i for i in empty["items"] if i["key"] == "snowman")["levels"]
+        for row in snowman:
+            self.assertAlmostEqual(row["effect"], row["rate"])
+        self.assertEqual([r["level"] for r in snowman if r["tier"]], [25, 50, 75, 100])
+        self.assertEqual(next(i["level"] for i in wiki["items"] if i["key"] == "snowman"), 7)
+
     def test_click_budget(self):
         from app.events.christmas import sync
 
