@@ -127,7 +127,7 @@
                 </button>
                 {% endfor %}
                 <div class="xm-duos" id="xmDuos" hidden>
-                    <p class="xm-duos-head">{{ tr('Comment ça marche', 'How it works') }} {{ info('1. ' ~ tr('Monte tes améliorations très haut (niveau 75 ou 100) : un indice apparaît ici.', 'Take your upgrades very high (level 75 or 100): a hint shows up here.')
+                    <p class="xm-duos-head">{{ tr('Comment ça marche', 'How it works') }} {{ info('1. ' ~ tr('Monte tes améliorations très haut : un indice apparaît ici.', 'Take your upgrades very high: a hint shows up here.')
                         ~ '\n2. ' ~ tr('Trouve la deuxième grâce à l’indice, et monte-la aussi.', 'Use the hint to find the second one, and take it up too.')
                         ~ '\n3. ' ~ tr('Duo complété : tu gagnes un bonus permanent et un émoji de chat.', 'Duo completed: you get a permanent bonus and a chat emoji.')) }}</p>
                     <div class="xm-duos" id="xmDuosList"></div>
@@ -138,14 +138,13 @@
     {# What is new in the game: one section per big update since 3.65, the newest first. The newest opens by itself once
        (data-news), for the members who already played; the "Nouveautés" button shows them all. For a big update only:
        add a section on top and change data-news; never tell the secrets (hidden upgrades, duos, gifts) #}
-    <dialog class="xm-news" id="xmNews" data-news="3.67" aria-labelledby="xmNewsTitle">
+    <dialog class="xm-news" id="xmNews" data-news="3.68" aria-labelledby="xmNewsTitle">
         <section>
         <span class="xm-tag">{{ pixel_icon('snowflake', 12) }}{{ tr('Mise à jour', 'Update') }}</span><time datetime="2026-12-23"></time>
-        <h2 class="xm-news-title" id="xmNewsTitle">{{ tr('Le village voit plus grand !', 'The village thinks bigger!') }}</h2>
+        <h2 class="xm-news-title" id="xmNewsTitle">{{ tr('Encore plus loin !', 'Even further!') }}</h2>
         <ul>
-            <li class="is-secret"><i>?</i><span><b>{{ tr('De nouvelles améliorations', 'New upgrades') }}</b>{{ tr('Elles attendent les plus grands villages, et chacune ouvre la suivante. À toi de découvrir qui arrive !', 'They are waiting for the biggest villages, and each one opens the next. Find out who is coming!') }}</span></li>
-            <li><i data-sprite="north_star"></i><span><b>{{ tr('Fin de partie plus forte', 'A stronger end game') }}</b>{{ tr('Les dernières améliorations rapportent plus, surtout à leur premier niveau.', 'The last upgrades bring more, above all at their first level.') }}</span></li>
-            <li><i data-sprite="mittens"></i><span><b>{{ tr('Boutique plus pratique', 'A handier shop') }}</b>{{ tr('Tu peux enchaîner les achats sans bouger la souris, et tout se lit mieux sur téléphone.', 'You can buy several times in a row without moving the mouse, and everything reads better on a phone.') }}</span></li>
+            <li class="is-secret"><i>?</i><span><b>{{ tr('Nouveaux duos', 'New duos') }}</b></span></li>
+            <li><i data-sprite="north_star"></i><span><b>{{ tr('Nouvelles améliorations', 'New upgrades') }}</b></span></li>
         </ul>
         </section>
         <section>

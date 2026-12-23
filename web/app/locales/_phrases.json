@@ -7859,10 +7859,6 @@
   "Frénésie",
   "Frenzy"
  ],
- "p2273": [
-  "Clics ×{x} pendant 60 s",
-  "Clicks ×{x} for 60 s"
- ],
  "p2274": [
   "Clique vite sur le sablier : chaque clic te rapporte {x} fois plus !",
   "Click the hourglass fast: each click gives you {x} times more!"
@@ -8055,10 +8051,6 @@
   "Grrr… au travail !",
   "Grrr… back to work!"
  ],
- "p2327": [
-  "Reparti pour 8 h !",
-  "Good for 8 more hours!"
- ],
  "p2328": [
   "Réveillé, il rapporte",
   "Awake, it makes"
@@ -8138,10 +8130,6 @@
  "p2355": [
   "C’est parti !",
   "Let’s go!"
- ],
- "p2357": [
-  "Monte tes améliorations très haut (niveau 75 ou 100) : un indice apparaît ici.",
-  "Take your upgrades very high (level 75 or 100): a hint shows up here."
  ],
  "p2358": [
   "Revoir les dernières mises à jour du jeu",
@@ -8246,10 +8234,6 @@
  "p2383": [
   "Toutes les 30 s, un clic (de toi ou de l’ours) lance une boule de neige géante : tu gagnes d’un coup 2 secondes de ta production",
   "Every 30 s, a click (yours or the bear’s) throws a giant snowball: you get 2 seconds of your production at once"
- ],
- "p2384": [
-  "Compte seulement la production du Sablier céleste, tes multiplicateurs compris. Limite : 10 clics par seconde, 20 pendant un bonus, ours compris.",
-  "Counts only the production of the Celestial hourglass, your multipliers included. Limit: 10 clicks per second, 20 during a bonus, the bear’s included."
  ],
  "p2385": [
   "+0,14 % de la production du Sablier céleste par clic, ceux de l’ours compris",
@@ -8379,32 +8363,76 @@
   "Si l’étape 2 est atteinte : remplace le précédent",
   "If step 2 is reached: replaces the previous one"
  ],
- "p2422": [
-  "Le village voit plus grand !",
-  "The village thinks bigger!"
+ "p2432": [
+  "Monte tes améliorations très haut : un indice apparaît ici.",
+  "Take your upgrades very high: a hint shows up here."
  ],
- "p2424": [
-  "Elles attendent les plus grands villages, et chacune ouvre la suivante. À toi de découvrir qui arrive !",
-  "They are waiting for the biggest villages, and each one opens the next. Find out who is coming!"
+ "p2434": [
+  "Le Temps suspendu",
+  "Time stands still"
  ],
- "p2425": [
-  "Fin de partie plus forte",
-  "A stronger end game"
+ "p2440": [
+  "Le Bal des glaces",
+  "The ice ball"
  ],
- "p2428": [
-  "De nouvelles améliorations",
+ "p2442": [
+  "Deux couronnes, une seule danse.",
+  "Two crowns, a single dance."
+ ],
+ "p2443": [
+  "Bal des glaces : production +100 % pendant {s} s",
+  "Ice ball: production +100% for {s} s"
+ ],
+ "p2453": [
+  "Reparti pour {d} !",
+  "Good for {d} more!"
+ ],
+ "p2454": [
+  "Tous les effets temporaires durent 20 % plus longtemps (flocon doré, Frénésie, ours…)",
+  "Every temporary effect lasts 20% longer (golden snowflake, Frenzy, bear…)"
+ ],
+ "p2455": [
+  "Un sablier, c’est bien. Deux, c’est du temps en plus.",
+  "One hourglass is good. Two is extra time."
+ ],
+ "p2458": [
+  "Toutes les 2 min, le Roi et la Reine dansent 10 s : la production double pendant la danse (jeu ouvert)",
+  "Every 2 min, the King and the Queen dance for 10 s: the production doubles during the dance (game open)"
+ ],
+ "p2459": [
+  "{name} : production ×2 pendant {s} s",
+  "{name}: production ×2 for {s} s"
+ ],
+ "p2460": [
+  "Les Auréoles",
+  "The halos"
+ ],
+ "p2461": [
+  "Toutes les 4 à 6 min, une amélioration au hasard reçoit une auréole : sa production double pendant 60 s (jeu ouvert)",
+  "Every 4 to 6 min, a random upgrade gets a halo: its production doubles for 60 s (game open)"
+ ],
+ "p2462": [
+  "Ces deux-là prêtent volontiers leur auréole.",
+  "These two gladly lend their halo."
+ ],
+ "p2463": [
+  "+{p} par clic ({n} flocons)",
+  "+{p} per click ({n} snowflakes)"
+ ],
+ "p2464": [
+  "Chaque niveau ajoute à tes clics {p} de la production par seconde du Sablier céleste. Les clics de l’ours en profitent aussi.",
+  "Each level adds {p} of the Celestial hourglass’s production per second to your clicks. The bear’s clicks get it too."
+ ],
+ "p2465": [
+  "Encore plus loin !",
+  "Even further!"
+ ],
+ "p2466": [
+  "Nouveaux duos",
+  "New duos"
+ ],
+ "p2467": [
+  "Nouvelles améliorations",
   "New upgrades"
- ],
- "p2429": [
-  "Les dernières améliorations rapportent plus, surtout à leur premier niveau.",
-  "The last upgrades bring more, above all at their first level."
- ],
- "p2430": [
-  "Boutique plus pratique",
-  "A handier shop"
- ],
- "p2431": [
-  "Tu peux enchaîner les achats sans bouger la souris, et tout se lit mieux sur téléphone.",
-  "You can buy several times in a row without moving the mouse, and everything reads better on a phone."
  ]
 }

@@ -71,6 +71,16 @@ FOREST_BOOST = 4      # the golden snowflake instead of BOOST
 STAR_GIFTS = 2        # gifts this many times as often
 STAR_HOURS = (20, 24)  # Paris time, every evening: more production for who is there to see the stars (page open)
 STAR_BONUS = 0.2
+LONGER = 1.2           # every temporary effect lasts this many times as long (the two hourglasses)
+BALL_EVERY = 120       # the ice ball: every two minutes of the clock, the production doubles for BALL_SECONDS (page open)
+BALL_SECONDS = 10
+BALL_BONUS = 1
+# The halo: now and then, one producing upgrade of the member, taken at random, makes twice as much for HALO_SECONDS (page
+# open). Its time and its upgrade are kept with the levels, like RARE_EMOJI; the next one is planned once it is over
+HALO_SECONDS = 60
+HALO_FIRST = (20, 60)
+HALO_EVERY = (180, 300)
+HALO_AT, HALO_KEY = "halo_at", "halo_key"
 DUOS = (
     ("duo_snowball", "Bataille de boules de neige", "Snowball fight",
      "Toutes les 30 s, un clic (de toi ou de l’ours) lance une boule de neige géante : tu gagnes d’un coup 2 secondes de ta production",
@@ -90,6 +100,19 @@ DUOS = (
      "From 8 pm to midnight (Paris time), +20% production while the game is open",
      "L’une passe, l’autre reste… lève les yeux le soir.", "One passes, the other stays… look up in the evening.",
      (("comet", 75), ("north_star", 100))),
+    # The end of the game: both upgrades at their highest level. These ones stay out of the list until the member opened both upgrades (duos)
+    ("duo_time", "Le Temps suspendu", "Time stands still", "Tous les effets temporaires durent 20 % plus longtemps (flocon doré, Frénésie, ours…)",
+     "Every temporary effect lasts 20% longer (golden snowflake, Frenzy, bear…)",
+     "Un sablier, c’est bien. Deux, c’est du temps en plus.", "One hourglass is good. Two is extra time.",
+     (("sky_hourglass", 100), ("cosmic_hourglass", 10))),
+    ("duo_halo", "Les Auréoles", "The halos", "Toutes les 4 à 6 min, une amélioration au hasard reçoit une auréole : sa production double pendant 60 s (jeu ouvert)",
+     "Every 4 to 6 min, a random upgrade gets a halo: its production doubles for 60 s (game open)",
+     "Ces deux-là prêtent volontiers leur auréole.", "These two gladly lend their halo.",
+     (("divine_elf", 5), ("divine_snowman", 5))),
+    ("duo_ball", "Le Bal des glaces", "The ice ball", "Toutes les 2 min, le Roi et la Reine dansent 10 s : la production double pendant la danse (jeu ouvert)",
+     "Every 2 min, the King and the Queen dance for 10 s: the production doubles during the dance (game open)",
+     "Deux couronnes, une seule danse.", "Two crowns, a single dance.",
+     (("ice_queen", 5), ("ice_king", 5))),
 )
 
 # key, label fr, label en, what it does fr, en, pixel icon, kind, base cost, value
@@ -245,9 +268,11 @@ def duos_found(levels: dict) -> set[str]:
 
 def duos(levels: dict, lang: str) -> list[dict]:
     """The secret duos as the member may see them: the upgrades that reached their level, a hint once half is found,
-    the name and the effect only when both are there."""
+    the name and the effect only when both are there. A duo with an upgrade still closed (NEEDS) is not in the list."""
     found, out = duos_found(levels), []
     for key, name_fr, name_en, what_fr, what_en, hint_fr, hint_en, pair in DUOS:
+        if not all(is_open(k, levels) for k, _level in pair):
+            continue
         have = [k for k, level in pair if int(levels.get(k, 0)) >= level]
         duo = {"have": have, "found": key in found}
         if duo["found"]:
@@ -256,6 +281,55 @@ def duos(levels: dict, lang: str) -> list[dict]:
             duo["hint"] = tr(hint_fr, hint_en, lang)
         out.append(duo)
     return out
+
+
+def longer(levels: dict, seconds: float) -> float:
+    """How long a temporary effect of this many seconds lasts for the member."""
+    return seconds * LONGER if "duo_time" in duos_found(levels) else seconds
+
+
+def _clock(now: datetime) -> float:
+    """Unix time of this moment (UTC, without its time zone)."""
+    return (now - datetime(1970, 1, 1)).total_seconds()
+
+
+def ball_left(levels: dict, now: datetime) -> float:
+    """Seconds left of the ice ball, for who found its duo (0: not now)."""
+    return max(0.0, longer(levels, BALL_SECONDS) - _clock(now) % BALL_EVERY) if "duo_ball" in duos_found(levels) else 0.0
+
+
+def ball_seconds(levels: dict, since: datetime, until: datetime) -> float:
+    """Seconds of the ice ball between these two moments."""
+    if "duo_ball" not in duos_found(levels) or until <= since:
+        return 0.0
+    lasts = longer(levels, BALL_SECONDS)
+    danced = [t // BALL_EVERY * lasts + min(lasts, t % BALL_EVERY) for t in (_clock(since), _clock(until))]
+    return danced[1] - danced[0]
+
+
+def halo_span(levels: dict) -> tuple[float, float]:
+    """Start and end (Unix time) of the halo planned for the member (0, 0: duo not found)."""
+    at = levels.get(HALO_AT)
+    return (at, at + longer(levels, HALO_SECONDS)) if at and "duo_halo" in duos_found(levels) else (0.0, 0.0)
+
+
+def halo_left(levels: dict, now: datetime) -> float:
+    """Seconds left of the halo (0: not now)."""
+    first, last = halo_span(levels)
+    return last - _clock(now) if first <= _clock(now) < last else 0.0
+
+
+def halo_rate(levels: dict) -> float:
+    """What the upgrade with the halo makes a second: its share of the production, as its tooltip shows it."""
+    return rates(levels)[1] - rates({**levels, levels.get(HALO_KEY, ""): 0})[1]
+
+
+def _plan_halo(levels: dict, now: datetime) -> None:
+    """The next halo, once the last one is over: its moment and its upgrade."""
+    if "duo_halo" not in duos_found(levels) or _clock(now) < halo_span(levels)[1]:
+        return
+    levels[HALO_AT] = round(_clock(now) + random.uniform(*(HALO_EVERY if levels.get(HALO_AT) else HALO_FIRST)))
+    levels[HALO_KEY] = random.choice([u[0] for u in UPGRADES if u[6] in ("auto", "auto_add") and int(levels.get(u[0], 0)) > 0])
 
 
 def star_window(now: datetime) -> tuple[datetime, datetime]:
@@ -334,12 +408,15 @@ def _load(user_id: int, now: datetime, lock: bool) -> dict:
     since = max(game["last_tick"], start())
     seconds = (until - since).total_seconds()
     game["elapsed"] = min(CLICK_BUDGET_SECONDS, max(0.0, seconds))
-    starry = 0.0  # seconds spent under the stars: only with the page open
+    starry = dancing = haloed = 0.0  # seconds spent under the stars, during the ice ball and a halo: only with the page open
     if 0 < (until - game["last_tick"]).total_seconds() <= PLAY_GAP_SECONDS:
         game["play_seconds"] += (until - game["last_tick"]).total_seconds()
         if "duo_stardust" in duos_found(upgrades):
             first, last = star_window(since)
             starry = max(0.0, (min(until, last) - max(since, first)).total_seconds())
+        dancing = ball_seconds(upgrades, since, until)
+        first, last = halo_span(upgrades)
+        haloed = max(0.0, min(_clock(until), last) - max(_clock(since), first))
     if seconds > 0:
         # Click budget of the member: more during a bonus, less what the bear clicks while it is awake
         extra = bonus_seconds(game, since, until) * (BONUS_CLICKS_PER_SECOND / MAX_CLICKS_PER_SECOND - 1)
@@ -348,13 +425,15 @@ def _load(user_id: int, now: datetime, lock: bool) -> dict:
         # During a boost, the production counts boost_x times (only the part of the time it covered)
         boosted = 0.0
         if game["boost_until"]:
-            boosted = max(0.0, (min(until, game["boost_until"]) - max(since, game["boost_until"] - timedelta(seconds=BOOST_SECONDS))).total_seconds())
-        gained = rates(upgrades)[1] * (seconds + (game["boost_x"] - 1) * boosted + STAR_BONUS * starry)
+            boosted = max(0.0, (min(until, game["boost_until"]) - max(since, game["boost_until"] - timedelta(seconds=longer(upgrades, BOOST_SECONDS)))).total_seconds())
+        gained = rates(upgrades)[1] * (seconds + (game["boost_x"] - 1) * boosted + STAR_BONUS * starry + BALL_BONUS * dancing)
+        if haloed:
+            gained += halo_rate(upgrades) * haloed
         if game["bear_until"]:
             awake_to = min(until, game["bear_until"])
             awake = max(0.0, (awake_to - since).total_seconds())
             if awake and game["boost_until"]:
-                in_boost = (min(awake_to, game["boost_until"]) - max(since, game["boost_until"] - timedelta(seconds=BOOST_SECONDS))).total_seconds()
+                in_boost = (min(awake_to, game["boost_until"]) - max(since, game["boost_until"] - timedelta(seconds=longer(upgrades, BOOST_SECONDS)))).total_seconds()
                 gained += bear_rate(upgrades) * (game["boost_x"] - 1) * max(0.0, in_boost)
             gained += bear_rate(upgrades) * awake
         if gained > 0:
@@ -371,6 +450,7 @@ def _load(user_id: int, now: datetime, lock: bool) -> dict:
     if game["gift_at"] is None or now > game["gift_at"] + timedelta(seconds=GIFT_WINDOW):
         wait = GIFT_FIRST if game["gift_at"] is None else GIFT_RETRY
         game["gift_at"] = now + timedelta(seconds=random.uniform(*wait))
+    _plan_halo(upgrades, now)
     return game
 
 
@@ -402,10 +482,10 @@ def clicks_left(game: dict, now: datetime) -> float:
 
 def bonus_seconds(game: dict, since: datetime, until: datetime) -> float:
     """Seconds from since to until with a golden snowflake or a click multiplier running (both at once count once)."""
-    spans = []
-    for end, length in ((game["boost_until"], BOOST_SECONDS), (game["click_until"], BOOST_SECONDS + GIFT_SHOW)):
+    spans, length = [], longer(game.get("upgrades") or {}, BOOST_SECONDS)
+    for end, lasts in ((game["boost_until"], length), (game["click_until"], length + GIFT_SHOW)):
         if end:
-            first, last = max(since, end - timedelta(seconds=length)), min(until, end)
+            first, last = max(since, end - timedelta(seconds=lasts)), min(until, end)
             if last > first:
                 spans.append((first, last))
     total = sum((last - first).total_seconds() for first, last in spans)
@@ -437,14 +517,17 @@ def click_x(game: dict, now: datetime) -> int:
 def _start_boost(game: dict, now: datetime, x: float) -> None:
     """Everything x this for BOOST_SECONDS. Over a boost still running: the stronger one is kept, for a full time."""
     game["boost_x"] = max(x, boost_now(game, now))
-    game["boost_until"] = now + timedelta(seconds=BOOST_SECONDS)
+    game["boost_until"] = now + timedelta(seconds=longer(game.get("upgrades") or {}, BOOST_SECONDS))
 
 
 def _view(game: dict, now: datetime) -> dict:
     per_click, per_second = rates(game["upgrades"])
-    boost, stars = boost_left(game, now), star_left(game["upgrades"], now)
+    boost, stars, ball = boost_left(game, now), star_left(game["upgrades"], now), ball_left(game["upgrades"], now)
     per_click *= boost_now(game, now)
-    per_second *= boost_now(game, now) + (STAR_BONUS if stars else 0)  # the two bonuses add up
+    per_second *= boost_now(game, now) + (STAR_BONUS if stars else 0) + (BALL_BONUS if ball else 0)  # the bonuses add up
+    halo = halo_left(game["upgrades"], now)
+    if halo:
+        per_second += halo_rate(game["upgrades"])
     bear = bear_rate(game["upgrades"]) * boost_now(game, now)
     if bear_left(game, now):
         per_second += bear
@@ -478,6 +561,15 @@ def _view(game: dict, now: datetime) -> dict:
         # The same for Santa's gift
         "gift_in": (game["gift_at"] - now).total_seconds() if game.get("gift_at") else None,
         "gift_window": GIFT_WINDOW,
+        "bear_seconds": longer(levels, BEAR_SECONDS),
+        "bonus_seconds": longer(levels, BOOST_SECONDS),
+        # The ice ball: seconds left (0: not now), and before the next one (None: duo not found)
+        "ball_left": ball,
+        "ball_in": BALL_EVERY - _clock(now) % BALL_EVERY if "duo_ball" in duos_found(levels) else None,
+        # The halo: its upgrade while it shines, seconds left, and before the next one (None: duo not found)
+        "halo": game["upgrades"][HALO_KEY] if halo else None,
+        "halo_left": halo,
+        "halo_in": max(0.0, halo_span(game["upgrades"])[0] - _clock(now)) if halo_span(game["upgrades"])[1] else None,
         # Production bonus of the duos found: the page works out its figures with it
         "duo_mult": 1 + FACTORY_BONUS if "duo_factory" in duos_found(levels) else 1,
         # What the village made alone since the last visit (only after a long enough absence)
@@ -565,7 +657,7 @@ def buy(user_id: int, key: str, amount: int | str = 1) -> tuple[dict, str | None
         if not error:
             game["upgrades"][key] = level
             if key == "bear":
-                game["bear_until"] = now + timedelta(seconds=BEAR_SECONDS)
+                game["bear_until"] = now + timedelta(seconds=longer(game["upgrades"], BEAR_SECONDS))
                 game["click_budget_at"] = now
         _save(user_id, game)
     return _view(game, now), error
@@ -580,7 +672,7 @@ def wake_bear(user_id: int) -> tuple[dict, str | None]:
         game = _load(user_id, now, lock=True)
         owned = bool(game["upgrades"].get("bear"))
         if owned:
-            game["bear_until"] = now + timedelta(seconds=BEAR_SECONDS)
+            game["bear_until"] = now + timedelta(seconds=longer(game["upgrades"], BEAR_SECONDS))
             game["click_budget_at"] = now
         _save(user_id, game)
     return _view(game, now), (None if owned else "none")
@@ -616,6 +708,24 @@ def _share_gift(user_id: int, minutes: float, now: datetime) -> int:
     return len(rows)
 
 
+def _roll_gift(game: dict, now: datetime) -> dict:
+    """Draw what a gift holds and give it: {kind, value, gained}."""
+    _chance, kind, value = random.choices(GIFTS, weights=[g[0] for g in GIFTS])[0]
+    if kind == "emoji" and game["upgrades"].get(RARE_EMOJI):
+        kind, value = "minutes", GIFT_AGAIN
+    gift = {"kind": kind, "value": value, "gained": 0.0}
+    if kind == "emoji":
+        game["upgrades"][RARE_EMOJI] = 1
+    elif kind == "clicks":
+        game["click_until"] = now + timedelta(seconds=longer(game["upgrades"], BOOST_SECONDS) + GIFT_SHOW)
+    else:
+        gift["gained"] = max(rates(game["upgrades"])) * value * 60  # a village just started: its clicks
+        game["flakes"] += gift["gained"]
+        game["total"] += gift["gained"]
+        game["total_at"] = now
+    return gift
+
+
 def open_gift(user_id: int) -> tuple[dict, str | None]:
     """Open the gift Santa dropped. (game with "gift": {kind, value, gained}, None) or (game, error: closed / early)."""
     now = utc_now()
@@ -625,19 +735,7 @@ def open_gift(user_id: int) -> tuple[dict, str | None]:
     with db.atomic():
         game = _load(user_id, now, lock=True)
         if game["gift_at"] <= now:  # past its window, _load has already planned the next one
-            _chance, kind, value = random.choices(GIFTS, weights=[g[0] for g in GIFTS])[0]
-            if kind == "emoji" and game["upgrades"].get(RARE_EMOJI):
-                kind, value = "minutes", GIFT_AGAIN
-            gift = {"kind": kind, "value": value, "gained": 0.0}
-            if kind == "emoji":
-                game["upgrades"][RARE_EMOJI] = 1
-            elif kind == "clicks":
-                game["click_until"] = now + timedelta(seconds=BOOST_SECONDS + GIFT_SHOW)
-            else:
-                gift["gained"] = max(rates(game["upgrades"])) * value * 60  # a village just started: its clicks
-                game["flakes"] += gift["gained"]
-                game["total"] += gift["gained"]
-                game["total_at"] = now
+            gift = _roll_gift(game, now)
             often = STAR_GIFTS if "duo_star" in duos_found(game["upgrades"]) else 1
             game["gift_at"] = now + timedelta(seconds=random.uniform(*GIFT_EVERY) / often)
         _save(user_id, game)
@@ -646,6 +744,8 @@ def open_gift(user_id: int) -> tuple[dict, str | None]:
     view = _view(game, now)
     view["gift"] = gift
     return view, (None if gift else "early")
+
+
 
 
 # ------------------------------------------------------------------------------------------- ranking and badges

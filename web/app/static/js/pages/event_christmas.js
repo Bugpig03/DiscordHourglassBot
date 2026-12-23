@@ -40,6 +40,7 @@
     // Up to 9 999 in full, then 12,5 k / 1,2 M… (localized), so the figures stay short
     // Big numbers: in French, « k, M, Md (milliard), billions » (the browser's « Bn » means a thousand milliards,
     // which few people know); other languages keep their usual short forms
+    const fmtPercent = new Intl.NumberFormat(HG.locale, { style: 'percent', maximumFractionDigits: 2 });
     const fmt2 = new Intl.NumberFormat(HG.locale, { maximumFractionDigits: 2 });
     // After the milliard: billion (10^12), billiard (10^15), trillion (10^18), written in full (no common short form)
     const FR_UNITS = [[1e18, ' trillion', ' trillions'], [1e15, ' billiard', ' billiards'], [1e12, ' billion', ' billions'],
@@ -542,9 +543,12 @@
         const click = kind === 'click' || kind === 'click_rate';
         const gain = click ? next.click - base.click : next.second - base.second;
         const shown = gain >= 10 ? big(gain) : fmtRate.format(gain);
+        if (kind === 'click_rate') return rateText(upgOf(key).value * n, gain);
         if (click) return gain < 2 ? T('+{n} flocon par clic', '+{n} snowflake per click', { n: shown }) : T('+{n} flocons par clic', '+{n} snowflakes per click', { n: shown });
         return gain < 2 ? T('+{n} flocon/s', '+{n} snowflake/s', { n: shown }) : T('+{n} flocons/s', '+{n} snowflakes/s', { n: shown });
     }
+    // Santa's gloves: their % first, then what it makes in snowflakes
+    const rateText = (part, flakes) => T('+{n} par clic', '+{n} per click', { n: fmtPercent.format(part) }) + ' (' + (flakes >= 10 ? big(flakes) : fmtRate.format(flakes)) + ')';
     // Buy one level, ten (all must be affordable), or as many as the snowflakes pay for
     const GROWTH = parseFloat(root.dataset.growth) || 1.14;
     const MAX_LEVEL = parseInt(root.dataset.maxLevel, 10) || 100;
@@ -664,8 +668,8 @@
             '....WSKSSSKSW...y..', '....WSSSSSSSW...y..', '....WWSSRSSWW...y..', '....WW.SSS.WW...y..', '...WWLLCCCLLWW..y..', '...WLLCCCCCLLSSSS..',
             '...WSLLCCCLLW...y..', '...WSLLLLLLLW...y..', '....SYYYYYYY....y..', '.....CLLLLLC....y..', '....CCLLLLLCC...y..', '....CLLLCLLLC...y..',
             '...CCLLLCLLLCC..y..', '...CLLLCCCLLLC..y..', '..CCLLLCCCLLLCC.y..', '..CLLLLCCCLLLLC.y..', '.WWWWWWWWWWWWWWWWW.', 'wwwwwwwwwwwwwwwwwww'],
-        ice_king: ['....C..C..C.....N..', '....CC.C.CC....NMN.', '....CCCCCCC....NMN.', '....WWWWWWW....NMN.', '....WSSSSSW....NMN.', '....SKSSSKS....NMN.',
-            '....SSSSSSS....NMN.', '....WWSRSWW....NMN.', '....WWWWWWW....NMN.', '..NNWWWWWWWNN..NMN.', '.NNLLWWWWWLLNN.NMN.', '.NLLLLWWWLLLLSYYYYY',
+        ice_king: ['....C..C..C.....L..', '....CC.C.CC....LWL.', '....CCCCCCC....LWL.', '....WWWWWWW....LWL.', '....WSSSSSW....LWL.', '....SKSSSKS....LWL.',
+            '....SSSSSSS....LWL.', '....WWSRSWW....LWL.', '....WWWWWWW....LWL.', '..NNWWWWWWWNN..LWL.', '.NNLLWWWWWLLNN.LWL.', '.NLLLLWWWLLLLSYYYYY',
             '.NLLLLLWLLLLLSSSyy.', '.NSLLLLLLLLLNN..y..', '.NSYYYYYYYYYNN..Y..', '.NNLLLLLLLLLNN.....', '.NNLLLLLLLLLNN.....', '.NNNLLLNLLLNNN.....',
             '.NNNLLLNLLLNNN.....', '.NNNLLLNLLLNNN.....', '.NNNKKKNKKKNNN.....', 'NNNNKKKNKKKNNN.....', '.WWWWWWWWWWWWWWWWW.', 'wwwwwwwwwwwwwwwwwww'],
         cosmic_hourglass: ['..P.....C..', '.YYYYYYYYY.', '..yPPPPPy..', 'C..yPPPy..P', '....yFy....', 'P....y.....', '....yCy...C',
@@ -703,8 +707,8 @@
     const SECOND = {
         divine_snowman: SPRITES.divine_snowman.map((row, y) => ({ 12: 'B.....WWKKKKKWW.....B', 13: '.B...RRRRRRRRRRR...B.', 14: '..BBWWWWRRWWWWWWWBB..', 15: '....WWWWRrWKWWWWW....', 16: '...WWWWWRRWWWWWWWW...' }[y] || row)),
         ice_queen: ['.....C..C..C....C..', '.....CC.C.CC..C.C.C', '.....CCCCCCC...CWC.', '....wWWWWWWWw.CWWWC', '....WWSSSSSWW..CWC.', '....WSSSSSSSW.C.C.C', '....WSKSSSKSW...C..', ...SPRITES.ice_queen.slice(7)],
-        ice_king: ['....C..C..C...C.C.C', '....CC.C.CC....LWL.', '....CCCCCCC....LWL.', '....WWWWWWW....LWL.', '....WSSSSSW....LWL.', '....SKSSSKS....LWL.',
-            '....SSSSSSS....LWL.', '....WWSRSWW....LWL.', '....WWWWWWW....LWL.', '..NNWWWWWWWNN..LWL.', '.NNLLWWWWWLLNN.LWL.', ...SPRITES.ice_king.slice(11)],
+        ice_king: ['....C..C..C...C.C.C', '....CC.C.CC....LCL.', '....CCCCCCC....LCL.', '....WWWWWWW....LCL.', '....WSSSSSW....LCL.', '....SKSSSKS....LCL.',
+            '....SSSSSSS....LCL.', '....WWSRSWW....LCL.', '....WWWWWWW....LCL.', '..NNWWWWWWWNN..LCL.', '.NNLLWWWWWLLNN.LCL.', ...SPRITES.ice_king.slice(11)],
         reindeer: [...SPRITES.reindeer.slice(0, 12), '..bbbb....bbbb.....', '...bb......bb......', '...DD......DD......'],
     };
     function sprite(rows, px, key, level, shadow) {
@@ -1086,6 +1090,8 @@
         goldPlan(data);
         giftPlan(data);
         starPlan(data);
+        haloPlan(data);
+        ballPlan(data);
         drawBear();
         drawDuos();
         if (data.snowball) giantBall(data.snowball);
@@ -1097,6 +1103,7 @@
         }
         if (data.status && data.status !== 'open') location.reload();
         drawScene(apply.fresh);
+        haloShow(haloKey);  // after the scene: its new copies wear it too
         tierCheck();
         apply.fresh = null;
         render();
@@ -1568,8 +1575,9 @@
     }, 1300);
 
     // ---- 9. The golden snowflake: the server says when it falls; catch it for a minute of production ----
+    const ICE_FLAKE = ['....C....', '.C..C..C.', '..C.C.C..', '...CCC...', 'CCCCWCCCC', '...CCC...', '..C.C.C..', '.C..C..C.', '....C....'];
     const GOLD = ['....Y....', '.Y..Y..Y.', '..Y.Y.Y..', '...FFF...', 'YYYFWFYYY', '...FFF...', '..Y.Y.Y..', '.Y..Y..Y.', '....Y....'];
-    let goldAt = null, goldWindow = 15, goldNode = null, boostEnd = 0, boostX = 2, clickEnd = 0, clickX = 1, boostSynced = true;
+    let goldAt = null, goldWindow = 15, goldNode = null, boostEnd = 0, boostX = 2, clickEnd = 0, clickX = 1, boostSynced = true, ballEnd = 0, haloEnd = 0;
     function goldPlan(data) {
         if (data && data.golden_in != null) {
             goldAt = performance.now() + data.golden_in * 1000;
@@ -1584,14 +1592,18 @@
     setInterval(() => {
         const left = Math.ceil((boostEnd - performance.now()) / 1000);
         const clicks = Math.ceil((clickEnd - performance.now()) / 1000);
-        const on = left > 0 || clicks > 0;
-        root.classList.toggle('is-boost', on);
+        const ball = Math.ceil((ballEnd - performance.now()) / 1000);
+        const halo = Math.ceil((haloEnd - performance.now()) / 1000);
+        root.classList.toggle('is-boost', left > 0 || clicks > 0 || ball > 0);  // a halo only lights its own upgrade
+        const on = left > 0 || clicks > 0 || ball > 0 || halo > 0;
         if (!boostPill) return;
         boostPill.hidden = !on;
         if (on) {
             boostSynced = false;
             setText(boostPill.querySelector('b'), [left > 0 ? T('Tout ×{x} pendant {s} s', 'Everything ×{x} for {s} s', { x: boostX, s: left }) : '',
-                clicks > 0 ? T('Clics ×{x} pendant {s} s', 'Clicks ×{x} for {s} s', { x: clickX, s: Math.min(60, clicks) }) : ''].filter(Boolean).join(' · '));
+                clicks > 0 ? T('Clics ×{x} pendant {s} s', 'Clicks ×{x} for {s} s', { x: clickX, s: Math.min(game.bonus_seconds || 60, clicks) }) : '',
+                ball > 0 ? T('Bal des glaces : production +100 % pendant {s} s', 'Ice ball: production +100% for {s} s', { s: ball }) : '',
+                halo > 0 ? T('{name} : production ×2 pendant {s} s', '{name}: production ×2 for {s} s', { name: (VALUE[haloKey] || {}).name, s: halo }) : ''].filter(Boolean).join(' · '));
         } else if (!boostSynced) {
             boostSynced = true;  // the boost is over: the server gives the normal figures back
             sync(true);
@@ -1652,7 +1664,7 @@
     function prizeOf(g) {
         const got = T('Flocons : +{n}', 'Snowflakes: +{n}', { n: big(g.gained) });
         if (g.kind === 'clicks') {
-            return { rows: SPRITES.mittens, look: 'red', name: T('Frénésie', 'Frenzy'), got: T('Clics ×{x} pendant 60 s', 'Clicks ×{x} for 60 s', { x: g.value }),
+            return { rows: SPRITES.mittens, look: 'red', name: T('Frénésie', 'Frenzy'), got: T('Clics ×{x} pendant {s} s', 'Clicks ×{x} for {s} s', { x: g.value, s: game.bonus_seconds || 60 }),
                 why: T('Clique vite sur le sablier : chaque clic te rapporte {x} fois plus !', 'Click the hourglass fast: each click gives you {x} times more!', { x: g.value }) };
         }
         if (g.kind === 'emoji') {
@@ -1670,10 +1682,10 @@
     }
     // The gift opens over the village, the shop and the ranking stay in reach: it shakes, the lid flies off, the prizes roll in the light and stop on the
     // one won, then its name and what it does. answer: promise of the gift the server gave (null: too late)
-    function openChest(answer) {
+    function openChest(answer, title = T('Cadeau du Père Noël', 'Santa’s gift')) {
         const box = document.createElement('dialog');
         box.className = 'xm-chest';
-        box.innerHTML = `<p class="xm-chest-top">${HG.esc(T('Cadeau du Père Noël', 'Santa’s gift'))}</p>
+        box.innerHTML = `<p class="xm-chest-top">${HG.esc(title)}</p>
             <div class="xm-chest-stage"><i class="xm-chest-rays"></i><span class="xm-chest-prize"></span>
                 <span class="xm-chest-box"><span class="xm-chest-lid">${sprite(GIFT.slice(0, 5), 12, 'gift', 0)}</span>${sprite(GIFT.slice(5), 12, 'gift', 0)}</span></div>
             <div class="xm-chest-text" aria-live="polite"><h3></h3><strong></strong><p></p></div>
@@ -1687,7 +1699,7 @@
         // Only the button (or Escape) closes it, once the prize is shown: a click meant for the hourglass does not
         box.addEventListener('keydown', e => { if (e.key === 'Escape' && !ok.disabled) box.close(); });
         ok.addEventListener('click', () => box.close());
-        box.setAttribute('aria-label', T('Cadeau du Père Noël', 'Santa’s gift'));
+        box.setAttribute('aria-label', title);
         box.show();
         // On a phone the village may be partly out of the screen: bring the gift back in view
         const seen = [box.querySelector('.xm-chest-top'), ok].map(node => node.getBoundingClientRect());
@@ -1771,6 +1783,35 @@
             giftLand(x);
         }
     }, 500);
+
+    // ---- 10 ter. The halo (duo): one upgrade taken at random makes twice as much for a minute; it shines in the shop, and
+    // every copy of it in the village wears a halo. The server chooses it and counts it ----
+    const HALO = ['..YYYYYYY..', 'YY.......YY', '..YYYYYYY..'];
+    let haloTimer = null, haloKey = null;
+    function haloShow(key) {
+        items.forEach(item => item.classList.toggle('is-halo', item.dataset.key === key));
+        if (!scene) return;
+        scene.classList.toggle('is-halo-aurora', key === 'aurora');
+        scene.querySelectorAll('.xm-halo').forEach(h => { if (h.parentNode.dataset.thing !== key) { h.parentNode.classList.remove('is-haloed'); h.remove(); } });
+        if (key) ofKind(key).forEach(t => {
+            t.classList.add('is-haloed');  // placeThing rewrites the classes of a copy that changes its look
+            if (t.querySelector('.xm-halo')) return;
+            const h = document.createElement('i');
+            h.className = 'xm-halo';
+            h.innerHTML = sprite(HALO, 3, 'halo', 0);
+            t.appendChild(h);
+        });
+    }
+    function haloPlan(data) {
+        if (!data || data.halo_in == null) return;
+        haloEnd = data.halo ? performance.now() + data.halo_left * 1000 : 0;
+        clearTimeout(haloTimer);
+        if (!data.halo) haloTimer = setTimeout(() => { if (!document.hidden) sync(true); }, data.halo_in * 1000 + 150);  // the chosen one comes with the answer
+        if (data.halo && data.halo !== haloKey) [1047, 1319, 1568].forEach((f, i) => setTimeout(() => Sound.ping(f, 0.1), i * 130));
+        haloKey = data.halo;
+    }
+    haloPlan(game);
+    haloShow(haloKey);
 
     // ---- 10 bis. The evening of the stars (duo): from 20:00 to midnight, the sky fills with shooting stars and the
     // village makes more for who is there. The server counts it, the page shows it ----
@@ -1887,15 +1928,15 @@
         e.stopPropagation();
         const asleep = !bearAwake();
         if (!asleep && !reduceMotion) nudge(bearNode.firstElementChild, [{ transform: 'scale(1, 1)' }, { transform: 'scale(1.06, 0.92)' }, { transform: 'scale(1, 1)' }], 300);
-        // Already awake for nearly 8 hours: nothing to ask
-        if (bearAsked || bearEnd - performance.now() > (8 * 3600 - 60) * 1000) return;
+        // Just woken up: nothing to ask
+        if (bearAsked || bearEnd - performance.now() > ((game.bear_seconds || 28800) - 60) * 1000) return;
         bearAsked = true;
         queue(() => sendClicks().then(({ data }) => apply(data)).then(() => post('/sablier-enneige/bear', {}))).then(data => {
             apply(data);
             if (!data || data.error) return;
             const s = scene.getBoundingClientRect(), box = bearNode.getBoundingClientRect(), x = box.left - s.left + box.width / 2, y = box.top - s.top;
             if (!reduceMotion) sparks(x, y + box.height / 2, 14);
-            bearSays(asleep ? T('Grrr… au travail !', 'Grrr… back to work!') : T('Reparti pour 8 h !', 'Good for 8 more hours!'));
+            bearSays(asleep ? T('Grrr… au travail !', 'Grrr… back to work!') : T('Reparti pour {d} !', 'Good for {d} more!', { d: duration(game.bear_seconds || 28800) }));
             [0, 110, 220].forEach((ms, i) => setTimeout(() => Sound.ping([196, 262, 392][i], 0.12), ms));
         }).catch(() => {}).finally(() => { bearAsked = false; });
     }
@@ -2014,7 +2055,7 @@
         if (!lite) sparks(box.left - s.left + box.width * 0.82, box.top - s.top + box.height * 0.2, 8, ice);
         if (Math.random() < 0.4) bubble(it.left - s.left + it.width / 2, it.top - s.top - 6, T('Gla-gla !', 'Brr-brr!'));
     }
-    setInterval(() => { const queen = busy() ? null : ofKind('ice_queen')[0]; if (queen) queenCast(queen); }, 6500);
+    setInterval(() => { const queen = busy() ? null : ofKind('ice_queen')[0]; if (queen && !dancing) queenCast(queen); }, 6500);
     // The ice king strikes the ground with his sword: the villagers around him jump
     function kingStrike(king) {
         const box = king.getBoundingClientRect(), s = scene.getBoundingClientRect(), middle = box.left + box.width / 2;
@@ -2028,7 +2069,47 @@
         return nudge(king, [{ transform: 'translateY(0) rotate(0)' }, { transform: 'translateY(-12px) rotate(-10deg)', offset: 0.45 }, { transform: 'translateY(2px) rotate(9deg)', offset: 0.65 },
             { transform: 'translateY(0) rotate(0)' }], 650, 'ease-in-out');
     }
-    setInterval(() => { const king = busy() ? null : ofKind('ice_king')[0]; if (king) kingStrike(king); }, 8300);
+    setInterval(() => { const king = busy() ? null : ofKind('ice_king')[0]; if (king && !dancing) kingStrike(king); }, 8300);
+    // The ice ball (duo): they waltz around each other in a whirl of snow, and the village makes more meanwhile. The
+    // server says when (the same moment for everybody)
+    let dancing = false;
+    function iceBall(ms) {
+        const queen = ofKind('ice_queen')[0], king = ofKind('ice_king')[0];
+        if (dancing || !queen || !king) return;
+        const s = scene.getBoundingClientRect(), a = queen.getBoundingClientRect(), b = king.getBoundingClientRect(), turns = Math.max(1, Math.round(ms / 2700)), steps = turns * 16;
+        const gap = b.left + b.width / 2 - a.left - a.width / 2, x = (a.left + b.right) / 2 - s.left, y = a.bottom - s.top;
+        const waltz = side => Array.from({ length: steps + 1 }, (_, i) => {
+            const t = i / steps * turns * Math.PI * 2;
+            return { transform: `translate(${side * gap / 2 * (1 - Math.cos(t))}px, ${side * 12 * Math.sin(t) - Math.abs(Math.sin(t * 2)) * 7}px) rotate(${Math.sin(t * 2) * 5}deg)` };
+        });
+        dancing = true;
+        nudge(queen, waltz(1), ms, 'linear');
+        nudge(king, waltz(-1), ms, 'linear');
+        // Snowflakes in a spiral around them
+        const count = lite ? 8 : 22;
+        for (let n = 0; n < count; n++) {
+            const f = document.createElement('i'), from = n / count * Math.PI * 2, wide = gap * (0.95 + (n % 3) * 0.2), high = a.height * (0.2 + (n % 4) * 0.27);
+            f.className = 'xm-whirl';
+            f.style.left = x + 'px';
+            f.style.top = y - high + 'px';
+            front.appendChild(f);
+            f.animate(Array.from({ length: turns * 12 + 1 }, (_, q) => {
+                const t = from + q / 12 * Math.PI * 2;
+                return { transform: `translate(${Math.cos(t) * wide}px, ${Math.sin(t) * 24 - q * 0.6}px) scale(${1 + Math.sin(t) * 0.35})`, opacity: q === 0 || q === turns * 12 ? 0 : 1 };
+            }), { duration: ms, easing: 'linear', fill: 'both' });
+            setTimeout(() => f.remove(), ms);
+        }
+        setTimeout(() => { dancing = false; }, ms);
+    }
+    let ballTimer = null;
+    function ballPlan(data) {
+        if (!data || data.ball_in == null) return;
+        ballEnd = performance.now() + data.ball_left * 1000;
+        clearTimeout(ballTimer);
+        ballTimer = setTimeout(() => { if (!document.hidden) sync(true); }, data.ball_in * 1000 + 150);  // its figures and the dance come with the answer
+        if (data.ball_left > 2 && !busy()) iceBall(data.ball_left * 1000);
+    }
+    ballPlan(game);
     const POKE = {
         // An elf jumps for joy (squash, leap, landing); now and then (1 time in 6) it does a somersault instead
         elf: t => (Math.random() < 1 / 6
@@ -2574,13 +2655,15 @@
         const now = ratesOf(levels), without = ratesOf({ ...levels, [key]: 0 });
         const tier = tierOf(level, key);
         const rows = [];
+        const rateLong = (n, flakes) => T('+{p} par clic ({n} flocons)', '+{p} per click ({n} snowflakes)', { p: fmtPercent.format(u.value * n), n: amount(flakes) })
+            .replace(/\(.*\)/, x => x.replace(/ /g, '\u00a0'));  // the snowflakes stay on one line
         const clicky = u.kind === 'click' || u.kind === 'click_mult' || u.kind === 'click_share' || u.kind === 'click_rate';
         // What it makes now
         if (!level) {
             rows.push([T('Maintenant', 'Now'), T('Pas encore achetée', 'Not bought yet')]);
         } else if (clicky) {
             const part = now.click - without.click;
-            rows.push([T('Rapporte maintenant', 'Makes now'), T('+{n} par clic', '+{n} per click', { n: amount(part) })]);
+            rows.push([T('Rapporte maintenant', 'Makes now'), u.kind === 'click_rate' ? rateLong(level, part) : T('+{n} par clic', '+{n} per click', { n: amount(part) })]);
         } else {
             const part = now.second - without.second;
             const pct = now.second ? Math.round(part / now.second * 100) : 0;
@@ -2596,7 +2679,7 @@
             const after = ratesOf({ ...levels, [key]: next });
             const plusSecond = after.second - now.second, plusClick = after.click - now.click;
             rows.push([once ? T('Si tu l’achètes', 'If you buy it') : (want.n > 1 ? T('Niveaux {a} → {b}', 'Levels {a} → {b}', { a: level, b: next }) : T('Niveau suivant', 'Next level')),
-                [plusSecond > 0 ? T('+{n} /s', '+{n} /s', { n: amount(plusSecond) }) : '', plusClick > 0.001 ? T('+{n} par clic', '+{n} per click', { n: amount(plusClick) }) : ''].filter(Boolean).join(' · ') || '–', true]);
+                u.kind === 'click_rate' ? rateLong(want.n, plusClick) : [plusSecond > 0 ? T('+{n} /s', '+{n} /s', { n: amount(plusSecond) }) : '', plusClick > 0.001 ? T('+{n} par clic', '+{n} per click', { n: amount(plusClick) }) : ''].filter(Boolean).join(' · ') || '–', true]);
             if (plusSecond > 0) rows.push([T('Rentabilisé en', 'Pays for itself in'), duration(want.price / plusSecond)]);
             if (!once && tierOf(next, key) > tier) {
                 notes += `<p class="is-tier">${HG.esc(T('Palier {name} atteint : nouveau look dans le village !', '{name} tier reached: a new look in the village!', { name: TIERS[tierOf(next, key)].name }))}</p>`;
@@ -2605,7 +2688,8 @@
             rows.push([T('Achat', 'Purchase'), once ? T('Acquis', 'Owned') : T('Niveau maximum', 'Max level')]);
         }
         if (u.kind === 'click_rate') {
-            notes += `<p>${HG.esc(T('Compte seulement la production du Sablier céleste, tes multiplicateurs compris. Limite : 10 clics par seconde, 20 pendant un bonus, ours compris.', 'Counts only the production of the Celestial hourglass, your multipliers included. Limit: 10 clicks per second, 20 during a bonus, the bear’s included.'))}</p>`;
+            const text = T('Chaque niveau ajoute à tes clics {p} de la production par seconde du Sablier céleste. Les clics de l’ours en profitent aussi.', 'Each level adds {p} of the Celestial hourglass’s production per second to your clicks. The bear’s clicks get it too.', { p: '|' });
+            notes += `<p>${HG.esc(text).replace('|', `<b>${HG.esc(fmtPercent.format(u.value))}</b>`)}</p>`;
         } else if (u.start) {
             const percent = n => fmtRate.format(n * 100);
             notes += `<p>${HG.esc(T('Le premier niveau ajoute {a} % de production, chacun des suivants {b} %.', 'The first level adds {a}% production, each of the next ones {b}%.', { a: percent(u.start + u.value), b: percent(u.value) }))}</p>`;
@@ -2715,12 +2799,15 @@
         const pickBtn = el('xmChatEmoji');
         const note = el('xmChatNote');
         const noteText = '';
-        const EXTRA = { flake: ['....C....', '.C..C..C.', '..C.C.C..', '...CCC...', 'CCCCWCCCC', '...CCC...', '..C.C.C..', '.C..C..C.', '....C....'],
+        const EXTRA = { flake: ICE_FLAKE,
             duo_snowball: ['..WWWWW..', '.WWWWWWW.', 'WWWWWWWWw', 'WWWWWWWWw', 'WWWWWWWww', 'WWWWWWWww', 'WWWWWWwww', '.WWWwwww.', '..wwwww..'],
             duo_factory: GIFT,
             duo_forest: ['....Y....', '....C....', '...CCC...', '..CCGCC..', '...GGG...', '..GGPGG..', '.GGPPPGG.', '..PPLPP..', '.PPLLLPP.', 'PPLLLLLPP', '....B....'],
             rare_deer: RARE_DEER,
             duo_stardust: ['......Y..', '.....YFY.', '......Y..', '..C......', '.CWC...P.', '..C...PWP', '...Y...P.', '..YFY....', '...Y....C'],
+            duo_time: ['YYYY.....', '.WC......', '..W......', '.CWC.....', 'YYYYPPPPP', '.....FWF.', '......F..', '.....FWF.', '....PPPPP'],
+            duo_halo: ['..YYYYY..', '.........', 'CCCCWWWWW', 'CCCCWWWWW', 'CCYCWWYWW', '.CCCWWWW.', '.CCCWWWW.', '..CCWWW..', '....W....'],
+            duo_ball: ['C...W...C', 'CC..C..CC', 'C.C.C.C.C', 'C.CCWCC.C', 'CCCCCCCCC', 'CYCCPCCYC', 'CCCCCCCCC', '.........', '.W..W..W.'],
             duo_star: ['....Y....', '....F....', '...YFY...', 'YYYFWFYYY', '.YFFWFFY.', '..YFFFY..', '..YFYFY..', '.YY...YY.', '.Y.....Y.'] };
         const rowsOf = key => SPRITES[key] || SHOP_ONLY[key] || EXTRA[key];
         const CODE = /:([a-z_]+)(?:\.([1-4]))?:/g;

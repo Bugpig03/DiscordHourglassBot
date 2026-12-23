@@ -122,6 +122,11 @@ def get_app():
     if _app is None:
         build_database()
         from app import create_app
+        from app.database import db
+
+        # The application was imported before this file (python -m unittest without -s tests): it uses the database of web/.env
+        if db.database != TEST_DB:
+            raise SystemExit(f"Refused: the application is connected to {db.database!r}. Run: python -m unittest discover -s tests -t .")
 
         _app = create_app()
         _app.config.update(TESTING=True)
