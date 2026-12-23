@@ -47,8 +47,25 @@ def _member() -> int | None:
 RANK_PAGE = 10  # players per page of the ranking
 
 
+def _community() -> dict:
+    """The shared goal. The texts of its second step only leave the server once the first one is reached."""
+    goal = game.community()
+    if goal["step"] == 2:
+        lang, year = current_lang(), game.KEY.rsplit("-", 1)[-1]
+        title = tr("Tous ensemble II Neige {y}", "All together II Snow {y}", lang, y=year)
+        goal["second"] = {
+            "title": tr("Objectif commun · étape 2", "Shared goal · step 2", lang),
+            "info": tr("La première étape est réussie : chaque participant a gagné son badge. Si vous atteignez aussi celle-ci avant la fin, il devient « {badge} », en version mythique.",
+                       "The first step is done: every participant has earned their badge. If you also reach this one before the end, it becomes « {badge} », in a mythic version.", lang, badge=title),
+            "toast": tr("Objectif commun atteint ! Une deuxième étape se dévoile…", "Shared goal reached! A second step is revealed…", lang),
+            "badge": {"title": title, "text": tr("Si l’étape 2 est atteinte : remplace le précédent", "If step 2 is reached: replaces the previous one", lang),
+                      "icon": str(badge_icon(None, 40, star=True))},
+        }
+    return goal
+
+
 def _ranking_payload(user_id: int | None, page: int = 1) -> dict:
-    return {**game.standings(user_id, RANK_PAGE, page), "community": game.community(),
+    return {**game.standings(user_id, RANK_PAGE, page), "community": _community(),
             "producers": game.producers(user_id, RANK_PAGE, page), "per_page": RANK_PAGE}
 
 
@@ -59,7 +76,8 @@ def christmas():
     status = game.status()
     upgrades = [{"key": u[0], "name": tr(u[1], u[2], lang), "what": tr(u[3], u[4], lang), "icon": u[5], "kind": u[6], "value": u[8], "base": u[7], "growth": game.GROWTH_OF.get(u[0], game.GROWTH), "soft": game.SOFT_OF.get(u[0]),
                  "max": game.max_level(u[0]), "need": game.NEEDS.get(u[0]),
-                 "shared": u[0] not in game.NO_CLICK_SHARE,
+                 "shared": u[0] not in game.NO_CLICK_SHARE, "rated": u[0] == game.CLICK_RATE_OF,
+                 "start": game.START_OF.get(u[0], 0),
                  "once": u[6] in game.ONCE} for u in game.UPGRADES]
     me = None
     if user_id and status == "open":

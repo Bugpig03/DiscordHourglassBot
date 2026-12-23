@@ -16,7 +16,7 @@ from app.events import christmas as game
 FREE = ("flake",)
 # Upgrades whose sprite takes the tier colors (the others look the same at every level: base emoji only)
 TIERED = ("mittens", "snowman", "elf", "sleigh", "fir_tree", "workshop", "north_star", "comet", "sky_hourglass",
-          "santa_gloves", "cosmic_hourglass", "winter_heart", "divine_elf")
+          "santa_gloves", "cosmic_hourglass", "winter_heart", "divine_elf", "divine_snowman", "reindeer", "ice_queen", "ice_king")
 MAX_CHARS = 200       # text of a message, each emoji counting as one character
 MAX_EMOJI = 12
 MIN_GAP_SECONDS = 3

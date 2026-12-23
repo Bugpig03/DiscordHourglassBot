@@ -1093,8 +1093,8 @@ html[data-theme="light"] .xm-chat-body { color: var(--ar-fg); }
 @keyframes xm-trail { to { opacity: 0; scale: 0.2; translate: 0 14px; } }
 .xm-scene .xm-thing.is-inside { visibility: hidden; animation-play-state: paused; }
 /* The divine elf: seated at the back, behind the firs; its legs swing (two pictures in turn) */
-.xm-scene .xm-thing.l-throne { left: 17%; bottom: calc(var(--xm-ground, 260px) * 0.86); z-index: 5; transform: translateX(-50%) scale(var(--grow, 1)); }
-.xm-scene .l-throne .xm-px + .xm-px { position: absolute; left: 0; top: 0; opacity: 0; animation: xm-legs 1.8s step-end infinite; }
+.xm-scene .xm-thing.l-throne { bottom: calc(var(--xm-ground, 260px) * 0.86); z-index: 5; transform: translateX(-50%) scale(var(--grow, 1)); }
+.xm-scene .a-legs .xm-px + .xm-px { position: absolute; left: 0; top: 0; opacity: 0; animation: xm-legs 1.8s step-end infinite; }
 @keyframes xm-legs { 50% { opacity: 1; } }
 @media (max-width: 760px) { .xm-scene .xm-thing.l-throne { transform: translateX(-50%) scale(calc(var(--grow, 1) * 0.72)); } }
 /* The Christmas bear, sitting on the hourglass (placed by event_christmas.js): taps it (two pictures in turn), or sleeps until it is woken up */
@@ -1207,3 +1207,36 @@ html[data-theme="light"] .xm-chat-body { color: var(--ar-fg); }
 .xm-duo .xm-item-name { grid-area: 1 / 2; align-self: end; line-height: 1.25; }
 .xm-duo > .xm-item-level { grid-area: 2 / 2; align-self: start; }
 .xm-duo .xm-item-what { grid-area: 3 / 1 / 4 / 3; margin-top: 7px; line-height: 1.5; text-wrap: pretty; }
+
+/* ================================================================ v18: the divine snowman and the reindeer */
+/* Two pictures in turn: the snowman waves, the reindeer gallops in the air (and sits still after a crash) */
+.xm-scene .a-two .xm-px + .xm-px { position: absolute; left: 0; top: 0; opacity: 0; }
+.xm-scene .l-throne.a-two .xm-px { animation: xm-two 1.8s step-end infinite; }
+.xm-scene .l-throne.a-two .xm-px + .xm-px { animation-delay: -0.9s; }
+.xm-scene .xm-thing.l-herd { z-index: 57; margin-bottom: 0; }
+.xm-scene .xm-thing.l-herd:not(.is-down) .xm-px { animation: xm-two 0.7s step-end infinite, xm-float 2.6s ease-in-out infinite; }
+.xm-scene .xm-thing.l-herd.is-running .xm-px { animation-duration: 0.36s, 2.6s; }
+.xm-scene .xm-thing.l-herd:not(.is-down) .xm-px + .xm-px { animation-delay: -0.35s, 0s; }
+.xm-scene .xm-thing.l-herd.is-running .xm-px + .xm-px { animation-delay: -0.18s, 0s; }
+@keyframes xm-two { 0% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes xm-float { 50% { translate: 0 -7px; } }
+.xm-scene .l-herd.is-back .xm-px { transform: scaleX(-1); }
+/* The glow of its tier is enough: the rainbow cloud would hide it */
+.xm-scene .xm-thing.l-herd::after { display: none; }
+@media (max-width: 760px) { .xm-scene .xm-thing.l-herd { --k: 0.75; } }
+/* The ice queen and the ice king, side by side in the middle of the village; who she freezes turns blue and stops */
+.xm-scene .xm-thing.l-throne:is([data-thing="ice_queen"], [data-thing="ice_king"]) { bottom: calc(var(--xm-ground, 260px) * 0.36); z-index: 42; }
+@media (max-width: 760px) {
+    .xm-scene .xm-thing.l-throne[data-thing="ice_queen"] { left: 38% !important; }
+    .xm-scene .xm-thing.l-throne[data-thing="ice_king"] { left: 64% !important; }
+}
+.xm-scene .xm-thing.is-iced { animation-play-state: paused; }
+.xm-scene .xm-thing.is-iced .xm-px { animation-play-state: paused; filter: grayscale(1) sepia(1) hue-rotate(160deg) saturate(3.2) brightness(1.1) !important; }
+
+/* ================================================================ v19: second step of the shared goal, messages on phones */
+.xm-goal-head em { font-style: inherit; }
+.xm-goal[data-step="2"] .xm-goal-bar i { background: linear-gradient(90deg, #b07cff, #ff8ad8, #ffd23f); }
+.xm-badge[hidden] { display: none; }
+@media (max-width: 760px) {
+    .xm-toast { bottom: 76px; width: calc(100vw - 24px); box-sizing: border-box; padding: 11px 16px; font-size: 0.88rem; line-height: 1.35; letter-spacing: 0.02em; text-align: center; }
+}

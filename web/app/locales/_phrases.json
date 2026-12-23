@@ -7755,10 +7755,6 @@
   "Cœur de l’Hiver",
   "Heart of winter"
  ],
- "p2222": [
-  "+10 % de production",
-  "+10% production"
- ],
  "p2224": [
   "Tout ×{x} pendant {s} s",
   "Everything ×{x} for {s} s"
@@ -8075,10 +8071,6 @@
   "Clique 10 fois par seconde pendant 8 h, même page fermée. Réveille-le quand il dort !",
   "Clicks 10 times a second for 8 h, even with the page closed. Wake it up when it sleeps!"
  ],
- "p2336": [
-  "+0,1 % de ta production par clic, ceux de l’ours compris",
-  "+0.1% of your production per click, the bear’s included"
- ],
  "p2337": [
   "Doucement ! Au-delà de 10 clics par seconde (20 pendant un bonus), ours compris, les clics ne comptent pas.",
   "Easy! Beyond 10 clicks per second (20 during a bonus), the bear’s included, clicks do not count."
@@ -8094,10 +8086,6 @@
  "p2340": [
   "Réveillé, il clique à la limite : 10 par seconde. Pendant un bonus, elle passe à 20 : clique avec lui !",
   "Awake, it clicks at the limit: 10 per second. During a bonus it goes up to 20: click along!"
- ],
- "p2341": [
-  "Compte toute ta production, Comète et Sablier céleste compris. Limite : 10 clics par seconde, 20 pendant un bonus, ours compris.",
-  "Counts your whole production, Comet and Celestial hourglass included. Limit: 10 clicks per second, 20 during a bonus, the bear’s included."
  ],
  "p2343": [
   "Mise à jour",
@@ -8258,5 +8246,165 @@
  "p2383": [
   "Toutes les 30 s, un clic (de toi ou de l’ours) lance une boule de neige géante : tu gagnes d’un coup 2 secondes de ta production",
   "Every 30 s, a click (yours or the bear’s) throws a giant snowball: you get 2 seconds of your production at once"
+ ],
+ "p2384": [
+  "Compte seulement la production du Sablier céleste, tes multiplicateurs compris. Limite : 10 clics par seconde, 20 pendant un bonus, ours compris.",
+  "Counts only the production of the Celestial hourglass, your multipliers included. Limit: 10 clicks per second, 20 during a bonus, the bear’s included."
+ ],
+ "p2385": [
+  "+0,14 % de la production du Sablier céleste par clic, ceux de l’ours compris",
+  "+0.14% of the Celestial hourglass’s production per click, the bear’s included"
+ ],
+ "p2386": [
+  "Bonhomme de neige divin niv. {n}",
+  "Divine snowman lvl {n}"
+ ],
+ "p2388": [
+  "Admire ma carotte !",
+  "Admire my carrot!"
+ ],
+ "p2389": [
+  "Avec moi, jamais de dégel !",
+  "With me, it never thaws!"
+ ],
+ "p2390": [
+  "On fait la course ?",
+  "Shall we race?"
+ ],
+ "p2391": [
+  "Oups !",
+  "Oops!"
+ ],
+ "p2392": [
+  "Qui a mis ce sapin là ?",
+  "Who put this fir here?"
+ ],
+ "p2393": [
+  "Ma tête…",
+  "My head…"
+ ],
+ "p2394": [
+  "+20 % de production",
+  "+20% production"
+ ],
+ "p2395": [
+  "Bonhomme de neige divin",
+  "Divine snowman"
+ ],
+ "p2396": [
+  "+25 % de production",
+  "+25% production"
+ ],
+ "p2399": [
+  "Renne niv. {n}",
+  "Reindeer lvl {n}"
+ ],
+ "p2400": [
+  "Renne",
+  "Reindeer"
+ ],
+ "p2401": [
+  "Reine des glaces niv. {n}",
+  "Ice queen lvl {n}"
+ ],
+ "p2402": [
+  "Un peu de givre ?",
+  "A little frost?"
+ ],
+ "p2403": [
+  "L’hiver est à moi !",
+  "Winter is mine!"
+ ],
+ "p2404": [
+  "Gla-gla !",
+  "Brr-brr!"
+ ],
+ "p2405": [
+  "Reine des glaces",
+  "Ice queen"
+ ],
+ "p2408": [
+  "+30 % de production",
+  "+30% production"
+ ],
+ "p2409": [
+  "+35 % de production",
+  "+35% production"
+ ],
+ "p2410": [
+  "Roi des glaces niv. {n}",
+  "Ice king lvl {n}"
+ ],
+ "p2411": [
+  "Pour la Reine !",
+  "For the Queen!"
+ ],
+ "p2412": [
+  "Qui ose approcher ?",
+  "Who dares come near?"
+ ],
+ "p2413": [
+  "Roi des glaces",
+  "Ice king"
+ ],
+ "p2414": [
+  "+40 % de production",
+  "+40% production"
+ ],
+ "p2415": [
+  "Le premier niveau ajoute {a} % de production, chacun des suivants {b} %.",
+  "The first level adds {a}% production, each of the next ones {b}%."
+ ],
+ "p2416": [
+  "Tous ensemble II Neige {y}",
+  "All together II Snow {y}"
+ ],
+ "p2417": [
+  "Le sablier enneigé : les deux étapes de l’objectif commun atteintes par tous les joueurs ({flakes} flocons récoltés).",
+  "The snowy hourglass: both steps of the shared goal reached by all the players ({flakes} snowflakes collected)."
+ ],
+ "p2418": [
+  "Objectif commun · étape 2",
+  "Shared goal · step 2"
+ ],
+ "p2419": [
+  "La première étape est réussie : chaque participant a gagné son badge. Si vous atteignez aussi celle-ci avant la fin, il devient « {badge} », en version mythique.",
+  "The first step is done: every participant has earned their badge. If you also reach this one before the end, it becomes « {badge} », in a mythic version."
+ ],
+ "p2420": [
+  "Objectif commun atteint ! Une deuxième étape se dévoile…",
+  "Shared goal reached! A second step is revealed…"
+ ],
+ "p2421": [
+  "Si l’étape 2 est atteinte : remplace le précédent",
+  "If step 2 is reached: replaces the previous one"
+ ],
+ "p2422": [
+  "Le village voit plus grand !",
+  "The village thinks bigger!"
+ ],
+ "p2424": [
+  "Elles attendent les plus grands villages, et chacune ouvre la suivante. À toi de découvrir qui arrive !",
+  "They are waiting for the biggest villages, and each one opens the next. Find out who is coming!"
+ ],
+ "p2425": [
+  "Fin de partie plus forte",
+  "A stronger end game"
+ ],
+ "p2428": [
+  "De nouvelles améliorations",
+  "New upgrades"
+ ],
+ "p2429": [
+  "Les dernières améliorations rapportent plus, surtout à leur premier niveau.",
+  "The last upgrades bring more, above all at their first level."
+ ],
+ "p2430": [
+  "Boutique plus pratique",
+  "A handier shop"
+ ],
+ "p2431": [
+  "Tu peux enchaîner les achats sans bouger la souris, et tout se lit mieux sur téléphone.",
+  "You can buy several times in a row without moving the mouse, and everything reads better on a phone."
  ]
 }

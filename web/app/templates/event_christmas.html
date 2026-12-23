@@ -138,10 +138,19 @@
     {# What is new in the game: one section per big update since 3.65, the newest first. The newest opens by itself once
        (data-news), for the members who already played; the "Nouveautés" button shows them all. For a big update only:
        add a section on top and change data-news; never tell the secrets (hidden upgrades, duos, gifts) #}
-    <dialog class="xm-news" id="xmNews" data-news="3.65" aria-labelledby="xmNewsTitle">
+    <dialog class="xm-news" id="xmNews" data-news="3.67" aria-labelledby="xmNewsTitle">
+        <section>
+        <span class="xm-tag">{{ pixel_icon('snowflake', 12) }}{{ tr('Mise à jour', 'Update') }}</span><time datetime="2026-12-23"></time>
+        <h2 class="xm-news-title" id="xmNewsTitle">{{ tr('Le village voit plus grand !', 'The village thinks bigger!') }}</h2>
+        <ul>
+            <li class="is-secret"><i>?</i><span><b>{{ tr('De nouvelles améliorations', 'New upgrades') }}</b>{{ tr('Elles attendent les plus grands villages, et chacune ouvre la suivante. À toi de découvrir qui arrive !', 'They are waiting for the biggest villages, and each one opens the next. Find out who is coming!') }}</span></li>
+            <li><i data-sprite="north_star"></i><span><b>{{ tr('Fin de partie plus forte', 'A stronger end game') }}</b>{{ tr('Les dernières améliorations rapportent plus, surtout à leur premier niveau.', 'The last upgrades bring more, above all at their first level.') }}</span></li>
+            <li><i data-sprite="mittens"></i><span><b>{{ tr('Boutique plus pratique', 'A handier shop') }}</b>{{ tr('Tu peux enchaîner les achats sans bouger la souris, et tout se lit mieux sur téléphone.', 'You can buy several times in a row without moving the mouse, and everything reads better on a phone.') }}</span></li>
+        </ul>
+        </section>
         <section>
         <span class="xm-tag">{{ pixel_icon('snowflake', 12) }}{{ tr('Mise à jour', 'Update') }}</span><time datetime="2026-12-22"></time>
-        <h2 class="xm-news-title" id="xmNewsTitle">{{ tr('Du nouveau au village !', 'What is new in the village!') }}</h2>
+        <h2 class="xm-news-title">{{ tr('Du nouveau au village !', 'What is new in the village!') }}</h2>
         <ul>
             <li><i data-sprite="bear"></i><span><b>{{ tr('L’Ours de Noël', 'The Christmas bear') }}</b>{{ tr('Il clique pour toi pendant 8 h, même page fermée. Quand il s’endort, reviens le réveiller ! Il t’attend dans les bonus de la boutique.', 'It clicks for you for 8 h, even with the page closed. When it falls asleep, come back and wake it up! It is waiting in the shop, under Bonuses.') }}</span></li>
             <li><i data-sprite="mittens"></i><span><b>{{ tr('Clique au bon moment', 'Click at the right time') }}</b>{{ tr('La limite passe à 10 clics par seconde, ours compris. Pendant un bonus, elle monte à 20 : c’est là que tes clics font la différence !', 'The limit is now 10 clicks per second, the bear’s included. During a bonus it goes up to 20: that is when your clicks make the difference!') }}</span></li>
@@ -172,8 +181,8 @@
         <section class="xm-panel xm-ranking">
             <h2 class="xm-h2">{{ tr('Classement', 'Ranking') }} <small id="xmRankingCount">{{ tr('{n} joueurs', '{n} players', n=ranking.players) }}{% if ranking.online %} · {{ tr('{n} en ligne', '{n} online', n=ranking.online) }}{% endif %}</small>{{ info(tr('Classé sur le total de flocons récoltés pendant l’événement : acheter des améliorations ne fait jamais perdre de places, et le village continue de produire même page fermée.', 'Ranked on the total of snowflakes collected during the event: buying upgrades never costs places, and the village keeps producing even with the page closed.')) }}</h2>
             {% set goal = ranking.community %}
-            <div class="xm-goal" id="xmGoal" data-total="{{ goal.total }}" data-rate="{{ goal.rate }}" data-goal="{{ goal.goal }}">
-                <div class="xm-goal-head"><span>{{ pixel_icon('snowflake', 12) }} {{ tr('Objectif commun', 'Shared goal') }}{{ info(tr('Si tous les joueurs ensemble récoltent ce total avant la fin, chacun reçoit le badge « Tous ensemble Neige {y} ».', 'If all the players together collect this total before the end, everyone gets the « All together Snow {y} » badge.', y=season)) }}</span><b data-goal-text>…</b></div>
+            <div class="xm-goal" id="xmGoal" data-total="{{ goal.total }}" data-rate="{{ goal.rate }}" data-goal="{{ goal.goal }}" data-step="{{ goal.step }}">
+                <div class="xm-goal-head"><span>{{ pixel_icon('snowflake', 12) }} <em data-goal-title>{{ goal.second.title if goal.second else tr('Objectif commun', 'Shared goal') }}</em>{{ info(goal.second.info if goal.second else tr('Si tous les joueurs ensemble récoltent ce total avant la fin, chacun reçoit le badge « Tous ensemble Neige {y} ».', 'If all the players together collect this total before the end, everyone gets the « All together Snow {y} » badge.', y=season)) }}</span><b data-goal-text>…</b></div>
                 <div class="xm-goal-bar" role="progressbar" aria-label="{{ tr('Objectif commun', 'Shared goal') }}" aria-valuemin="0" aria-valuemax="100"><i data-goal-fill></i></div>
             </div>
             <div class="xm-rank-head"><span>{{ tr('Joueur', 'Player') }}</span>
@@ -219,6 +228,10 @@
             <div class="xm-badge-list">
                 {{ badge_card('participant', tr('Participant Neige {y}', 'Participant Snow {y}', y=season), 'platinum', tr('{n} flocons récoltés ou plus', '{n} snowflakes collected or more', n=participant_min)) }}
                 {{ badge_card('together', tr('Tous ensemble Neige {y}', 'All together Snow {y}', y=season), 'legend', tr('Si l’objectif commun est atteint', 'If the shared goal is reached')) }}
+                <div class="xm-badge rarity-mythic" id="xmBadge2"{% if not goal.second %} hidden{% endif %}>{% if goal.second %}
+                    <span class="xm-badge-icon">{{ goal.second.badge.icon | safe }}</span>
+                    <span class="xm-badge-text"><strong>{{ goal.second.badge.title }}</strong><small>{{ goal.second.badge.text }}</small></span>
+                {% endif %}</div>
                 {% for n, rarity, text in [(1, 'mythic', tr('1re place du classement', '1st place of the ranking')), (2, 'legend', tr('2e place', '2nd place')), (3, 'legend', tr('3e place', '3rd place')), (4, 'diamond', tr('4e place', '4th place')), (5, 'diamond', tr('5e place', '5th place'))] %}
                 {{ badge_card('top' ~ n, tr('Top {n} Neige {y}', 'Top {n} Snow {y}', n=n, y=season), rarity, text) }}
                 {% endfor %}

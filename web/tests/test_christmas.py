@@ -67,7 +67,7 @@ class Christmas(unittest.TestCase):
 
     def test_end_game_upgrades(self):
         """Santa's gloves and the cosmic hourglass: opened by the celestial hourglass only, fewer levels, and a click
-        bonus that never goes over 1.5 % of the production per level at the click limit."""
+        bonus that follows the production of the celestial hourglass alone."""
         import json
 
         from app.database import db
@@ -81,19 +81,32 @@ class Christmas(unittest.TestCase):
         village = {"snowman": 10, "comet": 3, "sky_hourglass": 8}
         click, second = rates(village)
         gloves = rates({**village, "santa_gloves": 10})
-        self.assertAlmostEqual((gloves[0] - click) * MAX_CLICKS_PER_SECOND / second, 0.1)
+        sky = second - rates({**village, "sky_hourglass": 0})[1]
+        self.assertAlmostEqual((gloves[0] - click) * MAX_CLICKS_PER_SECOND / sky, 0.14)
+        # Another producer changes nothing to what they give
+        more = {**village, "comet": 60}
+        self.assertAlmostEqual((rates({**more, "santa_gloves": 10})[0] - rates(more)[0]) / (gloves[0] - click), 1)
         self.assertEqual(gloves[1], second)  # nothing without clicking
-        self.assertAlmostEqual(rates({**village, "cosmic_hourglass": 10})[1], second * 1.5)
+        self.assertAlmostEqual(rates({**village, "cosmic_hourglass": 10})[1], second * 1.55)
 
         # The heart of winter opens with the cosmic hourglass, and both multiply each other
         self.assertEqual((cost("winter_heart", 0), cost("winter_heart", 5)), (4e13, None))
-        self.assertAlmostEqual(rates({**village, "cosmic_hourglass": 10, "winter_heart": 5})[1], second * 1.5 * 1.5)
+        self.assertAlmostEqual(rates({**village, "cosmic_hourglass": 10, "winter_heart": 5})[1], second * 1.55 * 1.75)
         self.assertEqual([is_open("winter_heart", {"sky_hourglass": 20, "cosmic_hourglass": n}) for n in (1, 2)], [False, True])
-        # The divine elf: three levels, opened by the heart of winter
-        self.assertEqual((cost("divine_elf", 0), cost("divine_elf", 1), cost("divine_elf", 3)), (1e14, 1.8e14, None))
-        self.assertAlmostEqual(rates({**village, "divine_elf": 3})[1], second * 1.45)
+        # The divine elf: five levels, opened by the heart of winter
+        self.assertEqual((cost("divine_elf", 0), cost("divine_elf", 1), cost("divine_elf", 5)), (1e14, 1.8e14, None))
+        self.assertAlmostEqual(rates({**village, "divine_elf": 5})[1], second * 2.1)
         self.assertEqual([is_open("divine_elf", {"winter_heart": n}) for n in (1, 2)], [False, True])
-        self.assertEqual([tier(n, "divine_elf") for n in (1, 2, 3)], [1, 2, 4])
+        self.assertEqual([tier(n, "divine_elf") for n in (1, 2, 3, 4, 5)], [0, 1, 2, 3, 4])
+        # The first level gives 10 % more than the next ones
+        self.assertAlmostEqual(rates({**village, "divine_elf": 1})[1], second * 1.3)
+        # The divine snowman, the reindeer, the ice queen, then the ice king: each one opens with the first level of the one before
+        for key, before, price, gain in (("divine_snowman", "divine_elf", 1.5e14, 2.35), ("reindeer", "divine_snowman", 2.5e14, 2.6),
+                                         ("ice_queen", "reindeer", 3.5e14, 2.85), ("ice_king", "ice_queen", 4.5e14, 3.1)):
+            with self.subTest(key=key):
+                self.assertEqual((cost(key, 0), cost(key, 5)), (price, None))
+                self.assertAlmostEqual(rates({**village, key: 5})[1] / second, gain)
+                self.assertEqual([is_open(key, {before: n}) for n in (0, 1)], [False, True])
 
         state(ADMIN_ID)
         for sky, gloves_error, cosmic_error in ((2, "locked", "locked"), (3, None, "locked"), (4, None, "locked"), (5, None, None)):
@@ -481,6 +494,12 @@ class Christmas(unittest.TestCase):
         # Shared goal: everybody's snowflakes together
         from app.events import christmas
         self.assertAlmostEqual(christmas.community()["total"], 500 + 150 + 50, delta=5)
+        # Its second step stays secret until the first one is reached
+        self.assertEqual((christmas.community()["step"], christmas.community()["goal"]), (1, 1e15))
+        self.assertNotIn("étape 2", self.app.test_client().get("/sablier-enneige").get_data(as_text=True))
+        with mock.patch.object(christmas, "COMMUNITY_GOAL", 600):
+            self.assertEqual((christmas.community()["step"], christmas.community()["goal"]), (2, 1e16))
+            self.assertIn("étape 2", self.app.test_client().get("/sablier-enneige").get_data(as_text=True))
         self.assertFalse(award())  # not over yet
         with mock.patch.dict(os.environ, {"EVENT_SABLIER_END": "2000-01-01T00:00:00"}), mock.patch.object(christmas, "COMMUNITY_GOAL", 600):
             self.assertTrue(award())
@@ -493,6 +512,15 @@ class Christmas(unittest.TestCase):
             badges = event_badges(ADMIN_ID, "fr")
         self.assertEqual([b["tier_label"] for b in badges], ["Top 1 Neige 2026", "Tous ensemble Neige 2026", "Participant Neige 2026"])
         self.assertEqual(badges[0]["rarity"], "mythic")
+        # Both steps reached: the better badge instead of the first one
+        db.execute_sql("DELETE FROM event_badges")
+        with mock.patch.dict(os.environ, {"EVENT_SABLIER_END": "2000-01-01T00:00:00"}), mock.patch.object(christmas, "COMMUNITY_GOAL", 300), \
+                mock.patch.object(christmas, "COMMUNITY_GOAL_2", 600):
+            self.assertTrue(award())
+        with self.app.test_request_context():
+            badges = event_badges(MEMBER_ID, "fr")
+        self.assertEqual([b["tier_label"] for b in badges], ["Top 2 Neige 2026", "Tous ensemble II Neige 2026", "Participant Neige 2026"])
+        self.assertEqual((badges[1]["rarity"], badges[1]["id"]), ("mythic", "sablier-enneige-2026_together2"))
 
     def test_page_and_calls(self):
         client = self.app.test_client()

@@ -96,8 +96,9 @@ DUOS = (
 #   click: +value per click and level; auto: +value per second and level (repeatable, price x GROWTH each time)
 #   click_mult / auto_mult: clicks or production x value (bought once); click_share: each click also gives
 #   value x the production per second (bought once)
-#   click_rate: each click also gives value x the WHOLE production per second and level (repeatable, no tier boost)
-#   auto_add: production x (1 + value x level) (repeatable, no tier boost)
+#   click_rate: each click also gives value x the production per second of the celestial hourglass alone (multipliers
+#   included) and per level (repeatable, no tier boost): a producer added later never raises the clicks
+#   auto_add: production x (1 + START_OF + value x level) (repeatable, no tier boost)
 #   helper: the bear (bought once), value clicks per second while it is awake
 UPGRADES = [
     ("mittens", "Moufles", "Mittens", "+1 flocon par clic", "+1 snowflake per click", "mitten", "click", 20, 1),
@@ -121,15 +122,25 @@ UPGRADES = [
     ("sky_hourglass", "Sablier céleste", "Celestial hourglass", "+5 000 000 flocons par seconde", "+5,000,000 snowflakes per second",
      "hourglass", "auto", 2_000_000_000_000, 5_000_000),
     # End of the game: opened by the level of another upgrade (NEEDS), not by the snowflakes, and few levels
-    # (MAX_OF). The gloves reward clicking, from a price above the celestial hourglass: +0.1 % of the production per level at each click
-    ("santa_gloves", "Gants du Père Noël", "Santa's gloves", "+0,1 % de ta production par clic, ceux de l’ours compris",
-     "+0.1% of your production per click, the bear’s included", "mitten", "click_rate", 2_500_000_000_000, 0.001),
+    # (MAX_OF). The gloves reward clicking, from a price above the celestial hourglass: +0.14 % of the production of
+    # that hourglass per level at each click (about 0.1 % of the whole production when they are bought)
+    ("santa_gloves", "Gants du Père Noël", "Santa's gloves", "+0,14 % de la production du Sablier céleste par clic, ceux de l’ours compris",
+     "+0.14% of the Celestial hourglass’s production per click, the bear’s included", "mitten", "click_rate", 2_500_000_000_000, 0.0014),
     ("cosmic_hourglass", "Sablier cosmique", "Cosmic hourglass", "+5 % de production", "+5% production",
      "hourglass", "auto_add", 6_000_000_000_000, 0.05),
-    ("winter_heart", "Cœur de l’Hiver", "Heart of winter", "+10 % de production", "+10% production",
-     "heart", "auto_add", 40_000_000_000_000, 0.1),
-    ("divine_elf", "Lutin divin", "Divine elf", "+15 % de production", "+15% production",
-     "elf", "auto_add", 100_000_000_000_000, 0.15),
+    ("winter_heart", "Cœur de l’Hiver", "Heart of winter", "+15 % de production", "+15% production",
+     "heart", "auto_add", 40_000_000_000_000, 0.15),
+    ("divine_elf", "Lutin divin", "Divine elf", "+20 % de production", "+20% production",
+     "elf", "auto_add", 100_000_000_000_000, 0.2),
+    # The last four, each opened by the first level of the one before: a very long goal, for the first players only
+    ("divine_snowman", "Bonhomme de neige divin", "Divine snowman", "+25 % de production", "+25% production",
+     "snowman", "auto_add", 150_000_000_000_000, 0.25),
+    ("reindeer", "Renne", "Reindeer", "+30 % de production", "+30% production",
+     "star", "auto_add", 250_000_000_000_000, 0.3),
+    ("ice_queen", "Reine des glaces", "Ice queen", "+35 % de production", "+35% production",
+     "crown", "auto_add", 350_000_000_000_000, 0.35),
+    ("ice_king", "Roi des glaces", "Ice king", "+40 % de production", "+40% production",
+     "swords", "auto_add", 450_000_000_000_000, 0.4),
     ("bear", "Ours de Noël", "Christmas bear", "Clique 10 fois par seconde pendant 8 h, même page fermée. Réveille-le quand il dort !",
      "Clicks 10 times a second for 8 h, even with the page closed. Wake it up when it sleeps!", "bear", "helper", 10_000_000, BEAR_CLICKS),
     ("fireplace", "Feu de cheminée", "Fireplace", "Production x3", "Production x3", "flame", "auto_mult", 60_000_000, 3),
@@ -137,13 +148,19 @@ UPGRADES = [
 GROWTH = 1.1375
 # Past this level, the price climbs by this much only: the comet stays within reach up to the level of its duo
 SOFT_OF = {"comet": (25, 1.05)}
-GROWTH_OF = {"comet": 1.3, "sky_hourglass": 1.35, "santa_gloves": 1.15, "cosmic_hourglass": 1.8, "winter_heart": 1.8, "divine_elf": 1.8}  # price x this at each level instead of GROWTH
+GROWTH_OF = {"comet": 1.3, "sky_hourglass": 1.35, "santa_gloves": 1.15, "cosmic_hourglass": 1.8, "winter_heart": 1.8, "divine_elf": 1.8,
+             "divine_snowman": 1.5, "reindeer": 1.5, "ice_queen": 1.5, "ice_king": 1.5}  # price x this at each level instead of GROWTH
+# Added once by the first level of an auto_add upgrade, on top of its value per level: worth buying from the start
+START_OF = {"cosmic_hourglass": 0.05, "divine_elf": 0.1, "divine_snowman": 0.1, "reindeer": 0.1, "ice_queen": 0.1, "ice_king": 0.1}
+CLICK_RATE_OF = "sky_hourglass"  # the only production that Santa's gloves count
 NO_CLICK_SHARE = ("comet", "sky_hourglass")  # its production is left out of the frost gloves (it never raises the clicks)
 MAX_LEVEL = 100
-MAX_OF = {"santa_gloves": 10, "cosmic_hourglass": 10, "winter_heart": 5, "divine_elf": 3}  # highest level, when it is not MAX_LEVEL
+MAX_OF = {"santa_gloves": 10, "cosmic_hourglass": 10, "winter_heart": 5, "divine_elf": 5,
+          "divine_snowman": 5, "reindeer": 5, "ice_queen": 5, "ice_king": 5}  # highest level, when it is not MAX_LEVEL
 # Level of another upgrade that opens it
 NEEDS = {"santa_gloves": ("sky_hourglass", 3), "cosmic_hourglass": ("sky_hourglass", 5), "winter_heart": ("cosmic_hourglass", 2),
-         "divine_elf": ("winter_heart", 2)}
+         "divine_elf": ("winter_heart", 2), "divine_snowman": ("divine_elf", 1), "reindeer": ("divine_snowman", 1),
+         "ice_queen": ("reindeer", 1), "ice_king": ("ice_queen", 1)}
 # Tiers of a repeatable upgrade: new look in the village and the shop. Its effect doubles every 25 levels, spread
 # over the levels (x2^(level/25), +2.8 % a level) instead of a jump at each tier: never less than the old steps
 TIER_LEVELS = (25, 50, 75, 100)
@@ -152,6 +169,8 @@ TIER_STEP = 25
 AWAY_MIN_SECONDS = 300
 # Shared goal: the snowflakes collected by all the players together; reached at the end, every participant gets a badge
 COMMUNITY_GOAL = 1e15
+# Second step, a secret: nothing in the page tells it before the first one is reached; its badge replaces the first one
+COMMUNITY_GOAL_2 = 1e16
 BY_KEY = {u[0]: u for u in UPGRADES}
 ONCE = ("click_mult", "auto_mult", "click_share", "helper")
 
@@ -255,7 +274,7 @@ def star_left(levels: dict, now: datetime) -> float:
 def rates(levels: dict) -> tuple[float, float]:
     """(snowflakes per click, snowflakes per second) for these upgrade levels."""
     per_click, per_second, click_mult, auto_mult, share = 1.0, 0.0, 1.0, 1.0, 0.0
-    click_rate = 0.0
+    click_rate = rated = 0.0  # rated: production Santa's gloves count
     unshared = 0.0  # production of the upgrades the frost gloves leave out
     for key, level in levels.items():
         u = BY_KEY.get(key)
@@ -269,6 +288,8 @@ def rates(levels: dict) -> tuple[float, float]:
             per_second += value * level * boost
             if key in NO_CLICK_SHARE:
                 unshared += value * level * boost
+            if key == CLICK_RATE_OF:
+                rated = value * level * boost
         elif kind == "click_mult":
             click_mult *= value
         elif kind == "auto_mult":
@@ -278,11 +299,11 @@ def rates(levels: dict) -> tuple[float, float]:
         elif kind == "click_rate":
             click_rate += value * level
         elif kind == "auto_add":
-            auto_mult *= 1 + value * level
+            auto_mult *= 1 + START_OF.get(key, 0) + value * level
     if "duo_factory" in duos_found(levels):
         auto_mult *= 1 + FACTORY_BONUS
     per_second *= auto_mult
-    return per_click * click_mult + share * (per_second - unshared * auto_mult) + click_rate * per_second, per_second
+    return per_click * click_mult + share * (per_second - unshared * auto_mult) + click_rate * rated * auto_mult, per_second
 
 
 # ------------------------------------------------------------------------------------------- one member's game
@@ -712,7 +733,9 @@ def community() -> dict:
     """Shared goal: snowflakes collected by all the players together (live), and how fast it grows."""
     rows = safe_rows(_RANKED + "SELECT COALESCE(SUM(score), 0), COALESCE(SUM(per_second), 0) FROM ranked", _params())
     total, rate = (float(rows[0][0]), float(rows[0][1])) if rows else (0.0, 0.0)
-    return {"total": total, "rate": rate if status() == "open" else 0.0, "goal": COMMUNITY_GOAL}
+    step = 2 if total >= COMMUNITY_GOAL else 1
+    return {"total": total, "rate": rate if status() == "open" else 0.0, "step": step,
+            "goal": COMMUNITY_GOAL_2 if step == 2 else COMMUNITY_GOAL}
 
 
 def ranking(limit: int = 10) -> list[dict]:
@@ -745,12 +768,12 @@ def award() -> bool:
         for place, (user_id, total) in enumerate(top, start=1):
             db.execute_sql("INSERT INTO event_badges (event_key, user_id, badge, rank, total) VALUES (%s, %s, %s, %s, %s) "
                            "ON CONFLICT DO NOTHING", (KEY, user_id, f"top{place}", place, total))
-        # Shared goal reached by everyone together: a badge for every participant
+        # Shared goal reached by everyone together: a badge for every participant, a better one for the second step
         together = db.execute_sql(_RANKED + "SELECT COALESCE(SUM(score), 0) FROM ranked", final).fetchone()[0] or 0
         if together >= COMMUNITY_GOAL:
             db.execute_sql(_RANKED + "INSERT INTO event_badges (event_key, user_id, badge, total) "
-                           "SELECT %(k)s, user_id, 'together', score FROM ranked WHERE score >= %(least)s "
-                           "ON CONFLICT DO NOTHING", final)
+                           "SELECT %(k)s, user_id, %(badge)s, score FROM ranked WHERE score >= %(least)s "
+                           "ON CONFLICT DO NOTHING", {**final, "badge": "together2" if together >= COMMUNITY_GOAL_2 else "together"})
     log.info("Christmas event badges handed out (top %d)", len(top))
     return True
 

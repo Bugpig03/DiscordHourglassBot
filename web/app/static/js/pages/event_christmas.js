@@ -204,12 +204,26 @@
             goalBox.dataset.total = data.community.total;
             goalBox.dataset.rate = data.community.rate;
             goalBox.dataset.goal = data.community.goal;
+            secondStep(data.community);
         }
         rankingList.querySelectorAll('.xm-rank-rate').forEach(el => { el.textContent = '+' + big(parseFloat(el.dataset.rate)) + '/s'; });
         rankingTick();
     }
     // Shared goal: every player's snowflakes together, counted live between two refreshes
     const goalBox = document.getElementById('xmGoal');
+    // Second step: a surprise, the server sends its texts once the first one is reached
+    function secondStep(goal) {
+        if (!goal.second || goalBox.dataset.step === '2') return;
+        const { title, info, toast: text, badge } = goal.second, tip = goalBox.querySelector('[data-info]'), card = document.getElementById('xmBadge2');
+        goalBox.dataset.step = '2';
+        goalBox.querySelector('[data-goal-title]').textContent = title;
+        goalBox.querySelector('[role=progressbar]').setAttribute('aria-label', title);
+        tip.dataset.info = info;
+        tip.setAttribute('aria-label', info);
+        card.innerHTML = `<span class="xm-badge-icon">${badge.icon}</span><span class="xm-badge-text"><strong>${HG.esc(badge.title)}</strong><small>${HG.esc(badge.text)}</small></span>`;
+        card.hidden = false;
+        if (document.getElementById('xmState')) showToast(text, '', false, 7000);
+    }
     function goalTick(seconds) {
         if (!goalBox) return;
         const goal = parseFloat(goalBox.dataset.goal) || 1;
@@ -638,6 +652,22 @@
         divine_elf: ['.....YYYYYYYYY.....', '....Y.........Y....', '.....YYYYYYYYY.....', '.........Y.........', '........GGG........', '.......GGGGG.......', '......GGGGGGG......',
             '.....FFFFFFFFF.....', '..SS.SSSSSSSSS.SS..', '...SSSKKSSSKKSSS...', '.....SSSSSSSSS.....', '.....PSSKKKSSP.....', '......WWWWWWW......', '....GGGWWWWWGGG....',
             '...GGGGGWWWGGGGG...', '...GG.GGGWGGG.GG...', '...SS.YYYFYYY.SS...', '...WWGGGGGGGGGWW...', '.WWWWGGGWWWGGGWWWW.', 'WWWWWGGGWWWGGGWWWWW', 'WWWWWKKKWWWKKKWWWWW', 'wwwwKKKKwwwKKKKwwww'],
+        divine_snowman: ['......YYYYYYYYY......', '.....Y.........Y.....', '......YYYYYYYYY......', '..........Y..........', '.......KKKKKKK.......',
+            '.......KKKKKKK.......', '.......RRRRRRR.......', '.....KKKKKKKKKKK.....', '......WWWWWWWWW......', '......WWKWWWKWW......',
+            '......WWWOOOWWW......', '......WKWWWWWKW......', '......WWKKKKKWW......', '.....RRRRRRRRRRR.....', '....WWWWRRWWWWWWW....',
+            '.BBBWWWWRrWKWWWWWBBB.', 'B..WWWWWRRWWWWWWWW..B', '...WWWWWWWWKWWWWWW...', '..WWWWWWWWWWWWWWWWW..', '..WWWWWWWWWKWWWWWWW..',
+            '..WWWWWWWWWWWWWWWWW..', '...wwwwwwwwwwwwwww...'],
+        reindeer: ['..........D..D..D..', '..........DD.D.DD..', '...........DDDDD...', '..........bbbbbb...', '.........bbbbKbbb..',
+            '.........bbbbbbbbR.', '..b......bbbbbbbb..', '.Wb.bbbbbbbGGG.....', '..bbbbbbbbbGYG.....', '..bbbbbbbbbbbb.....',
+            '..bbbbbbbbbbbb.....', '..bbbSSSSSSbbb.....', '..bb.b....b.bb.....', '..b..b....b..b.....', '..D..D....D..D.....'],
+        ice_queen: ['.....C..C..C.......', '.....CC.C.CC.......', '.....CCCCCCC....C..', '....wWWWWWWWw..CWC.', '....WWSSSSSWW...C..', '....WSSSSSSSW...y..',
+            '....WSKSSSKSW...y..', '....WSSSSSSSW...y..', '....WWSSRSSWW...y..', '....WW.SSS.WW...y..', '...WWLLCCCLLWW..y..', '...WLLCCCCCLLSSSS..',
+            '...WSLLCCCLLW...y..', '...WSLLLLLLLW...y..', '....SYYYYYYY....y..', '.....CLLLLLC....y..', '....CCLLLLLCC...y..', '....CLLLCLLLC...y..',
+            '...CCLLLCLLLCC..y..', '...CLLLCCCLLLC..y..', '..CCLLLCCCLLLCC.y..', '..CLLLLCCCLLLLC.y..', '.WWWWWWWWWWWWWWWWW.', 'wwwwwwwwwwwwwwwwwww'],
+        ice_king: ['....C..C..C.....N..', '....CC.C.CC....NMN.', '....CCCCCCC....NMN.', '....WWWWWWW....NMN.', '....WSSSSSW....NMN.', '....SKSSSKS....NMN.',
+            '....SSSSSSS....NMN.', '....WWSRSWW....NMN.', '....WWWWWWW....NMN.', '..NNWWWWWWWNN..NMN.', '.NNLLWWWWWLLNN.NMN.', '.NLLLLWWWLLLLSYYYYY',
+            '.NLLLLLWLLLLLSSSyy.', '.NSLLLLLLLLLNN..y..', '.NSYYYYYYYYYNN..Y..', '.NNLLLLLLLLLNN.....', '.NNLLLLLLLLLNN.....', '.NNNLLLNLLLNNN.....',
+            '.NNNLLLNLLLNNN.....', '.NNNLLLNLLLNNN.....', '.NNNKKKNKKKNNN.....', 'NNNNKKKNKKKNNN.....', '.WWWWWWWWWWWWWWWWW.', 'wwwwwwwwwwwwwwwwwww'],
         cosmic_hourglass: ['..P.....C..', '.YYYYYYYYY.', '..yPPPPPy..', 'C..yPPPy..P', '....yFy....', 'P....y.....', '....yCy...C',
             '...yCWCy...', 'C.yCCWCCy.P', '.YYYYYYYYY.', '..C.....P..'],
         comet: ['..........CCC..', '.......CCCWWWC.', '...CCCLLLWWWWWC', 'LLLLLLLLLWWWWWC', '...CCCLLLWWWWWC', '.......CCCWWWC.', '..........CCC..'],
@@ -666,8 +696,17 @@
     // Letters of each sprite that take the tier color (main, dark)
     const ACCENT = { mittens: ['R', 'r'], snowman: ['R', 'r'], elf: ['G', 'g'], fir_tree: ['G', 'g'], workshop: ['b', 'B'],
         sleigh: ['R', 'r'], north_star: ['Y', 'y'], comet: ['L', 'C'], sky_hourglass: ['Y', 'y'],
-        santa_gloves: ['R', 'r'], cosmic_hourglass: ['Y', 'y'], winter_heart: ['Y', 'y'], divine_elf: ['G', 'g'] };
+        santa_gloves: ['R', 'r'], cosmic_hourglass: ['Y', 'y'], winter_heart: ['Y', 'y'], divine_elf: ['G', 'g'],
+        divine_snowman: ['R', 'r'], reindeer: ['G', 'g'], ice_queen: ['Y', 'y'], ice_king: ['Y', 'y'] };
     const DIVINE_LEGS = [...SPRITES.divine_elf.slice(0, 18), '.WWWWGGGWWWGGGWWWW.', 'WWWWGGGWWWWWGGGWWWW', 'WWWKKKWWWWWWWKKKWWW', 'wwKKKKwwwwwwwKKKKww'];
+    // Second picture of the others: the snowman waves, the reindeer gallops, the staff of the queen and the sword of the king shine
+    const SECOND = {
+        divine_snowman: SPRITES.divine_snowman.map((row, y) => ({ 12: 'B.....WWKKKKKWW.....B', 13: '.B...RRRRRRRRRRR...B.', 14: '..BBWWWWRRWWWWWWWBB..', 15: '....WWWWRrWKWWWWW....', 16: '...WWWWWRRWWWWWWWW...' }[y] || row)),
+        ice_queen: ['.....C..C..C....C..', '.....CC.C.CC..C.C.C', '.....CCCCCCC...CWC.', '....wWWWWWWWw.CWWWC', '....WWSSSSSWW..CWC.', '....WSSSSSSSW.C.C.C', '....WSKSSSKSW...C..', ...SPRITES.ice_queen.slice(7)],
+        ice_king: ['....C..C..C...C.C.C', '....CC.C.CC....LWL.', '....CCCCCCC....LWL.', '....WWWWWWW....LWL.', '....WSSSSSW....LWL.', '....SKSSSKS....LWL.',
+            '....SSSSSSS....LWL.', '....WWSRSWW....LWL.', '....WWWWWWW....LWL.', '..NNWWWWWWWNN..LWL.', '.NNLLWWWWWLLNN.LWL.', ...SPRITES.ice_king.slice(11)],
+        reindeer: [...SPRITES.reindeer.slice(0, 12), '..bbbb....bbbb.....', '...bb......bb......', '...DD......DD......'],
+    };
     function sprite(rows, px, key, level, shadow) {
         const width = Math.max(...rows.map(r => r.length));
         const t = TIERS[tierOf(level || 0, key)];
@@ -751,7 +790,11 @@
         santa_gloves: { step: 3, max: 4, layer: 'line', px: 3, anim: 'swing', x: 82 },
         cosmic_hourglass: { step: 2, max: 5, layer: 'sky', px: 4, anim: 'twinkle' },
         winter_heart: { step: 1, max: 5, layer: 'sky', px: 4, anim: 'twinkle' },
-        divine_elf: { step: 1, max: 1, layer: 'throne', px: 6, anim: 'legs' },
+        divine_elf: { step: 1, max: 1, layer: 'throne', px: 6, anim: 'legs', x: 17 },
+        divine_snowman: { step: 1, max: 1, layer: 'throne', px: 6, anim: 'two', x: 83 },
+        reindeer: { step: 1, max: 5, layer: 'herd', px: 4, anim: 'two' },
+        ice_queen: { step: 1, max: 1, layer: 'throne', px: 6, anim: 'two', x: 43 },
+        ice_king: { step: 1, max: 1, layer: 'throne', px: 6, anim: 'two', x: 58 },
         // Bonuses (bought once): big pieces of the scene, the scarf and the frost go on the hourglass itself
         fireplace: { step: 1, max: 1, layer: 'big', px: 6, anim: 'flicker', x: 80 },
         hot_chocolate: { step: 1, max: 1, layer: 'big', px: 6, anim: 'steam', x: 24 },
@@ -794,7 +837,8 @@
             thing.innerHTML = spriteImg(windows(thing.dataset.lit === '1'), spot.px, key, level, thing.dataset.lit);
         } else {
             thing.innerHTML = spriteImg(SPRITES[key], spot.px, key, level)
-                + (key === 'divine_elf' ? spriteImg(DIVINE_LEGS, spot.px, key, level, 'legs') : '');
+                + (key === 'divine_elf' ? spriteImg(DIVINE_LEGS, spot.px, key, level, 'legs') : '')
+                + (SECOND[key] ? spriteImg(SECOND[key], spot.px, key, level, 'second') : '');
         }
         thing.dataset.tier = String(tier);
         if (spot.layer === 'ground') {
@@ -820,7 +864,14 @@
             thing.style.left = spot.x + '%';
             thing.style.bottom = '22px';
         } else if (spot.layer === 'throne') {  // at the back of the village, a little bigger at each level
+            thing.style.left = spot.x + '%';
             thing.style.setProperty('--grow', 0.9 + level * 0.1);
+        } else if (spot.layer === 'herd') {  // flies on its own (section 14): its place is only set once
+            if (!thing.style.left) {
+                thing.style.left = [22, 74, 38, 88, 10][i % 5] + '%';
+                thing.style.top = [40, 34, 24, 48, 30][i % 5] + '%';
+            }
+            thing.classList.toggle('is-back', thing.dataset.back === '1');
         } else if (spot.layer === 'fly') {
             thing.style.top = (28 + (i * 7) % 30) + '%';
             thing.style.setProperty('--dur', (10 + i * 2.5) + 's');
@@ -918,7 +969,7 @@
 
     // Production made visible: every 1.2 s a producer sends its share of the snowflakes up ("+N")
     const AUTO_MULT = () => ['bells', 'garlands', 'fireplace'].reduce((m, k) => m * ((game.levels[k] || 0) ? VALUE[k].value : 1), 1)
-        * UPG.filter(u => u.kind === 'auto_add').reduce((m, u) => m * (1 + u.value * (game.levels[u.key] || 0)), 1) * (game.duo_mult || 1);
+        * UPG.filter(u => u.kind === 'auto_add').reduce((m, u) => m * (game.levels[u.key] ? 1 + (u.start || 0) + u.value * game.levels[u.key] : 1), 1) * (game.duo_mult || 1);
     // Each producer shows, now and then, the snowflakes it made ("+N" next to it): every elf, every tree…
     const nextPop = new WeakMap();
     let lastBell = 0;
@@ -1351,10 +1402,10 @@
     function clickReact(streak) {
         if (busy()) return;
         const elves = ofKind('elf');
-        const divine = scene.querySelector('.l-throne');
-        if (divine && performance.now() - lastNod > 700) {
+        const divine = scene.querySelectorAll('.l-throne');
+        if (divine.length && performance.now() - lastNod > 700) {
             lastNod = performance.now();
-            nudge(divine, [{ transform: 'translateY(0)' }, { transform: 'translateY(5px) rotate(2deg)' }, { transform: 'translateY(0)' }], 420, 'ease-in-out');
+            divine.forEach(one => nudge(one, [{ transform: 'translateY(0)' }, { transform: 'translateY(5px) rotate(2deg)' }, { transform: 'translateY(0)' }], 420, 'ease-in-out'));
         }
         if (elves.length) nudge(pick(elves), [{ transform: 'translateY(0)' }, { transform: 'translateY(-14px)' }, { transform: 'translateY(0)' }], 360);
         const now = performance.now();
@@ -1908,6 +1959,10 @@
         workshop: [T('Toc toc !', 'Knock knock!')],
         sleigh: [T('Hue !', 'Giddy up!')],
         divine_elf: [T('Ho ! Trop lourd pour toi !', 'Ho! Too heavy for you!'), T('Je te bénis, petit !', 'Bless you, little one!'), T('Quelle belle vue…', 'What a lovely view…')],
+        divine_snowman: [T('Admire ma carotte !', 'Admire my carrot!'), T('Avec moi, jamais de dégel !', 'With me, it never thaws!')],
+        reindeer: [T('Hue !', 'Giddy up!'), T('On fait la course ?', 'Shall we race?')],
+        ice_queen: [T('Un peu de givre ?', 'A little frost?'), T('L’hiver est à moi !', 'Winter is mine!')],
+        ice_king: [T('Pour la Reine !', 'For the Queen!'), T('Qui ose approcher ?', 'Who dares come near?')],
     };
     const SPARK = ['#f5c542', '#ff8ad8', '#6fb6ff', '#5fd58d', '#ffffff', '#e5483a'];
     function sparks(x, y, n, colors) {
@@ -1936,6 +1991,44 @@
         front.appendChild(b);
         setTimeout(() => b.remove(), 1300);
     }
+    // The snow a shaken fir lets fall
+    function shedSnow(x, y, box) {
+        for (let i = 0; i < 14; i++) {
+            const f = newFlake(false);
+            f.x = x + (Math.random() - 0.5) * box.width;
+            f.y = y + Math.random() * box.height * 0.6;
+            f.v = 0.8 + Math.random();
+            flakes.push(f);
+        }
+    }
+    // The ice queen freezes an elf or a snowman for a moment: blue, and it no longer moves
+    function queenCast(queen) {
+        const s = scene.getBoundingClientRect(), box = queen.getBoundingClientRect();
+        const around = [...ofKind('elf'), ...ofKind('snowman')].filter(t => t.offsetWidth && !t.classList.contains('is-held') && !t.classList.contains('is-iced'));
+        if (!around.length) return;
+        const one = pick(around), it = one.getBoundingClientRect();
+        const ice = ['#9fe7ff', '#ffffff', '#6fb6ff'];
+        one.classList.add('is-iced');
+        setTimeout(() => one.classList.remove('is-iced'), 3000);
+        sparks(it.left - s.left + it.width / 2, it.top - s.top + it.height / 2, lite ? 4 : 9, ice);
+        if (!lite) sparks(box.left - s.left + box.width * 0.82, box.top - s.top + box.height * 0.2, 8, ice);
+        if (Math.random() < 0.4) bubble(it.left - s.left + it.width / 2, it.top - s.top - 6, T('Gla-gla !', 'Brr-brr!'));
+    }
+    setInterval(() => { const queen = busy() ? null : ofKind('ice_queen')[0]; if (queen) queenCast(queen); }, 6500);
+    // The ice king strikes the ground with his sword: the villagers around him jump
+    function kingStrike(king) {
+        const box = king.getBoundingClientRect(), s = scene.getBoundingClientRect(), middle = box.left + box.width / 2;
+        setTimeout(() => {
+            if (!king.isConnected) return;
+            sparks(box.right - s.left - 6, box.bottom - s.top - 14, lite ? 4 : 10, ['#9fe7ff', '#ffffff', '#c9dcf2']);
+            [...ofKind('elf'), ...ofKind('snowman')].map(t => [t, t.getBoundingClientRect()])
+                .filter(([t, b]) => b.width && !t.classList.contains('is-iced') && Math.abs(b.left + b.width / 2 - middle) < 170).slice(0, lite ? 4 : 14)
+                .forEach(([t]) => nudge(t, [{ transform: 'translateY(0)' }, { transform: `translateY(${-later(8, 20)}px)` }, { transform: 'translateY(0)' }], 380));
+        }, 380);
+        return nudge(king, [{ transform: 'translateY(0) rotate(0)' }, { transform: 'translateY(-12px) rotate(-10deg)', offset: 0.45 }, { transform: 'translateY(2px) rotate(9deg)', offset: 0.65 },
+            { transform: 'translateY(0) rotate(0)' }], 650, 'ease-in-out');
+    }
+    setInterval(() => { const king = busy() ? null : ofKind('ice_king')[0]; if (king) kingStrike(king); }, 8300);
     const POKE = {
         // An elf jumps for joy (squash, leap, landing); now and then (1 time in 6) it does a somersault instead
         elf: t => (Math.random() < 1 / 6
@@ -1946,6 +2039,10 @@
         snowman: t => nudge(t, [{ transform: 'scale(1, 1)' }, { transform: 'scale(1.25, 0.7)' }, { transform: 'scale(0.85, 1.25)' }, { transform: 'scale(1.05, 0.95)' }, { transform: 'scale(1, 1)' }], 650, 'ease-out'),
         fir_tree: t => nudge(t, [{ transform: 'rotate(0)' }, { transform: 'rotate(-12deg)' }, { transform: 'rotate(10deg)' }, { transform: 'rotate(-6deg)' }, { transform: 'rotate(3deg)' }, { transform: 'rotate(0)' }], 700, 'ease-out'),
         divine_elf: t => nudge(t, [{ transform: 'scale(1, 1)' }, { transform: 'scale(1.05, 0.93)' }, { transform: 'scale(0.97, 1.05)' }, { transform: 'scale(1.03, 0.96)' }, { transform: 'scale(1, 1)' }], 700, 'ease-in-out'),
+        divine_snowman: t => POKE.divine_elf(t),
+        ice_king: t => kingStrike(t),
+        ice_queen: t => { queenCast(t); return nudge(t, [{ transform: 'translateY(0)' }, { transform: 'translateY(-8px)' }, { transform: 'translateY(0)' }], 500); },
+        reindeer: t => nudge(t, [{ transform: 'translateY(0) rotate(0)' }, { transform: 'translateY(-26px) rotate(-14deg)' }, { transform: 'translateY(0) rotate(0)' }], 550),
         workshop: t => {
             setLit(t, t.dataset.lit !== '1');
             t.classList.add('is-puff');
@@ -1988,15 +2085,7 @@
             if (!reduceMotion) {
                 (POKE[key] || POKE.elf)(thing);
                 sparks(x, y + box.height / 2, key === 'fireplace' ? 14 : 10, key === 'fireplace' ? ['#f5c542', '#f97316', '#e5483a'] : null);
-                if (key === 'fir_tree') {
-                    for (let i = 0; i < 14; i++) {
-                        const f = newFlake(false);
-                        f.x = x + (Math.random() - 0.5) * box.width;
-                        f.y = y + Math.random() * box.height * 0.6;
-                        f.v = 0.8 + Math.random();
-                        flakes.push(f);
-                    }
-                }
+                if (key === 'fir_tree') shedSnow(x, y, box);
             }
             if (SAY[key] && Math.random() < 0.7) bubble(x, y - 6, pick(SAY[key]));
             Sound.ping(null, 0.08);
@@ -2428,7 +2517,7 @@
     // ---- Tooltip of an upgrade: what it makes now (and its share of the production), what the next purchase adds,
     // how long it takes to pay for itself, and the next tier. Same rules as the server (app/events/christmas.py).
     function ratesOf(levels) {
-        let perClick = 1, perSecond = 0, clickMult = 1, autoMult = 1, share = 0, clickRate = 0, unshared = 0;
+        let perClick = 1, perSecond = 0, clickMult = 1, autoMult = 1, share = 0, clickRate = 0, unshared = 0, rated = 0;
         UPG.forEach(u => {
             const level = levels[u.key] || 0;
             if (!level) return;
@@ -2437,16 +2526,17 @@
             else if (u.kind === 'auto') {
                 perSecond += u.value * level * boost;
                 if (u.shared === false) unshared += u.value * level * boost;  // the frost gloves leave it out
+                if (u.rated) rated += u.value * level * boost;  // the only one Santa's gloves count
             }
             else if (u.kind === 'click_mult') clickMult *= u.value;
             else if (u.kind === 'auto_mult') autoMult *= u.value;
             else if (u.kind === 'click_share') share += u.value;
             else if (u.kind === 'click_rate') clickRate += u.value * level;
-            else if (u.kind === 'auto_add') autoMult *= 1 + u.value * level;
+            else if (u.kind === 'auto_add') autoMult *= 1 + (u.start || 0) + u.value * level;
         });
         autoMult *= game.duo_mult || 1;
         perSecond *= autoMult;
-        return { click: perClick * clickMult + share * (perSecond - unshared * autoMult) + clickRate * perSecond, second: perSecond };
+        return { click: perClick * clickMult + share * (perSecond - unshared * autoMult) + clickRate * rated * autoMult, second: perSecond };
     }
     const amount = n => (n >= 10 ? big(n) : fmtRate.format(n));
     function duration(seconds) {
@@ -2515,7 +2605,10 @@
             rows.push([T('Achat', 'Purchase'), once ? T('Acquis', 'Owned') : T('Niveau maximum', 'Max level')]);
         }
         if (u.kind === 'click_rate') {
-            notes += `<p>${HG.esc(T('Compte toute ta production, Comète et Sablier céleste compris. Limite : 10 clics par seconde, 20 pendant un bonus, ours compris.', 'Counts your whole production, Comet and Celestial hourglass included. Limit: 10 clicks per second, 20 during a bonus, the bear’s included.'))}</p>`;
+            notes += `<p>${HG.esc(T('Compte seulement la production du Sablier céleste, tes multiplicateurs compris. Limite : 10 clics par seconde, 20 pendant un bonus, ours compris.', 'Counts only the production of the Celestial hourglass, your multipliers included. Limit: 10 clicks per second, 20 during a bonus, the bear’s included.'))}</p>`;
+        } else if (u.start) {
+            const percent = n => fmtRate.format(n * 100);
+            notes += `<p>${HG.esc(T('Le premier niveau ajoute {a} % de production, chacun des suivants {b} %.', 'The first level adds {a}% production, each of the next ones {b}%.', { a: percent(u.start + u.value), b: percent(u.value) }))}</p>`;
         } else if (!once && u.kind !== 'auto_add') {
             notes += `<p>${HG.esc(T('Chaque niveau augmente aussi sa production de 2,8 %.', 'Each level also raises its output by 2.8%.'))}</p>`;
         }
@@ -2555,6 +2648,61 @@
         if (tipItem?.dataset.key && !tipItem.matches(':hover') && document.activeElement !== tipItem) tipHide();
         if (tipItem) { tip.innerHTML = tipHtml(tipItem); tipPlace(); }
     }, 400);
+
+    // ---- 14. The reindeer: they fly over the village, and now and then one dives straight into a fir ----
+    const CRASH = [T('Oups !', 'Oops!'), T('Qui a mis ce sapin là ?', 'Who put this fir here?'), T('Ma tête…', 'My head…')];
+    const herdRest = new WeakMap();  // when each one sets off again
+    function deerCrash(deer, fir, side) {
+        const s = scene.getBoundingClientRect(), box = fir.getBoundingClientRect();
+        const x = box.left - s.left + box.width / 2, y = box.top - s.top;
+        deer.classList.add('is-down');  // sits in the snow for a moment
+        POKE.fir_tree(fir);
+        nudge(deer, [{ transform: 'translateX(0) rotate(0)' }, { transform: `translateX(${side * 26}px) translateY(-10px) rotate(${side * 14}deg)`, offset: 0.35 },
+            { transform: `translateX(${side * 18}px) rotate(${side * -8}deg)`, offset: 0.65 }, { transform: 'translateX(0) rotate(0)' }], 900);
+        if (!lite) {
+            shedSnow(x, y, box);
+            sparks(x + side * box.width * 0.3, y + box.height * 0.6, 8, ['#ffffff', '#c9dcf2', '#f5c542']);
+        }
+        if (Math.random() < 0.5) bubble(x + side * box.width * 0.5, y + box.height * 0.2, pick(CRASH));
+    }
+    function deerFly(deer) {
+        const s = scene.getBoundingClientRect(), w = deer.offsetWidth, h = deer.offsetHeight;
+        const x0 = parseFloat(deer.style.left) / 100 * s.width, y0 = parseFloat(deer.style.top) / 100 * s.height;
+        const sky = s.height - groundHeight();
+        const firs = Math.random() < 0.3 && !deer.classList.contains('is-down') ? ofKind('fir_tree').filter(t => t.offsetWidth && !t.classList.contains('is-held')) : [];
+        let fir = firs.length ? pick(firs) : null, side = 0, x = s.width * later(0.06, 0.94), y = sky * later(0.25, 0.85) - h / 2;
+        if (fir) {
+            const box = fir.getBoundingClientRect(), middle = box.left - s.left + box.width / 2;
+            side = x0 < middle ? -1 : 1;  // the side it comes from
+            const at = middle + side * w * 0.4;
+            if (Math.abs(at - x0) < 90 || at < 0 || at > s.width) fir = null;
+            else { x = at; y = box.bottom - s.top - h * 0.9; }
+        }
+        const dx = x0 - x, dy = y0 - y;
+        deer.dataset.back = x < x0 ? '1' : '0';
+        deer.classList.toggle('is-back', x < x0);
+        deer.classList.remove('is-down');
+        deer.classList.add('is-running');
+        Object.assign(deer.style, { left: (x / s.width * 100).toFixed(2) + '%', top: (y / s.height * 100).toFixed(2) + '%' });
+        // Leans into its flight: nose down when it dives, up when it climbs
+        const lean = between(Math.atan2(-dy, Math.abs(dx)) * 57, -20, 28) * (x < x0 ? -1 : 1);
+        const run = deer.animate([{ translate: `${dx}px ${dy}px`, rotate: '0deg' }, { translate: `${dx * 0.75}px ${dy * 0.8 - (fir ? 24 : 0)}px`, rotate: lean.toFixed(1) + 'deg', offset: 0.25 },
+            { translate: '0 0', rotate: (fir ? lean : 0).toFixed(1) + 'deg' }],
+            { duration: Math.max(900, Math.hypot(dx, dy) / (fir ? 260 : 110) * 1000), easing: fir ? 'ease-in' : 'ease-in-out' });
+        run.onfinish = () => {
+            deer.classList.remove('is-running');
+            const crash = fir && fir.isConnected && !fir.classList.contains('is-held') && !busy();
+            herdRest.set(deer, performance.now() + (crash ? later(1600, 2600) : later(200, 2500)));
+            if (crash) deerCrash(deer, fir, side);
+        };
+    }
+    setInterval(() => {
+        if (busy()) return;
+        ofKind('reindeer').forEach(deer => {
+            if (!deer.animate || deer.classList.contains('is-running') || performance.now() < (herdRest.get(deer) || 0)) return;
+            deerFly(deer);
+        });
+    }, 600);
 
     // ---- Chat: messages of the players, with the pixel emoji each one unlocked (:key: and :key.N: for a tier) ----
     (() => {
