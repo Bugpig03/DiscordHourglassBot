@@ -214,6 +214,9 @@ class Config:
 
     # Discord user IDs allowed on /admin, comma separated (empty: nobody)
     ADMIN_USER_IDS = frozenset(i.strip() for i in os.environ.get("ADMIN_USER_IDS", "").split(",") if i.strip().isdigit())
+    # The one admin who sees the figures of the Christmas game (section of /admin): the site owner, bugpigo. Must be in
+    # ADMIN_USER_IDS too; the other admins see neither the section nor its data
+    GAME_ADMIN_USER_ID = os.environ.get("GAME_ADMIN_USER_ID", "301727996392505346").strip()
 
     # Secret shared with the Discord bot to fetch its card images from /internal/card/... (empty: disabled)
     CARD_TOKEN = os.environ.get("CARD_TOKEN", "").strip()

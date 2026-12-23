@@ -400,6 +400,38 @@ class Christmas(unittest.TestCase):
         self.assertEqual(last, end())
         db.execute_sql("DELETE FROM event_snapshots")
 
+    def test_admin_figures(self):
+        """Admin section of the game: live totals, gains and clicks read from the snapshots, levels and duos; reading
+        it changes nothing."""
+        from app.admin.game import compute_game
+        from app.database import db, utc_now
+        from app.events.christmas import KEY, sync
+
+        db.execute_sql("DELETE FROM event_snapshots")
+        db.execute_sql("DELETE FROM event_chat")
+        sync(ADMIN_ID, 20)
+        sync(MEMBER_ID, 10)
+        db.execute_sql("UPDATE event_players SET total = 1000, flakes = 400, clicks = 50, per_second = 0, "
+                       "upgrades = '{\"mittens\": 100, \"snowman\": 100, \"gone\": 3}' WHERE user_id = %s", (ADMIN_ID,))
+        now = utc_now()
+        for hours, score, clicks in ((3, 100, 10), (2, 300, 30)):
+            db.execute_sql("INSERT INTO event_snapshots (event_key, at, user_id, score, flakes, per_second, clicks, upgrades) "
+                           "VALUES (%s, %s, %s, %s, 0, 5, %s, '{}')", (KEY, now - timedelta(hours=hours), ADMIN_ID, score, clicks))
+        before = db.execute_sql("SELECT * FROM event_players ORDER BY user_id").fetchall()
+        with self.app.test_request_context():
+            data = compute_game("fr")
+        self.assertEqual(db.execute_sql("SELECT * FROM event_players ORDER BY user_id").fetchall(), before)
+        first = data["players"][0]
+        self.assertEqual((first["id"], first["rank"], first["total"], first["flakes"], first["clicks"]), (str(ADMIN_ID), 1, 1000, 400, 50))
+        self.assertEqual((first["hour"], first["day"]), (700, None))  # 300 two hours ago, nothing recorded a day ago
+        self.assertEqual(first["levels"], {"mittens": 100, "snowman": 100})
+        self.assertEqual(first["duos"], ["duo_snowball"])
+        self.assertEqual(data["timeline"]["total"], [100, 300])
+        self.assertEqual((data["timeline"]["clicks"], data["timeline"]["clickers"]), ([None, 20], [None, 1]))
+        self.assertEqual(next(d["players"] for d in data["duos"] if d["key"] == "duo_snowball"), [first["name"]])
+        self.assertEqual(next((u["owners"], u["maxed"]) for u in data["upgrades"] if u["key"] == "snowman"), (1, 1))
+        db.execute_sql("DELETE FROM event_snapshots")
+
     def test_click_budget(self):
         from app.events.christmas import sync
 

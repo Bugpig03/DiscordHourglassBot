@@ -5,6 +5,7 @@ give 404, the admin is closed to visitors. Run from web/:  python -m unittest di
 import json
 import re
 import unittest
+from unittest import mock
 
 from tests.support import ADMIN_ID, MEMBER_ID, PRIVATE_SERVER, PUBLIC_SERVER, UNKNOWN_ID, get_app, login
 
@@ -39,7 +40,7 @@ REDIRECTS = {
     "/news": "/",
 }
 
-ADMIN_PAGES = ["/admin", "/admin/data", "/admin/logs", "/admin/news", "/admin/patchnotes"]
+ADMIN_PAGES = ["/admin", "/admin/data", "/admin/game", "/admin/logs", "/admin/news", "/admin/patchnotes"]
 
 # Addresses the sweep leaves alone: they leave the site (Discord sign-in), change the session or need a secret
 SWEEP_SKIP = re.compile(r"^/(auth/|login$|set_language|internal/|static/|webhooks/|csp-report)")
@@ -168,6 +169,23 @@ class Pages(unittest.TestCase):
             with self.subTest(url=url):
                 r = self.client.get(url)
                 self.assertEqual(r.status_code, 200, f"{url} -> {r.status_code}")
+
+    def test_game_figures_for_the_owner_only(self):
+        """Christmas game section: its owner sees it; another admin gets the rest of the admin without a trace of it."""
+        from app.config import Config
+
+        login(self.client)
+        self.assertIn('id="tab-game"', self.client.get("/admin").get_data(as_text=True))
+        login(self.client, MEMBER_ID, "bob")
+        with mock.patch.object(Config, "ADMIN_USER_IDS", frozenset({str(ADMIN_ID), str(MEMBER_ID)})):
+            page = self.client.get("/admin")
+            self.assertEqual(page.status_code, 200)
+            for trace in ("tab-game", "admin_game.js", "Jeu de Noël"):
+                self.assertNotIn(trace, page.get_data(as_text=True))
+            self.assertEqual(self.client.get("/admin/game").status_code, 404)
+        # The owner taken out of the admins loses it too
+        with mock.patch.object(Config, "GAME_ADMIN_USER_ID", str(MEMBER_ID)):
+            self.assertEqual(self.client.get("/admin/game").status_code, 404)
 
     def test_signed_in_pages(self):
         login(self.client, MEMBER_ID, "bob")

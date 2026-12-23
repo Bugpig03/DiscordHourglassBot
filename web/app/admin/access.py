@@ -13,6 +13,22 @@ def is_admin() -> bool:
     return bool(user and str(user.get("id")) in Config.ADMIN_USER_IDS)
 
 
+def is_game_admin() -> bool:
+    """The only admin allowed to see the figures of the Christmas game (Config.GAME_ADMIN_USER_ID)."""
+    user = get_current_user()
+    return is_admin() and str(user.get("id")) == Config.GAME_ADMIN_USER_ID
+
+
+def game_admin_required(view):
+    """Goes under admin_required: another admin gets a 404, as if the address did not exist."""
+    @wraps(view)
+    def wrapper(*args, **kwargs):
+        if not is_game_admin():
+            abort(404)
+        return view(*args, **kwargs)
+    return wrapper
+
+
 def admin_required(view):
     @wraps(view)
     def wrapper(*args, **kwargs):

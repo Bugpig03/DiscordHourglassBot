@@ -32,6 +32,7 @@ function switchGraphTab(tabId) {
     const pane = document.getElementById(tabId);
     document.getElementById('admPeriod').hidden = !!(pane && pane.hasAttribute('data-no-period'));
     if (tabId === 'tab-news' && window.HGNews) window.HGNews.open();
+    if (window.HGGame) window.HGGame.show(tabId === 'tab-game');
     initTab(tabId);
     if (tabId === 'tab-logs') startLogs(); else stopLogs();
     requestAnimationFrame(() => Object.values(charts).forEach(c => { try { c.resize(); } catch (e) {} }));
@@ -891,7 +892,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('#admPeriod [data-days]').forEach(btn => btn.addEventListener('click', () => {
         if (+btn.dataset.days !== days) load(+btn.dataset.days);
     }));
-    document.getElementById('admRefresh').addEventListener('click', () => { load(days); if (currentTab === 'tab-logs') fetchLogs(); });
+    document.getElementById('admRefresh').addEventListener('click', () => { load(days); if (currentTab === 'tab-logs') fetchLogs(); if (currentTab === 'tab-game') window.HGGame.load(); });
     bindLogs();
     document.getElementById('admMenu').addEventListener('click', () => setDrawer(!document.getElementById('admApp').classList.contains('side-open')));
     document.getElementById('admScrim').addEventListener('click', () => setDrawer(false));

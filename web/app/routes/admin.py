@@ -4,7 +4,7 @@
 from flask import Blueprint, jsonify, render_template, request
 
 from app.admin import security_log
-from app.admin.access import admin_required
+from app.admin.access import admin_required, game_admin_required, is_game_admin
 from app.admin.audience import flush as flush_audience
 from app.admin.dashboard import ADMIN_PERIODS, DEFAULT_PERIOD, compute_admin_data, compute_security
 from app.cache import cache
@@ -14,6 +14,7 @@ from app.i18n import current_lang
 admin_bp = Blueprint("admin", __name__)
 
 ADMIN_CACHE_SECONDS = 60
+GAME_CACHE_SECONDS = 20
 # Bot log lines shown in the "Logs du bot" section (bot v3.14.2 keeps the last 20000 in bot_logs)
 BOT_LOG_LINES = 2000
 # Kinds of log lines the section can hide, found by their text (the bot's lines have no type field)
@@ -30,7 +31,7 @@ BOT_LOG_KINDS = {
 @admin_bp.route("/admin", methods=["GET"])
 @admin_required
 def admin_page():
-    return render_template("admin.html")
+    return render_template("admin.html", show_game=is_game_admin())
 
 
 @admin_bp.route("/admin/data", methods=["GET"])
@@ -45,6 +46,19 @@ def admin_data():
     # Security: never cached, and the configuration check-up reads this very request (proxy headers, HTTPS)
     data["security"] = compute_security(lang, days)
     return jsonify(data)
+
+
+@admin_bp.route("/admin/game", methods=["GET"])
+@admin_required
+@game_admin_required
+def admin_game():
+    """Christmas game: figures of every player, play time included (private, hence no-store)."""
+    from app.admin.game import compute_game
+
+    lang = current_lang()
+    response = jsonify(cache.get_or_set(("admin_game", lang), GAME_CACHE_SECONDS, lambda: compute_game(lang)))
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 # ------------------------------------------------------------------------------

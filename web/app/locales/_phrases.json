@@ -381,7 +381,7 @@
  ],
  "p0140": [
   "Mesure",
-  "Metric"
+  "Measure"
  ],
  "p0141": [
   "Période",
@@ -8438,5 +8438,241 @@
  "p2476": [
   "+29 % de production",
   "+29% production"
+ ],
+ "p2477": [
+  "Jeu de Noël",
+  "Christmas game"
+ ],
+ "p2478": [
+  "Flocons récoltés",
+  "Snowflakes collected"
+ ],
+ "p2479": [
+  "Tous les joueurs ensemble, un point par heure.",
+  "All the players together, one point per hour."
+ ],
+ "p2480": [
+  "Production par seconde",
+  "Production per second"
+ ],
+ "p2481": [
+  "Clics par heure",
+  "Clicks per hour"
+ ],
+ "p2482": [
+  "Clics faits à la main, sans ceux de l’ours.",
+  "Clicks made by hand, without those of the bear."
+ ],
+ "p2483": [
+  "Joueurs actifs par heure",
+  "Active players per hour"
+ ],
+ "p2484": [
+  "Joueurs qui ont cliqué au moins une fois dans l’heure.",
+  "Players who clicked at least once in the hour."
+ ],
+ "p2485": [
+  "Production",
+  "Production"
+ ],
+ "p2486": [
+  "Course des 6 premiers",
+  "Race of the top 6"
+ ],
+ "p2487": [
+  "Heure par heure, depuis le premier relevé.",
+  "Hour by hour, since the first snapshot."
+ ],
+ "p2488": [
+  "Tous les joueurs",
+  "All the players"
+ ],
+ "p2489": [
+  "Clique sur un titre pour trier, sur un joueur pour voir sa fiche.",
+  "Click a heading to sort, a player to see their details."
+ ],
+ "p2490": [
+  "Duos complétés",
+  "Completed duos"
+ ],
+ "p2491": [
+  "Combien de joueurs les ont, et jusqu’où.",
+  "How many players own them, and how far."
+ ],
+ "p2492": [
+  "Duos secrets",
+  "Secret duos"
+ ],
+ "p2493": [
+  "Joueurs qui les ont complétés. Survole une ligne pour voir qui.",
+  "Players who completed them. Hover a line to see who."
+ ],
+ "p2494": [
+  "Joueurs",
+  "Players"
+ ],
+ "p2495": [
+  "{n} vus sur 24 h",
+  "{n} seen in 24 h"
+ ],
+ "p2496": [
+  "Joueurs avec au moins un flocon.",
+  "Players with at least one snowflake."
+ ],
+ "p2497": [
+  "En jeu maintenant",
+  "Playing now"
+ ],
+ "p2498": [
+  "Joueurs dont la page du jeu est ouverte et affichée.",
+  "Players with the game page open and shown."
+ ],
+ "p2499": [
+  "+{n} sur 24 h",
+  "+{n} in 24 h"
+ ],
+ "p2500": [
+  "tous les joueurs ensemble",
+  "all the players together"
+ ],
+ "p2501": [
+  "sur {n}, dans {t}",
+  "of {n}, in {t}"
+ ],
+ "p2502": [
+  "Étape {n}. Le temps restant suppose une production qui ne bouge plus : en vrai, ce sera plus court.",
+  "Step {n}. The time left assumes the production stays as it is: it will really be shorter."
+ ],
+ "p2503": [
+  "Total à la fin",
+  "Total at the end"
+ ],
+ "p2504": [
+  "sans aucun nouvel achat",
+  "without any new purchase"
+ ],
+ "p2505": [
+  "Total de tous les joueurs à la fin de l’événement si la production ne bouge plus : un minimum.",
+  "Total of all the players at the end of the event if the production stays as it is: a minimum."
+ ],
+ "p2506": [
+  "Clics à la main",
+  "Clicks by hand"
+ ],
+ "p2507": [
+  "{n} par joueur en moyenne",
+  "{n} per player on average"
+ ],
+ "p2508": [
+  "{t} par joueur en moyenne",
+  "{t} per player on average"
+ ],
+ "p2509": [
+  "Temps passé avec la page du jeu affichée, compté depuis le 21 décembre au matin.",
+  "Time spent with the game page shown, counted since the morning of December 21."
+ ],
+ "p2510": [
+  "Messages du chat",
+  "Chat messages"
+ ],
+ "p2511": [
+  "{n} sur 24 h",
+  "{n} in 24 h"
+ ],
+ "p2512": [
+  "Gain 1 h",
+  "Gain 1 h"
+ ],
+ "p2513": [
+  "Gain 24 h",
+  "Gain 24 h"
+ ],
+ "p2514": [
+  "En réserve",
+  "Unspent"
+ ],
+ "p2515": [
+  "Clics",
+  "Clicks"
+ ],
+ "p2516": [
+  "Vu",
+  "Seen"
+ ],
+ "p2517": [
+  "Pas encore de joueur",
+  "No player yet"
+ ],
+ "p2518": [
+  "{r}e au classement, joue depuis le {d}",
+  "Rank {r}, playing since {d}"
+ ],
+ "p2519": [
+  "en tête",
+  "in the lead"
+ ],
+ "p2520": [
+  "{n} % du premier",
+  "{n}% of the leader"
+ ],
+ "p2521": [
+  "+{n} en 1 h",
+  "+{n} in 1 h"
+ ],
+ "p2522": [
+  "{n} % du total",
+  "{n}% of the total"
+ ],
+ "p2523": [
+  "{n} par minute de jeu",
+  "{n} per minute played"
+ ],
+ "p2524": [
+  "Amélioration",
+  "Upgrade"
+ ],
+ "p2525": [
+  "Niveau moyen",
+  "Average level"
+ ],
+ "p2526": [
+  "Meilleur",
+  "Best"
+ ],
+ "p2527": [
+  "Au maximum",
+  "Maxed"
+ ],
+ "p2528": [
+  "Événement en cours",
+  "Event running"
+ ],
+ "p2529": [
+  "Événement terminé",
+  "Event over"
+ ],
+ "p2530": [
+  "Événement pas encore commencé",
+  "Event not started yet"
+ ],
+ "p2531": [
+  "fin le {d}",
+  "ends {d}"
+ ],
+ "p2532": [
+  "chiffres de {h}, relus toutes les minutes",
+  "figures of {h}, read again every minute"
+ ],
+ "p2533": [
+  "clics",
+  "clicks"
+ ],
+ "p2534": [
+  "joueurs",
+  "players"
+ ],
+ "p2535": [
+  "Mise à jour impossible, chiffres précédents affichés",
+  "Update failed, previous figures shown"
  ]
 }

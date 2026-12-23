@@ -22,6 +22,7 @@ if not TEST_DB.endswith("_test"):
 # Set before the application reads its configuration (web/.env never replaces a variable already set)
 os.environ["POSTGRESQL_DBNAME"] = TEST_DB
 os.environ["ADMIN_USER_IDS"] = "1001"
+os.environ["GAME_ADMIN_USER_ID"] = "1001"
 os.environ["SECRET_KEY"] = "tests-only-secret"
 os.environ["SESSION_COOKIE_SECURE"] = "false"
 os.environ["CARD_TOKEN"] = "tests-only-card-token"

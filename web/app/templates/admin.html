@@ -44,6 +44,10 @@
             {{ nav('tab-community', 'users', tr('Membres et serveurs', 'Members and servers')) }}
             {{ nav('tab-votes', 'heart', tr('Votes top.gg', 'top.gg votes')) }}
             {{ nav('tab-manage', 'servers', tr('Gestion des serveurs', 'Server management'), 'navBadgeManage') }}
+            {% if show_game %}
+            <div class="adm-nav-group">{{tr('Événement', 'Event')}}</div>
+            {{ nav('tab-game', 'snowflake', tr('Jeu de Noël', 'Christmas game')) }}
+            {% endif %}
             <div class="adm-nav-group">{{tr('Technique', 'Technical')}}</div>
             {{ nav('tab-bot', 'bot', 'Bot', 'navBadgeBot') }}
             {{ nav('tab-logs', 'terminal', tr('Logs du bot', 'Bot logs')) }}
@@ -322,6 +326,64 @@
             </section>
         </section>
 
+        {% if show_game %}
+        <!-- ============================ Jeu de Noël ============================ -->
+        <section id="tab-game" class="graphs-tab-pane" data-no-period>
+            <p class="an-card-desc" id="gameMeta">{{tr('Chargement…', 'Loading…')}}</p>
+            <div class="adm-stats" id="gameStats"></div>
+            <div class="an-grid-2">
+                <section class="an-card">
+                    {{ card(tr('Flocons récoltés', 'Snowflakes collected'), tr('Tous les joueurs ensemble, un point par heure.', 'All the players together, one point per hour.')) }}
+                    <div class="an-chart an-chart-sm"><canvas id="gameTotalChart"></canvas></div>
+                </section>
+                <section class="an-card">
+                    {{ card(tr('Production par seconde', 'Production per second'), tr('Tous les joueurs ensemble, un point par heure.', 'All the players together, one point per hour.')) }}
+                    <div class="an-chart an-chart-sm"><canvas id="gameRateChart"></canvas></div>
+                </section>
+                <section class="an-card">
+                    {{ card(tr('Clics par heure', 'Clicks per hour'), tr('Clics faits à la main, sans ceux de l’ours.', 'Clicks made by hand, without those of the bear.')) }}
+                    <div class="an-chart an-chart-sm"><canvas id="gameClicksChart"></canvas></div>
+                </section>
+                <section class="an-card">
+                    {{ card(tr('Joueurs actifs par heure', 'Active players per hour'), tr('Joueurs qui ont cliqué au moins une fois dans l’heure.', 'Players who clicked at least once in the hour.')) }}
+                    <div class="an-chart an-chart-sm"><canvas id="gamePlayersChart"></canvas></div>
+                </section>
+            </div>
+            {% set race %}<div class="adm-seg" id="gameRace" role="group" aria-label="{{tr('Mesure', 'Measure')}}">
+                <button type="button" data-race="total" class="active" aria-pressed="true">{{tr('Total', 'Total')}}</button>
+                <button type="button" data-race="rate" aria-pressed="false">{{tr('Production', 'Production')}}</button>
+            </div>{% endset %}
+            <section class="an-card">
+                {{ card(tr('Course des 6 premiers', 'Race of the top 6'), tr('Heure par heure, depuis le premier relevé.', 'Hour by hour, since the first snapshot.'), extra=race) }}
+                <div class="an-chart an-chart-md"><canvas id="gameRaceChart"></canvas></div>
+            </section>
+            <section class="an-card">
+                {{ card(tr('Tous les joueurs', 'All the players'), tr('Clique sur un titre pour trier, sur un joueur pour voir sa fiche.', 'Click a heading to sort, a player to see their details.')) }}
+                <div class="adm-grid-scroll"><table class="adm-grid" id="gamePlayers"><thead></thead><tbody></tbody></table></div>
+            </section>
+            <section class="an-card" id="gamePlayer" hidden>
+                <div class="an-card-head"><div><h2 class="an-card-title" id="gamePlayerName"></h2><p class="an-card-desc" id="gamePlayerDesc"></p></div></div>
+                <div class="adm-stats" id="gamePlayerStats"></div>
+                <h3 class="adm-game-sub">{{tr('Production par seconde', 'Production per second')}}</h3>
+                <div class="an-chart an-chart-sm"><canvas id="gamePlayerChart"></canvas></div>
+                <h3 class="adm-game-sub">{{tr('Améliorations', 'Upgrades')}}</h3>
+                <ul class="adm-levels" id="gamePlayerLevels"></ul>
+                <h3 class="adm-game-sub">{{tr('Duos complétés', 'Completed duos')}}</h3>
+                <ul class="adm-levels" id="gamePlayerDuos"></ul>
+            </section>
+            <div class="an-grid-2 adm-grid-wide">
+                <section class="an-card">
+                    {{ card(tr('Améliorations', 'Upgrades'), tr('Combien de joueurs les ont, et jusqu’où.', 'How many players own them, and how far.')) }}
+                    <div class="adm-grid-scroll"><table class="adm-grid" id="gameUpgrades"><thead></thead><tbody></tbody></table></div>
+                </section>
+                <section class="an-card">
+                    {{ card(tr('Duos secrets', 'Secret duos'), tr('Joueurs qui les ont complétés. Survole une ligne pour voir qui.', 'Players who completed them. Hover a line to see who.')) }}
+                    <ol class="an-rank" id="gameDuos"></ol>
+                </section>
+            </div>
+        </section>
+
+        {% endif %}
         <!-- ============================= Sécurité ============================= -->
         <section id="tab-security" class="graphs-tab-pane">
             <h2 class="adm-section-title">{{tr('Dernières 24 heures', 'Last 24 hours')}}</h2>
@@ -359,6 +421,7 @@
 </div>
 <script type="application/json" id="hgPageConfig">{{ {"current_lang": current_lang}|tojson }}</script>
 <script src="{{ url_for('static', filename='js/pages/admin.js', v=asset_version('js/pages/admin.js')) }}" defer></script>
+{% if show_game %}<script src="{{ url_for('static', filename='js/pages/admin_game.js', v=asset_version('js/pages/admin_game.js')) }}" defer></script>{% endif %}
 <script src="{{ url_for('static', filename='js/pages/admin_patchnotes.js', v=asset_version('js/pages/admin_patchnotes.js')) }}" defer></script>
 <script src="{{ url_for('static', filename='js/pages/admin_news.js', v=asset_version('js/pages/admin_news.js')) }}" defer></script>
 </body>
