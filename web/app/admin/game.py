@@ -179,7 +179,7 @@ def _effect(upgrade: tuple, level: int) -> float:
     if kind in ("click", "auto"):
         return value * level * 2 ** (level / game.TIER_STEP)
     if kind == "auto_add":
-        return game.START_OF.get(upgrade[0], 0) + value * level
+        return game.added(upgrade[0], level)
     return value * level if kind == "click_rate" else value
 
 

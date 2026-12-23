@@ -77,7 +77,7 @@ def christmas():
     upgrades = [{"key": u[0], "name": tr(u[1], u[2], lang), "what": tr(u[3], u[4], lang), "icon": u[5], "kind": u[6], "value": u[8], "base": u[7], "growth": game.GROWTH_OF.get(u[0], game.GROWTH), "soft": game.SOFT_OF.get(u[0]),
                  "max": game.max_level(u[0]), "need": game.NEEDS.get(u[0]),
                  "shared": u[0] not in game.NO_CLICK_SHARE, "rated": u[0] == game.CLICK_RATE_OF,
-                 "start": game.START_OF.get(u[0], 0),
+                 "step": game.ADD_STEP if u[6] == "auto_add" else None,
                  "once": u[6] in game.ONCE} for u in game.UPGRADES]
     me = None
     if user_id and status == "open":

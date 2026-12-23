@@ -792,7 +792,7 @@
         comet: { step: 3, max: 14, layer: 'sky', px: 2, anim: 'twinkle' },
         sky_hourglass: { step: 4, max: 8, layer: 'sky', px: 2, anim: 'twinkle' },
         santa_gloves: { step: 3, max: 4, layer: 'line', px: 3, anim: 'swing', x: 82 },
-        cosmic_hourglass: { step: 2, max: 5, layer: 'sky', px: 4, anim: 'twinkle' },
+        cosmic_hourglass: { step: 1, max: 5, layer: 'sky', px: 4, anim: 'twinkle' },
         winter_heart: { step: 1, max: 5, layer: 'sky', px: 4, anim: 'twinkle' },
         divine_elf: { step: 1, max: 1, layer: 'throne', px: 6, anim: 'legs', x: 17 },
         divine_snowman: { step: 1, max: 1, layer: 'throne', px: 6, anim: 'two', x: 83 },
@@ -972,8 +972,7 @@
     }
 
     // Production made visible: every 1.2 s a producer sends its share of the snowflakes up ("+N")
-    const AUTO_MULT = () => ['bells', 'garlands', 'fireplace'].reduce((m, k) => m * ((game.levels[k] || 0) ? VALUE[k].value : 1), 1)
-        * UPG.filter(u => u.kind === 'auto_add').reduce((m, u) => m * (game.levels[u.key] ? 1 + (u.start || 0) + u.value * game.levels[u.key] : 1), 1) * (game.duo_mult || 1);
+    const AUTO_MULT = () => ['bells', 'garlands', 'fireplace'].reduce((m, k) => m * ((game.levels[k] || 0) ? VALUE[k].value : 1), 1) * (game.duo_mult || 1);
     // Each producer shows, now and then, the snowflakes it made ("+N" next to it): every elf, every tree…
     const nextPop = new WeakMap();
     let lastBell = 0;
@@ -2598,7 +2597,7 @@
     // ---- Tooltip of an upgrade: what it makes now (and its share of the production), what the next purchase adds,
     // how long it takes to pay for itself, and the next tier. Same rules as the server (app/events/christmas.py).
     function ratesOf(levels) {
-        let perClick = 1, perSecond = 0, clickMult = 1, autoMult = 1, share = 0, clickRate = 0, unshared = 0, rated = 0, late = 1;
+        let perClick = 1, perSecond = 0, clickMult = 1, autoMult = 1, share = 0, clickRate = 0, unshared = 0, rated = 0, late = 0;
         UPG.forEach(u => {
             const level = levels[u.key] || 0;
             if (!level) return;
@@ -2613,11 +2612,11 @@
             else if (u.kind === 'auto_mult') autoMult *= u.value;
             else if (u.kind === 'click_share') share += u.value;
             else if (u.kind === 'click_rate') clickRate += u.value * level;
-            else if (u.kind === 'auto_add') late *= 1 + (u.start || 0) + u.value * level;  // the production alone, never the clicks
+            else if (u.kind === 'auto_add') late += u.value * (Math.pow(u.step, level) - 1) / (u.step - 1);  // the production alone, never the clicks
         });
         autoMult *= game.duo_mult || 1;
         perSecond *= autoMult;
-        return { click: perClick * clickMult + share * (perSecond - unshared * autoMult) + clickRate * rated * autoMult, second: perSecond * late };
+        return { click: perClick * clickMult + share * (perSecond - unshared * autoMult) + clickRate * rated * autoMult, second: perSecond + late * (game.duo_mult || 1) };
     }
     const amount = n => (n >= 10 ? big(n) : fmtRate.format(n));
     function duration(seconds) {
@@ -2689,12 +2688,11 @@
             rows.push([T('Achat', 'Purchase'), once ? T('Acquis', 'Owned') : T('Niveau maximum', 'Max level')]);
         }
         if (u.kind === 'click_rate') {
-            const text = T('Chaque niveau ajoute à tes clics {p} de la production par seconde du Sablier céleste, sans les bonus en % des améliorations suivantes. Les clics de l’ours en profitent aussi.', 'Each level adds {p} of the Celestial hourglass’s production per second to your clicks, without the % bonuses of the next upgrades. The bear’s clicks get it too.', { p: '|' });
+            const text = T('Chaque niveau ajoute à tes clics {p} de la production par seconde du Sablier céleste. Les clics de l’ours en profitent aussi.', 'Each level adds {p} of the Celestial hourglass’s production per second to your clicks. The bear’s clicks get it too.', { p: '|' });
             notes += `<p>${HG.esc(text).replace('|', `<b>${HG.esc(fmtPercent.format(u.value))}</b>`)}</p>`;
-        } else if (u.start) {
-            const percent = n => fmtRate.format(n * 100);
-            notes += `<p>${HG.esc(T('Le premier niveau ajoute {a} % de production, chacun des suivants {b} %.', 'The first level adds {a}% production, each of the next ones {b}%.', { a: percent(u.start + u.value), b: percent(u.value) }))}</p>`;
-        } else if (!once && u.kind !== 'auto_add') {
+        } else if (u.step) {
+            notes += `<p>${HG.esc(T('Chaque niveau rapporte {n} % de plus que le précédent.', 'Each level makes {n}% more than the one before.', { n: Math.round((u.step - 1) * 100) }))}</p>`;
+        } else if (!once) {
             notes += `<p>${HG.esc(T('Chaque niveau augmente aussi sa production de 2,8 %.', 'Each level also raises its output by 2.8%.'))}</p>`;
         }
         const tierName = tier ? `<em>${HG.esc(TIERS[tier].name)}</em>` : '';
@@ -3072,7 +3070,7 @@
     sync(true);
 
     // ---- What is new: the newest update opens once, for the members who already played (a new player has nothing to
-    // catch up); the button of the header shows every one of them again ----
+    // catch up); the button of the header opens it again. One update at a time, the arrows lead to the older ones ----
     (function news() {
         const box = el('xmNews');
         if (!box || typeof box.showModal !== 'function') return;
@@ -3080,8 +3078,27 @@
         const day = new Intl.DateTimeFormat(HG.locale, { day: 'numeric', month: 'long', timeZone: 'UTC' });
         box.querySelectorAll('time').forEach(t => { t.textContent = day.format(new Date(t.dateTime)); });
         box.querySelectorAll('[data-sprite]').forEach(i => { i.innerHTML = spriteFit(SPRITES[i.dataset.sprite], 34, i.dataset.sprite, 0); });
-        const show = all => {
-            updates.forEach((u, i) => { u.hidden = !all && i > 0; });
+        const pager = box.querySelector('.xm-news-pager'), arrows = pager.querySelectorAll('button');
+        let page = 0;
+        const turn = to => {
+            page = Math.max(0, Math.min(updates.length - 1, to));
+            updates.forEach((u, i) => { u.hidden = i !== page; });
+            box.setAttribute('aria-label', updates[page].querySelector('h2').textContent);
+            pager.querySelector('span').textContent = `${page + 1} / ${updates.length}`;
+            arrows[0].disabled = page === 0;
+            arrows[1].disabled = page === updates.length - 1;
+            box.scrollTop = 0;
+        };
+        pager.hidden = updates.length < 2;
+        arrows.forEach(b => b.addEventListener('click', () => {
+            turn(page + Number(b.dataset.step));
+            if (b.disabled) box.querySelector('.xm-news-ok').focus({ preventScroll: true });  // keeps the keyboard in the window
+        }));
+        box.addEventListener('keydown', e => {
+            if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); turn(page + (e.key === 'ArrowRight' ? 1 : -1)); }
+        });
+        const show = () => {
+            turn(0);
             box.showModal();
             box.scrollTop = 0;
         };
@@ -3089,7 +3106,7 @@
         box.querySelector('.xm-news-ok').addEventListener('click', () => box.close());
         box.addEventListener('click', e => { if (e.target === box) box.close(); });
         box.addEventListener('close', done);
-        el('xmNewsOpen').addEventListener('click', () => show(true));
+        el('xmNewsOpen').addEventListener('click', show);
         let seen = null;
         try { seen = localStorage.getItem('hgXmasNews'); } catch (e) { return; /* private mode: it would open at every visit */ }
         if (seen === box.dataset.news) return;
@@ -3098,7 +3115,7 @@
         (function open() {
             if (stored('hgXmasNews') === box.dataset.news) return;
             if (document.hidden || document.querySelector('dialog[open]')) { setTimeout(open, 1000); return; }
-            show(false);
+            show();
         })();
     })();
 })();

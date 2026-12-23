@@ -17,7 +17,7 @@
         auto_mult: [T('Production', 'Production'), n => `×${n}`],
         click_share: [T('Production par clic', 'Production per click'), n => percent(n)],
         click_rate: [T('Sablier céleste par clic', 'Celestial hourglass per click'), n => percent(n, 2)],
-        auto_add: [T('Bonus de production', 'Production bonus'), n => percent(n)],
+        auto_add: [T('Flocons /s', 'Snowflakes /s'), fine],
         helper: [T('Clics par seconde', 'Clicks per second'), n => HG.fmt(n)],
     };
 
@@ -35,7 +35,7 @@
         const first = item.levels[0], last = item.levels[item.levels.length - 1];
         const who = wiki.players.find(p => p.id === wiki.player);
         $('wikiName').textContent = item.name;
-        $('wikiWhat').textContent = item.what + (once ? '' : ` ${T('(par niveau)', '(per level)')}`);
+        $('wikiWhat').textContent = item.what + (once ? '' : ` ${item.kind === 'auto_add' ? T('(au niveau 1)', '(at level 1)') : T('(par niveau)', '(per level)')}`);
         renderStats($('wikiStats'), once ? [
             [T('Prix', 'Price'), big(first.price), T('s’achète une seule fois', 'bought once')],
             [T('Rentabilisé en', 'Pays for itself in'), payText(first.payback), T('dans ce village', 'in this village')],
@@ -50,6 +50,7 @@
         if (item.needs) notes.push([T('S’ouvre avec', 'Opens with'), at(item.needs)]);
         item.opens.forEach(o => notes.push([T('Ouvre au niveau {n}', 'Opens at level {n}', { n: o.level }), o.name]));
         if (['click', 'auto'].includes(item.kind)) notes.push([T('Force', 'Strength'), T('en plus de s’ajouter, l’effet double tous les 25 niveaux, petit à petit', 'on top of adding up, the effect doubles every 25 levels, little by little')]);
+        if (item.kind === 'auto_add') notes.push([T('Force', 'Strength'), T('chaque niveau rapporte 25 % de plus que le précédent ; Grelots, Guirlandes et Feu de cheminée ne la multiplient pas', 'each level makes 25% more than the one before; Sleigh bells, Garlands and Fireplace do not multiply it')]);
         item.duos.forEach(d => notes.push([T('Duo au niveau {n}', 'Duo at level {n}', { n: d.level }), `${d.name} (${T('avec', 'with')} ${d.with.map(at).join(', ')}) : ${d.what}`]));
         $('wikiNotes').innerHTML = notes.map(([label, value]) => `<li><b>${HG.esc(label)}</b> ${HG.esc(value)}</li>`).join('');
         $('wikiHint').textContent = (who ? T('Colonnes de droite : dans le village de {name}, avec toutes ses autres améliorations. ', 'Columns on the right: in the village of {name}, with all their other upgrades. ', { name: who.name })

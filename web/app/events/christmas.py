@@ -104,7 +104,7 @@ DUOS = (
     ("duo_time", "Le Temps suspendu", "Time stands still", "Tous les effets temporaires durent 20 % plus longtemps (flocon doré, Frénésie, ours…)",
      "Every temporary effect lasts 20% longer (golden snowflake, Frenzy, bear…)",
      "Un sablier, c’est bien. Deux, c’est du temps en plus.", "One hourglass is good. Two is extra time.",
-     (("sky_hourglass", 100), ("cosmic_hourglass", 10))),
+     (("sky_hourglass", 100), ("cosmic_hourglass", 5))),
     ("duo_halo", "Les Auréoles", "The halos", "Toutes les 4 à 6 min, une amélioration au hasard reçoit une auréole : sa production double pendant 60 s (jeu ouvert)",
      "Every 4 to 6 min, a random upgrade gets a halo: its production doubles for 60 s (game open)",
      "Ces deux-là prêtent volontiers leur auréole.", "These two gladly lend their halo.",
@@ -121,7 +121,8 @@ DUOS = (
 #   value x the production per second (bought once)
 #   click_rate: each click also gives value x the production per second of the celestial hourglass alone (multipliers
 #   included, auto_add left out) and per level (repeatable, no tier boost): a producer added later never raises the clicks
-#   auto_add: production x (1 + START_OF + value x level) (repeatable, no tier boost); never the clicks, not even through the gloves
+#   auto_add: +value per second for the first level, then ADD_STEP times more for each level (repeatable, no tier boost), left
+#   out of the auto_mult; never the clicks, not even through the gloves
 #   helper: the bear (bought once), value clicks per second while it is awake
 UPGRADES = [
     ("mittens", "Moufles", "Mittens", "+1 flocon par clic", "+1 snowflake per click", "mitten", "click", 20, 1),
@@ -149,23 +150,24 @@ UPGRADES = [
     # that hourglass per level at each click (about 0.1 % of the whole production when they are bought)
     ("santa_gloves", "Gants du Père Noël", "Santa's gloves", "+0,14 % de la production du Sablier céleste par clic, ceux de l’ours compris",
      "+0.14% of the Celestial hourglass’s production per click, the bear’s included", "mitten", "click_rate", 2_500_000_000_000, 0.0014),
-    # From here on, one rule: at its first level, each one costs x2.5 the one before (rounded) and makes x1.7 what it makes.
-    # First levels: 12, 18, 26, 35, 44, 52, 58 % (START_OF + value): each one is 1.7 x before / (1 + before)
-    ("cosmic_hourglass", "Sablier cosmique", "Cosmic hourglass", "+5 % de production", "+5% production",
-     "hourglass", "auto_add", 6_000_000_000_000, 0.05),
-    ("winter_heart", "Cœur de l’Hiver", "Heart of winter", "+9 % de production", "+9% production",
-     "heart", "auto_add", 15_000_000_000_000, 0.09),
-    ("divine_elf", "Lutin divin", "Divine elf", "+13 % de production", "+13% production",
-     "elf", "auto_add", 40_000_000_000_000, 0.13),
+    # From here on, one rule: a fixed production; each level adds ADD_STEP times what the one before adds and costs
+    # 28 % more (GROWTH_OF); the first level of an upgrade adds 3 times what the last level of the one before
+    # adds, for 3 times its price (rounded): a wait before each new upgrade
+    ("cosmic_hourglass", "Sablier cosmique", "Cosmic hourglass", "+55 000 000 flocons par seconde", "+55,000,000 snowflakes per second",
+     "hourglass", "auto_add", 6_000_000_000_000, 55_000_000),
+    ("winter_heart", "Cœur de l’Hiver", "Heart of winter", "+403 000 000 flocons par seconde", "+403,000,000 snowflakes per second",
+     "heart", "auto_add", 48_300_000_000_000, 403_000_000),
+    ("divine_elf", "Lutin divin", "Divine elf", "+2 950 000 000 flocons par seconde", "+2,950,000,000 snowflakes per second",
+     "elf", "auto_add", 389_000_000_000_000, 2_950_000_000),
     # The last four, each opened by the first level of the one before: a very long goal, for the first players only
-    ("divine_snowman", "Bonhomme de neige divin", "Divine snowman", "+17 % de production", "+17% production",
-     "snowman", "auto_add", 100_000_000_000_000, 0.17),
-    ("reindeer", "Renne", "Reindeer", "+22 % de production", "+22% production",
-     "star", "auto_add", 250_000_000_000_000, 0.22),
-    ("ice_queen", "Reine des glaces", "Ice queen", "+26 % de production", "+26% production",
-     "crown", "auto_add", 600_000_000_000_000, 0.26),
-    ("ice_king", "Roi des glaces", "Ice king", "+29 % de production", "+29% production",
-     "swords", "auto_add", 1_500_000_000_000_000, 0.29),
+    ("divine_snowman", "Bonhomme de neige divin", "Divine snowman", "+21 600 000 000 flocons par seconde", "+21,600,000,000 snowflakes per second",
+     "snowman", "auto_add", 3_130_000_000_000_000, 21_600_000_000),
+    ("reindeer", "Renne", "Reindeer", "+158 000 000 000 flocons par seconde", "+158,000,000,000 snowflakes per second",
+     "star", "auto_add", 25_200_000_000_000_000, 158_000_000_000),
+    ("ice_queen", "Reine des glaces", "Ice queen", "+1 160 000 000 000 flocons par seconde", "+1,160,000,000,000 snowflakes per second",
+     "crown", "auto_add", 203_000_000_000_000_000, 1_160_000_000_000),
+    ("ice_king", "Roi des glaces", "Ice king", "+8 500 000 000 000 flocons par seconde", "+8,500,000,000,000 snowflakes per second",
+     "swords", "auto_add", 1_630_000_000_000_000_000, 8_500_000_000_000),
     ("bear", "Ours de Noël", "Christmas bear", "Clique 10 fois par seconde pendant 8 h, même page fermée. Réveille-le quand il dort !",
      "Clicks 10 times a second for 8 h, even with the page closed. Wake it up when it sleeps!", "bear", "helper", 10_000_000, BEAR_CLICKS),
     ("fireplace", "Feu de cheminée", "Fireplace", "Production x3", "Production x3", "flame", "auto_mult", 60_000_000, 3),
@@ -173,15 +175,13 @@ UPGRADES = [
 GROWTH = 1.1375
 # Past this level, the price climbs by this much only: the comet stays within reach up to the level of its duo
 SOFT_OF = {"comet": (25, 1.05)}
-GROWTH_OF = {"comet": 1.3, "sky_hourglass": 1.35, "santa_gloves": 1.15, "cosmic_hourglass": 1.8, "winter_heart": 2.2, "divine_elf": 2.2,
-             "divine_snowman": 2.2, "reindeer": 2.2, "ice_queen": 2.2, "ice_king": 2.2}  # price x this at each level instead of GROWTH
-# Added once by the first level of an auto_add upgrade, on top of its value per level: worth buying from the start
-START_OF = {"cosmic_hourglass": 0.07, "winter_heart": 0.09, "divine_elf": 0.13, "divine_snowman": 0.18, "reindeer": 0.22, "ice_queen": 0.26,
-            "ice_king": 0.29}
+GROWTH_OF = {"comet": 1.3, "sky_hourglass": 1.35, "santa_gloves": 1.15, "cosmic_hourglass": 1.28, "winter_heart": 1.28, "divine_elf": 1.28,
+             "divine_snowman": 1.28, "reindeer": 1.28, "ice_queen": 1.28, "ice_king": 1.28}  # price x this at each level instead of GROWTH
+ADD_STEP = 1.25  # each level of an auto_add upgrade makes this many times what the level before makes
 CLICK_RATE_OF = "sky_hourglass"  # the only production that Santa's gloves count
 NO_CLICK_SHARE = ("comet", "sky_hourglass")  # its production is left out of the frost gloves (it never raises the clicks)
 MAX_LEVEL = 100
-MAX_OF = {"santa_gloves": 10, "cosmic_hourglass": 10, "winter_heart": 5, "divine_elf": 5,
+MAX_OF = {"santa_gloves": 10, "cosmic_hourglass": 5, "winter_heart": 5, "divine_elf": 5,
           "divine_snowman": 5, "reindeer": 5, "ice_queen": 5, "ice_king": 5}  # highest level, when it is not MAX_LEVEL
 # Level of another upgrade that opens it
 NEEDS = {"santa_gloves": ("sky_hourglass", 3), "cosmic_hourglass": ("sky_hourglass", 5), "winter_heart": ("cosmic_hourglass", 2),
@@ -348,10 +348,15 @@ def star_left(levels: dict, now: datetime) -> float:
     return (last - now).total_seconds() if first <= now < last and "duo_stardust" in duos_found(levels) else 0.0
 
 
+def added(key: str, level: int) -> float:
+    """What an auto_add upgrade makes a second at this level: the sum of its levels, each one ADD_STEP times the one before."""
+    return BY_KEY[key][8] * (ADD_STEP ** level - 1) / (ADD_STEP - 1) if level > 0 else 0.0
+
+
 def rates(levels: dict) -> tuple[float, float]:
     """(snowflakes per click, snowflakes per second) for these upgrade levels."""
     per_click, per_second, click_mult, auto_mult, share = 1.0, 0.0, 1.0, 1.0, 0.0
-    late = 1.0  # the auto_add upgrades: they raise the production alone, never the clicks
+    late = 0.0  # the auto_add upgrades: they raise the production alone, never the clicks
     click_rate = rated = 0.0  # rated: production Santa's gloves count
     unshared = 0.0  # production of the upgrades the frost gloves leave out
     for key, level in levels.items():
@@ -377,11 +382,12 @@ def rates(levels: dict) -> tuple[float, float]:
         elif kind == "click_rate":
             click_rate += value * level
         elif kind == "auto_add":
-            late *= 1 + START_OF.get(key, 0) + value * level
+            late += added(key, level)
     if "duo_factory" in duos_found(levels):
         auto_mult *= 1 + FACTORY_BONUS
+        late *= 1 + FACTORY_BONUS
     per_second *= auto_mult
-    return per_click * click_mult + share * (per_second - unshared * auto_mult) + click_rate * rated * auto_mult, per_second * late
+    return per_click * click_mult + share * (per_second - unshared * auto_mult) + click_rate * rated * auto_mult, per_second + late
 
 
 # ------------------------------------------------------------------------------------------- one member's game

@@ -136,12 +136,12 @@
         </section>
     </div>
     {# What is new in the game: one section per big update since 3.65, the newest first. The newest opens by itself once
-       (data-news), for the members who already played; the "Nouveautés" button shows them all. For a big update only:
+       (data-news), for the members who already played; the "Nouveautés" button opens it again; the arrows lead to the older ones. For a big update only:
        add a section on top and change data-news; never tell the secrets (hidden upgrades, duos, gifts) #}
-    <dialog class="xm-news" id="xmNews" data-news="3.68" aria-labelledby="xmNewsTitle">
+    <dialog class="xm-news" id="xmNews" data-news="3.68">
         <section>
         <span class="xm-tag">{{ pixel_icon('snowflake', 12) }}{{ tr('Mise à jour', 'Update') }}</span><time datetime="2026-12-23"></time>
-        <h2 class="xm-news-title" id="xmNewsTitle">{{ tr('Encore plus loin !', 'Even further!') }}</h2>
+        <h2 class="xm-news-title">{{ tr('Encore plus loin !', 'Even further!') }}</h2>
         <ul>
             <li class="is-secret"><i>?</i><span><b>{{ tr('Nouveaux duos', 'New duos') }}</b></span></li>
             <li><i data-sprite="north_star"></i><span><b>{{ tr('Nouvelles améliorations', 'New upgrades') }}</b></span></li>
@@ -158,6 +158,11 @@
             <li class="is-secret"><i>?</i><span><b>{{ tr('Et des secrets…', 'And some secrets…') }}</b>{{ tr('De nouvelles surprises se cachent dans le jeu. À toi de les trouver !', 'New surprises are hidden in the game. Find them yourself!') }}</span></li>
         </ul>
         </section>
+        <nav class="xm-rank-pager xm-news-pager" hidden>
+            <button type="button" data-step="-1" aria-label="{{ tr('Page précédente', 'Previous page') }}"><svg width="12" height="12" viewBox="0 0 5 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M3 0h1v1H3zM2 1h1v1H2zM1 2h1v1H1zM0 3h1v1H0zM1 4h1v1H1zM2 5h1v1H2zM3 6h1v1H3z"/></svg></button>
+            <span aria-live="polite"></span>
+            <button type="button" data-step="1" aria-label="{{ tr('Page suivante', 'Next page') }}"><svg width="12" height="12" viewBox="0 0 5 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M1 0h1v1H1zM2 1h1v1H2zM3 2h1v1H3zM4 3h1v1H4zM3 4h1v1H3zM2 5h1v1H2zM1 6h1v1H1z"/></svg></button>
+        </nav>
         <button type="button" class="xm-news-ok" autofocus>{{ tr('C’est parti !', 'Let’s go!') }}</button>
     </dialog>
     <div class="xm-toast" id="xmToast" data-cut-skip role="status" hidden></div>
