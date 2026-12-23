@@ -39,7 +39,7 @@ class Christmas(unittest.TestCase):
         self.assertNotIn("X-Build", client.get("/").headers)  # the other pages do not carry it
 
     def test_rates_and_prices(self):
-        from app.events.christmas import cost, rates
+        from app.events.christmas import cost, rates, tier
 
         self.assertEqual(rates({}), (1.0, 0.0))
         self.assertAlmostEqual(rates({"mittens": 2, "hot_chocolate": 1})[0], (1 + 2 * 2 ** (2 / 25)) * 2)
@@ -57,6 +57,8 @@ class Christmas(unittest.TestCase):
         # The comet produces, but the frost gloves leave it out: it never raises the clicks
         self.assertEqual(rates({"comet": 1, "sky_hourglass": 1, "frost_gloves": 1})[0], 1.0)
         self.assertEqual(cost("sky_hourglass", 0), 2_000_000_000_000)
+        self.assertEqual((cost("sky_hourglass", 14) is None, cost("sky_hourglass", 15)), (False, None))  # stops at level 15
+        self.assertEqual([n for n in range(1, 16) if tier(n, "sky_hourglass") > tier(n - 1, "sky_hourglass")], [4, 8, 12, 15])
         # x2 every 25 levels, spread over the levels (never less than the old x2 steps at 25, 50, 75 and 100)
         self.assertAlmostEqual(rates({"snowman": 24})[1], 24 * 0.2 * 2 ** (24 / 25))
         for level in range(1, 101):
@@ -148,7 +150,7 @@ class Christmas(unittest.TestCase):
         from app.events import christmas as game
         for key, *_text, pair in game.DUOS[5:]:
             self.assertEqual([level for _k, level in pair], [game.max_level(k) for k, _level in pair], key)
-        end = {"sky_hourglass": 100, "cosmic_hourglass": 2}
+        end = {"sky_hourglass": 15, "cosmic_hourglass": 2}
         self.assertEqual([len(duos(x, "fr")) for x in ({"sky_hourglass": 4}, end, {**end, "divine_elf": 1}, {**end, "divine_elf": 1, "ice_queen": 1})], [5, 6, 7, 8])
         self.assertEqual(duos(end, "fr")[5]["have"], ["sky_hourglass"])
 
@@ -164,7 +166,7 @@ class Christmas(unittest.TestCase):
         self.assertAlmostEqual(sync(MEMBER_ID, 3)["snowball"], rates(fight)[1] * 2)
         self.assertEqual(sync(MEMBER_ID, 3)["snowball"], 0)
         # The two hourglasses: every temporary effect lasts 20 % longer, and gives exactly that much
-        time = {"bear": 1, "sky_hourglass": 100, "cosmic_hourglass": 5}
+        time = {"bear": 1, "sky_hourglass": 15, "cosmic_hourglass": 5}
         play(time, ", golden_at = (NOW() AT TIME ZONE 'UTC') - INTERVAL '2 seconds'")
         self.assertAlmostEqual(golden(MEMBER_ID)[0]["boost_left"], 72, delta=1)
         self.assertAlmostEqual(game.wake_bear(MEMBER_ID)[0]["bear_left"], 8 * 3600 * 1.2, delta=5)

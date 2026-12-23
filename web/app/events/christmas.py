@@ -104,7 +104,7 @@ DUOS = (
     ("duo_time", "Le Temps suspendu", "Time stands still", "Tous les effets temporaires durent 20 % plus longtemps (flocon doré, Frénésie, ours…)",
      "Every temporary effect lasts 20% longer (golden snowflake, Frenzy, bear…)",
      "Un sablier, c’est bien. Deux, c’est du temps en plus.", "One hourglass is good. Two is extra time.",
-     (("sky_hourglass", 100), ("cosmic_hourglass", 5))),
+     (("sky_hourglass", 15), ("cosmic_hourglass", 5))),
     ("duo_halo", "Les Auréoles", "The halos", "Toutes les 4 à 6 min, une amélioration au hasard reçoit une auréole : sa production double pendant 60 s (jeu ouvert)",
      "Every 4 to 6 min, a random upgrade gets a halo: its production doubles for 60 s (game open)",
      "Ces deux-là prêtent volontiers leur auréole.", "These two gladly lend their halo.",
@@ -181,7 +181,7 @@ ADD_STEP = 1.25  # each level of an auto_add upgrade makes this many times what 
 CLICK_RATE_OF = "sky_hourglass"  # the only production that Santa's gloves count
 NO_CLICK_SHARE = ("comet", "sky_hourglass")  # its production is left out of the frost gloves (it never raises the clicks)
 MAX_LEVEL = 100
-MAX_OF = {"santa_gloves": 10, "cosmic_hourglass": 5, "winter_heart": 5, "divine_elf": 5,
+MAX_OF = {"sky_hourglass": 15, "santa_gloves": 10, "cosmic_hourglass": 5, "winter_heart": 5, "divine_elf": 5,
           "divine_snowman": 5, "reindeer": 5, "ice_queen": 5, "ice_king": 5}  # highest level, when it is not MAX_LEVEL
 # Level of another upgrade that opens it
 NEEDS = {"santa_gloves": ("sky_hourglass", 3), "cosmic_hourglass": ("sky_hourglass", 5), "winter_heart": ("cosmic_hourglass", 2),
