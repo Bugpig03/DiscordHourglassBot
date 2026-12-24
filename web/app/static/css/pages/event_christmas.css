@@ -492,7 +492,7 @@ html[data-theme="light"] .xm-scene { background: linear-gradient(180deg, #5f86c2
 /* ================================================================ v3: the village is the background of the whole game */
 .xm-play { min-height: 700px; padding-bottom: 160px; background: #0a1533; }
 .xm-play > .xm-scene { position: absolute; inset: 0; width: auto; height: auto; clip-path: none; z-index: 0; }
-.xm-play > :not(.xm-scene):not(.xm-lights):not(.xm-golden):not(.xm-gift):not(.xm-chest):not(.xm-bear):not(.xm-front) { position: relative; z-index: 5; }
+.xm-play > :not(.xm-scene):not(.xm-lights):not(.xm-golden):not(.xm-gift):not(.xm-tree):not(.xm-chest):not(.xm-bear):not(.xm-front) { position: relative; z-index: 5; }
 .xm-play .xm-lights { z-index: 6; }
 .xm-play .xm-scene-ground { height: 136px; }
 .xm-play .xm-thing.l-back { bottom: 76px; }
@@ -1027,6 +1027,42 @@ html[data-theme="light"] .xm-chat-body { color: var(--ar-fg); }
 }
 .xm-chat-msg.is-gift { background: color-mix(in srgb, var(--xm-gold) 14%, transparent); }
 .xm-chat-msg.is-gift .xm-chat-body { color: var(--xm-gold); }
+
+/* Christmas morning: the big tree and its five gifts, in front of the village */
+.xm-tree { --t: 1; position: absolute; right: 3%; bottom: 14px; z-index: 7; width: 216px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; transform: scale(var(--t)); transform-origin: 100% 100%; }
+.xm-tree:disabled { pointer-events: none; }
+.xm-tree-fir { position: relative; display: block; margin-bottom: 22px; filter: drop-shadow(0 0 14px rgba(245, 197, 66, 0.55)); }
+.xm-tree svg { display: block; }
+.xm-tree-fir > i { position: absolute; width: 8px; height: 8px; background: #fff6c9; box-shadow: 0 0 10px 3px rgba(255, 210, 63, 0.85); animation: xm-blink 1.6s steps(2) infinite; }
+.xm-tree-gifts { position: absolute; left: 6px; right: 6px; bottom: 0; display: grid; grid-template-columns: repeat(6, 1fr); justify-items: center; }
+.xm-tree-gift { display: block; grid-column: span 2; transform-origin: 50% 100%; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.35)); }
+.xm-tree-gift:nth-child(-n+2) { grid-column: span 3; margin-bottom: -16px; }
+.xm-tree-gift.is-open { visibility: hidden; }
+.xm-tree-gift.is-next { animation: xm-gift-wait 1.6s ease-in-out infinite; filter: drop-shadow(0 0 7px #ffd23f); }
+.xm-tree:hover .is-next { scale: 1.12; }
+.xm-tree:focus-visible { outline: 2px solid #fff; }
+.xm-tree-tip { position: absolute; left: 50%; bottom: 100%; z-index: 1; display: grid; padding: 4px 14px; margin-bottom: 4px; transform: translateX(-50%); clip-path: var(--slant); background: #fff; color: #a8322a;
+    font-family: var(--ar-display); font-size: 0.85rem; white-space: nowrap; text-align: center; }
+.xm-tree-tip small { color: #26324d; font-size: 0.75rem; font-weight: 700; }
+@media (max-width: 760px) { .xm-tree { --t: 0.62; right: 4%; bottom: 8px; } .xm-tree-tip { margin-left: -14px; font-size: 1.1rem; } .xm-tree-tip small { font-size: 1rem; } }
+@media (prefers-reduced-motion: reduce) { .xm-tree * { animation: none !important; } }
+.xm.is-lite .xm-tree :is(.xm-tree-fir, .xm-tree-gift) { filter: none; }
+
+/* The last gift: Santa walks up to the screen and leaves a big kiss on it */
+.xm-kiss { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; background: radial-gradient(circle at 50% 45%, #3a2547, #0e1226 75%); }
+.xm-kiss-santa, .xm-kiss-mark { position: absolute; left: 50%; top: 50%; }
+.xm-kiss-santa { width: 216px; height: 234px; margin: -140px 0 0 -108px; transform-origin: 50% 74%; opacity: 0; }
+.xm-kiss-santa svg { position: absolute; inset: 0; }
+.xm-kiss-santa svg + svg, .xm-kiss.is-pout .xm-kiss-santa svg:first-child, .xm-kiss-mark, .xm-kiss b { visibility: hidden; }
+.xm-kiss.is-pout .xm-kiss-santa svg + svg, .xm-kiss.is-smack :is(.xm-kiss-mark, b) { visibility: visible; }
+.xm-kiss-mark { margin: -36px 0 0 -88px; rotate: -12deg; transition: opacity 0.4s; }
+.xm-kiss-mark path:first-child { fill: #ff5f8f; }
+.xm-kiss.is-back .xm-kiss-mark { opacity: 0; }
+.xm-kiss b { position: absolute; left: 50%; top: 14%; transform: translateX(-50%) rotate(-6deg); color: #fff; white-space: nowrap; font: 700 3rem var(--ar-display); text-shadow: 4px 4px 0 #a8322a; }
+.xm-kiss.is-smack .xm-kiss-mark { animation: xm-chest-won 0.3s cubic-bezier(0.3, 1.8, 0.5, 1); }
+.xm-kiss i { position: absolute; left: 50%; top: 55%; opacity: 0; animation: xm-kiss-heart 1.9s ease-out forwards !important; }
+@keyframes xm-kiss-heart { 0% { opacity: 1; transform: none; } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)); } }
+.xm-kiss.is-done { display: none; }
 
 /* Santa's gift on the snow says it can be opened */
 .xm-gift-tip { position: absolute; left: 50%; bottom: 100%; padding: 2px 10px; transform: translateX(-50%); clip-path: var(--slant); background: #fff; color: #a8322a;

@@ -400,6 +400,20 @@
                     s.start(t);
                 });
             },
+            // A big kiss: the lips part with a short pop
+            smack() {
+                if (!sfxOn || !ctx || ctx.state !== 'running') return;
+                if (!sfx) sfx = channel();
+                [[0, 260, 1500, 0.09], [0.1, 900, 300, 0.12]].forEach(([at, from, to, length]) => {
+                    const t = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain();
+                    o.frequency.setValueAtTime(from, t);
+                    o.frequency.exponentialRampToValueAtTime(to, t + length);
+                    g.gain.setValueAtTime(0.7, t);
+                    g.gain.exponentialRampToValueAtTime(0.0001, t + length + 0.03);
+                    o.connect(g); g.connect(sfx);
+                    o.start(t); o.stop(t + length + 0.05);
+                });
+            },
             // The lid pops off, then a small tune: longer for the rare gifts
             unwrap(rare) {
                 if (!sfxOn || !ctx || ctx.state !== 'running') return;
@@ -1098,6 +1112,7 @@
         starPlan(data);
         haloPlan(data);
         ballPlan(data);
+        treePlan(data);
         drawBear();
         drawDuos();
         if (data.snowball) giantBall(data.snowball);
@@ -1659,6 +1674,7 @@
     // ---- 10. Santa's gift: the server says when he drops it; it falls from the sleigh and waits on the snow ----
     const GIFT = ['..YY...YY..', '.Y..Y.Y..Y.', '..YYYYYYY..', 'RRRRYYYRRRR', 'RRRRYYYRRRR', 'rrrrYYYrrrr', '.RRRYYYRRR.', '.RRRYYYRRR.', '.RRRYYYRRR.', '.rrrYYYrrr.'];
     const RARE_DEER = ['Y.Y....Y.Y', 'YYY....YYY', '..YY..YY..', '...YYYY...', '..YYYYYY..', '.FKYYYYKF.', '..YYYYYY..', '..FFFFFF..', '..FFRRFF..', '...FRRF...'];
+    const SANTA_HEAD = ['...RRRRRR..', '..RRRRRRRR.', '.RRRRRRRRRR', '.RRRRRRR.WW', '.WWWWWWWWWW', '.WWWWWWWWW.', '..SSSSSSS..', '..SKSSSKS..', '.WSSSRSSSW.', '.WWWWWWWWW.', '.WWWRRRWWW.', '..WWWWWWW..', '...WWWWW...'];
     let giftAt = null, giftWindow = 75, giftNode = null, giftComing = false;
     function giftPlan(data) {
         if (!data || data.gift_in == null) return;
@@ -1682,6 +1698,26 @@
             return { rows: GIFT, look: 'green', name: T('Cadeau partagé', 'Shared gift'), got,
                 why: T('Tu reçois 1 min de ta production, et chaque joueur en ligne reçoit 1 min de la sienne grâce à toi.', 'You get 1 min of your production, and every player online gets 1 min of theirs thanks to you.') };
         }
+        if (g.kind === 'more_gifts') {
+            return { rows: GIFT, look: 'green', name: T('Hotte bien remplie', 'A full sack'), got: T('+50 % de cadeaux', '+50% gifts'),
+                why: T('Jusqu’à minuit, le Père Noël lâche des cadeaux plus souvent. Ça se cumule avec tes duos !', 'Until midnight, Santa drops gifts more often. It stacks with your duos!') };
+        }
+        if (g.kind === 'more_golden') {
+            return { rows: GOLD, look: 'gold', name: T('Pluie dorée', 'Golden rain'), got: T('+50 % de flocons dorés', '+50% golden snowflakes'),
+                why: T('Jusqu’à minuit, les flocons dorés tombent plus souvent. Ouvre l’œil !', 'Until midnight, golden snowflakes fall more often. Keep an eye out!') };
+        }
+        if (g.kind === 'longer_golden') {
+            return { rows: SPRITES.sky_hourglass, look: 'ice', name: T('Magie prolongée', 'Lasting magic'), got: T('Bonus doré +50 % plus long', 'Golden boost 50% longer'),
+                why: T('Jusqu’à minuit, l’effet d’un flocon doré dure {s} s au lieu de {t} s.', 'Until midnight, a golden snowflake lasts {s} s instead of {t} s.', { s: Math.round(g.value), t: Math.round(g.value / 1.5) }) };
+        }
+        if (g.kind === 'kiss') {
+            return { rows: LIPS, look: 'red', rare: true, name: T('Gros bisou !', 'A big kiss!'), got: T('Émoji bisou débloqué', 'Kiss emoji unlocked'),
+                why: T('Le Père Noël te fait un gros bisou, car tu as été sage cette année !', 'Santa gives you a big kiss, because you have been good this year!') };
+        }
+        if (g.kind === 'santa') {
+            return { rows: SANTA_HEAD, look: 'red', rare: true, name: T('Père Noël', 'Santa Claus'), got: T('Émoji exclusif débloqué', 'Exclusive emoji unlocked'),
+                why: T('Il t’attend dans les émojis de la discussion. Il ne se gagne que le 25 décembre !', 'It is waiting in the chat emoji. It can only be won on 25 December!') };
+        }
         const jackpot = g.value >= 10;
         return { rows: jackpot ? SPRITES.sky_hourglass : GOLD, look: jackpot ? 'gold' : 'ice', rare: jackpot, got,
             name: jackpot ? T('Jackpot !', 'Jackpot!') : g.value >= 5 ? T('Gros cadeau', 'Big gift') : g.value >= 3 ? T('Beau cadeau', 'Nice gift') : T('Petit cadeau', 'Small gift'),
@@ -1689,14 +1725,58 @@
     }
     // The gift opens over the village, the shop and the ranking stay in reach: it shakes, the lid flies off, the prizes roll in the light and stop on the
     // one won, then its name and what it does. answer: promise of the gift the server gave (null: too late)
-    function openChest(answer, title = T('Cadeau du Père Noël', 'Santa’s gift')) {
+    // series (the gifts of the tree): no roll, the button opens the next one; { next: its text, late: message when nothing was given }.
+    // Resolves to true when the member asked for the next one
+    const LIPS = ['..RRR.RRR..', '.RRRRRRRRR.', 'RRRRRRRRRRR', 'RRrrrrrrrRR', '.RRRRRRRRR.', '..RRRRRRR..', '....RRR....'];
+    const HEART = ['.RR.RR.', 'RWRRRRR', 'RRRRRRR', '.RRRRR.', '..RRR..', '...R...'];
+    const SANTA_BIG = ['.........RRRRRR.........', '.......RRRRRRRRRR.......', '......RRRRRRRRRRRRR.....', '.....RRRRRRRRRRRrrRR....', '....RRRRRRRRRRRRRrrRR...', '....RRRRRRRRRRRRRRrWWW..', '...WWWWWWWWWWWWWWWWWWWW.', '...WWWWWWWWWWWWWWWWWWWW.', '...wwwwwwwwwwwwwwwwwWWW.', '....WSSSSSSSSSSSSSSW....', '....WSWWWSSSSSSWWWSW....', '....WSSSSSSSSSSSSSSW....', '...WWSSKKSSSSSSKKSSWW...', '...WWSSKKSSSSSSKKSSWW...', '...WWSPPSSSRRSSSPPSWW...', '...WWWPPSSRRRRSSPPWWW...', '..WWWWWWWWWRRWWWWWWWWW..', '..WWWWWWWWWWWWWWWWWWWW..', '..WWWWWWwrrrrrrwWWWWWW..', '..WWWWWWWwrrrrwWWWWWWW..', '...WWWWWWWWWWWWWWWWWW...', '...WWWWWWWWWWWWWWWWWW...', '.RRRWWWWWWWWWWWWWWWWRRR.', 'RRRRRWWWWWWWWWWWWWWRRRRR', 'RRRRRRWWWWWWWWWWWWRRRRRR', 'RRRRRRRRwWWWWWWwRRRRRRRR'];
+    const SANTA_POUT = SANTA_BIG.map((row, y) => ({ 12: '...WWSSSSSSSSSSSSSSWW...', 13: '...WWSKKKSSSSSSKKKSWW...', 16: '..WWWWWWWWWWWWWWWWWWWW..', 17: '..WWWWWWWWWWWWWWWWWWWW..', 18: '..WWWWWWWWwRRwWWWWWWWW..', 19: '..WWWWWWWWRRRRWWWWWWWW..', 20: '...WWWWWWWRrrRWWWWWWW...', 21: '...WWWWWWWwRRwWWWWWWW...' }[y] || row));
+    // The joke of the last gift: Santa comes out of the box, walks up to the screen, closes his eyes and leaves a big
+    // kiss on it, with hearts. Everybody sees it, reduced motion too: it is what the gift holds
+    async function santaKiss(box) {
+        const wait = ms => new Promise(done => setTimeout(done, ms));
+        const view = document.createElement('div');
+        view.className = 'xm-kiss';
+        view.innerHTML = `<span class="xm-kiss-santa">${sprite(SANTA_BIG, 9, 'kiss', 0)}${sprite(SANTA_POUT, 9, 'kiss', 0)}</span><span class="xm-kiss-mark">${sprite(LIPS, 16, 'kiss', 0)}</span><b>${HG.esc(T('SMACK !', 'MWAH!'))}</b>`;
+        box.appendChild(view);
+        const santa = view.firstElementChild, move = (frames, duration, easing) => santa.animate(frames, { duration, easing: easing || 'linear', fill: 'forwards' });
+        Sound.hoho();
+        // Six steps, each one closer, swaying from one foot to the other
+        const steps = [0.12, 0.2, 0.32, 0.46, 0.62, 0.8, 1];
+        move(steps.map((s, i) => ({ transform: `translateY(${i % 2 ? -10 : 0}px) scale(${s}) rotate(${i === 6 ? 0 : i % 2 ? 5 : -5}deg)`, opacity: i ? 1 : 0 })), 2300);
+        await wait(2700);
+        view.classList.add('is-pout');
+        move([{ transform: 'scale(1)' }, { transform: 'scale(0.92) rotate(-4deg)' }], 350, 'ease-out');
+        await wait(550);
+        move([{ transform: 'scale(0.92) rotate(-4deg)' }, { transform: 'scale(2.5)' }], 260, 'ease-in');
+        await wait(260);
+        Sound.smack();
+        view.classList.add('is-smack');
+        for (let i = 0; i < (lite ? 8 : 18); i++) {
+            const h = document.createElement('i');
+            h.innerHTML = sprite(HEART, pick([3, 4, 6]), 'kiss', 0);
+            h.style.setProperty('--dx', later(-260, 260) + 'px');
+            h.style.setProperty('--dy', later(-280, -90) + 'px');
+            h.style.animationDelay = later(0, 0.5) + 's';
+            view.appendChild(h);
+        }
+        await wait(700);
+        view.classList.remove('is-pout');
+        view.classList.add('is-back');
+        move([{ transform: 'scale(2.5)' }, { transform: 'scale(1)' }], 450, 'ease-out');
+        await wait(1300);
+        move([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(0.75)', opacity: 0 }], 350);
+        await wait(350);
+        view.classList.add('is-done');
+    }
+    function openChest(answer, title = T('Cadeau du Père Noël', 'Santa’s gift'), series = null) {
         const box = document.createElement('dialog');
         box.className = 'xm-chest';
         box.innerHTML = `<p class="xm-chest-top">${HG.esc(title)}</p>
             <div class="xm-chest-stage"><i class="xm-chest-rays"></i><span class="xm-chest-prize"></span>
                 <span class="xm-chest-box"><span class="xm-chest-lid">${sprite(GIFT.slice(0, 5), 12, 'gift', 0)}</span>${sprite(GIFT.slice(5), 12, 'gift', 0)}</span></div>
             <div class="xm-chest-text" aria-live="polite"><h3></h3><strong></strong><p></p></div>
-            <button type="button" class="xm-chest-ok">${HG.esc(T('Récupérer', 'Collect'))}</button>`;
+            <button type="button" class="xm-chest-ok">${HG.esc((series && series.next) || T('Récupérer', 'Collect'))}</button>`;
         play.appendChild(box);
         const prize = box.querySelector('.xm-chest-prize'), ok = box.querySelector('.xm-chest-ok');
         const wait = ms => new Promise(done => setTimeout(done, reduceMotion ? 0 : ms));
@@ -1705,7 +1785,8 @@
         ok.disabled = true;
         // Only the button (or Escape) closes it, once the prize is shown: a click meant for the hourglass does not
         box.addEventListener('keydown', e => { if (e.key === 'Escape' && !ok.disabled) box.close(); });
-        ok.addEventListener('click', () => box.close());
+        let asked = false;
+        ok.addEventListener('click', () => { asked = true; box.close(); });
         box.setAttribute('aria-label', title);
         box.show();
         // On a phone the village may be partly out of the screen: bring the gift back in view
@@ -1713,11 +1794,11 @@
         if (seen[0].top < 70 || seen[1].bottom > innerHeight) box.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
         Sound.rustle();
         (async () => {
-            await wait(800);
+            await wait(series ? 450 : 800);
             box.classList.add('is-rolling');
             Sound.ping(392, 0.14);
             const delays = [...Array(12).fill(75), 100, 130, 170, 220, 290, 380];
-            for (let i = 0; i < delays.length && !reduceMotion; i++) {
+            for (let i = 0; i < delays.length && !reduceMotion && !series; i++) {
                 show(PRIZES[i % PRIZES.length]);
                 Sound.ping(523 * Math.pow(2, (i % 12) / 12), 0.06);
                 await wait(delays[i]);
@@ -1725,9 +1806,10 @@
             const g = await answer;
             if (!g) {
                 box.close();
-                showToast(T('Trop tard, le cadeau a disparu. Un autre arrive bientôt !', 'Too late, the gift is gone. Another one is coming soon!'), '#2b6cb0', true, 5000);
+                showToast(series ? series.late : T('Trop tard, le cadeau a disparu. Un autre arrive bientôt !', 'Too late, the gift is gone. Another one is coming soon!'), '#2b6cb0', true, 5000);
                 return;
             }
+            if (g.kind === 'kiss') await santaKiss(box);
             const won = prizeOf(g);
             show(won.rows);
             box.querySelector('h3').textContent = won.name;
@@ -1749,13 +1831,13 @@
                     box.querySelector('.xm-chest-stage').appendChild(bit);
                 }
             }
-            await wait(500);
+            await wait(series ? 250 : 500);
             ok.disabled = false;
             ok.focus({ preventScroll: true });
             // The frenzy runs: do not keep the member away from the hourglass
             setTimeout(() => { if (box.open) box.close(); }, g.kind === 'clicks' ? 6000 : 20000);
         })();
-        return closed.then(() => box.remove());
+        return closed.then(() => { box.remove(); return asked; });
     }
     // from: height it falls from, in fraction of the scene (none: already on the snow, the sleigh was not seen)
     function giftLand(x, from) {
@@ -1790,6 +1872,88 @@
             giftLand(x);
         }
     }, 500);
+
+    // ---- 10 quater. Christmas morning (25 December, from 9:00 to midnight): a big tree in the village, five gifts at its foot,
+    // opened one after the other. The server says when it is there and what each gift holds ----
+    const TREE = (() => {
+        const w = 27, rows = [], put = (y, x, ch) => { rows[y][x] = ch; };
+        const blank = () => rows.push(Array(w).fill('.')) - 1;
+        ['.............Y.............', '............YYY............', '..........YYYFYYY..........', '...........YYYYY...........', '...........YY.YY...........'].forEach(r => rows.push([...r]));
+        // Four layers, each one wider than the one above: snow on the edges, a garland, colored balls
+        const balls = 'RYPLR', layers = [[1, 5, 5], [3, 8, 6], [5, 11, 7], [7, 13, 8]];
+        layers.forEach(([from, to, high], l) => {
+            for (let i = 0; i < high; i++) {
+                const y = blank(), half = Math.round(from + (to - from) * i / (high - 1));
+                for (let x = -half; x <= half; x++) put(y, 13 + x, x > half * 0.45 ? 'g' : 'G');
+                if (i === high - 1) for (let x = -half; x <= half; x++) if ((x + half) % 4 < 2) put(y, 13 + x, 'W');
+                if (i === high - 3) for (let x = -half; x <= half; x++) if ((x + 40) % 3) put(y, 13 + x, 'Y');
+                if (i % 3 === 1) for (let x = -half + 2, n = 0; x <= half - 1; x += 5, n++) {
+                    const ch = balls[(n + l + i) % balls.length];
+                    put(y, 13 + x, ch);
+                }
+            }
+        });
+        for (let i = 0; i < 4; i++) { const y = blank(); for (let x = -2; x <= 2; x++) put(y, 13 + x, x > 0 ? 'B' : 'b'); }
+        return rows.map(r => r.join(''));
+    })();
+    const TREE_PAPER = [['R', 'Y'], ['L', 'W'], ['P', 'W'], ['G', 'Y'], ['Y', 'R']];  // paper and ribbon of the gifts
+    let treeNode = null, treeTimer = null, treeBusy = false;
+    function treePlan(data) {
+        const tree = data && data.tree;
+        clearTimeout(treeTimer);
+        if (!tree) { if (treeNode && !treeBusy) { treeNode.remove(); treeNode = null; } return; }
+        treeTimer = setTimeout(() => treePlan({}), Math.min(tree.left * 1000, 2 ** 31 - 1));
+        if (!treeNode) treeShow();
+        treeNode.disabled = tree.opened >= tree.total;
+        treeNode.classList.toggle('is-empty', tree.opened >= tree.total);
+        if (tree.opened >= tree.total) setText(treeNode.querySelector('.xm-tree-tip b'), T('Bonus actifs jusqu’à minuit', 'Bonuses on until midnight'));
+        treeNode.querySelectorAll('.xm-tree-gift').forEach((g, i) => {
+            g.classList.toggle('is-open', i < tree.opened);
+            g.classList.toggle('is-next', i === tree.opened);
+        });
+        setText(treeNode.querySelector('.xm-tree-count'), tree.opened >= tree.total ? T('Cadeaux et flocons dorés : +50 %', 'Gifts and golden snowflakes: +50%') : tree.opened ? `${tree.opened} / ${tree.total}` : T('Ouvre tes cadeaux !', 'Open your gifts!'));
+        treeNode.setAttribute('aria-label', T('Ouvrir le cadeau {n} sur {total}, au pied du sapin', 'Open gift {n} of {total}, at the foot of the tree', { n: Math.min(tree.total, tree.opened + 1), total: tree.total }));
+    }
+    function treeShow() {
+        treeNode = document.createElement('button');
+        treeNode.type = 'button';
+        treeNode.className = 'xm-tree';
+        const paint = i => { const [paper, ribbon] = TREE_PAPER[i % TREE_PAPER.length]; return GIFT.map(row => row.replace(/[RrY]/g, ch => (ch === 'Y' ? ribbon : paper))); };
+        treeNode.innerHTML = `<span class="xm-tree-tip"><b>${HG.esc(T('Le Père Noël est passé !', 'Santa has been here!'))}</b><small class="xm-tree-count"></small></span>`
+            + `<span class="xm-tree-fir">${sprite(TREE, 8, 'tree', 0)}${Array.from({ length: 9 }, (_, i) => `<i style="left:${[44, 58, 36, 62, 30, 50, 70, 24, 76][i]}%;top:${[22, 27, 40, 43, 57, 60, 62, 79, 80][i]}%;animation-delay:${-i * 0.37}s"></i>`).join('')}</span>`
+            + `<span class="xm-tree-gifts">${Array.from({ length: game.tree.total }, (_, i) => `<span class="xm-tree-gift">${sprite(paint(i), 5, 'gift', 0)}</span>`).join('')}</span>`;
+        treeNode.addEventListener('click', treeOpen);
+        play.appendChild(treeNode);
+        // Told once on each device, after the message of the snowflakes made while away
+        if (stored('hgXmasTree') || (game.tree && game.tree.opened)) return;
+        setTimeout(() => {
+            if (!treeNode) return;
+            try { localStorage.setItem('hgXmasTree', '1'); } catch (e) { /* private mode */ }
+            showToast(T('Le Père Noël est passé ! Cinq cadeaux t’attendent au pied du sapin, jusqu’à minuit.', 'Santa has been here! Five gifts are waiting for you at the foot of the tree, until midnight.'), '', false, 9000);
+            Sound.hoho();
+        }, firstAway ? 8000 : 1200);
+    }
+    async function treeOpen() {
+        if (treeBusy || play.querySelector('.xm-chest')) return;
+        treeBusy = true;
+        toast.hidden = true;  // it may cover the button of the gift on a phone
+        const held = !giftNode;  // no gift of the sleigh falls behind the window meanwhile
+        if (held) giftNode = treeNode;
+        for (let more = true; more && game.tree && game.tree.opened < game.tree.total;) {
+            const n = game.tree.opened + 1, total = game.tree.total;
+            let over = false;
+            const answer = queue(() => sendClicks().then(({ data }) => apply(data)).then(() => post('/sablier-enneige/tree', {})))
+                .then(data => { apply(data); over = !!data.error; return data.gift; }).catch(() => null);
+            more = await openChest(answer, T('Cadeau {n} sur {total}', 'Gift {n} of {total}', { n, total }), {
+                next: n < total ? T('Cadeau suivant', 'Next gift') : T('Merci, Père Noël !', 'Thank you, Santa!'),
+                get late() { return over ? T('Trop tard, le sapin a disparu.', 'Too late, the tree is gone.') : T('Ce cadeau ne s’est pas ouvert, réessaie.', 'This gift did not open, try again.'); },
+            });
+        }
+        if (held && giftNode === treeNode) giftNode = null;
+        treeBusy = false;
+        treePlan(game);
+    }
+    if (play) treePlan(game);
 
     // ---- 10 ter. The halo (duo): one upgrade taken at random makes twice as much for a minute; it shines in the shop, and
     // every copy of it in the village wears a halo. The server chooses it and counts it ----
@@ -2811,6 +2975,8 @@
             duo_factory: GIFT,
             duo_forest: ['....Y....', '....C....', '...CCC...', '..CCGCC..', '...GGG...', '..GGPGG..', '.GGPPPGG.', '..PPLPP..', '.PPLLLPP.', 'PPLLLLLPP', '....B....'],
             rare_deer: RARE_DEER,
+            santa: SANTA_HEAD,
+            kiss: LIPS,
             duo_stardust: ['......Y..', '.....YFY.', '......Y..', '..C......', '.CWC...P.', '..C...PWP', '...Y...P.', '..YFY....', '...Y....C'],
             duo_time: ['YYYY.....', '.WC......', '..W......', '.CWC.....', 'YYYYPPPPP', '.....FWF.', '......F..', '.....FWF.', '....PPPPP'],
             duo_halo: ['..YYYYY..', '.........', 'CCCCWWWWW', 'CCCCWWWWW', 'CCYCWWYWW', '.CCCWWWW.', '.CCCWWWW.', '..CCWWW..', '....W....'],
@@ -2859,7 +3025,7 @@
             return art.get(id);
         }
         const tierName = tier => (tier ? TIERS[tier].name : '');
-        const nameOf = key => (key === 'flake' ? T('Flocon', 'Snowflake') : key === 'rare_deer' ? T('Renne doré (cadeau rare)', 'Golden reindeer (rare gift)') : VALUE[key] ? VALUE[key].name
+        const nameOf = key => (key === 'flake' ? T('Flocon', 'Snowflake') : key === 'rare_deer' ? T('Renne doré (cadeau rare)', 'Golden reindeer (rare gift)') : key === 'santa' ? T('Père Noël (25 décembre 2026)', 'Santa Claus (25 December 2026)') : key === 'kiss' ? T('Bisou du Père Noël (25 décembre 2026)', 'Santa’s kiss (25 December 2026)') : VALUE[key] ? VALUE[key].name
             : key.startsWith('duo_') ? ((game.duos || []).find(d => d.key === key) || {}).name || T('Duo secret', 'Secret duo') : key);
         const sharedText = T('🎁 a partagé un cadeau : 1 min de production pour tous les joueurs en ligne !', '🎁 shared a gift: 1 min of production for every player online!');
         function bodyHtml(body, shared) {
@@ -2973,14 +3139,14 @@
         }
         function drawPicker() {
             // Grouped by upgrade: the base sprite, then its tier variants (locked ones dimmed, with what unlocks them)
-            const groups = [];
-            emoji.forEach(e => {
+            const groups = [], list = emoji.filter(e => !e.hidden);
+            list.forEach(e => {
                 let g = groups[groups.length - 1];
                 if (!g || g.key !== e.key) groups.push(g = { key: e.key, items: [] });
                 g.items.push(e);
             });
-            const opened = emoji.filter(e => e.open).length;
-            picker.innerHTML = `<p class="xm-chat-pick-head">${HG.esc(T('{n} / {total} émojis débloqués', '{n} / {total} emoji unlocked', { n: opened, total: emoji.length }))}</p>`
+            const opened = list.filter(e => e.open).length;
+            picker.innerHTML = `<p class="xm-chat-pick-head">${HG.esc(T('{n} / {total} émojis débloqués', '{n} / {total} emoji unlocked', { n: opened, total: list.length }))}</p>`
                 + '<div class="xm-chat-pick-grid">' + groups.map(g => `<div class="xm-chat-pick-group">${g.items.map(e => {
                     const what = e.tier
                         ? T('{name} · palier {tier} (niveau {n})', '{name} · {tier} tier (level {n})', { name: nameOf(e.key), tier: tierName(e.tier), n: tierLevels(e.key)[e.tier - 1] })

@@ -191,6 +191,17 @@ def christmas_gift():
     return jsonify(_play(view)), (200 if not error else 409)
 
 
+@event_bp.route("/sablier-enneige/tree", methods=["POST"])
+def christmas_tree():
+    """The next gift at the foot of the big tree (25 December)."""
+    refused = _guard()
+    if refused:
+        return refused
+    view, error = game.open_tree(_member())
+    view["error"] = error
+    return jsonify(_play(view)), (200 if not error else 409)
+
+
 @event_bp.route("/sablier-enneige/ranking", methods=["GET"])
 def christmas_ranking():
     page = min(max(1, request.args.get("page", 1, type=int)), 10_000)

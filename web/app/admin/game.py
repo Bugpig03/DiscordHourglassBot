@@ -178,6 +178,7 @@ def wiki_groups(lang: str) -> list[dict]:
         {"name": tr("Événements", "Events", lang), "items": [
             {"key": "event_golden", "name": tr("Flocon doré", "Golden snowflake", lang), "icon": "snowflake"},
             {"key": "event_gift", "name": tr("Cadeau du Père Noël", "Santa’s gift", lang), "icon": "sleigh"},
+            {"key": "event_tree", "name": tr("Sapin du 25 décembre", "Tree of 25 December", lang), "icon": "tree"},
             {"key": "event_goal", "name": tr("Objectif commun", "Shared goal", lang), "icon": "target"}]},
         {"name": tr("Règles", "Rules", lang), "items": [
             {"key": "rule_clicks", "name": tr("Limite de clics", "Click limit", lang), "icon": "zap"},
@@ -308,6 +309,22 @@ def _event_pages(levels: dict, lang: str) -> list[dict]:
             "table": {"title": tr("Contenu du cadeau", "What a gift holds", lang),
                       "head": [tr("Cadeau", "Gift", lang), tr("Chance", "Chance", lang), tr("Contenu", "Content", lang), tr("Rapporte ici", "Brings here", lang)],
                       "rows": _gift_rows(levels, lang)}},
+        "event_tree": {
+            "what": tr("Un grand sapin apparaît dans le village avec cinq cadeaux, à ouvrir l’un après l’autre.", "A big tree appears in the village with five gifts, to open one after the other.", lang),
+            "stats": [[tr("Quand", "When", lang), tr("9 h à minuit", "9 am to midnight", lang), tr("le 25 décembre, heure de Paris", "on 25 December, Paris time", lang)],
+                      [tr("Cadeaux du Père Noël", "Santa’s gifts", lang), _span(tuple(s / often / game.TREE_MORE for s in game.GIFT_EVERY), lang), tr("entre deux, {here}", "between two, {here}", lang, here=here)],
+                      [tr("Flocon doré", "Golden snowflake", lang), _span(tuple(s / game.TREE_MORE for s in game.GOLDEN_EVERY), lang), tr("entre deux", "between two", lang)],
+                      [tr("Bonus du flocon doré", "Golden snowflake boost", lang), f"{lasts * game.TREE_MORE:g} s", tr("au lieu de {s} s, {here}", "instead of {s} s, {here}", lang, s=f"{lasts:g}", here=here)]],
+            "notes": [[tr("Cumul", "Stacking", lang), tr("les bonus s’ajoutent aux duos (La Bonne Étoile, La Forêt magique, Le Temps suspendu)", "the bonuses stack with the duos (The lucky star, The magic forest, Time stands still)", lang)],
+                      [tr("Dès l’ouverture", "Once opened", lang), tr("le cadeau et le flocon doré déjà prévus arrivent plus tôt eux aussi", "the gift and the golden snowflake already planned come sooner too", lang)],
+                      [tr("Pas tout ouvert", "Not all opened", lang), tr("le joueur reprend où il en était, jusqu’à minuit", "the player carries on where they stopped, until midnight", lang)]],
+            "table": {"title": tr("Contenu des cadeaux", "What the gifts hold", lang),
+                      "head": [tr("Cadeau", "Gift", lang), tr("Contenu", "Content", lang), tr("Durée", "Lasts", lang)],
+                      "rows": [["1", tr("+50 % de cadeaux du Père Noël", "+50% Santa’s gifts", lang), tr("jusqu’à minuit", "until midnight", lang)],
+                               ["2", tr("+50 % de flocons dorés", "+50% golden snowflakes", lang), tr("jusqu’à minuit", "until midnight", lang)],
+                               ["3", tr("bonus du flocon doré +50 % plus long", "golden snowflake boost 50% longer", lang), tr("jusqu’à minuit", "until midnight", lang)],
+                               ["4", tr("émoji du Père Noël", "Santa emoji", lang), tr("pour toujours", "for ever", lang)],
+                               ["5", tr("un gros bisou du Père Noël et l’émoji bisou", "a big kiss from Santa and the kiss emoji", lang), tr("pour toujours", "for ever", lang)]]}},
         "event_goal": {
             "what": tr("Les flocons récoltés par tous les joueurs ensemble.", "The snowflakes collected by all the players together.", lang),
             "stats": [[tr("Récoltés", "Collected", lang), {"flakes": goal["total"]}, tr("tous les joueurs", "every player", lang)],

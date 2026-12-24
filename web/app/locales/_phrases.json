@@ -6653,7 +6653,7 @@
  ],
  "p1914": [
   "Durée",
-  "Duration"
+  "Lasts"
  ],
  "p1915": [
   "Date seule (Snapshot journalier)",
@@ -9366,5 +9366,209 @@
  "p2749": [
   "Si l’étape 3 est atteinte : remplace le précédent",
   "If step 3 is reached: replaces the previous one"
+ ],
+ "p2750": [
+  "Sapin du 25 décembre",
+  "Tree of 25 December"
+ ],
+ "p2753": [
+  "le 25 décembre, heure de Paris",
+  "on 25 December, Paris time"
+ ],
+ "p2758": [
+  "Pas tout ouvert",
+  "Not all opened"
+ ],
+ "p2759": [
+  "le joueur reprend où il en était, jusqu’à minuit",
+  "the player carries on where they stopped, until midnight"
+ ],
+ "p2760": [
+  "Contenu des cadeaux",
+  "What the gifts hold"
+ ],
+ "p2761": [
+  "émoji du Père Noël",
+  "Santa emoji"
+ ],
+ "p2762": [
+  "Père Noël",
+  "Santa Claus"
+ ],
+ "p2763": [
+  "Émoji exclusif débloqué",
+  "Exclusive emoji unlocked"
+ ],
+ "p2764": [
+  "Il t’attend dans les émojis de la discussion. Il ne se gagne que le 25 décembre !",
+  "It is waiting in the chat emoji. It can only be won on 25 December!"
+ ],
+ "p2765": [
+  "Ouvre tes cadeaux !",
+  "Open your gifts!"
+ ],
+ "p2766": [
+  "Ouvrir le cadeau {n} sur {total}, au pied du sapin",
+  "Open gift {n} of {total}, at the foot of the tree"
+ ],
+ "p2767": [
+  "Le Père Noël est passé !",
+  "Santa has been here!"
+ ],
+ "p2769": [
+  "Cadeau {n} sur {total}",
+  "Gift {n} of {total}"
+ ],
+ "p2770": [
+  "Cadeau suivant",
+  "Next gift"
+ ],
+ "p2771": [
+  "Trop tard, le sapin a disparu.",
+  "Too late, the tree is gone."
+ ],
+ "p2772": [
+  "Ce cadeau ne s’est pas ouvert, réessaie.",
+  "This gift did not open, try again."
+ ],
+ "p2773": [
+  "Père Noël (25 décembre 2026)",
+  "Santa Claus (25 December 2026)"
+ ],
+ "p2774": [
+  "9 h à minuit",
+  "9 am to midnight"
+ ],
+ "p2775": [
+  "Un grand sapin apparaît dans le village avec cinq cadeaux, à ouvrir l’un après l’autre.",
+  "A big tree appears in the village with five gifts, to open one after the other."
+ ],
+ "p2776": [
+  "Cadeaux du Père Noël",
+  "Santa’s gifts"
+ ],
+ "p2777": [
+  "entre deux, {here}",
+  "between two, {here}"
+ ],
+ "p2778": [
+  "entre deux",
+  "between two"
+ ],
+ "p2779": [
+  "Bonus du flocon doré",
+  "Golden snowflake boost"
+ ],
+ "p2780": [
+  "au lieu de {s} s, {here}",
+  "instead of {s} s, {here}"
+ ],
+ "p2781": [
+  "Cumul",
+  "Stacking"
+ ],
+ "p2782": [
+  "les bonus s’ajoutent aux duos (La Bonne Étoile, La Forêt magique, Le Temps suspendu)",
+  "the bonuses stack with the duos (The lucky star, The magic forest, Time stands still)"
+ ],
+ "p2783": [
+  "Dès l’ouverture",
+  "Once opened"
+ ],
+ "p2784": [
+  "le cadeau et le flocon doré déjà prévus arrivent plus tôt eux aussi",
+  "the gift and the golden snowflake already planned come sooner too"
+ ],
+ "p2785": [
+  "+50 % de cadeaux du Père Noël",
+  "+50% Santa’s gifts"
+ ],
+ "p2786": [
+  "jusqu’à minuit",
+  "until midnight"
+ ],
+ "p2787": [
+  "+50 % de flocons dorés",
+  "+50% golden snowflakes"
+ ],
+ "p2788": [
+  "bonus du flocon doré +50 % plus long",
+  "golden snowflake boost 50% longer"
+ ],
+ "p2789": [
+  "pour toujours",
+  "for ever"
+ ],
+ "p2791": [
+  "Hotte bien remplie",
+  "A full sack"
+ ],
+ "p2792": [
+  "+50 % de cadeaux",
+  "+50% gifts"
+ ],
+ "p2793": [
+  "Jusqu’à minuit, le Père Noël lâche des cadeaux plus souvent. Ça se cumule avec tes duos !",
+  "Until midnight, Santa drops gifts more often. It stacks with your duos!"
+ ],
+ "p2794": [
+  "Pluie dorée",
+  "Golden rain"
+ ],
+ "p2795": [
+  "Jusqu’à minuit, les flocons dorés tombent plus souvent. Ouvre l’œil !",
+  "Until midnight, golden snowflakes fall more often. Keep an eye out!"
+ ],
+ "p2796": [
+  "Magie prolongée",
+  "Lasting magic"
+ ],
+ "p2797": [
+  "Bonus doré +50 % plus long",
+  "Golden boost 50% longer"
+ ],
+ "p2798": [
+  "Jusqu’à minuit, l’effet d’un flocon doré dure {s} s au lieu de {t} s.",
+  "Until midnight, a golden snowflake lasts {s} s instead of {t} s."
+ ],
+ "p2799": [
+  "Gros bisou !",
+  "A big kiss!"
+ ],
+ "p2800": [
+  "Le Père Noël te fait un gros bisou, car tu as été sage cette année !",
+  "Santa gives you a big kiss, because you have been good this year!"
+ ],
+ "p2801": [
+  "SMACK !",
+  "MWAH!"
+ ],
+ "p2802": [
+  "Bonus actifs jusqu’à minuit",
+  "Bonuses on until midnight"
+ ],
+ "p2803": [
+  "Cadeaux et flocons dorés : +50 %",
+  "Gifts and golden snowflakes: +50%"
+ ],
+ "p2804": [
+  "Le Père Noël est passé ! Cinq cadeaux t’attendent au pied du sapin, jusqu’à minuit.",
+  "Santa has been here! Five gifts are waiting for you at the foot of the tree, until midnight."
+ ],
+ "p2805": [
+  "Merci, Père Noël !",
+  "Thank you, Santa!"
+ ],
+ "p2806": [
+  "un gros bisou du Père Noël et l’émoji bisou",
+  "a big kiss from Santa and the kiss emoji"
+ ],
+ "p2807": [
+  "Émoji bisou débloqué",
+  "Kiss emoji unlocked"
+ ],
+ "p2808": [
+  "Bisou du Père Noël (25 décembre 2026)",
+  "Santa’s kiss (25 December 2026)"
  ]
 }

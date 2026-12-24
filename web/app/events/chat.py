@@ -42,6 +42,9 @@ def emoji_of(levels: dict) -> list[dict]:
     found = game.duos_found(levels)
     out += [{"code": f":{d[0]}:", "key": d[0], "tier": 0, "open": d[0] in found} for d in game.DUOS]
     out.append({"code": f":{game.RARE_EMOJI}:", "key": game.RARE_EMOJI, "tier": 0, "open": bool(levels.get(game.RARE_EMOJI))})
+    # Only won on 25 December: the list of who does not have it never shows it
+    for key in game.TREE_EMOJI:
+        out.append({"code": f":{key}:", "key": key, "tier": 0, "open": bool(levels.get(key)), "hidden": not levels.get(key)})
     return out
 
 

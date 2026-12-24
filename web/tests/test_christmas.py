@@ -350,6 +350,80 @@ class Christmas(unittest.TestCase):
         # 30 s of clicks x5: 10 a second more for the member (those sent once it is over count once), then nothing
         self.assertAlmostEqual(minute(10, bonus=30)[0], 600 + 270 * 5 + 30, delta=0.01)
 
+    def test_tree(self):
+        """25 December, from 9:00 to midnight in Paris: five gifts one after the other: bonuses until midnight, the Santa emoji, a joke."""
+        import json
+
+        from app.database import db
+        from app.events import chat
+        from app.events import christmas as game
+
+        self.assertEqual((game.TREE_START, game.TREE_END), (datetime(2026, 12, 25, 8), datetime(2026, 12, 25, 23)))  # UTC
+        levels = {"snowman": 10}
+        codes = [":santa:", ":kiss:"]
+
+        def won():
+            """The emoji of the tree the member has; the others are never listed."""
+            both = [e for e in chat.emoji_of(chat.levels_of(MEMBER_ID)) if e["code"] in codes]
+            self.assertEqual([e["open"] for e in both], [not e["hidden"] for e in both])
+            return [e["code"] for e in both if e["open"]]
+
+        def at(moment):
+            return mock.patch.object(game, "utc_now", lambda: moment)
+
+        dates = mock.patch.dict(os.environ, {"EVENT_SABLIER_START": game.START.isoformat(), "EVENT_SABLIER_END": game.END.isoformat()})
+        dates.start()
+        self.addCleanup(dates.stop)
+        game.state(MEMBER_ID)
+        db.execute_sql("UPDATE event_players SET upgrades = %s, last_tick = %s WHERE user_id = %s", (json.dumps(levels), game.TREE_START, MEMBER_ID))
+        with at(game.TREE_START - timedelta(seconds=1)):
+            self.assertIsNone(game.state(MEMBER_ID)["tree"])
+            self.assertEqual(game.open_tree(MEMBER_ID)[1], "closed")
+        with at(game.TREE_START):
+            self.assertEqual(game.state(MEMBER_ID)["tree"], {"opened": 0, "total": 5, "left": 15 * 3600})
+            for number, kind in enumerate(game.TREE_GIFTS, start=1):
+                self.assertEqual(won(), codes[:max(0, number - 4)])
+                before = game.state(MEMBER_ID)
+                view, error = game.open_tree(MEMBER_ID)
+                self.assertIsNone(error)
+                self.assertEqual((view["gift"]["number"], view["gift"]["kind"], view["tree"]["opened"]), (number, kind, number))
+                self.assertEqual(view["total"], before["total"])
+                for wait, sooner in (("gift_in", "more_gifts"), ("golden_in", "more_golden")):  # the one planned comes sooner
+                    self.assertAlmostEqual(view[wait], before[wait] / (1.5 if kind == sooner else 1), places=3)
+            total = view["total"]
+            self.assertEqual(game.open_tree(MEMBER_ID)[1], "empty")
+            self.assertEqual(game.state(MEMBER_ID)["total"], total)
+            self.assertEqual(won(), codes)
+            self.assertEqual(game.rates(chat.levels_of(MEMBER_ID)), game.rates(levels))  # kept with the levels, changes no figure
+            # The golden snowflake lasts 90 s, and is paid 90 s even when the page only syncs at the end
+            db.execute_sql("UPDATE event_players SET golden_at = %s, total = 0, flakes = 0 WHERE user_id = %s", (game.TREE_START, MEMBER_ID))
+            with mock.patch.object(game.random, "uniform", lambda low, high: high):
+                view, error = game.golden(MEMBER_ID)
+                self.assertIsNone(error)
+            self.assertEqual((view["boost_left"], view["golden_in"]), (90, game.GOLDEN_EVERY[1] / 1.5))
+            self.assertEqual(view["bonus_seconds"], 60)  # a Frenzy keeps its time
+            db.execute_sql("UPDATE event_players SET gift_at = %s WHERE user_id = %s", (game.TREE_START, MEMBER_ID))
+            with mock.patch.object(game.random, "uniform", lambda low, high: high), mock.patch.object(game, "GIFTS", ((100, "clicks", 5),)):
+                self.assertEqual(game.open_gift(MEMBER_ID)[0]["gift_in"], game.GIFT_EVERY[1] / 1.5)
+        with at(game.TREE_START + timedelta(seconds=100)):
+            self.assertAlmostEqual(game.state(MEMBER_ID)["total"], game.rates(levels)[1] * (100 + 90))
+        # Midnight: the bonuses stop, a boost already running keeps its time
+        with at(game.TREE_END - timedelta(seconds=10)):
+            game.state(MEMBER_ID)
+            db.execute_sql("UPDATE event_players SET golden_at = %s, total = 0 WHERE user_id = %s", (game.TREE_END - timedelta(seconds=10), MEMBER_ID))
+            game.golden(MEMBER_ID)
+        with at(game.TREE_END + timedelta(seconds=90)):
+            self.assertAlmostEqual(game.state(MEMBER_ID)["total"], game.rates(levels)[1] * (100 + 90))
+            self.assertEqual([game.tree_x(chat.levels_of(MEMBER_ID), k) for k in game.TREE_GIFTS[:3]], [1, 1, 1])
+            self.assertEqual(game.golden_seconds(chat.levels_of(MEMBER_ID), game.TREE_END), 60)
+        # Gone, the emoji stays with who won it and cannot be written by the others
+        with at(game.TREE_END):
+            self.assertIsNone(game.state(ADMIN_ID)["tree"])
+            self.assertEqual(game.open_tree(ADMIN_ID)[1], "closed")
+        for code in codes:
+            self.assertEqual(chat.clean(code, chat.levels_of(MEMBER_ID)), (code, None))
+            self.assertEqual(chat.clean(code, chat.levels_of(ADMIN_ID))[1], "locked")
+
     def test_gift(self):
         from app.database import db
         from app.events import christmas as game

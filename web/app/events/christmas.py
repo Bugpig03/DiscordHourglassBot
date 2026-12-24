@@ -59,6 +59,17 @@ GIFT_SHOW = 7  # seconds the page takes to open the gift: added to the click mul
 # clicks fill the limit alone: awake, the member's own clicks only count during a bonus, when the limit is higher
 BEAR_CLICKS = MAX_CLICKS_PER_SECOND
 BEAR_SECONDS = 8 * 3600
+# Christmas morning: a big tree in the village with five gifts at its foot, opened one after the other. The same for
+# everybody, and nothing worth more in the evening: the bonuses run until midnight. From 9:00 to midnight on 25 December
+# (Paris time); the environment variables are for local tests only
+#   more_gifts: Santa's gifts come TREE_MORE times as often; more_golden: the golden snowflakes too; longer_golden: their
+#   boost lasts TREE_MORE times as long; santa, kiss: a chat emoji never given again (the kiss comes with a joke)
+TREE_START = datetime(2026, 12, 25, 8, 0, 0)
+TREE_END = datetime(2026, 12, 25, 23, 0, 0)
+TREE_GIFTS = ("more_gifts", "more_golden", "longer_golden", "santa", "kiss")
+TREE_MORE = 1.5
+TREE_KEY = "tree"  # gifts opened by the member, kept with the upgrade levels like RARE_EMOJI
+TREE_EMOJI = ("santa", "kiss")  # kept the same way, under the name of their gift
 RARE_EMOJI = "rare_deer"  # kept with the upgrade levels of the member (1: found); the rules of the game ignore it
 
 # Secret duos: two upgrades at these levels unlock an effect and a chat emoji. The shop only tells what the member
@@ -225,6 +236,18 @@ def status(now: datetime | None = None) -> str:
     return "before" if now < start() else "open" if now <= end() else "closed"
 
 
+def tree_left(now: datetime | None = None) -> float:
+    """Seconds before the big tree of 25 December goes away (0: not there)."""
+    now = now or utc_now()
+    first, last = _env_time("EVENT_TREE_START", TREE_START), _env_time("EVENT_TREE_END", TREE_END)
+    return (last - now).total_seconds() if first <= now < last and status(now) == "open" else 0.0
+
+
+def tree_x(levels: dict, kind: str, now: datetime | None = None) -> float:
+    """TREE_MORE when the member opened this gift of the big tree and it is still there, else 1."""
+    return TREE_MORE if int(levels.get(TREE_KEY, 0)) > TREE_GIFTS.index(kind) and tree_left(now) else 1.0
+
+
 def season(now: datetime | None = None) -> bool:
     """Christmas look of the whole site (falling snow, hat on the logo): every year from 1 December to 6 January."""
     now = now or utc_now()
@@ -291,6 +314,13 @@ def duos(levels: dict, lang: str) -> list[dict]:
 def longer(levels: dict, seconds: float) -> float:
     """How long a temporary effect of this many seconds lasts for the member."""
     return seconds * LONGER if "duo_time" in duos_found(levels) else seconds
+
+
+def golden_seconds(levels: dict, now: datetime | None = None) -> float:
+    """How long the boost of a golden snowflake lasts. Without now: the longest it may have been for the member, to
+    count one already running (what came before it is never counted: catching it brings last_tick to its start)."""
+    opened = int(levels.get(TREE_KEY, 0)) > TREE_GIFTS.index("longer_golden")
+    return longer(levels, BOOST_SECONDS) * ((TREE_MORE if opened else 1.0) if now is None else tree_x(levels, "longer_golden", now))
 
 
 def _clock(now: datetime) -> float:
@@ -437,7 +467,7 @@ def _load(user_id: int, now: datetime, lock: bool) -> dict:
         # During a boost, the production counts boost_x times (only the part of the time it covered)
         boosted = 0.0
         if game["boost_until"]:
-            boosted = max(0.0, (min(until, game["boost_until"]) - max(since, game["boost_until"] - timedelta(seconds=longer(upgrades, BOOST_SECONDS)))).total_seconds())
+            boosted = max(0.0, (min(until, game["boost_until"]) - max(since, game["boost_until"] - timedelta(seconds=golden_seconds(upgrades)))).total_seconds())
         gained = rates(upgrades)[1] * (seconds + (game["boost_x"] - 1) * boosted + STAR_BONUS * starry + BALL_BONUS * dancing)
         if haloed:
             gained += halo_rate(upgrades) * haloed
@@ -445,7 +475,7 @@ def _load(user_id: int, now: datetime, lock: bool) -> dict:
             awake_to = min(until, game["bear_until"])
             awake = max(0.0, (awake_to - since).total_seconds())
             if awake and game["boost_until"]:
-                in_boost = (min(awake_to, game["boost_until"]) - max(since, game["boost_until"] - timedelta(seconds=longer(upgrades, BOOST_SECONDS)))).total_seconds()
+                in_boost = (min(awake_to, game["boost_until"]) - max(since, game["boost_until"] - timedelta(seconds=golden_seconds(upgrades)))).total_seconds()
                 gained += bear_rate(upgrades) * (game["boost_x"] - 1) * max(0.0, in_boost)
             gained += bear_rate(upgrades) * awake
         if gained > 0:
@@ -458,10 +488,10 @@ def _load(user_id: int, now: datetime, lock: bool) -> dict:
     # Next golden snowflake: planned on the first visit, and again once one was missed
     if game["golden_at"] is None or now > game["golden_at"] + timedelta(seconds=GOLDEN_WINDOW):
         wait = GOLDEN_FIRST if game["golden_at"] is None else GOLDEN_EVERY
-        game["golden_at"] = now + timedelta(seconds=random.uniform(*wait))
+        game["golden_at"] = now + timedelta(seconds=random.uniform(*wait) / tree_x(upgrades, "more_golden", now))
     if game["gift_at"] is None or now > game["gift_at"] + timedelta(seconds=GIFT_WINDOW):
         wait = GIFT_FIRST if game["gift_at"] is None else GIFT_RETRY
-        game["gift_at"] = now + timedelta(seconds=random.uniform(*wait))
+        game["gift_at"] = now + timedelta(seconds=random.uniform(*wait) / tree_x(upgrades, "more_gifts", now))
     _plan_halo(upgrades, now)
     return game
 
@@ -494,8 +524,8 @@ def clicks_left(game: dict, now: datetime) -> float:
 
 def bonus_seconds(game: dict, since: datetime, until: datetime) -> float:
     """Seconds from since to until with a golden snowflake or a click multiplier running (both at once count once)."""
-    spans, length = [], longer(game.get("upgrades") or {}, BOOST_SECONDS)
-    for end, lasts in ((game["boost_until"], length), (game["click_until"], length + GIFT_SHOW)):
+    spans, levels = [], game.get("upgrades") or {}
+    for end, lasts in ((game["boost_until"], golden_seconds(levels)), (game["click_until"], longer(levels, BOOST_SECONDS) + GIFT_SHOW)):
         if end:
             first, last = max(since, end - timedelta(seconds=lasts)), min(until, end)
             if last > first:
@@ -529,7 +559,7 @@ def click_x(game: dict, now: datetime) -> int:
 def _start_boost(game: dict, now: datetime, x: float) -> None:
     """Everything x this for BOOST_SECONDS. Over a boost still running: the stronger one is kept, for a full time."""
     game["boost_x"] = max(x, boost_now(game, now))
-    game["boost_until"] = now + timedelta(seconds=longer(game.get("upgrades") or {}, BOOST_SECONDS))
+    game["boost_until"] = now + timedelta(seconds=golden_seconds(game.get("upgrades") or {}, now))
 
 
 def _view(game: dict, now: datetime) -> dict:
@@ -582,6 +612,8 @@ def _view(game: dict, now: datetime) -> dict:
         "halo": game["upgrades"][HALO_KEY] if halo else None,
         "halo_left": halo,
         "halo_in": max(0.0, halo_span(game["upgrades"])[0] - _clock(now)) if halo_span(game["upgrades"])[1] else None,
+        # The big tree of 25 December: gifts opened, and seconds before it goes away (None: not there)
+        "tree": {"opened": min(len(TREE_GIFTS), int(game["upgrades"].get(TREE_KEY, 0))), "total": len(TREE_GIFTS), "left": tree_left(now)} if tree_left(now) else None,
         # Production bonus of the duos found: the page works out its figures with it
         "duo_mult": 1 + FACTORY_BONUS if "duo_factory" in duos_found(levels) else 1,
         # What the village made alone since the last visit (only after a long enough absence)
@@ -700,7 +732,7 @@ def golden(user_id: int) -> tuple[dict, str | None]:
         falling = game["golden_at"] <= now <= game["golden_at"] + timedelta(seconds=GOLDEN_WINDOW)
         if falling:
             _start_boost(game, now, FOREST_BOOST if "duo_forest" in duos_found(game["upgrades"]) else BOOST)
-            game["golden_at"] = now + timedelta(seconds=random.uniform(*GOLDEN_EVERY))
+            game["golden_at"] = now + timedelta(seconds=random.uniform(*GOLDEN_EVERY) / tree_x(game["upgrades"], "more_golden", now))
         _save(user_id, game)
     return _view(game, now), (None if falling else "early")
 
@@ -749,13 +781,42 @@ def open_gift(user_id: int) -> tuple[dict, str | None]:
         if game["gift_at"] <= now:  # past its window, _load has already planned the next one
             gift = _roll_gift(game, now)
             often = STAR_GIFTS if "duo_star" in duos_found(game["upgrades"]) else 1
-            game["gift_at"] = now + timedelta(seconds=random.uniform(*GIFT_EVERY) / often)
+            game["gift_at"] = now + timedelta(seconds=random.uniform(*GIFT_EVERY) / often / tree_x(game["upgrades"], "more_gifts", now))
         _save(user_id, game)
     if gift and gift["kind"] == "shared":
         gift["players"] = _share_gift(user_id, gift["value"], now)
     view = _view(game, now)
     view["gift"] = gift
     return view, (None if gift else "early")
+
+
+def open_tree(user_id: int) -> tuple[dict, str | None]:
+    """Open the next gift at the foot of the big tree. (game with "gift": {kind, value, number}, None) or
+    (game, error: closed / empty)."""
+    now = utc_now()
+    if not tree_left(now):
+        return state(user_id), "closed"
+    gift = None
+    with db.atomic():
+        game = _load(user_id, now, lock=True)
+        number = int(game["upgrades"].get(TREE_KEY, 0)) + 1
+        if number <= len(TREE_GIFTS):
+            game["upgrades"][TREE_KEY] = number
+            kind = TREE_GIFTS[number - 1]
+            gift = {"kind": kind, "value": 0, "gained": 0.0, "number": number}
+            if kind in TREE_EMOJI:
+                game["upgrades"][kind] = 1
+            elif kind == "longer_golden":
+                gift["value"] = golden_seconds(game["upgrades"], now)
+            else:
+                # More often from now on: the one already planned comes sooner too
+                at = "gift_at" if kind == "more_gifts" else "golden_at"
+                if game[at] > now:
+                    game[at] = now + (game[at] - now) / TREE_MORE
+        _save(user_id, game)
+    view = _view(game, now)
+    view["gift"] = gift
+    return view, (None if gift else "empty")
 
 
 
