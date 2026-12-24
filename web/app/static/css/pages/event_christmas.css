@@ -214,16 +214,14 @@ html[data-theme="light"] .xm { --xm-ice: #2f7fc4; --xm-ice-soft: rgba(47, 127, 1
 .xm-item-cost { display: inline-flex; align-items: center; gap: 4px; color: var(--xm-ice); font-family: var(--ar-display); font-weight: 700; }
 .xm-item-level { color: var(--ar-muted); font-size: 0.75rem; font-family: var(--ar-display); letter-spacing: 0.06em; text-transform: uppercase; }
 /* Finished (level 100, or a bonus bought): framed and lit in the Mythic colors, a light sweeping over it */
-.xm-item.is-owned { --myth: #ff8ad8; --myth-2: #b07cff; flex-shrink: 0; cursor: default;
-    background: linear-gradient(115deg, color-mix(in srgb, var(--myth) 18%, var(--ar-panel-2)), var(--ar-panel-2) 45%, color-mix(in srgb, var(--myth-2) 16%, var(--ar-panel-2)));
+.xm-item.is-owned { --myth: #ff8ad8; flex-shrink: 0; cursor: default;
     box-shadow: inset 0 0 0 2px var(--myth), inset 0 0 22px color-mix(in srgb, var(--myth) 35%, transparent); }
 .xm-item.is-owned::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0;
     box-shadow: inset 0 0 0 2px #ffc2ec, inset 0 0 30px color-mix(in srgb, var(--myth) 55%, transparent); animation: xm-myth-glow 3s ease-in-out infinite; }
 .xm-item.is-owned::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgba(255, 220, 245, 0.22) 50%, transparent 65%);
     transform: translateX(-100%); animation: xm-myth-sheen 3.6s ease-in-out infinite; }
 .xm-item.is-owned .xm-item-icon { color: var(--myth); background: color-mix(in srgb, var(--myth) 22%, transparent); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--myth) 70%, transparent)); }
-.xm-item.is-owned .xm-item-name { color: #ffe1f5; text-shadow: 0 0 10px color-mix(in srgb, var(--myth) 60%, transparent); }
-.xm-item.is-owned .xm-item-cost, .xm-item.is-owned .xm-item-level { color: var(--myth); }
+.xm-item.is-owned .xm-item-cost { color: var(--ar-muted); }
 .xm-item.is-owned .xm-item-cost svg { display: none; }
 @keyframes xm-myth-glow { 50% { opacity: 1; } }
 @keyframes xm-myth-sheen { 0%, 40% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
@@ -383,8 +381,9 @@ a.xm-rank-name:hover { text-decoration: underline; }
 .xm-item[data-kind="click_mult"], .xm-item[data-kind="auto_mult"], .xm-item[data-kind="auto_add"] { --k: var(--xm-gold); }
 .xm-item[data-kind="click_share"] { --k: var(--xm-ice); }
 .xm-item .xm-item-icon { color: var(--k); background: color-mix(in srgb, var(--k) 16%, transparent); }
-.xm-item:not(:disabled) { box-shadow: inset 3px 0 0 var(--k); animation: xm-ready 2.4s ease-in-out infinite; }
-.xm-item:not(:disabled) .xm-item-cost { color: var(--k); }
+.xm-item:not(:disabled) { box-shadow: none; animation: xm-ready 2.4s ease-in-out infinite; }
+.xm-item:not(:disabled) .xm-item-cost { color: #5fd58d; }  /* green: it can be bought, and nothing else is green */
+html[data-theme="light"] .xm-item:not(:disabled) .xm-item-cost { color: #1f8a50; }
 @keyframes xm-ready { 50% { background: color-mix(in srgb, var(--k) 10%, var(--ar-panel-2)); } }
 
 /* Colored particles, spin every 50 clicks, combo */
@@ -533,15 +532,6 @@ html[data-theme="light"] .xm-play { background: #6f97cf; }
 @keyframes xm-sparkle { 50% { opacity: 0.2; transform: translateY(-2px); } }
 
 /* Shop: the tier of each upgrade and the way to the next one */
-.xm-item-tier { display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 0.7rem; color: var(--ar-muted); }
-.xm-item-tier:empty { display: none; }
-.xm-item-tier em { font-style: normal; font-family: var(--ar-display); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
-.xm-item-tier i { position: relative; flex: 0 0 70px; height: 4px; background: var(--ar-bg-2); }
-.xm-item-tier i::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--p); background: var(--k); }
-.xm-item.t-1 .xm-item-tier em { color: #b07cff; }
-.xm-item.t-2 .xm-item-tier em { color: #f5c542; }
-.xm-item.t-3 .xm-item-tier em { color: #6fb6ff; }
-.xm-item.t-4 .xm-item-tier em { color: #ff8ad8; }
 .xm-item.t-1 .xm-item-icon svg { filter: drop-shadow(0 0 3px rgba(176, 124, 255, 0.9)); }
 .xm-item.t-2 .xm-item-icon svg { filter: drop-shadow(0 0 3px rgba(245, 197, 66, 0.95)); }
 .xm-item.t-3 .xm-item-icon svg { filter: drop-shadow(0 0 4px rgba(111, 182, 255, 1)); }
@@ -550,13 +540,10 @@ html[data-theme="light"] .xm-play { background: #6f97cf; }
 .xm-item.t-1 { --tier: #b07cff; }
 .xm-item.t-2 { --tier: #f5c542; }
 .xm-item.t-3 { --tier: #6fb6ff; }
-.xm-item:is(.t-1, .t-2, .t-3) { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tier) 50%, transparent); }
-.xm-item:is(.t-1, .t-2, .t-3):not(:disabled) { box-shadow: inset 3px 0 0 var(--k), inset 0 0 0 1px color-mix(in srgb, var(--tier) 50%, transparent); }
+.xm-item:is(.t-1, .t-2, .t-3) { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tier) 38%, transparent); }
 .xm-item:is(.t-1, .t-2, .t-3)::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-    background: linear-gradient(110deg, color-mix(in srgb, var(--tier) 16%, transparent), transparent 60%); }
+    background: linear-gradient(110deg, color-mix(in srgb, var(--tier) 8%, transparent), transparent 60%); }
 .xm-item:is(.t-1, .t-2, .t-3) .xm-item-icon { background: color-mix(in srgb, var(--tier) 20%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tier) 45%, transparent); }
-.xm-item:is(.t-1, .t-2, .t-3) .xm-item-level { color: var(--tier); }
-.xm-item:is(.t-1, .t-2, .t-3) .xm-item-tier i::before { background: var(--tier); }
 
 /* Northern lights by tier */
 .xm-scene[data-aurora-tier="1"] .xm-aurora { filter: blur(10px) hue-rotate(60deg); }
@@ -818,17 +805,18 @@ html[data-theme="light"] .xm-mountains { opacity: 0.35; }
     box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5); color: #dbe6fa; font-size: 0.8rem; line-height: 1.4; pointer-events: none; clip-path: var(--cut-s, none); }
 .xm-tip[hidden] { display: none; }
 .xm-tip h4 { margin: 0 0 6px; color: #fff; font-family: var(--ar-display); font-size: 0.9rem; letter-spacing: 0.04em; text-transform: uppercase; }
-.xm-tip h4 em { margin-left: 6px; font-style: normal; font-size: 0.72rem; color: var(--k, #9fe7ff); }
+.xm-tip h4 em { margin-left: 6px; font-style: normal; font-size: 0.72rem; color: var(--tier, #9fe7ff); }
 .xm-tip dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin: 0; }
 .xm-tip dt { color: #8ea3c8; }
 .xm-tip dd { margin: 0; text-align: right; color: #fff; font-family: var(--ar-display); font-weight: 700; font-variant-numeric: tabular-nums; }
-.xm-tip dd.is-up { color: #7fe0a8; }
+.xm-tip dd.is-up { color: #7fe0a8; white-space: pre-line; }
 .xm-tip p { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.1); color: #c9d6ee; }
-.xm-tip p.is-tier { color: #f5c542; }
 .xm-tip p b { color: #7fe0a8; font-family: var(--ar-display); }
 html[data-theme="light"] .xm-tip { background: #f7f9fd; border-color: #b9c9e4; color: #2a3550; }
 html[data-theme="light"] .xm-tip h4, html[data-theme="light"] .xm-tip dd { color: #111a33; }
 html[data-theme="light"] .xm-tip dt, html[data-theme="light"] .xm-tip p { color: #4a5a7a; }
+html[data-theme="light"] .xm-tip em { color: color-mix(in srgb, var(--tier-dark) 75%, #000); }
+html[data-theme="light"] .xm-tip p b { color: #1f7a45; }
 /* The countdown keeps its width while the seconds change (the switches next to it no longer move every second) */
 .xm-timer strong { display: inline-block; min-width: 8.5em; font-variant-numeric: tabular-nums; text-align: left; }
 /* Figures with digits of the same width: the counters no longer shake while they count */
@@ -973,7 +961,7 @@ html[data-theme="light"] .xm-chat-body { color: var(--ar-fg); }
 /* Upgrade that can be bought: its pulse is a tinted layer fading in and out, not an animated background */
 .xm-item:not(:disabled) { animation: none; }
 .xm-item:not(:disabled)::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0;
-    background: color-mix(in srgb, var(--k) 10%, transparent); animation: xm-ready2 2.4s ease-in-out infinite; }
+    background: rgba(95, 213, 141, 0.07); animation: xm-ready2 2.4s ease-in-out infinite; }
 @keyframes xm-ready2 { 50% { opacity: 1; } }
 /* Lights of the garland: they blink with their opacity only */
 @keyframes xm-blink { 50% { opacity: 0.35; } }
@@ -1202,7 +1190,6 @@ html[data-theme="light"] .xm-chat-body { color: var(--ar-fg); }
     .xm-head .xm-audio { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; margin: 0; }
     .xm-head .xm-sound { min-width: 0; text-align: left; }
     .xm-head .xm-sub { display: none; }
-    .xm-item-tier small { font-size: 0.7rem; }
     .xm-goal-head { flex-wrap: wrap; gap: 4px 10px; }
     .xm-goal-head span { white-space: nowrap; }
     /* Under 16px, an iPhone zooms the page when the field is touched */
@@ -1232,13 +1219,21 @@ html[data-theme="light"] .xm-chat-body { color: var(--ar-fg); }
 }
 
 /* ================================================================ v16: the shop does not move from x1 to x10 or Max */
-/* One line for the gain, room kept for the price and for the level: the height of a card never depends on the amount */
-.xm-item:not(.is-once) .xm-item-what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.xm-item:not(.is-once) .xm-item-side { min-width: 86px; white-space: nowrap; }
-.xm-item:not(.is-once) .xm-item-level { letter-spacing: 0; }
+/* Three lines, the same for every upgrade: its name and tier, what it makes in all with the price, what the next level
+   adds with the level. The height never depends on the amounts */
+.xm-item:not(.is-once):not([hidden]) { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; align-content: center; min-height: 81px; white-space: nowrap; }
+.xm-item:not(.is-once) :is(.xm-item-text, .xm-item-side) { display: contents; }
+.xm-item:not(.is-once) .xm-item-icon { grid-area: 1 / 1 / 4 / 2; }
+.xm-item:not(.is-once) .xm-item-name { grid-area: 1 / 2 / 2 / 4; display: flex; align-items: baseline; gap: 7px; min-width: 0; }
+.xm-item-name > span { overflow: hidden; text-overflow: ellipsis; }
+.xm-item-name em { flex-shrink: 0; color: var(--tier, #ff8ad8); font-family: var(--ar-display); font-size: 0.66rem; font-style: normal; letter-spacing: 0.06em; text-transform: uppercase; }
+.xm-item-total { grid-area: 2 / 2; overflow: hidden; text-overflow: ellipsis; font-size: 0.78rem; }
+.xm-item:not(.is-once) .xm-item-what { grid-area: 3 / 2; overflow: hidden; text-overflow: ellipsis; }
+.xm-item:not(.is-once) .xm-item-cost { grid-area: 2 / 3; justify-self: end; }
+.xm-item:not(.is-once) .xm-item-level { grid-area: 3 / 3; justify-self: end; letter-spacing: 0; }
 .xm-item:not(.is-once) .xm-item-level:empty::before { content: "\00a0"; }
-/* Very small screen: two lines, always */
-@media (max-width: 380px) { .xm-item:not(.is-once) .xm-item-what { min-height: 2.9em; line-height: 1.45; white-space: normal; } }
+@media (max-width: 380px) { .xm-item:not(.is-once) { column-gap: 9px; } .xm-item:not(.is-once) .xm-item-name { gap: 5px; font-size: 0.86rem; } .xm-item-name em { font-size: 0.6rem; letter-spacing: 0.02em; } .xm-item-total, .xm-item:not(.is-once) .xm-item-what { font-size: 0.74rem; } }
+html[data-theme="light"] .xm-item-name em { color: color-mix(in srgb, var(--tier, #ff8ad8) 60%, #000); }
 
 /* ================================================================ v17: duos, the sentence has the whole width */
 /* The two pictures, with the name and the state beside them; the sentence under them */
@@ -1296,6 +1291,7 @@ html[data-theme="light"] .xm-chat-body { color: var(--ar-fg); }
 .xm-item.is-halo, .xm-item.is-halo:not(:disabled) { box-shadow: inset 0 0 0 2px #ffd23f, inset 0 0 22px rgba(255, 210, 63, 0.55); }
 .xm-item.is-halo .xm-item-icon { background: #ffd23f; color: #2a1d05; box-shadow: 0 0 14px 3px rgba(255, 210, 63, 0.85); animation: xm-halo 1.4s ease-in-out infinite; }
 .xm-item.is-halo .xm-item-name { color: #ffe08a; }
+html[data-theme="light"] .xm-item.is-halo .xm-item-name { color: #7a5600; }
 .xm-item.is-halo::after, .xm-item.is-halo:not(:disabled)::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 1; box-shadow: none; background: linear-gradient(105deg, transparent 35%, rgba(255, 240, 180, 0.5) 50%, transparent 65%); animation: xm-halo-shine 1.8s linear infinite; }
 @keyframes xm-halo-shine { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 @keyframes xm-halo { 50% { opacity: 0.6; } }

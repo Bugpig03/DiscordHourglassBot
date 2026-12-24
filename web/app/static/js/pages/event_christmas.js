@@ -555,29 +555,27 @@
         }).observe(shopList);
     }
     const parts = items.map(item => ({ cost: item.querySelector('[data-cost]'), level: item.querySelector('[data-level]'), once: item.classList.contains('is-once'),
-        what: item.querySelector('.xm-item-what') }));
+        what: item.querySelector('.xm-item-what'), total: item.querySelector('.xm-item-total') }));
     // What the next purchase really adds (its levels, the tier growth and the multipliers owned), instead of the base value
     function gainText(key, kind, levels, n, base) {
         const next = ratesOf({ ...levels, [key]: (levels[key] || 0) + n });
         const click = kind === 'click' || kind === 'click_rate';
         const gain = click ? next.click - base.click : next.second - base.second;
         const shown = gain >= 10 ? big(gain) : fmtRate.format(gain);
-        if (kind === 'click_rate') return rateText(upgOf(key).value * n, gain);
-        if (click) return gain < 2 ? T('+{n} flocon par clic', '+{n} snowflake per click', { n: shown }) : T('+{n} flocons par clic', '+{n} snowflakes per click', { n: shown });
-        return gain < 2 ? T('+{n} flocon/s', '+{n} snowflake/s', { n: shown }) : T('+{n} flocons/s', '+{n} snowflakes/s', { n: shown });
+        if (kind === 'click_rate') return T('+{n} par clic', '+{n} per click', { n: fmtPercent.format(upgOf(key).value * n) });
+        return click ? T('+{n} par clic', '+{n} per click', { n: shown }) : T('+{n} /s', '+{n} /s', { n: shown });
     }
-    // At its highest level there is no next purchase: what it makes in all, as in its tooltip ("Makes now")
-    function maxText(key, kind, levels, base) {
+    // What the upgrade makes in all, as in its tooltip ("Makes now")
+    function totalText(key, kind, levels, base) {
+        if (!levels[key]) return T('Pas encore achetée', 'Not bought yet');
+        if (kind === 'click_rate') return T('+{n} par clic', '+{n} per click', { n: fmtPercent.format(upgOf(key).value * levels[key]) }).replace('+', '');
         const without = ratesOf({ ...levels, [key]: 0 });
-        const click = base.click - without.click, second = base.second - without.second;
-        const shown = n => (n >= 10 ? big(n) : fmtRate.format(n));
-        if (kind === 'click_rate') return rateText(upgOf(key).value * levels[key], click);
-        // The same words as gainText, without the "+": a total, short enough for its line
-        return (kind === 'click' ? T('+{n} flocons par clic', '+{n} snowflakes per click', { n: shown(click) })
-            : T('+{n} flocons/s', '+{n} snowflakes/s', { n: shown(second) })).replace('+', '');
+        const total = kind === 'click' ? base.click - without.click : base.second - without.second;
+        const shown = total >= 10 ? big(total) : fmtRate.format(total);
+        const text = kind === 'click' ? (total < 2 ? T('+{n} flocon par clic', '+{n} snowflake per click', { n: shown }) : T('+{n} flocons par clic', '+{n} snowflakes per click', { n: shown }))
+            : total < 2 ? T('+{n} flocon/s', '+{n} snowflake/s', { n: shown }) : T('+{n} flocons/s', '+{n} snowflakes/s', { n: shown });
+        return text.replace('+', '');  // a total, not a gain
     }
-    // Santa's gloves: their % first, then what it makes in snowflakes
-    const rateText = (part, flakes) => T('+{n} par clic', '+{n} per click', { n: fmtPercent.format(part) }) + ' (' + (flakes >= 10 ? big(Number(flakes.toPrecision(3))) : fmtRate.format(flakes)) + ')';  // three digits: it fits on its line
     // Buy one level, ten (all must be affordable), or as many as the snowflakes pay for
     const GROWTH = parseFloat(root.dataset.growth) || 1.14;
     const MAX_LEVEL = parseInt(root.dataset.maxLevel, 10) || 100;
@@ -641,8 +639,11 @@
             const level = game.levels[key] || 0;
             const part = parts[index];
             const want = plan(key, level, price, now.flakes, part.once);
-            if (!part.once && price != null && want.n) setText(part.what, gainText(key, item.dataset.kind, game.levels, want.n, base));
-            else if (!part.once && price == null) setText(part.what, maxText(key, item.dataset.kind, game.levels, base));
+            if (!part.once) {
+                setText(part.total, totalText(key, item.dataset.kind, game.levels, base));
+                if (price == null) setText(part.what, T('Niveau max', 'Max level'));
+                else if (want.n) setText(part.what, gainText(key, item.dataset.kind, game.levels, want.n, base));
+            }
             if (price == null) setNum(part.cost, part.once ? T('Acquis', 'Owned') : T('Max', 'Max'), 0);
             else setNum(part.cost, big(want.price), want.price);
             const open = needMet(key);
@@ -791,7 +792,7 @@
         const width = Math.max(...rows.map(r => r.length));
         return sprite(rows, size / Math.max(width, rows.length), key, level);
     }
-    // Shop icons follow the tier of their upgrade; a line shows the tier and the way to the next one
+    // Shop icons follow the tier of their upgrade, told beside its name
     function drawShopIcons() {
         document.querySelectorAll('.xm-item').forEach(item => {
             const key = item.dataset.key;
@@ -803,11 +804,8 @@
                 item.dataset.tierDrawn = String(tier);
                 item.className = item.className.replace(/\bt-\d\b/g, '').trim() + (tier ? ' t-' + tier : '');
             }
-            const line = item.querySelector('[data-tier]');
-            if (!line || item.classList.contains('is-once')) return;
-            const next = tierLevels(key).find(t => level < t);
-            line.innerHTML = (tier ? `<em>${HG.esc(TIERS[tier].name)}</em>` : '')
-                + (next ? `<i style="--p:${Math.round(level / next * 100)}%"></i><small>${level}/${next}</small>` : `<small>${T('Niveau max', 'Max level')}</small>`);
+            const name = item.querySelector('[data-tier]');
+            if (name) name.textContent = tier ? TIERS[tier].name : '';
         });
     }
 
@@ -2809,6 +2807,9 @@
         const minutes = Math.round(seconds / 60), h = Math.floor(minutes / 60), m = minutes % 60;
         return h >= 48 ? T('{n} j', '{n} d', { n: Math.round(h / 24) }) : T('{h} h {m} min', '{h} h {m} min', { h, m });
     }
+    // The color of a tier in a tooltip: the same for every upgrade (darker on the light theme)
+    const tierInk = tier => `--tier:${TIERS[tier].main};--tier-dark:${TIERS[tier].dark}`;
+    const wholePercent = new Intl.NumberFormat(HG.locale, { style: 'percent', maximumFractionDigits: 0 });
     function tipHtml(item) {
         if (item.dataset.info) return `<p class="is-info">${HG.esc(item.dataset.info)}</p>`;
         const key = item.dataset.key, u = VALUE[key];
@@ -2837,7 +2838,8 @@
         const now = ratesOf(levels), without = ratesOf({ ...levels, [key]: 0 });
         const tier = tierOf(level, key);
         const rows = [];
-        const rateLong = (n, flakes) => T('{p} par clic ({n} flocons)', '{p} per click ({n} snowflakes)', { p: fmtPercent.format(u.value * n), n: amount(flakes) })
+        let share = null;
+        const rateLong = (n, flakes, plus = '') => T('{p} par clic ({n} flocons)', '{p} per click ({n} snowflakes)', { p: plus + fmtPercent.format(u.value * n), n: amount(flakes) })
             .replace(/\(.*\)/, x => x.replace(/ /g, '\u00a0'));  // the snowflakes stay on one line
         const clicky = u.kind === 'click' || u.kind === 'click_mult' || u.kind === 'click_share' || u.kind === 'click_rate';
         // What it makes now
@@ -2845,13 +2847,14 @@
             rows.push([T('Maintenant', 'Now'), T('Pas encore achetée', 'Not bought yet')]);
         } else if (clicky) {
             const part = now.click - without.click;
-            rows.push([T('Rapporte maintenant', 'Makes now'), u.kind === 'click_rate' ? rateLong(level, part) : T('+{n} par clic', '+{n} per click', { n: amount(part) })]);
+            share = [T('Part de tes clics', 'Share of your clicks'), now.click ? part / now.click : 0];
+            rows.push([T('Rapporte maintenant', 'Makes now'), u.kind === 'click_rate' ? rateLong(level, part) : T('+{n} par clic', '+{n} per click', { n: amount(part) }).replace('+', '')]);
         } else {
             const part = now.second - without.second;
-            const pct = now.second ? Math.round(part / now.second * 100) : 0;
+            share = [T('Part de ta production', 'Share of your production'), now.second ? part / now.second : 0];
             rows.push([T('Rapporte maintenant', 'Makes now'), T('{n} /s', '{n} /s', { n: amount(part) })]);
-            rows.push([T('Part de ta production', 'Share of your production'), pct + ' %']);
         }
+        if (share) rows.push([share[0], (share[1] > 0 && share[1] < 0.01 ? '< ' : '') + wholePercent.format(share[1] > 0 ? Math.max(0.01, share[1]) : 0)]);
         // What the next purchase adds
         const price = game.costs[key];
         let notes = '';
@@ -2860,25 +2863,24 @@
             const next = level + want.n;
             const after = ratesOf({ ...levels, [key]: next });
             const plusSecond = after.second - now.second, plusClick = after.click - now.click;
-            // Santa's gloves: the whole of what they make after the purchase, to compare with the line above
-            rows.push([once ? T('Si tu l’achètes', 'If you buy it') : u.kind === 'click_rate' ? T('Au niveau {n}', 'At level {n}', { n: next }) : (want.n > 1 ? T('Niveaux {a} → {b}', 'Levels {a} → {b}', { a: level, b: next }) : T('Niveau suivant', 'Next level')),
-                u.kind === 'click_rate' ? rateLong(next, after.click - without.click) : [plusSecond > 0 ? T('+{n} /s', '+{n} /s', { n: amount(plusSecond) }) : '', plusClick > 0.001 && !u.rated ? T('+{n} par clic', '+{n} per click', { n: amount(plusClick) }) : ''].filter(Boolean).join(' · ') || '–', true]);
+            // Always what the purchase adds, for every upgrade
+            rows.push([once ? T('Si tu l’achètes', 'If you buy it') : (want.n > 1 ? T('Niveaux {a} → {b}', 'Levels {a} → {b}', { a: level, b: next }) : T('Niveau suivant', 'Next level')),
+                u.kind === 'click_rate' ? rateLong(want.n, plusClick, '+') : [plusSecond > 0 ? T('+{n} /s', '+{n} /s', { n: amount(plusSecond) }) : '', plusClick >= 0.05 && !u.rated ? T('+{n} par clic', '+{n} per click', { n: amount(plusClick) }) : ''].filter(Boolean).map(x => x.replace(/ /g, '\u00a0')).join('\n') || '–', true]);  // one line each
             if (plusSecond > 0) rows.push([T('Rentabilisé en', 'Pays for itself in'), duration(want.price / plusSecond)]);
-            if (!once && tierOf(next, key) > tier) {
-                notes += `<p class="is-tier">${HG.esc(T('Palier {name} atteint : nouveau look dans le village !', '{name} tier reached: a new look in the village!', { name: TIERS[tierOf(next, key)].name }))}</p>`;
-            }
         } else {
-            rows.push([T('Achat', 'Purchase'), once ? T('Acquis', 'Owned') : T('Niveau maximum', 'Max level')]);
+            rows.push(once ? [T('Achat', 'Purchase'), T('Acquis', 'Owned')] : [T('Niveau suivant', 'Next level'), T('Niveau maximum', 'Max level')]);
         }
         if (u.kind === 'click_rate') {
             const text = T('Chaque niveau ajoute à tes clics {p} de la production par seconde du Sablier céleste. Les clics de l’ours en profitent aussi.', 'Each level adds {p} of the Celestial hourglass’s production per second to your clicks. The bear’s clicks get it too.', { p: '|' });
             notes += `<p>${HG.esc(text).replace('|', `<b>${HG.esc(fmtPercent.format(u.value))}</b>`)}</p>`;
+        } else if (price == null) {
+            // no level left: how a level grows says nothing any more
         } else if (u.step) {
             notes += `<p>${HG.esc(T('Chaque niveau rapporte {n} % de plus que le précédent.', 'Each level makes {n}% more than the one before.', { n: Math.round((u.step - 1) * 100) }))}</p>`;
         } else if (!once) {
             notes += `<p>${HG.esc(T('Chaque niveau augmente aussi sa production de 2,8 %.', 'Each level also raises its output by 2.8%.'))}</p>`;
         }
-        const tierName = tier ? `<em>${HG.esc(TIERS[tier].name)}</em>` : '';
+        const tierName = tier ? `<em style="${tierInk(tier)}">${HG.esc(TIERS[tier].name)}</em>` : '';
         return `<h4>${HG.esc(u.name)}${tierName}</h4><dl>`
             + rows.map(([a, b, up]) => `<dt>${HG.esc(a)}</dt><dd${up ? ' class="is-up"' : ''}>${HG.esc(b)}</dd>`).join('') + `</dl>${notes}`;
     }
@@ -2895,7 +2897,6 @@
     }
     function tipShow(item) {
         tipItem = item;
-        tip.style.setProperty('--k', getComputedStyle(item).getPropertyValue('--k'));
         tip.innerHTML = tipHtml(item);
         tip.hidden = false;
         tipPlace();

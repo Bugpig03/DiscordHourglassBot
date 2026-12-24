@@ -115,9 +115,14 @@
                 <button type="button" class="xm-item {% if u.once %}is-once{% endif %}" data-key="{{ u.key }}" data-kind="{{ u.kind }}" data-tab="{{ 'bonus' if u.once else 'levels' }}" {% if u.once %}hidden{% endif %} disabled>
                     <span class="xm-item-icon">{{ pixel_icon(u.icon, 20) }}</span>
                     <span class="xm-item-text">
+                        {% if u.once %}
                         <span class="xm-item-name">{{ u.name }}</span>
                         <span class="xm-item-what">{{ u.what }}</span>
-                        {% if not u.once %}<span class="xm-item-tier" data-tier></span>{% endif %}
+                        {% else %}
+                        <span class="xm-item-name"><span>{{ u.name }}</span><em data-tier></em></span>
+                        <span class="xm-item-total">&nbsp;</span>
+                        <span class="xm-item-what">{{ u.what }}</span>
+                        {% endif %}
                     </span>
                     {% if not u.once %}<span class="xm-lock" aria-hidden="true"><i></i><i></i><b></b></span>{% endif %}
                     <span class="xm-item-side">
