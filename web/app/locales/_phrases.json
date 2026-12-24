@@ -9570,5 +9570,49 @@
  "p2808": [
   "Bisou du Père Noël (25 décembre 2026)",
   "Santa’s kiss (25 December 2026)"
+ ],
+ "p2809": [
+  "en attente des premières mesures",
+  "waiting for the first figures"
+ ],
+ "p2810": [
+  "Sur mobile",
+  "On mobile"
+ ],
+ "p2812": [
+  "Chaque joueur compte une fois, pour l’appareil où il joue le plus. En temps de jeu, le mobile fait {n}. Mesuré depuis le 24 décembre.",
+  "Each player counts once, for the device they play on the most. In play time, mobile is {n}. Measured since December 24."
+ ],
+ "p2814": [
+  "Joueurs qui l’avaient activé à leur dernière visite. Mesuré depuis le 24 décembre.",
+  "Players who had it on at their last visit. Measured since December 24."
+ ],
+ "p2815": [
+  "Mobile et PC",
+  "Mobile and PC"
+ ],
+ "p2816": [
+  "Mobile",
+  "Mobile"
+ ],
+ "p2817": [
+  "Appareil",
+  "Device"
+ ],
+ "p2818": [
+  "mode patate activé",
+  "potato mode on"
+ ],
+ "p2819": [
+  "mode patate coupé",
+  "potato mode off"
+ ],
+ "p2820": [
+  "{n} sur PC (joueurs mesurés : {m})",
+  "{n} on PC (players measured: {m})"
+ ],
+ "p2821": [
+  "{n} sur {m}, dont {k} sur mobile",
+  "{n} of {m}, {k} on mobile"
  ]
 }

@@ -105,6 +105,11 @@ def _daily_salt(day) -> str:
     return salt
 
 
+def on_mobile() -> bool:
+    """The request comes from a phone or a tablet."""
+    return bool(re.search(r"Mobi|Android|iPhone|iPad", request.headers.get("User-Agent", "")))
+
+
 def visitor_hash(day=None) -> str:
     day = day or _today()
     raw = f"{_daily_salt(day)}|{_client_ip()}|{request.headers.get('User-Agent', '')}"
@@ -152,8 +157,7 @@ def record_response(response) -> None:
         return
     day = _today()
     page_key = PAGE_KEYS.get(request.endpoint, "other")
-    ua = request.headers.get("User-Agent", "")
-    is_mobile = bool(re.search(r"Mobi|Android|iPhone|iPad", ua))
+    is_mobile = on_mobile()
     lang = current_lang()
     try:
         vhash = visitor_hash(day)

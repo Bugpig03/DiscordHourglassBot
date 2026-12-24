@@ -70,6 +70,9 @@ TREE_GIFTS = ("more_gifts", "more_golden", "longer_golden", "santa", "kiss")
 TREE_MORE = 1.5
 TREE_KEY = "tree"  # gifts opened by the member, kept with the upgrade levels like RARE_EMOJI
 TREE_EMOJI = ("santa", "kiss")  # kept the same way, under the name of their gift
+# How the member plays, for the figures of the admin page only: seconds played on each kind of device, and potato mode
+# as it was last time (1 / 0). Kept the same way
+ON_MOBILE, ON_PC, POTATO = "on_mobile", "on_pc", "potato"
 RARE_EMOJI = "rare_deer"  # kept with the upgrade levels of the member (1: found); the rules of the game ignore it
 
 # Secret duos: two upgrades at these levels unlock an effect and a chat emoji. The shop only tells what the member
@@ -451,8 +454,10 @@ def _load(user_id: int, now: datetime, lock: bool) -> dict:
     seconds = (until - since).total_seconds()
     game["elapsed"] = min(CLICK_BUDGET_SECONDS, max(0.0, seconds))
     starry = dancing = haloed = 0.0  # seconds spent under the stars, during the ice ball and a halo: only with the page open
+    game["played"] = 0.0  # seconds with the page open since the last visit
     if 0 < (until - game["last_tick"]).total_seconds() <= PLAY_GAP_SECONDS:
-        game["play_seconds"] += (until - game["last_tick"]).total_seconds()
+        game["played"] = (until - game["last_tick"]).total_seconds()
+        game["play_seconds"] += game["played"]
         if "duo_stardust" in duos_found(upgrades):
             first, last = star_window(since)
             starry = max(0.0, (min(until, last) - max(since, first)).total_seconds())
@@ -632,8 +637,9 @@ def state(user_id: int) -> dict:
     return _view(game, now)
 
 
-def sync(user_id: int, clicks: int) -> dict:
-    """Clicks made since the last sync, within the click budget; returns the game."""
+def sync(user_id: int, clicks: int, mobile: bool | None = None, potato: bool | None = None) -> dict:
+    """Clicks made since the last sync, within the click budget; returns the game. mobile, potato: how the page is
+    played (None: not told)."""
     now = utc_now()
     if status(now) != "open":
         return state(user_id)
@@ -660,6 +666,11 @@ def sync(user_id: int, clicks: int) -> dict:
         game["click_budget_at"] = now - timedelta(seconds=(available - accepted) / MAX_CLICKS_PER_SECOND)
         if not click_room(game, now):
             game["click_budget_at"] = now  # what a bonus left unused is not kept
+        if mobile is not None:
+            device = ON_MOBILE if mobile else ON_PC
+            game["upgrades"][device] = round(game["upgrades"].get(device, 0) + game["played"], 1)
+        if potato is not None:
+            game["upgrades"][POTATO] = int(potato)
         _save(user_id, game)
     view = _view(game, now)
     view["accepted"] = accepted

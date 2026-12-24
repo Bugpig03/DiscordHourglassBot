@@ -6,6 +6,7 @@ from flask import Blueprint, jsonify, redirect, render_template, request
 
 from app.auth import get_current_user
 from app.admin.access import is_admin
+from app.admin.audience import on_mobile
 from app.events import chat
 from app.events import christmas as game
 from app.events.badges import badge_icon
@@ -143,7 +144,8 @@ def christmas_sync():
     except (TypeError, ValueError):
         clicks = 0
     user_id = _member()
-    view = game.sync(user_id, clicks)
+    potato = body.get("potato")
+    view = game.sync(user_id, clicks, on_mobile(), potato if isinstance(potato, bool) else None)
     view["place"], view["players"] = game.rank_of(user_id)
     return jsonify(_play(view))
 

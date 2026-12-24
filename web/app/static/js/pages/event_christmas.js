@@ -1157,7 +1157,7 @@
     function sendClicks() {
         const clicks = pending;
         pending = 0;
-        return post('/sablier-enneige/sync', { clicks }).then(data => {
+        return post('/sablier-enneige/sync', { clicks, potato: lite }).then(data => {
             if (!data || data.flakes == null) throw new Error('sync');
             return { data, clicks };
         }).catch(error => { pending += clicks; throw error; });

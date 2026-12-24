@@ -64,6 +64,22 @@
         });
     }
 
+    // Phone or computer, and potato mode, among the players seen since it is measured
+    const percent = (n, all) => (all ? `${HG.fmt(n / all * 100)} %` : '—');
+    function setupStats(players) {
+        const known = players.filter(p => p.device), phones = known.filter(p => p.device === 'mobile');
+        const told = players.filter(p => p.potato !== null), potato = told.filter(p => p.potato);
+        const phoneTime = known.reduce((n, p) => n + p.on_mobile, 0), time = phoneTime + known.reduce((n, p) => n + p.on_pc, 0);
+        const waiting = T('en attente des premières mesures', 'waiting for the first figures');
+        return [
+            [T('Sur mobile', 'On mobile'), percent(phones.length, known.length), known.length ? T('{n} sur PC (joueurs mesurés : {m})', '{n} on PC (players measured: {m})', { n: percent(known.length - phones.length, known.length), m: HG.fmt(known.length) }) : waiting, '',
+                T('Chaque joueur compte une fois, pour l’appareil où il joue le plus. En temps de jeu, le mobile fait {n}. Mesuré depuis le 24 décembre.', 'Each player counts once, for the device they play on the most. In play time, mobile is {n}. Measured since December 24.', { n: percent(phoneTime, time) })],
+            [T('Mode patate', 'Potato mode'), percent(potato.length, told.length), told.length ? T('{n} sur {m}, dont {k} sur mobile', '{n} of {m}, {k} on mobile', { n: HG.fmt(potato.length), m: HG.fmt(told.length), k: HG.fmt(potato.filter(p => p.device === 'mobile').length) }) : waiting, '',
+                T('Joueurs qui l’avaient activé à leur dernière visite. Mesuré depuis le 24 décembre.', 'Players who had it on at their last visit. Measured since December 24.')],
+        ];
+    }
+    const deviceText = p => (!p.device ? '—' : p.on_mobile && p.on_pc ? T('Mobile et PC', 'Mobile and PC') : p.device === 'mobile' ? T('Mobile', 'Mobile') : 'PC');
+
     function drawStats() {
         const sum = key => game.players.reduce((n, p) => n + p[key], 0);
         const g = game.goal, players = game.players, play = sum('play'), clicks = sum('clicks');
@@ -84,6 +100,7 @@
             [T('Clics à la main', 'Clicks by hand'), HG.fmt(clicks), T('{n} par joueur en moyenne', '{n} per player on average', { n: HG.fmt(clicks / Math.max(1, players.length)) })],
             [T('Temps de jeu', 'Play time'), span(play), T('{t} par joueur en moyenne', '{t} per player on average', { t: span(play / Math.max(1, players.length)) }), '',
                 T('Temps passé avec la page du jeu affichée, compté depuis le 21 décembre au matin.', 'Time spent with the game page shown, counted since the morning of December 21.')],
+            ...setupStats(players),
             [T('Messages du chat', 'Chat messages'), HG.fmt(game.messages), T('{n} sur 24 h', '{n} in 24 h', { n: HG.fmt(game.messages_day) })],
         ]);
     }
@@ -140,6 +157,7 @@
             [T('Temps de jeu', 'Play time'), span(p.play), seenText(p)],
             [T('Gain sur 24 h', 'Gain in 24 h'), big(p.day), ''],
             [T('Messages du chat', 'Chat messages'), HG.fmt(p.messages), ''],
+            [T('Appareil', 'Device'), deviceText(p), p.potato === null ? '' : p.potato ? T('mode patate activé', 'potato mode on') : T('mode patate coupé', 'potato mode off')],
         ]);
         curves('gamePlayerChart', [{ name: p.name, color: ACCENT, values: p.series.rate }], perSecond);
         const labels = [T('Amélioration', 'Upgrade'), T('Niveau', 'Level'), T('Dépensé', 'Spent'), T('Part', 'Share'), T('Prochain niveau', 'Next level'), T('Rentabilisé en', 'Pays for itself in')];

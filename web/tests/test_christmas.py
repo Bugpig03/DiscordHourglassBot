@@ -506,6 +506,43 @@ class Christmas(unittest.TestCase):
         self.assertEqual(last, end())
         db.execute_sql("DELETE FROM event_snapshots")
 
+    def test_admin_setup(self):
+        """Phone or computer and potato mode: told by the page, counted by the server, no effect on the game."""
+        from app.admin.game import compute_game
+        from app.database import db
+        from app.events import christmas as game
+
+        phone = {"User-Agent": "Mozilla/5.0 (Linux; Android 14) Mobile Safari/537.36"}
+        pc = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
+        client = self.app.test_client()
+        login(client, MEMBER_ID)
+        client.get("/sablier-enneige")
+        with client.session_transaction() as session:
+            token = session["csrf_token"]
+        game.state(MEMBER_ID)
+        db.execute_sql("UPDATE event_players SET upgrades = '{\"snowman\": 2}' WHERE user_id = %s", (MEMBER_ID,))
+
+        def play(headers, seconds, **body):
+            db.execute_sql("UPDATE event_players SET last_tick = (NOW() AT TIME ZONE 'UTC') - INTERVAL '%s seconds' WHERE user_id = %s", (seconds, MEMBER_ID))
+            answer = client.post("/sablier-enneige/sync", json={"clicks": 1, **body}, headers={"X-CSRF-Token": token, **headers})
+            self.assertEqual(answer.status_code, 200)
+
+        def setup():
+            with self.app.test_request_context():
+                player = next(p for p in compute_game("fr")["players"] if p["id"] == str(MEMBER_ID))
+            return player["device"], round(player["on_mobile"]), round(player["on_pc"]), player["potato"], player["levels"]
+
+        game.sync(MEMBER_ID, 1)
+        self.assertEqual(setup(), (None, 0, 0, None, {"snowman": 2}))
+        play(pc, 5000)  # a page still open from before: no potato mode told, a long absence is not play time
+        self.assertEqual(setup(), ("pc", 0, 0, None, {"snowman": 2}))
+        play(phone, 30, potato=True)
+        self.assertEqual(setup(), ("mobile", 30, 0, True, {"snowman": 2}))
+        play(pc, 40, potato=False)
+        play(pc, 10, potato="yes")  # nonsense is ignored
+        self.assertEqual(setup(), ("pc", 30, 50, False, {"snowman": 2}))
+        self.assertEqual(game.rates({"snowman": 2, "on_mobile": 30, "on_pc": 50, "potato": 1}), game.rates({"snowman": 2}))
+
     def test_admin_figures(self):
         """Admin section of the game: live totals, gains and clicks read from the snapshots, levels and duos; reading
         it changes nothing."""

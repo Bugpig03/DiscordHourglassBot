@@ -115,6 +115,7 @@ def _players(now: datetime, live: bool) -> list[dict]:
             "rank": int(place), "total": score, "rate": float(rate) if live else 0.0, "flakes": max(0.0, float(flakes)),
             # None before the first snapshot; a player who was not there yet made everything since
             "hour": score - hour.get(user_id, 0.0) if hour else None, "day": score - day.get(user_id, 0.0) if day else None,
+            **_setup(levels),
             "clicks": int(clicks), "play": float(play), "messages": int(messages),
             "seen": _iso(seen), "joined": _iso(joined),
             "online": bool(live and seen >= now - timedelta(seconds=game.ONLINE_SECONDS)),
@@ -122,6 +123,15 @@ def _players(now: datetime, live: bool) -> list[dict]:
             "duos": [d[0] for d in game.DUOS if d[0] in game.duos_found(levels)],
         })
     return out
+
+
+def _setup(levels: dict) -> dict:
+    """How the member plays: the device they play on the most (None: not seen since it is measured), the seconds on
+    each, and potato mode (None: not told yet)."""
+    mobile, pc = levels.get(game.ON_MOBILE), levels.get(game.ON_PC)
+    device = None if mobile is None and pc is None else "mobile" if pc is None or (mobile or 0) > pc else "pc"
+    return {"device": device, "on_mobile": float(mobile or 0), "on_pc": float(pc or 0),
+            "potato": bool(levels[game.POTATO]) if game.POTATO in levels else None}
 
 
 def _upgrades(players: list[dict], lang: str) -> list[dict]:
