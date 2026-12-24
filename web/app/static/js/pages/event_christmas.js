@@ -205,24 +205,29 @@
             goalBox.dataset.total = data.community.total;
             goalBox.dataset.rate = data.community.rate;
             goalBox.dataset.goal = data.community.goal;
-            secondStep(data.community);
+            secretSteps(data.community);
         }
         rankingList.querySelectorAll('.xm-rank-rate').forEach(el => { el.textContent = '+' + big(parseFloat(el.dataset.rate)) + '/s'; });
         rankingTick();
     }
     // Shared goal: every player's snowflakes together, counted live between two refreshes
     const goalBox = document.getElementById('xmGoal');
-    // Second step: a surprise, the server sends its texts once the first one is reached
-    function secondStep(goal) {
-        if (!goal.second || goalBox.dataset.step === '2') return;
-        const { title, info, toast: text, badge } = goal.second, tip = goalBox.querySelector('[data-info]'), card = document.getElementById('xmBadge2');
-        goalBox.dataset.step = '2';
+    // Second and third steps: a surprise, the server sends the texts of each one once the one before is reached
+    function secretSteps(goal) {
+        const steps = goal.secret || [];
+        if (!steps.length || goal.step <= Number(goalBox.dataset.step)) return;
+        const { title, info, toast: text } = steps[steps.length - 1], tip = goalBox.querySelector('[data-info]');
+        goalBox.dataset.step = goal.step;
         goalBox.querySelector('[data-goal-title]').textContent = title;
         goalBox.querySelector('[role=progressbar]').setAttribute('aria-label', title);
         tip.dataset.info = info;
         tip.setAttribute('aria-label', info);
-        card.innerHTML = `<span class="xm-badge-icon">${badge.icon}</span><span class="xm-badge-text"><strong>${HG.esc(badge.title)}</strong><small>${HG.esc(badge.text)}</small></span>`;
-        card.hidden = false;
+        document.querySelectorAll('.xm-badge[data-secret]').forEach((card, i) => {
+            if (!steps[i]) return;
+            const badge = steps[i].badge;
+            card.innerHTML = `<span class="xm-badge-icon">${badge.icon}</span><span class="xm-badge-text"><strong>${HG.esc(badge.title)}</strong><small>${HG.esc(badge.text)}</small></span>`;
+            card.hidden = false;
+        });
         if (document.getElementById('xmState')) showToast(text, '', false, 7000);
     }
     function goalTick(seconds) {
@@ -615,13 +620,15 @@
             if (!part.once && price != null && want.n) setText(part.what, gainText(key, item.dataset.kind, game.levels, want.n, base));
             if (price == null) setNum(part.cost, part.once ? T('Acquis', 'Owned') : T('Max', 'Max'), 0);
             else setNum(part.cost, big(want.price), want.price);
-            setText(part.level, part.once ? '' : ((level ? T('niv. {n}', 'lvl {n}', { n: level }) : '') + (price != null && want.n > 1 ? ' → ' + (level + want.n) : '')));
-            item.classList.toggle('is-owned', price == null);
             const open = needMet(key);
+            // An upgrade far out of reach stays wrapped in garlands until the member gets close to it (the first three are always shown)
+            const far = index > 2 && price != null && level === 0 && (upgOf(key).need ? !open : now.total < price * 0.25);
+            // The level, the one after the purchase (x10, Max), and always the highest one of the upgrade
+            setText(part.level, part.once || far ? '' : T('niv. {n}', 'lvl {n}', { n: level + (price != null && want.n > 1 ? '→' + (level + want.n) : '') + '/' + maxOf(key) }));
+            item.classList.toggle('is-owned', price == null);
             const off = price == null || !open || now.flakes < want.price;
             if (item.disabled !== off) item.disabled = off;
-            // An upgrade far out of reach stays wrapped in garlands until the member gets close to it (the first three are always shown)
-            item.classList.toggle('is-far', index > 2 && price != null && level === 0 && (upgOf(key).need ? !open : now.total < price * 0.25));
+            item.classList.toggle('is-far', far);
         });
         shopDots();
     }

@@ -9211,10 +9211,6 @@
   "Récompense",
   "Reward"
  ],
- "p2710": [
-  "un badge pour chaque joueur à {n} flocons ou plus ; celui de l’étape 2 remplace celui de l’étape 1",
-  "a badge for each player with {n} snowflakes or more; the one of step 2 replaces the one of step 1"
- ],
  "p2711": [
   "Remis",
   "Given"
@@ -9334,5 +9330,41 @@
  "p2740": [
   "jusqu’à {n}",
   "up to {n}"
+ ],
+ "p2741": [
+  "Étape 3",
+  "Step 3"
+ ],
+ "p2742": [
+  "cachée tant que la deuxième n’est pas atteinte",
+  "hidden until the second one is reached"
+ ],
+ "p2743": [
+  "un badge pour chaque joueur à {n} flocons ou plus ; le badge d’une étape remplace celui de la précédente",
+  "a badge for each player with {n} snowflakes or more; the badge of a step replaces the one before"
+ ],
+ "p2744": [
+  "Tous ensemble III Neige {y}",
+  "All together III Snow {y}"
+ ],
+ "p2745": [
+  "Le sablier enneigé : les trois étapes de l’objectif commun atteintes par tous les joueurs ({flakes} flocons récoltés).",
+  "The snowy hourglass: all three steps of the shared goal reached by all the players ({flakes} snowflakes collected)."
+ ],
+ "p2746": [
+  "Objectif commun · étape 3",
+  "Shared goal · step 3"
+ ],
+ "p2747": [
+  "Les deux premières étapes sont réussies. Si vous atteignez aussi la dernière avant la fin, le badge de chaque participant devient « {badge} ».",
+  "The first two steps are done. If you also reach the last one before the end, the badge of every participant becomes « {badge} »."
+ ],
+ "p2748": [
+  "Étape 2 atteinte ! Une troisième étape se dévoile…",
+  "Step 2 reached! A third step is revealed…"
+ ],
+ "p2749": [
+  "Si l’étape 3 est atteinte : remplace le précédent",
+  "If step 3 is reached: replaces the previous one"
  ]
 }

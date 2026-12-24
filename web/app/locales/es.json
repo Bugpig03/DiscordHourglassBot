@@ -1879,5 +1879,11 @@
  "p2621": "+21 600 000 000 copos por segundo",
  "p2622": "+158 000 000 000 copos por segundo",
  "p2623": "+1 160 000 000 000 copos por segundo",
- "p2624": "+8 500 000 000 000 copos por segundo"
+ "p2624": "+8 500 000 000 000 copos por segundo",
+ "p2744": "Todos juntos III Nieve {y}",
+ "p2745": "El reloj de arena nevado: las tres etapas del objetivo común alcanzadas por todos los jugadores ({flakes} copos recogidos).",
+ "p2746": "Objetivo común · etapa 3",
+ "p2749": "Si se alcanza la etapa 3: sustituye a la anterior",
+ "p2747": "Las dos primeras etapas están superadas. Si también alcanzáis la última antes del final, la insignia de cada participante se convierte en «{badge}».",
+ "p2748": "¡Etapa 2 alcanzada! Se revela una tercera etapa…"
 }

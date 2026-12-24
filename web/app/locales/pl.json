@@ -1879,5 +1879,11 @@
  "p2621": "+21 600 000 000 płatków na sekundę",
  "p2622": "+158 000 000 000 płatków na sekundę",
  "p2623": "+1 160 000 000 000 płatków na sekundę",
- "p2624": "+8 500 000 000 000 płatków na sekundę"
+ "p2624": "+8 500 000 000 000 płatków na sekundę",
+ "p2744": "Wszyscy razem III Śnieg {y}",
+ "p2745": "Zaśnieżona klepsydra: wszystkie trzy etapy wspólnego celu osiągnięte przez wszystkich graczy (zebrane płatki: {flakes}).",
+ "p2746": "Wspólny cel · etap 3",
+ "p2749": "Po osiągnięciu etapu 3: zastępuje poprzednią",
+ "p2747": "Dwa pierwsze etapy zaliczone. Jeśli przed końcem osiągniecie też ostatni, odznaka każdego uczestnika zmieni się w „{badge}”.",
+ "p2748": "Etap 2 osiągnięty! Odsłania się trzeci etap…"
 }

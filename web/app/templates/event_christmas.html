@@ -186,7 +186,7 @@
             <h2 class="xm-h2">{{ tr('Classement', 'Ranking') }} <small id="xmRankingCount">{{ tr('{n} joueurs', '{n} players', n=ranking.players) }}{% if ranking.online %} · {{ tr('{n} en ligne', '{n} online', n=ranking.online) }}{% endif %}</small>{{ info(tr('Classé sur le total de flocons récoltés pendant l’événement : acheter des améliorations ne fait jamais perdre de places, et le village continue de produire même page fermée.', 'Ranked on the total of snowflakes collected during the event: buying upgrades never costs places, and the village keeps producing even with the page closed.')) }}</h2>
             {% set goal = ranking.community %}
             <div class="xm-goal" id="xmGoal" data-total="{{ goal.total }}" data-rate="{{ goal.rate }}" data-goal="{{ goal.goal }}" data-step="{{ goal.step }}">
-                <div class="xm-goal-head"><span>{{ pixel_icon('snowflake', 12) }} <em data-goal-title>{{ goal.second.title if goal.second else tr('Objectif commun', 'Shared goal') }}</em>{{ info(goal.second.info if goal.second else tr('Si tous les joueurs ensemble récoltent ce total avant la fin, chacun reçoit le badge « Tous ensemble Neige {y} ».', 'If all the players together collect this total before the end, everyone gets the « All together Snow {y} » badge.', y=season)) }}</span><b data-goal-text>…</b></div>
+                <div class="xm-goal-head"><span>{{ pixel_icon('snowflake', 12) }} <em data-goal-title>{{ goal.secret[-1].title if goal.secret else tr('Objectif commun', 'Shared goal') }}</em>{{ info(goal.secret[-1].info if goal.secret else tr('Si tous les joueurs ensemble récoltent ce total avant la fin, chacun reçoit le badge « Tous ensemble Neige {y} ».', 'If all the players together collect this total before the end, everyone gets the « All together Snow {y} » badge.', y=season)) }}</span><b data-goal-text>…</b></div>
                 <div class="xm-goal-bar" role="progressbar" aria-label="{{ tr('Objectif commun', 'Shared goal') }}" aria-valuemin="0" aria-valuemax="100"><i data-goal-fill></i></div>
             </div>
             <div class="xm-rank-head"><span>{{ tr('Joueur', 'Player') }}</span>
@@ -232,10 +232,12 @@
             <div class="xm-badge-list">
                 {{ badge_card('participant', tr('Participant Neige {y}', 'Participant Snow {y}', y=season), 'platinum', tr('{n} flocons récoltés ou plus', '{n} snowflakes collected or more', n=participant_min)) }}
                 {{ badge_card('together', tr('Tous ensemble Neige {y}', 'All together Snow {y}', y=season), 'legend', tr('Si l’objectif commun est atteint', 'If the shared goal is reached')) }}
-                <div class="xm-badge rarity-mythic" id="xmBadge2"{% if not goal.second %} hidden{% endif %}>{% if goal.second %}
-                    <span class="xm-badge-icon">{{ goal.second.badge.icon | safe }}</span>
-                    <span class="xm-badge-text"><strong>{{ goal.second.badge.title }}</strong><small>{{ goal.second.badge.text }}</small></span>
+                {% for i in range(2) %}{% set step = goal.secret[i] if goal.secret | length > i else none %}
+                <div class="xm-badge rarity-mythic" data-secret{% if not step %} hidden{% endif %}>{% if step %}
+                    <span class="xm-badge-icon">{{ step.badge.icon | safe }}</span>
+                    <span class="xm-badge-text"><strong>{{ step.badge.title }}</strong><small>{{ step.badge.text }}</small></span>
                 {% endif %}</div>
+                {% endfor %}
                 {% for n, rarity, text in [(1, 'mythic', tr('1re place du classement', '1st place of the ranking')), (2, 'legend', tr('2e place', '2nd place')), (3, 'legend', tr('3e place', '3rd place')), (4, 'diamond', tr('4e place', '4th place')), (5, 'diamond', tr('5e place', '5th place'))] %}
                 {{ badge_card('top' ~ n, tr('Top {n} Neige {y}', 'Top {n} Snow {y}', n=n, y=season), rarity, text) }}
                 {% endfor %}

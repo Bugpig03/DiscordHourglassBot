@@ -311,9 +311,10 @@ def _event_pages(levels: dict, lang: str) -> list[dict]:
         "event_goal": {
             "what": tr("Les flocons récoltés par tous les joueurs ensemble.", "The snowflakes collected by all the players together.", lang),
             "stats": [[tr("Récoltés", "Collected", lang), {"flakes": goal["total"]}, tr("tous les joueurs", "every player", lang)],
-                      [tr("Étape 1", "Step 1", lang), {"flakes": game.COMMUNITY_GOAL}, tr("atteinte", "reached", lang) if goal["step"] == 2 else tr("en cours", "in progress", lang)],
-                      [tr("Étape 2", "Step 2", lang), {"flakes": game.COMMUNITY_GOAL_2}, tr("cachée tant que la première n’est pas atteinte", "hidden until the first one is reached", lang)]],
-            "notes": [[tr("Récompense", "Reward", lang), tr("un badge pour chaque joueur à {n} flocons ou plus ; celui de l’étape 2 remplace celui de l’étape 1", "a badge for each player with {n} snowflakes or more; the one of step 2 replaces the one of step 1", lang, n=game.PARTICIPANT_MIN)],
+                      [tr("Étape 1", "Step 1", lang), {"flakes": game.COMMUNITY_GOAL}, tr("atteinte", "reached", lang) if goal["step"] >= 2 else tr("en cours", "in progress", lang)],
+                      [tr("Étape 2", "Step 2", lang), {"flakes": game.COMMUNITY_GOAL_2}, [tr("cachée tant que la première n’est pas atteinte", "hidden until the first one is reached", lang), tr("en cours", "in progress", lang), tr("atteinte", "reached", lang)][goal["step"] - 1]],
+                      [tr("Étape 3", "Step 3", lang), {"flakes": game.COMMUNITY_GOAL_3}, tr("en cours", "in progress", lang) if goal["step"] == 3 else tr("cachée tant que la deuxième n’est pas atteinte", "hidden until the second one is reached", lang)]],
+            "notes": [[tr("Récompense", "Reward", lang), tr("un badge pour chaque joueur à {n} flocons ou plus ; le badge d’une étape remplace celui de la précédente", "a badge for each player with {n} snowflakes or more; the badge of a step replaces the one before", lang, n=game.PARTICIPANT_MIN)],
                       [tr("Remis", "Given", lang), tr("à la fin de l’événement, sur le total final", "at the end of the event, on the final total", lang)]]},
         "rule_clicks": {
             "what": tr("Le serveur n’accepte qu’un certain nombre de clics par seconde, ours compris.", "The server only accepts so many clicks a second, the bear’s included.", lang),

@@ -663,7 +663,15 @@ class Christmas(unittest.TestCase):
         self.assertNotIn("étape 2", self.app.test_client().get("/sablier-enneige").get_data(as_text=True))
         with mock.patch.object(christmas, "COMMUNITY_GOAL", 600):
             self.assertEqual((christmas.community()["step"], christmas.community()["goal"]), (2, 1e16))
-            self.assertIn("étape 2", self.app.test_client().get("/sablier-enneige").get_data(as_text=True))
+            page = self.app.test_client().get("/sablier-enneige").get_data(as_text=True)
+            self.assertIn("étape 2", page)
+            self.assertNotIn("étape 3", page)
+            self.assertNotIn("étape 3", self.app.test_client().get("/sablier-enneige/ranking").get_data(as_text=True))
+        with mock.patch.object(christmas, "COMMUNITY_GOAL", 300), mock.patch.object(christmas, "COMMUNITY_GOAL_2", 600):
+            self.assertEqual((christmas.community()["step"], christmas.community()["goal"]), (3, 1e17))
+            page = self.app.test_client().get("/sablier-enneige").get_data(as_text=True)
+            self.assertIn("étape 3", page)
+            self.assertIn("Tous ensemble II Neige", page)
         self.assertFalse(award())  # not over yet
         with mock.patch.dict(os.environ, {"EVENT_SABLIER_END": "2000-01-01T00:00:00"}), mock.patch.object(christmas, "COMMUNITY_GOAL", 600):
             self.assertTrue(award())
@@ -685,6 +693,15 @@ class Christmas(unittest.TestCase):
             badges = event_badges(MEMBER_ID, "fr")
         self.assertEqual([b["tier_label"] for b in badges], ["Top 2 Neige 2026", "Tous ensemble II Neige 2026", "Participant Neige 2026"])
         self.assertEqual((badges[1]["rarity"], badges[1]["id"]), ("mythic", "sablier-enneige-2026_together2"))
+        # The three steps
+        db.execute_sql("DELETE FROM event_badges")
+        with mock.patch.dict(os.environ, {"EVENT_SABLIER_END": "2000-01-01T00:00:00"}), mock.patch.object(christmas, "COMMUNITY_GOAL", 200), \
+                mock.patch.object(christmas, "COMMUNITY_GOAL_2", 300), mock.patch.object(christmas, "COMMUNITY_GOAL_3", 600):
+            self.assertTrue(award())
+        with self.app.test_request_context():
+            badges = event_badges(MEMBER_ID, "fr")
+        self.assertEqual([b["tier_label"] for b in badges], ["Top 2 Neige 2026", "Tous ensemble III Neige 2026", "Participant Neige 2026"])
+        self.assertNotIn("étape 3", self.app.test_client().get("/sablier-enneige").get_data(as_text=True))
 
     def test_page_and_calls(self):
         client = self.app.test_client()

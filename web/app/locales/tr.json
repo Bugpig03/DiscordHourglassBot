@@ -1879,5 +1879,11 @@
  "p2621": "Saniyede +21 600 000 000 kar tanesi",
  "p2622": "Saniyede +158 000 000 000 kar tanesi",
  "p2623": "Saniyede +1 160 000 000 000 kar tanesi",
- "p2624": "Saniyede +8 500 000 000 000 kar tanesi"
+ "p2624": "Saniyede +8 500 000 000 000 kar tanesi",
+ "p2744": "Hep birlikte III Kar {y}",
+ "p2745": "Karlı kum saati: ortak hedefin üç aşamasına da tüm oyuncular ulaştı ({flakes} kar tanesi toplandı).",
+ "p2746": "Ortak hedef · 3. aşama",
+ "p2749": "3. aşamaya ulaşılırsa: öncekinin yerini alır",
+ "p2747": "İlk iki aşama tamam. Bitmeden sonuncusuna da ulaşırsanız, her katılımcının rozeti « {badge} » olur.",
+ "p2748": "2. aşamaya ulaşıldı! Üçüncü bir aşama ortaya çıkıyor…"
 }

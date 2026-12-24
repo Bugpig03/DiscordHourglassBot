@@ -1879,5 +1879,11 @@
  "p2621": "+21 600 000 000 fiocchi al secondo",
  "p2622": "+158 000 000 000 fiocchi al secondo",
  "p2623": "+1 160 000 000 000 fiocchi al secondo",
- "p2624": "+8 500 000 000 000 fiocchi al secondo"
+ "p2624": "+8 500 000 000 000 fiocchi al secondo",
+ "p2744": "Tutti insieme III Neve {y}",
+ "p2745": "La clessidra innevata: tutte e tre le tappe dell’obiettivo comune raggiunte da tutti i giocatori ({flakes} fiocchi raccolti).",
+ "p2746": "Obiettivo comune · tappa 3",
+ "p2749": "Se si raggiunge la tappa 3: sostituisce il precedente",
+ "p2747": "Le prime due tappe sono superate. Se raggiungete anche l’ultima prima della fine, il badge di ogni partecipante diventa «{badge}».",
+ "p2748": "Tappa 2 raggiunta! Si svela una terza tappa…"
 }

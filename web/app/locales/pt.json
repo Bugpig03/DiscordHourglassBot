@@ -1879,5 +1879,11 @@
  "p2621": "+21 600 000 000 flocos por segundo",
  "p2622": "+158 000 000 000 flocos por segundo",
  "p2623": "+1 160 000 000 000 flocos por segundo",
- "p2624": "+8 500 000 000 000 flocos por segundo"
+ "p2624": "+8 500 000 000 000 flocos por segundo",
+ "p2744": "Todos juntos III Neve {y}",
+ "p2745": "A ampulheta nevada: as três etapas do objetivo comum alcançadas por todos os jogadores ({flakes} flocos coletados).",
+ "p2746": "Objetivo comum · etapa 3",
+ "p2749": "Se a etapa 3 for alcançada: substitui a anterior",
+ "p2747": "As duas primeiras etapas foram concluídas. Se vocês também alcançarem a última antes do fim, a insígnia de cada participante se torna «{badge}».",
+ "p2748": "Etapa 2 alcançada! Uma terceira etapa se revela…"
 }

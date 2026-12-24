@@ -1879,5 +1879,11 @@
  "p2621": "+21 600 000 000 Flocken pro Sekunde",
  "p2622": "+158 000 000 000 Flocken pro Sekunde",
  "p2623": "+1 160 000 000 000 Flocken pro Sekunde",
- "p2624": "+8 500 000 000 000 Flocken pro Sekunde"
+ "p2624": "+8 500 000 000 000 Flocken pro Sekunde",
+ "p2744": "Alle zusammen III Schnee {y}",
+ "p2745": "Die verschneite Sanduhr: alle drei Etappen des gemeinsamen Ziels von allen Spielern erreicht ({flakes} Schneeflocken gesammelt).",
+ "p2746": "Gemeinsames Ziel · Etappe 3",
+ "p2749": "Wenn Etappe 3 erreicht wird: ersetzt das vorige",
+ "p2747": "Die ersten beiden Etappen sind geschafft. Erreicht ihr auch die letzte vor dem Ende, wird das Abzeichen jedes Teilnehmers zu „{badge}“.",
+ "p2748": "Etappe 2 erreicht! Eine dritte Etappe enthüllt sich…"
 }

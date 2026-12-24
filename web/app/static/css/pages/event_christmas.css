@@ -1199,6 +1199,7 @@ html[data-theme="light"] .xm-chat-body { color: var(--ar-fg); }
 /* One line for the gain, room kept for the price and for the level: the height of a card never depends on the amount */
 .xm-item:not(.is-once) .xm-item-what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .xm-item:not(.is-once) .xm-item-side { min-width: 86px; white-space: nowrap; }
+.xm-item:not(.is-once) .xm-item-level { letter-spacing: 0; }
 .xm-item:not(.is-once) .xm-item-level:empty::before { content: "\00a0"; }
 /* Very small screen: two lines, always */
 @media (max-width: 380px) { .xm-item:not(.is-once) .xm-item-what { min-height: 2.9em; line-height: 1.45; white-space: normal; } }
@@ -1240,6 +1241,7 @@ html[data-theme="light"] .xm-chat-body { color: var(--ar-fg); }
 /* ================================================================ v19: second step of the shared goal, messages on phones */
 .xm-goal-head em { font-style: inherit; }
 .xm-goal[data-step="2"] .xm-goal-bar i { background: linear-gradient(90deg, #b07cff, #ff8ad8, #ffd23f); }
+.xm-goal[data-step="3"] .xm-goal-bar i { background: linear-gradient(90deg, #ff5d5d, #ffd23f, #fff6c9); }
 .xm-badge[hidden] { display: none; }
 @media (max-width: 760px) {
     .xm-toast { bottom: 76px; width: calc(100vw - 24px); box-sizing: border-box; padding: 11px 16px; font-size: 0.88rem; line-height: 1.35; letter-spacing: 0.02em; text-align: center; }

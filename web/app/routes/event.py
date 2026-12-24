@@ -48,19 +48,33 @@ RANK_PAGE = 10  # players per page of the ranking
 
 
 def _community() -> dict:
-    """The shared goal. The texts of its second step only leave the server once the first one is reached."""
+    """The shared goal. The texts of a secret step (2 and 3) only leave the server once the one before is
+    reached: secret holds those revealed, the current one last."""
     goal = game.community()
-    if goal["step"] == 2:
-        lang, year = current_lang(), game.KEY.rsplit("-", 1)[-1]
+    goal["secret"] = []
+    lang, year = current_lang(), game.KEY.rsplit("-", 1)[-1]
+    if goal["step"] >= 2:
         title = tr("Tous ensemble II Neige {y}", "All together II Snow {y}", lang, y=year)
-        goal["second"] = {
+        goal["secret"].append({
+            "step": 2,
             "title": tr("Objectif commun · étape 2", "Shared goal · step 2", lang),
             "info": tr("La première étape est réussie : chaque participant a gagné son badge. Si vous atteignez aussi celle-ci avant la fin, il devient « {badge} », en version mythique.",
                        "The first step is done: every participant has earned their badge. If you also reach this one before the end, it becomes « {badge} », in a mythic version.", lang, badge=title),
             "toast": tr("Objectif commun atteint ! Une deuxième étape se dévoile…", "Shared goal reached! A second step is revealed…", lang),
             "badge": {"title": title, "text": tr("Si l’étape 2 est atteinte : remplace le précédent", "If step 2 is reached: replaces the previous one", lang),
-                      "icon": str(badge_icon(None, 40, star=True))},
-        }
+                      "icon": str(badge_icon(None, 40, step=2))},
+        })
+    if goal["step"] >= 3:
+        title = tr("Tous ensemble III Neige {y}", "All together III Snow {y}", lang, y=year)
+        goal["secret"].append({
+            "step": 3,
+            "title": tr("Objectif commun · étape 3", "Shared goal · step 3", lang),
+            "info": tr("Les deux premières étapes sont réussies. Si vous atteignez aussi la dernière avant la fin, le badge de chaque participant devient « {badge} ».",
+                       "The first two steps are done. If you also reach the last one before the end, the badge of every participant becomes « {badge} ».", lang, badge=title),
+            "toast": tr("Étape 2 atteinte ! Une troisième étape se dévoile…", "Step 2 reached! A third step is revealed…", lang),
+            "badge": {"title": title, "text": tr("Si l’étape 3 est atteinte : remplace le précédent", "If step 3 is reached: replaces the previous one", lang),
+                      "icon": str(badge_icon(None, 40, step=3))},
+        })
     return goal
 
 
