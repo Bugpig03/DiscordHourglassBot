@@ -317,7 +317,9 @@ class Christmas(unittest.TestCase):
                 play(3000, awake_until, f", snowball_at = NULL, per_second = {per_second}, bear_rate = {10 * per_click}")
                 due = per_second * 3000 + (10 * per_click + per_second * 2 / 30) * awake
                 self.assertAlmostEqual(standings(MEMBER_ID)["me"]["total"] / due, 1, places=3)
+                shown = standings(MEMBER_ID)["me"]["rate"]
                 game = sync(MEMBER_ID, 0)
+                self.assertAlmostEqual(shown / game["per_second"], 1, places=6)  # the same figure page open or closed
                 self.assertAlmostEqual(game["total"] / due, 1, places=3)
                 self.assertEqual(game["snowball"], 0)
         play(20, 500, ", snowball_at = NOW() AT TIME ZONE 'UTC'")  # page open: only the ones thrown

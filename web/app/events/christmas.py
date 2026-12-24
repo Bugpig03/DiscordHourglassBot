@@ -854,7 +854,7 @@ _BALLS = ("CASE WHEN EXTRACT(EPOCH FROM (%(until)s - p.last_tick)) > " + str(PLA
           + f" THEN p.per_second * {SNOWBALL_SHARE!r}::float8 ELSE 0 END")
 # What the bear made since then, as long as it was awake, and what it makes right now
 _BEAR = ("(p.bear_rate + " + _BALLS + ") * GREATEST(0, EXTRACT(EPOCH FROM (LEAST(%(until)s, COALESCE(p.bear_until, %(start)s)) - GREATEST(p.last_tick, %(start)s)))::float8)")
-_BEAR_NOW = "CASE WHEN p.bear_until > %(until)s THEN p.bear_rate + " + _BALLS + " ELSE 0 END"
+_BEAR_NOW = "CASE WHEN p.bear_until > %(until)s THEN p.bear_rate ELSE 0 END"  # without the snowballs: the same figure page open or closed
 _RANKED = ("WITH r AS (SELECT p.user_id, " + _LIVE + " + " + _BEAR + " AS score, p.per_second + " + _BEAR_NOW + " AS per_second, p.total_at, p.last_tick FROM event_players p "
            "WHERE p.event_key = %(k)s), "
            "ranked AS (SELECT r.*, ROW_NUMBER() OVER (ORDER BY score DESC, total_at ASC, user_id ASC) AS place, "
