@@ -308,6 +308,22 @@ class Christmas(unittest.TestCase):
         db.execute_sql("UPDATE event_players SET snowball_at = NULL, bear_until = NULL WHERE user_id = %s", (MEMBER_ID,))
         self.assertEqual(sync(MEMBER_ID, 0)["snowball"], 0)  # no bear awake: a click is needed
 
+        # Page closed: the bear's snowballs count while it is awake, the same in the ranking, and none more on coming back
+        both = {"bear": 1, "mittens": 100, "snowman": 100}
+        per_click, per_second = rates(both)
+        for awake_until, awake in ((500, 3000), (-1500, 1500), (-3100, 0)):
+            with self.subTest(awake=awake):
+                levels = both
+                play(3000, awake_until, f", snowball_at = NULL, per_second = {per_second}, bear_rate = {10 * per_click}")
+                due = per_second * 3000 + (10 * per_click + per_second * 2 / 30) * awake
+                self.assertAlmostEqual(standings(MEMBER_ID)["me"]["total"] / due, 1, places=3)
+                game = sync(MEMBER_ID, 0)
+                self.assertAlmostEqual(game["total"] / due, 1, places=3)
+                self.assertEqual(game["snowball"], 0)
+        play(20, 500, ", snowball_at = NOW() AT TIME ZONE 'UTC'")  # page open: only the ones thrown
+        self.assertAlmostEqual(state(MEMBER_ID)["total"] / (20 * (per_second + 10 * per_click)), 1, places=2)
+        levels = {"bear": 1, "mittens": 10, "hot_chocolate": 1}
+
         # Clicks x5: up to 100 of the member's on top, each one five times; asleep, 200
         for awake, clicks, together in ((500, 40, 300), (500, 150, 600), (-60, 300, 1000)):
             with self.subTest(awake=awake, clicks=clicks):

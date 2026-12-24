@@ -224,7 +224,8 @@ def _duo_notes(key: str, lang: str) -> list[list[str]]:
     average, only_open = tr("En moyenne", "On average", lang), [tr("Condition", "Condition", lang), tr("seulement avec la page du jeu ouverte", "only with the game page open", lang)]
     if key == "duo_snowball":
         return [[average, tr("+{n} % de production", "+{n}% production", lang, n=_decimal(100 * game.SNOWBALL_SECONDS / game.SNOWBALL_EVERY, lang))],
-                [tr("Avec les bonus", "With the bonuses", lang), tr("le flocon doré multiplie aussi la boule", "the golden snowflake multiplies the ball too", lang)], only_open]
+                [tr("Avec les bonus", "With the bonuses", lang), tr("le flocon doré multiplie aussi la boule", "the golden snowflake multiplies the ball too", lang)],
+                [tr("Page fermée", "Page closed", lang), tr("les boules comptent tant que l’ours est éveillé ; sans lui, il faut cliquer", "the balls count as long as the bear is awake; without it, a click is needed", lang)]]
     if key == "duo_factory":
         return [[tr("Portée", "Scope", lang), tr("toute la production, dernières améliorations comprises", "the whole production, last upgrades included", lang)]]
     if key == "duo_star":

@@ -9614,5 +9614,9 @@
  "p2821": [
   "{n} sur {m}, dont {k} sur mobile",
   "{n} of {m}, {k} on mobile"
+ ],
+ "p2822": [
+  "les boules comptent tant que l’ours est éveillé ; sans lui, il faut cliquer",
+  "the balls count as long as the bear is awake; without it, a click is needed"
  ]
 }

@@ -80,6 +80,8 @@ RARE_EMOJI = "rare_deer"  # kept with the upgrade levels of the member (1: found
 #   key, name fr, en, what it does fr, en, hint once half is found fr, en, the two upgrades and their level
 SNOWBALL_EVERY = 30   # seconds between two giant snowballs, whatever the clicks (an auto-clicker gains nothing)
 SNOWBALL_SECONDS = 2  # of production in each
+# Page closed, the bear keeps throwing them while it is awake: counted as this share of the production, seen or not
+SNOWBALL_SHARE = SNOWBALL_SECONDS / SNOWBALL_EVERY
 FACTORY_BONUS = 0.03
 FOREST_BOOST = 4      # the golden snowflake instead of BOOST
 STAR_GIFTS = 2        # gifts this many times as often
@@ -479,10 +481,15 @@ def _load(user_id: int, now: datetime, lock: bool) -> dict:
         if game["bear_until"]:
             awake_to = min(until, game["bear_until"])
             awake = max(0.0, (awake_to - since).total_seconds())
+            makes = bear_rate(upgrades)
+            # Page closed: its giant snowballs too (page open, sync() throws them one by one). _BEAR does the same
+            if awake and (until - game["last_tick"]).total_seconds() > PLAY_GAP_SECONDS and "duo_snowball" in duos_found(upgrades):
+                makes += rates(upgrades)[1] * SNOWBALL_SHARE
+                game["snowball_at"] = max(game["snowball_at"] or awake_to, awake_to)  # not one more on coming back
             if awake and game["boost_until"]:
                 in_boost = (min(awake_to, game["boost_until"]) - max(since, game["boost_until"] - timedelta(seconds=golden_seconds(upgrades)))).total_seconds()
-                gained += bear_rate(upgrades) * (game["boost_x"] - 1) * max(0.0, in_boost)
-            gained += bear_rate(upgrades) * awake
+                gained += makes * (game["boost_x"] - 1) * max(0.0, in_boost)
+            gained += makes * awake
         if gained > 0:
             game["flakes"] += gained
             game["total"] += gained
@@ -653,7 +660,7 @@ def sync(user_id: int, clicks: int, mobile: bool | None = None, potato: bool | N
         accepted = min(clicks, int(available))
         snowball = 0.0
         game["clicks"] += max(made, accepted)
-        if accepted or made or bear_left(game, now):  # the bear throws the giant snowball too, page open
+        if accepted or made or bear_left(game, now):  # the bear throws the giant snowball too
             per_click, per_second = rates(game["upgrades"])
             if ("duo_snowball" in duos_found(game["upgrades"])
                     and (not game["snowball_at"] or now >= game["snowball_at"] + timedelta(seconds=SNOWBALL_EVERY))):
@@ -841,9 +848,13 @@ NAME = "COALESCE(u.username, a.username, ''), COALESCE(u.avatar, a.avatar)"
 HAS_PROFILE = "u.user_id IS NOT NULL"
 JOIN_NAMES = "LEFT JOIN users u ON u.user_id = k.user_id LEFT JOIN web_accounts a ON a.user_id = k.user_id"
 _LIVE = ("p.total + p.per_second * GREATEST(0, EXTRACT(EPOCH FROM (%(until)s - GREATEST(p.last_tick, %(start)s)))::float8)")
+# The giant snowballs the bear throws with the page closed (duo_snowball), as a rate
+_BALLS = ("CASE WHEN EXTRACT(EPOCH FROM (%(until)s - p.last_tick)) > " + str(PLAY_GAP_SECONDS)
+          + "".join(f" AND COALESCE((p.upgrades->>'{key}')::float8, 0) >= {level}" for key, level in next(d[7] for d in DUOS if d[0] == "duo_snowball"))
+          + f" THEN p.per_second * {SNOWBALL_SHARE!r}::float8 ELSE 0 END")
 # What the bear made since then, as long as it was awake, and what it makes right now
-_BEAR = ("p.bear_rate * GREATEST(0, EXTRACT(EPOCH FROM (LEAST(%(until)s, COALESCE(p.bear_until, %(start)s)) - GREATEST(p.last_tick, %(start)s)))::float8)")
-_BEAR_NOW = "CASE WHEN p.bear_until > %(until)s THEN p.bear_rate ELSE 0 END"
+_BEAR = ("(p.bear_rate + " + _BALLS + ") * GREATEST(0, EXTRACT(EPOCH FROM (LEAST(%(until)s, COALESCE(p.bear_until, %(start)s)) - GREATEST(p.last_tick, %(start)s)))::float8)")
+_BEAR_NOW = "CASE WHEN p.bear_until > %(until)s THEN p.bear_rate + " + _BALLS + " ELSE 0 END"
 _RANKED = ("WITH r AS (SELECT p.user_id, " + _LIVE + " + " + _BEAR + " AS score, p.per_second + " + _BEAR_NOW + " AS per_second, p.total_at, p.last_tick FROM event_players p "
            "WHERE p.event_key = %(k)s), "
            "ranked AS (SELECT r.*, ROW_NUMBER() OVER (ORDER BY score DESC, total_at ASC, user_id ASC) AS place, "
