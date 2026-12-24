@@ -566,6 +566,16 @@
         if (click) return gain < 2 ? T('+{n} flocon par clic', '+{n} snowflake per click', { n: shown }) : T('+{n} flocons par clic', '+{n} snowflakes per click', { n: shown });
         return gain < 2 ? T('+{n} flocon/s', '+{n} snowflake/s', { n: shown }) : T('+{n} flocons/s', '+{n} snowflakes/s', { n: shown });
     }
+    // At its highest level there is no next purchase: what it makes in all, as in its tooltip ("Makes now")
+    function maxText(key, kind, levels, base) {
+        const without = ratesOf({ ...levels, [key]: 0 });
+        const click = base.click - without.click, second = base.second - without.second;
+        const shown = n => (n >= 10 ? big(n) : fmtRate.format(n));
+        if (kind === 'click_rate') return rateText(upgOf(key).value * levels[key], click);
+        // The same words as gainText, without the "+": a total, short enough for its line
+        return (kind === 'click' ? T('+{n} flocons par clic', '+{n} snowflakes per click', { n: shown(click) })
+            : T('+{n} flocons/s', '+{n} snowflakes/s', { n: shown(second) })).replace('+', '');
+    }
     // Santa's gloves: their % first, then what it makes in snowflakes
     const rateText = (part, flakes) => T('+{n} par clic', '+{n} per click', { n: fmtPercent.format(part) }) + ' (' + (flakes >= 10 ? big(Number(flakes.toPrecision(3))) : fmtRate.format(flakes)) + ')';  // three digits: it fits on its line
     // Buy one level, ten (all must be affordable), or as many as the snowflakes pay for
@@ -632,6 +642,7 @@
             const part = parts[index];
             const want = plan(key, level, price, now.flakes, part.once);
             if (!part.once && price != null && want.n) setText(part.what, gainText(key, item.dataset.kind, game.levels, want.n, base));
+            else if (!part.once && price == null) setText(part.what, maxText(key, item.dataset.kind, game.levels, base));
             if (price == null) setNum(part.cost, part.once ? T('Acquis', 'Owned') : T('Max', 'Max'), 0);
             else setNum(part.cost, big(want.price), want.price);
             const open = needMet(key);
