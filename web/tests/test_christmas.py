@@ -315,6 +315,41 @@ class Christmas(unittest.TestCase):
                 db.execute_sql("UPDATE event_players SET clicks = 0" + ahead + " WHERE user_id = %s", (MEMBER_ID,))
                 self.assertAlmostEqual(sync(MEMBER_ID, clicks)["total"] / click, together, delta=12)
 
+    def test_clicks_beside_the_bear(self):
+        """A minute as the page plays it (a sync every 3 s): beside the bear awake, clicking by hand brings nothing, bonus aside."""
+        import json
+
+        from app.database import db
+        from app.events import christmas as game
+
+        levels = {"bear": 1, "mittens": 10, "snowman": 10}
+        click, second = game.rates(levels)
+        moment = game.utc_now()
+
+        def minute(a_second, awake=3600, bonus=0):
+            """Snowflakes made in 60 s with this many clicks a second, and the clicks counted for the figures."""
+            clock = [moment]
+            with mock.patch.object(game, "utc_now", lambda: clock[0]):
+                game.state(MEMBER_ID)
+                db.execute_sql("UPDATE event_players SET upgrades = %s, flakes = 0, total = 0, clicks = 0, boost_until = NULL, last_tick = %s, click_budget_at = %s, "
+                               "golden_at = %s, gift_at = %s, bear_until = %s, click_until = %s WHERE user_id = %s",
+                               (json.dumps(levels), moment, moment, moment + timedelta(hours=1), moment + timedelta(hours=1), moment + timedelta(seconds=awake),
+                                moment + timedelta(seconds=bonus) if bonus else None, MEMBER_ID))
+                for _ in range(20):
+                    clock[0] += timedelta(seconds=3)
+                    out = game.sync(MEMBER_ID, a_second * 3)
+            return (out["total"] - 60 * second) / click, out["clicks"]
+
+        for a_second in (0, 5, 12, 20):
+            with self.subTest(a_second=a_second):
+                made, counted = minute(a_second)
+                self.assertAlmostEqual(made, 600, delta=0.01)  # the bear alone: 10 a second
+                self.assertEqual(counted, a_second * 60)
+        self.assertAlmostEqual(minute(5, awake=-1)[0], 300, delta=0.01)  # asleep: the member's own
+        self.assertAlmostEqual(minute(20, awake=-1)[0], 600, delta=0.01)
+        # 30 s of clicks x5: 10 a second more for the member (those sent once it is over count once), then nothing
+        self.assertAlmostEqual(minute(10, bonus=30)[0], 600 + 270 * 5 + 30, delta=0.01)
+
     def test_gift(self):
         from app.database import db
         from app.events import christmas as game

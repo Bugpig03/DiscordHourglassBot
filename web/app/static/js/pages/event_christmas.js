@@ -1194,7 +1194,7 @@
             setTimeout(() => f.remove(), 800);
         }
     }
-    // Clicking fast shows a combo; every 50 clicks the hourglass spins with a big burst
+    // Clicking fast shows the clicks of the last second (CPS); every 50 clicks the hourglass spins with a big burst
     const combo = el('xmCombo');
     const recent = [];
     let sessionClicks = 0;
@@ -1224,8 +1224,9 @@
         recent.push(t);
         while (recent.length && t - recent[0] > 1000) recent.shift();
         if (recent.length >= 4) {
-            combo.textContent = T('Combo ×{n}', 'Combo ×{n}', { n: recent.length });
+            combo.textContent = recent.length + ' CPS';
             combo.classList.add('is-on');
+            combo.classList.toggle('is-off', !clicksPay());  // grey: the bear already fills the limit
             combo.style.setProperty('--heat', Math.min(1, recent.length / 15));
             clearTimeout(combo._t);
             combo._t = setTimeout(() => combo.classList.remove('is-on'), 700);
@@ -3070,11 +3071,11 @@
     sync(true);
 
     // ---- What is new: the newest update opens once, for the members who already played (a new player has nothing to
-    // catch up); the button of the header opens it again. One update at a time, the arrows lead to the older ones ----
+    // catch up); the button of the header opens it again. One update at a time, from the oldest (page 1) to the newest (last page) ----
     (function news() {
         const box = el('xmNews');
         if (!box || typeof box.showModal !== 'function') return;
-        const updates = box.querySelectorAll('section');
+        const updates = [...box.querySelectorAll('section')].reverse();
         const day = new Intl.DateTimeFormat(HG.locale, { day: 'numeric', month: 'long', timeZone: 'UTC' });
         box.querySelectorAll('time').forEach(t => { t.textContent = day.format(new Date(t.dateTime)); });
         box.querySelectorAll('[data-sprite]').forEach(i => { i.innerHTML = spriteFit(SPRITES[i.dataset.sprite], 34, i.dataset.sprite, 0); });
@@ -3098,7 +3099,7 @@
             if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); turn(page + (e.key === 'ArrowRight' ? 1 : -1)); }
         });
         const show = () => {
-            turn(0);
+            turn(updates.length - 1);
             box.showModal();
             box.scrollTop = 0;
         };
