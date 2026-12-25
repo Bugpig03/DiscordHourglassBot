@@ -34,6 +34,7 @@ function switchGraphTab(tabId) {
     if (tabId === 'tab-news' && window.HGNews) window.HGNews.open();
     if (window.HGGame) window.HGGame.show(tabId === 'tab-game');
     if (window.HGWiki) window.HGWiki.show(tabId === 'tab-wiki');
+    if (window.HGWatch) window.HGWatch.show(tabId === 'tab-watch');
     initTab(tabId);
     if (tabId === 'tab-logs') startLogs(); else stopLogs();
     requestAnimationFrame(() => Object.values(charts).forEach(c => { try { c.resize(); } catch (e) {} }));
@@ -893,7 +894,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('#admPeriod [data-days]').forEach(btn => btn.addEventListener('click', () => {
         if (+btn.dataset.days !== days) load(+btn.dataset.days);
     }));
-    document.getElementById('admRefresh').addEventListener('click', () => { load(days); if (currentTab === 'tab-logs') fetchLogs(); if (currentTab === 'tab-game') window.HGGame.load(); if (currentTab === 'tab-wiki') window.HGWiki.load(); });
+    document.getElementById('admRefresh').addEventListener('click', () => { load(days); if (currentTab === 'tab-logs') fetchLogs(); if (currentTab === 'tab-game') window.HGGame.load(); if (currentTab === 'tab-wiki') window.HGWiki.load(); if (currentTab === 'tab-watch') window.HGWatch.load(); });
     bindLogs();
     document.getElementById('admMenu').addEventListener('click', () => setDrawer(!document.getElementById('admApp').classList.contains('side-open')));
     document.getElementById('admScrim').addEventListener('click', () => setDrawer(false));

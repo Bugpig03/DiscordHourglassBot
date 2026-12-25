@@ -47,6 +47,7 @@
             {% if show_game %}
             <div class="adm-nav-group">{{tr('Événement', 'Event')}}</div>
             {{ nav('tab-game', 'snowflake', tr('Jeu de Noël', 'Christmas game')) }}
+            {{ nav('tab-watch', 'eye', tr('Automatisation', 'Automation')) }}
             {{ nav('tab-wiki', 'star', tr('Wiki du jeu', 'Game wiki')) }}
             {% endif %}
             <div class="adm-nav-group">{{tr('Technique', 'Technical')}}</div>
@@ -391,6 +392,33 @@
             </div>
         </section>
 
+        <section id="tab-watch" class="graphs-tab-pane" data-no-period>
+            <p class="an-card-desc" id="watchMeta">{{tr('Chargement…', 'Loading…')}}</p>
+            <div class="adm-stats" id="watchStats"></div>
+            <section class="an-card">
+                {{ card(tr('Joueurs', 'Players'), tr('Les plus suspects en premier. Clique sur un joueur pour voir tous ses signes.', 'The most suspicious first. Click a player to see all their signs.')) }}
+                <div class="adm-grid-scroll"><table class="adm-grid" id="watchPlayers"><thead></thead><tbody></tbody></table></div>
+            </section>
+            <section class="an-card" id="watchPlayer" hidden>
+                <div class="an-card-head"><div><h2 class="an-card-title" id="watchPlayerName"></h2><p class="an-card-desc" id="watchPlayerDesc"></p></div></div>
+                <ul class="adm-signs" id="watchSigns"></ul>
+                <div class="adm-stats" id="watchPlayerStats"></div>
+                <div id="watchChartBox" hidden>
+                    <h3 class="adm-game-sub">{{tr('Temps de réaction, prise par prise', 'Reaction time, catch by catch')}}</h3>
+                    <p class="an-card-desc">{{tr('Une main donne un nuage étalé, un outil une ligne bien droite.', 'A hand gives a scattered cloud, a tool a very straight line.')}}</p>
+                    <div class="an-chart an-chart-sm"><canvas id="watchChart"></canvas></div>
+                </div>
+                <h3 class="adm-game-sub">{{tr('D’où vient son avance', 'Where the lead comes from')}}</h3>
+                <p class="an-card-desc" id="watchLeadText"></p>
+                <div class="adm-grid-scroll"><table class="adm-grid" id="watchLead"><thead></thead><tbody></tbody></table></div>
+            </section>
+            <section class="an-card">
+                {{ card(tr('D’où viennent les flocons', 'Where the snowflakes come from'), tr('Récolte de chaque joueur par source, depuis le début des mesures.', 'What each player collected by source, since the figures began.')) }}
+                <ul class="adm-mix-legend" id="watchLegend"></ul>
+                <div class="adm-grid-scroll"><table class="adm-grid" id="watchSources"><thead></thead><tbody></tbody></table></div>
+            </section>
+        </section>
+
         <section id="tab-wiki" class="graphs-tab-pane" data-no-period>
             <div class="adm-wiki">
                 <section class="an-card adm-wiki-side">
@@ -459,6 +487,7 @@
 <script type="application/json" id="hgPageConfig">{{ {"current_lang": current_lang}|tojson }}</script>
 <script src="{{ url_for('static', filename='js/pages/admin.js', v=asset_version('js/pages/admin.js')) }}" defer></script>
 {% if show_game %}<script src="{{ url_for('static', filename='js/pages/admin_game.js', v=asset_version('js/pages/admin_game.js')) }}" defer></script>
+<script src="{{ url_for('static', filename='js/pages/admin_game_watch.js', v=asset_version('js/pages/admin_game_watch.js')) }}" defer></script>
 <script src="{{ url_for('static', filename='js/pages/admin_game_wiki.js', v=asset_version('js/pages/admin_game_wiki.js')) }}" defer></script>{% endif %}
 <script src="{{ url_for('static', filename='js/pages/admin_patchnotes.js', v=asset_version('js/pages/admin_patchnotes.js')) }}" defer></script>
 <script src="{{ url_for('static', filename='js/pages/admin_news.js', v=asset_version('js/pages/admin_news.js')) }}" defer></script>

@@ -1,0 +1,76 @@
+"""How the players of the Christmas game play (migration 0009): where their snowflakes come from, how they click, and how
+they catch the golden snowflakes and the gifts. Only read by the "Automation" section of the admin page
+(app/admin/automation.py): nothing here changes a game, and a failure never stops one."""
+
+import logging
+import math
+from datetime import datetime
+
+from app.database import db
+
+log = logging.getLogger(__name__)
+
+SUMS = ("play", "made_alone", "made_golden", "made_bonus", "made_bear", "made_clicks", "made_gifts",
+        "clicks", "fake", "keyed", "still", "batches", "regular", "pace", "pace_sq")
+MIN_GAPS = 8        # pauses between clicks needed to judge how regular a group is
+REGULAR = 0.1       # spread of the pauses / their average: under it, a group is regular (a hand is around 0.2)
+MAX_MS = 120_000
+
+
+def add(game: dict, **sums: float) -> None:
+    """Remember these sums until the game is saved."""
+    notes = game.setdefault("notes", {})
+    for key, value in sums.items():
+        if value:
+            notes[key] = notes.get(key, 0.0) + float(value)
+
+
+def caught(game: dict, kind: str, fell_at: datetime, now: datetime, told: dict | None) -> None:
+    """A golden snowflake or a gift caught. told: what the page says of it ({ms, by})."""
+    told = told if isinstance(told, dict) else {}
+    ms, by = told.get("ms"), told.get("by")
+    ms = min(MAX_MS, max(0, int(ms))) if isinstance(ms, (int, float)) and math.isfinite(ms) else None
+    how = by if by in ("hand", "key", "script") and ms is not None else "bare"
+    game.setdefault("catches", []).append((kind, how, min(MAX_MS, max(0, int((now - fell_at).total_seconds() * 1000))), ms))
+
+
+def missed(game: dict, kind: str) -> None:
+    game.setdefault("catches", []).append((kind, "missed", None, None))
+
+
+def hand(game: dict, told) -> None:
+    """A group of clicks as the page describes it: {n, fake, keys, still, gaps, sum, sq} (pauses in ms)."""
+    if not isinstance(told, dict):
+        return
+    try:
+        n, fake, keys, still, gaps, total, squares = (min(1e10, max(0.0, float(told.get(k) or 0))) for k in ("n", "fake", "keys", "still", "gaps", "sum", "sq"))
+    except (TypeError, ValueError):
+        return
+    if not 1 <= n <= 2000:  # nan too
+        return
+    add(game, clicks=n, fake=min(n, fake), keyed=min(n, keys), still=min(n, still))
+    if gaps >= MIN_GAPS and total > 0:
+        mean = total / gaps
+        spread = math.sqrt(max(0.0, squares / gaps - mean * mean)) / mean
+        # A key held down repeats like a clock: told apart by keyed
+        add(game, batches=1, regular=1 if spread < REGULAR and keys * 2 < n else 0, pace=mean, pace_sq=mean * mean)
+
+
+def save(event_key: str, user_id: int, game: dict, now: datetime) -> None:
+    """Write what was remembered, in the transaction of the game but in its own savepoint."""
+    notes, catches = game.pop("notes", None), game.pop("catches", None)
+    if not notes and not catches:
+        return
+    try:
+        with db.atomic():
+            if notes:
+                sums = [notes.get(k, 0.0) for k in SUMS]
+                db.execute_sql(
+                    f"INSERT INTO event_habits (event_key, user_id, since, {', '.join(SUMS)}) VALUES (%s, %s, %s{', %s' * len(SUMS)}) "
+                    f"ON CONFLICT (event_key, user_id) DO UPDATE SET {', '.join(f'{k} = event_habits.{k} + EXCLUDED.{k}' for k in SUMS)}",
+                    (event_key, user_id, now, *sums))
+            for catch in catches or ():
+                db.execute_sql("INSERT INTO event_catches (event_key, user_id, at, kind, how, server_ms, page_ms) VALUES (%s, %s, %s, %s, %s, %s, %s)",
+                               (event_key, user_id, now, *catch))
+    except Exception:
+        log.exception("Habits of the event player not written")

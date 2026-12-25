@@ -174,6 +174,17 @@ code { font-family: var(--mono); font-size: 0.86em; color: var(--accent-hi); }
 .adm-pill:empty { display: none; }
 .adm-pill.ok { background: var(--ok-soft); color: var(--ok); }
 .adm-pill.ko { background: var(--ko-soft); color: var(--ko); }
+.adm-pill.warn { color: var(--warn); }
+/* Automation: the signs of a player, the split of their snowflakes */
+.adm-why { display: inline-block; max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+.adm-signs { display: grid; gap: 6px; margin: 0 0 16px; padding: 0; list-style: none; font-size: 13.5px; }
+.adm-signs li { padding: 8px 12px; background: rgba(127, 127, 150, 0.08); box-shadow: inset 3px 0 0 var(--muted); }
+.adm-signs .is-w3 { box-shadow: inset 3px 0 0 var(--ko); }
+.adm-signs .is-w2 { box-shadow: inset 3px 0 0 var(--warn); }
+.adm-mix { display: inline-flex; gap: 2px; width: 220px; height: 12px; vertical-align: middle; }
+.adm-mix i { flex: 0 1 auto; min-width: 2px; }
+.adm-mix-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 12px; padding: 0; list-style: none; color: var(--soft); font-size: 12.5px; }
+.adm-mix-legend i, .adm-dot { display: inline-block; width: 10px; height: 10px; margin-right: 7px; }
 .adm-icon-btn {
     display: inline-flex;
     align-items: center;

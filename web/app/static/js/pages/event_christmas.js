@@ -1187,10 +1187,26 @@
         chain = run.catch(() => {}).finally(() => { inFlight -= 1; });
         return run;
     }
+    // How the clicks of this sending were made, in sums: keyboard, same spot as the one before, pauses between them (ms)
+    let hand = null, lastHit = null;
+    const made = e => (!e.isTrusted || navigator.webdriver ? 'script' : e.detail === 0 ? 'key' : 'hand');
+    function noteHit(e) {
+        hand = hand || { n: 0, fake: 0, keys: 0, still: 0, gaps: 0, sum: 0, sq: 0 };
+        const by = made(e), gap = lastHit ? e.timeStamp - lastHit.t : 0;
+        hand.n += 1;
+        if (by === 'script') hand.fake += 1;
+        else if (by === 'key') hand.keys += 1;
+        else if (lastHit && lastHit.x === e.clientX && lastHit.y === e.clientY) hand.still += 1;
+        if (gap > 0 && gap < 1000) { hand.gaps += 1; hand.sum += gap; hand.sq += gap * gap; }
+        lastHit = { t: e.timeStamp, x: e.clientX, y: e.clientY };
+    }
+    // What was caught, how, and how long after it showed up
+    const catchOf = (e, shown) => ({ ms: Math.round(performance.now() - shown), by: made(e) });
     function sendClicks() {
-        const clicks = pending;
+        const clicks = pending, how = hand;
         pending = 0;
-        return post('/sablier-enneige/sync', { clicks, potato: lite }).then(data => {
+        hand = null;
+        return post('/sablier-enneige/sync', { clicks, potato: lite, hand: how }).then(data => {
             if (!data || data.flakes == null) throw new Error('sync');
             return { data, clicks };
         }).catch(error => { pending += clicks; throw error; });
@@ -1277,6 +1293,7 @@
     button.addEventListener('click', e => {
         if (frozen) return;
         const t = performance.now();
+        noteHit(e);
         recent.push(t);
         while (recent.length && t - recent[0] > 1000) recent.shift();
         if (recent.length >= 4) {
@@ -1695,14 +1712,15 @@
         play.appendChild(goldNode);
         Sound.ping(1568, 0.1);
         setTimeout(() => Sound.ping(2093, 0.08), 150);
-        const node = goldNode;
+        const node = goldNode, shown = performance.now();
         const gone = setTimeout(() => { if (goldNode === node) { node.remove(); goldNode = null; } }, left - 600);
-        node.addEventListener('click', () => {
+        node.addEventListener('click', e => {
+            const how = catchOf(e, shown);
             clearTimeout(gone);
             node.disabled = true;
             node.classList.add('is-caught');
             queue(() => sendClicks().then(({ data }) => apply(data))
-                .then(() => post('/sablier-enneige/golden', {})))
+                .then(() => post('/sablier-enneige/golden', how)))
                 .then(data => {
                     if (data && !data.error) {
                         apply(data);
@@ -1898,11 +1916,13 @@
         node.style.left = x * 100 + '%';
         if (from != null) node.style.setProperty('--drop', Math.round(play.clientHeight * (0.85 - from)) + 'px');
         play.appendChild(node);
+        const shown = performance.now();
         const gone = setTimeout(() => { if (giftNode === node) { node.remove(); giftNode = null; } }, left);
-        node.addEventListener('click', () => {
+        node.addEventListener('click', e => {
+            const how = catchOf(e, shown);
             clearTimeout(gone);
             node.disabled = true;
-            const answer = queue(() => sendClicks().then(({ data }) => apply(data)).then(() => post('/sablier-enneige/gift', {})))
+            const answer = queue(() => sendClicks().then(({ data }) => apply(data)).then(() => post('/sablier-enneige/gift', how)))
                 .then(data => { apply(data); return data && data.gift; }).catch(() => null);
             node.remove();
             openChest(answer).then(() => { giftNode = null; });

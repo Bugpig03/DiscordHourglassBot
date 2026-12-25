@@ -221,7 +221,7 @@ def christmas_sync():
         clicks = 0
     user_id = _member()
     potato = body.get("potato")
-    view = game.sync(user_id, clicks, on_mobile(), potato if isinstance(potato, bool) else None)
+    view = game.sync(user_id, clicks, on_mobile(), potato if isinstance(potato, bool) else None, body.get("hand"))
     view["place"], view["players"] = game.rank_of(user_id)
     return jsonify(_play(view))
 
@@ -244,7 +244,7 @@ def christmas_golden():
     refused = _guard()
     if refused:
         return refused
-    view, error = game.golden(_member())
+    view, error = game.golden(_member(), request.get_json(silent=True))
     view["error"] = error
     return jsonify(_play(view)), (200 if not error else 409)
 
@@ -264,7 +264,7 @@ def christmas_gift():
     refused = _guard()
     if refused:
         return refused
-    view, error = game.open_gift(_member())
+    view, error = game.open_gift(_member(), request.get_json(silent=True))
     view["error"] = error
     return jsonify(_play(view)), (200 if not error else 409)
 

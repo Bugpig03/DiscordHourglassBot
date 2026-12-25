@@ -65,6 +65,19 @@ def admin_game():
     return response
 
 
+@admin_bp.route("/admin/game/automation", methods=["GET"])
+@admin_required
+@game_admin_required
+def admin_game_automation():
+    """Christmas game: who may play with a tool, why, and where the snowflakes of each player come from."""
+    from app.admin.automation import compute_automation
+
+    lang = current_lang()
+    response = jsonify(cache.get_or_set(("admin_game_automation", lang), GAME_CACHE_SECONDS, lambda: compute_automation(lang)))
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 @admin_bp.route("/admin/game/wiki", methods=["GET"])
 @admin_required
 @game_admin_required

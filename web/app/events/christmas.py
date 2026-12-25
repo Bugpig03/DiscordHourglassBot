@@ -18,6 +18,7 @@ from datetime import datetime, timedelta
 
 from app.background import start_periodic
 from app.database import db, safe_rows, utc_now
+from app.events import habits
 from app.i18n import tr
 
 log = logging.getLogger(__name__)
@@ -476,8 +477,10 @@ def _load(user_id: int, now: datetime, lock: bool) -> dict:
         if game["boost_until"]:
             boosted = max(0.0, (min(until, game["boost_until"]) - max(since, game["boost_until"] - timedelta(seconds=golden_seconds(upgrades)))).total_seconds())
         gained = rates(upgrades)[1] * (seconds + (game["boost_x"] - 1) * boosted + STAR_BONUS * starry + BALL_BONUS * dancing)
-        if haloed:
-            gained += halo_rate(upgrades) * haloed
+        halo = halo_rate(upgrades) * haloed if haloed else 0.0
+        gained += halo
+        habits.add(game, play=game["played"], made_alone=rates(upgrades)[1] * seconds, made_golden=rates(upgrades)[1] * (game["boost_x"] - 1) * boosted,
+                   made_bonus=rates(upgrades)[1] * (STAR_BONUS * starry + BALL_BONUS * dancing) + halo)
         if game["bear_until"]:
             awake_to = min(until, game["bear_until"])
             awake = max(0.0, (awake_to - since).total_seconds())
@@ -489,7 +492,9 @@ def _load(user_id: int, now: datetime, lock: bool) -> dict:
             if awake and game["boost_until"]:
                 in_boost = (min(awake_to, game["boost_until"]) - max(since, game["boost_until"] - timedelta(seconds=golden_seconds(upgrades)))).total_seconds()
                 gained += makes * (game["boost_x"] - 1) * max(0.0, in_boost)
+                habits.add(game, made_golden=makes * (game["boost_x"] - 1) * max(0.0, in_boost))
             gained += makes * awake
+            habits.add(game, made_bear=makes * awake)
         if gained > 0:
             game["flakes"] += gained
             game["total"] += gained
@@ -500,9 +505,13 @@ def _load(user_id: int, now: datetime, lock: bool) -> dict:
     # Next golden snowflake: planned on the first visit, and again once one was missed
     if game["golden_at"] is None or now > game["golden_at"] + timedelta(seconds=GOLDEN_WINDOW):
         wait = GOLDEN_FIRST if game["golden_at"] is None else GOLDEN_EVERY
+        if game["golden_at"] and game["played"]:  # the page was open the whole time
+            habits.missed(game, "golden")
         game["golden_at"] = now + timedelta(seconds=random.uniform(*wait) / tree_x(upgrades, "more_golden", now))
     if game["gift_at"] is None or now > game["gift_at"] + timedelta(seconds=GIFT_WINDOW):
         wait = GIFT_FIRST if game["gift_at"] is None else GIFT_RETRY
+        if game["gift_at"] and game["played"]:
+            habits.missed(game, "gift")
         game["gift_at"] = now + timedelta(seconds=random.uniform(*wait) / tree_x(upgrades, "more_gifts", now))
     _plan_halo(upgrades, now)
     return game
@@ -518,6 +527,7 @@ def _save(user_id: int, game: dict) -> None:
                     game["click_budget_at"], game["total_at"], rates(game["upgrades"])[1], game["golden_at"],
                     game["boost_until"], game["play_seconds"], game["boost_x"], game["gift_at"], game["snowball_at"],
                     game["click_until"], game["bear_until"], bear_rate(game["upgrades"]), KEY, user_id))
+    habits.save(KEY, user_id, game, utc_now())
 
 
 def boost_left(game: dict, now: datetime) -> float:
@@ -668,9 +678,9 @@ def state(user_id: int) -> dict:
     return _view(game, now)
 
 
-def sync(user_id: int, clicks: int, mobile: bool | None = None, potato: bool | None = None) -> dict:
+def sync(user_id: int, clicks: int, mobile: bool | None = None, potato: bool | None = None, hand: dict | None = None) -> dict:
     """Clicks made since the last sync, within the click budget; returns the game. mobile, potato: how the page is
-    played (None: not told)."""
+    played (None: not told). hand: how the clicks were made (app/events/habits.py)."""
     now = utc_now()
     if status(now) != "open":
         return state(user_id)
@@ -681,7 +691,7 @@ def sync(user_id: int, clicks: int, mobile: bool | None = None, potato: bool | N
         made = max(0, min(clicks, int(game["elapsed"] * BONUS_CLICKS_PER_SECOND)))
         budget_from = max(game["click_budget_at"], now - timedelta(seconds=CLICK_BUDGET_SECONDS))
         available = (now - budget_from).total_seconds() * MAX_CLICKS_PER_SECOND
-        accepted = min(clicks, int(available))
+        accepted = max(0, min(clicks, int(available)))
         snowball = 0.0
         game["clicks"] += max(made, accepted)
         if accepted or made or bear_left(game, now):  # the bear throws the giant snowball too
@@ -691,12 +701,16 @@ def sync(user_id: int, clicks: int, mobile: bool | None = None, potato: bool | N
                 snowball = per_second * SNOWBALL_SECONDS * boost_now(game, now)
                 game["snowball_at"] = now
             gained = accepted * per_click * click_x(game, now) * boost_now(game, now) + snowball
+            plain = accepted * per_click
+            habits.add(game, made_clicks=plain, made_gifts=plain * (click_x(game, now) - 1), made_bonus=snowball,
+                       made_golden=plain * click_x(game, now) * (boost_now(game, now) - 1))
             game["flakes"] += gained
             game["total"] += gained
             game["total_at"] = now
         game["click_budget_at"] = now - timedelta(seconds=(available - accepted) / MAX_CLICKS_PER_SECOND)
         if not click_room(game, now):
             game["click_budget_at"] = now  # what a bonus left unused is not kept
+        habits.hand(game, hand)
         if mobile is not None:
             device = ON_MOBILE if mobile else ON_PC
             game["upgrades"][device] = round(game["upgrades"].get(device, 0) + game["played"], 1)
@@ -764,7 +778,7 @@ def wake_bear(user_id: int) -> tuple[dict, str | None]:
     return _view(game, now), (None if owned else "none")
 
 
-def golden(user_id: int) -> tuple[dict, str | None]:
+def golden(user_id: int, told: dict | None = None) -> tuple[dict, str | None]:
     """Catch the golden snowflake: everything x2 (x4 with the magic forest) for a minute. (game, None) or (game, error: closed / early)."""
     now = utc_now()
     if status(now) != "open":
@@ -773,6 +787,7 @@ def golden(user_id: int) -> tuple[dict, str | None]:
         game = _load(user_id, now, lock=True)
         falling = game["golden_at"] <= now <= game["golden_at"] + timedelta(seconds=GOLDEN_WINDOW)
         if falling:
+            habits.caught(game, "golden", game["golden_at"], now, told)
             _start_boost(game, now, FOREST_BOOST if "duo_forest" in duos_found(game["upgrades"]) else BOOST)
             game["golden_at"] = now + timedelta(seconds=random.uniform(*GOLDEN_EVERY) / tree_x(game["upgrades"], "more_golden", now))
         _save(user_id, game)
@@ -784,12 +799,13 @@ def _share_gift(user_id: int, minutes: float, now: datetime) -> int:
     from app.events import chat
     with db.atomic():
         # Always locked in the same order: two shared gifts at once never wait for each other
-        rows = db.execute_sql("SELECT user_id FROM event_players WHERE event_key = %s AND user_id <> %s AND last_tick >= %s "
+        rows = db.execute_sql("SELECT user_id, per_second FROM event_players WHERE event_key = %s AND user_id <> %s AND last_tick >= %s "
                               "AND per_second > 0 ORDER BY user_id FOR UPDATE",
                               (KEY, user_id, now - timedelta(seconds=ONLINE_SECONDS))).fetchall()
-        for (other,) in rows:
+        for other, rate in rows:
             db.execute_sql("UPDATE event_players SET flakes = flakes + per_second * %(s)s, total = total + per_second * %(s)s, total_at = %(now)s "
                            "WHERE event_key = %(k)s AND user_id = %(u)s", {"s": minutes * 60, "now": now, "k": KEY, "u": other})
+            habits.save(KEY, other, {"notes": {"made_gifts": float(rate) * minutes * 60}}, now)
         chat.say_shared(user_id, now)
     return len(rows)
 
@@ -812,7 +828,7 @@ def _roll_gift(game: dict, now: datetime) -> dict:
     return gift
 
 
-def open_gift(user_id: int) -> tuple[dict, str | None]:
+def open_gift(user_id: int, told: dict | None = None) -> tuple[dict, str | None]:
     """Open the gift Santa dropped. (game with "gift": {kind, value, gained}, None) or (game, error: closed / early)."""
     now = utc_now()
     if status(now) != "open":
@@ -821,7 +837,9 @@ def open_gift(user_id: int) -> tuple[dict, str | None]:
     with db.atomic():
         game = _load(user_id, now, lock=True)
         if game["gift_at"] <= now:  # past its window, _load has already planned the next one
+            habits.caught(game, "gift", game["gift_at"], now, told)
             gift = _roll_gift(game, now)
+            habits.add(game, made_gifts=gift["gained"])
             often = STAR_GIFTS if "duo_star" in duos_found(game["upgrades"]) else 1
             game["gift_at"] = now + timedelta(seconds=random.uniform(*GIFT_EVERY) / often / tree_x(game["upgrades"], "more_gifts", now))
         _save(user_id, game)

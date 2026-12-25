@@ -10138,5 +10138,233 @@
  "p2960": [
   "Tout le monde",
   "Everybody"
+ ],
+ "p2961": [
+  "Flocons dorés",
+  "Golden snowflakes"
+ ],
+ "p2962": [
+  "Cadeaux",
+  "Gifts"
+ ],
+ "p2963": [
+  "Automatisation",
+  "Automation"
+ ],
+ "p2964": [
+  "Les plus suspects en premier. Clique sur un joueur pour voir tous ses signes.",
+  "The most suspicious first. Click a player to see all their signs."
+ ],
+ "p2965": [
+  "Temps de réaction, prise par prise",
+  "Reaction time, catch by catch"
+ ],
+ "p2966": [
+  "Une main donne un nuage étalé, un outil une ligne bien droite.",
+  "A hand gives a scattered cloud, a tool a very straight line."
+ ],
+ "p2967": [
+  "D’où vient son avance",
+  "Where the lead comes from"
+ ],
+ "p2968": [
+  "D’où viennent les flocons",
+  "Where the snowflakes come from"
+ ],
+ "p2969": [
+  "Récolte de chaque joueur par source, depuis le début des mesures.",
+  "What each player collected by source, since the figures began."
+ ],
+ "p2970": [
+  "Très probable",
+  "Very likely"
+ ],
+ "p2971": [
+  "À regarder",
+  "Worth a look"
+ ],
+ "p2972": [
+  "Rien à signaler",
+  "Nothing to report"
+ ],
+ "p2973": [
+  "Pas assez de mesures",
+  "Not enough figures"
+ ],
+ "p2974": [
+  "Production du village",
+  "Production of the village"
+ ],
+ "p2975": [
+  "Ours",
+  "Bear"
+ ],
+ "p2976": [
+  "Autres bonus",
+  "Other bonuses"
+ ],
+ "p2977": [
+  "à la main",
+  "by hand"
+ ],
+ "p2978": [
+  "au clavier",
+  "with the keyboard"
+ ],
+ "p2979": [
+  "par un script",
+  "by a script"
+ ],
+ "p2980": [
+  "sans la page",
+  "without the page"
+ ],
+ "p2981": [
+  "au moins un signe presque impossible à la main",
+  "at least one sign hardly possible by hand"
+ ],
+ "p2982": [
+  "un ou plusieurs signes rares",
+  "one or more rare signs"
+ ],
+ "p2983": [
+  "assez de mesures, aucun signe",
+  "enough figures, no sign"
+ ],
+ "p2984": [
+  "moins de {n} flocons dorés et peu de clics",
+  "under {n} golden snowflakes and few clicks"
+ ],
+ "p2985": [
+  "Avis",
+  "Verdict"
+ ],
+ "p2986": [
+  "Réaction",
+  "Reaction"
+ ],
+ "p2987": [
+  "Clics réguliers",
+  "Regular clicks"
+ ],
+ "p2988": [
+  "Clics sans pause",
+  "Clicking without a pause"
+ ],
+ "p2989": [
+  "Signe principal",
+  "Main sign"
+ ],
+ "p2990": [
+  "Répartition",
+  "Split"
+ ],
+ "p2991": [
+  "Récolté",
+  "Collected"
+ ],
+ "p2992": [
+  "Mesuré depuis {d}, {t} de jeu",
+  "Measured since {d}, {t} played"
+ ],
+ "p2993": [
+  "Pas encore de mesure : pas revenu en jeu depuis la mise en place.",
+  "No figure yet: not back in the game since it was set up."
+ ],
+ "p2994": [
+  "Aucun signe d’automatisation",
+  "No sign of automation"
+ ],
+ "p2995": [
+  "de {a} à {b}, sans les extrêmes",
+  "{a} to {b}, extremes left out"
+ ],
+ "p2996": [
+  "Réaction aux flocons dorés",
+  "Reaction to golden snowflakes"
+ ],
+ "p2997": [
+  "Temps entre l’apparition et le clic, une fois sur deux. À la main, c’est souvent 1 à 5 s, et surtout très variable.",
+  "Time between the appearance and the click, half of the time. By hand, often 1 to 5 s, and above all very variable."
+ ],
+ "p2998": [
+  "Flocons dorés pris",
+  "Golden snowflakes caught"
+ ],
+ "p2999": [
+  "Page ouverte seulement.",
+  "Only with the page open."
+ ],
+ "p3000": [
+  "D’affilée, sans raté",
+  "In a row, without a miss"
+ ],
+ "p3001": [
+  "pendant {t}",
+  "for {t}"
+ ],
+ "p3002": [
+  "Réaction aux cadeaux",
+  "Reaction to gifts"
+ ],
+ "p3003": [
+  "{n} pris",
+  "{n} caught"
+ ],
+ "p3004": [
+  "{n} clics par seconde",
+  "{n} clicks a second"
+ ],
+ "p3005": [
+  "Part des séries de clics où la pause entre deux clics ne varie presque pas. À la main, c’est rare.",
+  "Share of the groups of clicks where the pause between two clicks hardly changes. By hand, it is rare."
+ ],
+ "p3006": [
+  "Au même pixel",
+  "Same pixel"
+ ],
+ "p3007": [
+  "clavier : {n}",
+  "keyboard: {n}"
+ ],
+ "p3008": [
+  "Une souris posée peut rester immobile : ce n’est qu’un détail.",
+  "A mouse at rest may stay still: only a detail."
+ ],
+ "p3009": [
+  "Plus longue série de clics",
+  "Longest clicking run"
+ ],
+ "p3010": [
+  "à {n} par seconde, le {d}",
+  "at {n} a second, {d}"
+ ],
+ "p3011": [
+  "Sans pause de 10 min, depuis le premier relevé de l’événement.",
+  "Without a 10 min pause, since the first snapshot of the event."
+ ],
+ "p3012": [
+  "Source",
+  "Source"
+ ],
+ "p3013": [
+  "Sa part",
+  "Their share"
+ ],
+ "p3014": [
+  "Moyenne des autres",
+  "Average of the others"
+ ],
+ "p3015": [
+  "Production : {r} /s, {s} % de celle du premier. Améliorations : {n} niveaux achetés ({m} en moyenne chez les autres). Duos : {d} ({e} en moyenne).",
+  "Production: {r} /s, {s}% of the leader’s. Upgrades: {n} levels bought ({m} on average for the others). Duos: {d} ({e} on average)."
+ ],
+ "p3016": [
+  "Mesuré depuis {d}. Ce sont des indices, pas des preuves : un très bon joueur peut ressembler à un outil.",
+  "Measured since {d}. These are clues, not proof: a very good player can look like a tool."
+ ],
+ "p3017": [
+  "Aucune mesure pour le moment : elles arrivent avec les prochains clics des joueurs.",
+  "No figure yet: they come with the next clicks of the players."
  ]
 }

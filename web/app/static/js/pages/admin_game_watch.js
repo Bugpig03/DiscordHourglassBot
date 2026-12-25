@@ -1,0 +1,128 @@
+/* Admin console, "Automation" section: who may play the Christmas game with a tool, and where the snowflakes of each
+   player come from (/admin/game/automation), read again every minute while it is open. Uses admin.js and admin_game.js. */
+(() => {
+    const { big } = window.HGGame;
+    const $ = id => document.getElementById(id);
+    const LEVELS = {
+        likely: [T('Très probable', 'Very likely'), 'ko'], look: [T('À regarder', 'Worth a look'), 'warn'],
+        fine: [T('Rien à signaler', 'Nothing to report'), 'ok'], wait: [T('Pas assez de mesures', 'Not enough figures'), ''],
+    };
+    const ORDER = ['likely', 'look', 'wait', 'fine'];
+    // Checked for color blindness on the panel background, in this order
+    const SOURCES = [
+        ['alone', T('Production du village', 'Production of the village'), '#3987e5'], ['bear', T('Ours', 'Bear'), '#d95926'],
+        ['clicks', T('Clics à la main', 'Clicks by hand'), '#199e70'], ['golden', T('Flocons dorés', 'Golden snowflakes'), '#c98500'],
+        ['gifts', T('Cadeaux', 'Gifts'), '#d55181'], ['bonus', T('Autres bonus', 'Other bonuses'), '#008300'],
+    ];
+    const HOW = { hand: T('à la main', 'by hand'), key: T('au clavier', 'with the keyboard'), script: T('par un script', 'by a script'), bare: T('sans la page', 'without the page') };
+    let data = null, timer = null, busy = false, chosen = null;
+
+    const span = s => { const m = Math.round(s / 60); return m >= 60 ? `${HG.fmt(Math.floor(m / 60))} h ${String(m % 60).padStart(2, '0')}` : `${m} min`; };
+    const seconds = ms => (ms === null ? '—' : `${HG.fmt(ms / 1000, 1)} s`);
+    const percent = (n, all, digits = 0) => (all ? `${HG.fmt(n / all * 100, digits)} %` : '—');
+    const moment = v => new Date(v).toLocaleString(HG.locale, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const pill = level => `<span class="adm-pill ${LEVELS[level][1]}">${LEVELS[level][0]}</span>`;
+    const face = p => `<button type="button" class="adm-user">${p.avatar ? `<img src="${HG.esc(p.avatar)}" alt="">` : ''}<span class="adm-cut">${HG.esc(p.name)}</span></button>`;
+    const caught = s => (s.shown ? `${HG.fmt(s.caught)} / ${HG.fmt(s.shown)}` : '—');
+
+    function drawStats() {
+        const count = level => data.players.filter(p => p.level === level).length;
+        renderStats($('watchStats'), [
+            [LEVELS.likely[0], HG.fmt(count('likely')), T('au moins un signe presque impossible à la main', 'at least one sign hardly possible by hand'), count('likely') ? 'ko' : ''],
+            [LEVELS.look[0], HG.fmt(count('look')), T('un ou plusieurs signes rares', 'one or more rare signs'), count('look') ? 'warn' : ''],
+            [LEVELS.fine[0], HG.fmt(count('fine')), T('assez de mesures, aucun signe', 'enough figures, no sign')],
+            [LEVELS.wait[0], HG.fmt(count('wait')), T('moins de {n} flocons dorés et peu de clics', 'under {n} golden snowflakes and few clicks', { n: data.enough })],
+        ]);
+    }
+
+    function grid(id, labels, rows) {
+        $(id).tHead.innerHTML = `<tr>${labels.map((l, i) => `<th scope="col"${i ? '' : ' class="is-name"'}><span>${l}</span></th>`).join('')}</tr>`;
+        $(id).tBodies[0].innerHTML = rows.map(([p, cells]) => `<tr data-player="${HG.esc(p.id)}"${p.id === chosen ? ' class="is-on"' : ''}><td class="is-name">${face(p)}</td>${cells.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')
+            || `<tr><td class="is-name" colspan="${labels.length}">${T('Pas encore de joueur', 'No player yet')}</td></tr>`;
+    }
+
+    const bar = p => `<span class="adm-mix">${SOURCES.map(([key, name, color]) => (p.made_total && p.made[key] / p.made_total >= 0.002
+        ? `<i style="width:${p.made[key] / p.made_total * 100}%;background:${color}" title="${HG.esc(`${name} : ${percent(p.made[key], p.made_total, 1)}`)}"></i>` : '')).join('')}</span>`;
+
+    function drawPlayers() {
+        const rows = [...data.players].sort((a, b) => ORDER.indexOf(a.level) - ORDER.indexOf(b.level) || a.rank - b.rank);
+        grid('watchPlayers', [T('Joueur', 'Player'), T('Avis', 'Verdict'), T('Flocons dorés', 'Golden snowflakes'), T('Réaction', 'Reaction'), T('Cadeaux', 'Gifts'), T('Clics réguliers', 'Regular clicks'), T('Clics sans pause', 'Clicking without a pause'), T('Signe principal', 'Main sign')],
+            rows.map(p => [p, [pill(p.level),
+                caught(p.golden), seconds(p.golden.median), caught(p.gift), percent(p.regular, p.batches), p.clicking ? span(p.clicking.seconds) : '—',
+                p.signs.length ? `<span class="adm-why" title="${HG.esc(p.signs.map(s => s.text).join('\n'))}">${p.signs.length > 1 ? `<b>${p.signs.length} ·</b> ` : ''}${HG.esc(p.signs[0].text)}</span>` : '—']]));
+        $('watchLegend').innerHTML = SOURCES.map(([, name, color]) => `<li><i style="background:${color}"></i>${name}</li>`).join('');
+        grid('watchSources', [T('Joueur', 'Player'), T('Répartition', 'Split'), T('Récolté', 'Collected'), ...SOURCES.map(s => s[1])],
+            data.players.filter(p => p.made_total).map(p => [p, [bar(p), big(p.made_total), ...SOURCES.map(([key]) => percent(p.made[key], p.made_total, 1))]]));
+    }
+
+    function drawPlayer() {
+        const p = data.players.find(x => x.id === chosen);
+        $('watchPlayer').hidden = !p;
+        if (!p) return;
+        $('watchPlayerName').innerHTML = `${HG.esc(p.name)} ${pill(p.level)}`;
+        $('watchPlayerDesc').textContent = p.since ? T('Mesuré depuis {d}, {t} de jeu', 'Measured since {d}, {t} played', { d: moment(p.since), t: span(p.play) }) : T('Pas encore de mesure : pas revenu en jeu depuis la mise en place.', 'No figure yet: not back in the game since it was set up.');
+        $('watchSigns').innerHTML = p.signs.map(s => `<li class="is-w${s.weight}">${HG.esc(s.text)}</li>`).join('') || `<li>${T('Aucun signe d’automatisation', 'No sign of automation')}</li>`;
+        const reaction = s => (s.caught ? T('de {a} à {b}, sans les extrêmes', '{a} to {b}, extremes left out', { a: seconds(s.quick), b: seconds(s.slow) }) : '');
+        renderStats($('watchPlayerStats'), [
+            [T('Réaction aux flocons dorés', 'Reaction to golden snowflakes'), seconds(p.golden.median), reaction(p.golden), '', T('Temps entre l’apparition et le clic, une fois sur deux. À la main, c’est souvent 1 à 5 s, et surtout très variable.', 'Time between the appearance and the click, half of the time. By hand, often 1 to 5 s, and above all very variable.')],
+            [T('Flocons dorés pris', 'Golden snowflakes caught'), caught(p.golden), percent(p.golden.caught, p.golden.shown), '', T('Page ouverte seulement.', 'Only with the page open.')],
+            [T('D’affilée, sans raté', 'In a row, without a miss'), HG.fmt(p.streak.count), p.streak.count > 1 ? T('pendant {t}', 'for {t}', { t: span(p.streak.seconds) }) : ''],
+            [T('Réaction aux cadeaux', 'Reaction to gifts'), seconds(p.gift.median), p.gift.shown ? T('{n} pris', '{n} caught', { n: caught(p.gift) }) : ''],
+            [T('Clics réguliers', 'Regular clicks'), percent(p.regular, p.batches), p.cps ? T('{n} clics par seconde', '{n} clicks a second', { n: HG.fmt(p.cps, 1) }) : '', '', T('Part des séries de clics où la pause entre deux clics ne varie presque pas. À la main, c’est rare.', 'Share of the groups of clicks where the pause between two clicks hardly changes. By hand, it is rare.')],
+            [T('Au même pixel', 'Same pixel'), percent(p.still, p.clicks), T('clavier : {n}', 'keyboard: {n}', { n: percent(p.keyed, p.clicks) }), '', T('Une souris posée peut rester immobile : ce n’est qu’un détail.', 'A mouse at rest may stay still: only a detail.')],
+            [T('Plus longue série de clics', 'Longest clicking run'), p.clicking ? span(p.clicking.seconds) : '—', p.clicking ? T('à {n} par seconde, le {d}', 'at {n} a second, {d}', { n: HG.fmt(p.clicking.cps, 1), d: moment(p.clicking.start) }) : '', '', T('Sans pause de 10 min, depuis le premier relevé de l’événement.', 'Without a 10 min pause, since the first snapshot of the event.')],
+        ]);
+
+        const shown = p.catches.filter(c => c.ms !== null), kinds = [['golden', T('Flocons dorés', 'Golden snowflakes'), '#c98500'], ['gift', T('Cadeaux', 'Gifts'), '#d55181']];
+        $('watchChartBox').hidden = !shown.length;
+        if (shown.length) {
+            HG.draw('watchChart', {
+                grid: HG.grid({ top: 36 }), legend: HG.legend(),
+                tooltip: HG.tooltip({ trigger: 'item', formatter: c => HG.tipHtml(moment(c.value[0]), [{ color: c.color, name: `${c.seriesName}, ${HOW[c.value[2]]}`, value: seconds(c.value[1] * 1000) }]) }),
+                xAxis: HG.timeAxis({ splitNumber: 5 }), yAxis: HG.valueAxis({ axisLabel: { formatter: v => `${HG.fmt(v, v % 1 ? 1 : 0)} s` } }),
+                series: kinds.map(([kind, name, color]) => ({ type: 'scatter', name, symbolSize: 9, itemStyle: { color, opacity: 0.85 }, data: shown.filter(c => c.kind === kind).map(c => [+new Date(c.at), c.ms / 1000, c.how]) })),
+            });
+        }
+
+        // Where the lead comes from: the shares of this player beside the average of the others
+        const others = data.players.filter(x => x !== p && x.made_total), first = data.players[0];
+        const mean = key => (others.length ? others.reduce((n, x) => n + x.made[key] / x.made_total, 0) / others.length : null);
+        $('watchLead').tHead.innerHTML = `<tr>${[T('Source', 'Source'), T('Récolté', 'Collected'), T('Sa part', 'Their share'), T('Moyenne des autres', 'Average of the others')].map((l, i) => `<th scope="col"${i ? '' : ' class="is-name"'}><span>${l}</span></th>`).join('')}</tr>`;
+        $('watchLead').tBodies[0].innerHTML = SOURCES.map(([key, name, color]) => `<tr><td class="is-name"><i class="adm-dot" style="background:${color}"></i>${name}</td><td>${big(p.made[key])}</td><td>${percent(p.made[key], p.made_total, 1)}</td><td>${mean(key) === null ? '—' : percent(mean(key), 1, 1)}</td></tr>`).join('');
+        const average = get => (others.length ? others.reduce((n, x) => n + get(x), 0) / others.length : 0);
+        $('watchLeadText').textContent = T('Production : {r} /s, {s} % de celle du premier. Améliorations : {n} niveaux achetés ({m} en moyenne chez les autres). Duos : {d} ({e} en moyenne).', 'Production: {r} /s, {s}% of the leader’s. Upgrades: {n} levels bought ({m} on average for the others). Duos: {d} ({e} on average).', {
+            r: big(p.rate), s: first && first.rate ? HG.fmt(p.rate / first.rate * 100) : '—', n: HG.fmt(p.bought), m: HG.fmt(average(x => x.bought)), d: p.duos.length, e: HG.fmt(average(x => x.duos.length), 1) });
+    }
+
+    function draw() {
+        $('watchMeta').textContent = data.since ? T('Mesuré depuis {d}. Ce sont des indices, pas des preuves : un très bon joueur peut ressembler à un outil.', 'Measured since {d}. These are clues, not proof: a very good player can look like a tool.', { d: moment(data.since) })
+            : T('Aucune mesure pour le moment : elles arrivent avec les prochains clics des joueurs.', 'No figure yet: they come with the next clicks of the players.');
+        if (!chosen && data.players.length) chosen = [...data.players].sort((a, b) => ORDER.indexOf(a.level) - ORDER.indexOf(b.level) || a.rank - b.rank)[0].id;
+        drawStats();
+        drawPlayers();
+        drawPlayer();
+    }
+    function load() {
+        if (busy) return;
+        busy = true;
+        fetch('/admin/game/automation', { credentials: 'same-origin' })
+            .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+            .then(json => { data = json; draw(); })
+            .catch(err => { console.error('Automation figures failed:', err); $('watchMeta').textContent = T('Erreur de chargement', 'Loading error'); })
+            .finally(() => { busy = false; });
+    }
+    function show(on) {
+        clearInterval(timer);
+        timer = on ? setInterval(() => { if (!document.hidden) load(); }, 60000) : null;
+        if (on) load();
+    }
+    document.addEventListener('DOMContentLoaded', () => ['watchPlayers', 'watchSources'].forEach(id => $(id).addEventListener('click', e => {
+        const row = e.target.closest('[data-player]');
+        if (!row) return;
+        chosen = row.dataset.player;
+        drawPlayers();
+        drawPlayer();
+        $('watchPlayer').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    })));
+    window.HGWatch = { show, load };
+})();
