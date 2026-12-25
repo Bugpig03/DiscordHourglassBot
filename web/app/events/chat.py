@@ -22,6 +22,7 @@ MAX_EMOJI = 12
 MIN_GAP_SECONDS = 3
 MAX_PER_MINUTE = 10
 SAME_TEXT_SECONDS = 60
+DAYS_AFTER = 7        # the chat stays open this many days after the end of the event, then it can only be read
 HISTORY = 60          # messages given when the page opens
 EMOJI = re.compile(r":([a-z_]+)(?:\.([1-4]))?:")
 # Body of the line written when a player shares a gift: the page tells it in the language of the reader. A member
@@ -49,6 +50,11 @@ def emoji_of(levels: dict) -> list[dict]:
 
 
 ALL = frozenset(e["code"] for e in emoji_of({u[0]: game.MAX_LEVEL for u in game.UPGRADES}))
+
+
+def is_open(now=None) -> bool:
+    """Players can write: during the event, and DAYS_AFTER days more."""
+    return game.start() <= (now or utc_now()) <= game.end() + timedelta(days=DAYS_AFTER)
 
 
 def levels_of(user_id: int) -> dict:
@@ -79,7 +85,7 @@ def clean(text: str, levels: dict) -> tuple[str, str | None]:
 
 def post(user_id: int, text: str) -> tuple[dict | None, str | None]:
     """Post a message: (message, None) or (None, error: closed / empty / long / emoji / locked / fast / same)."""
-    if game.status() != "open":
+    if not is_open():
         return None, "closed"
     body, error = clean(text, levels_of(user_id))
     if error:

@@ -1,0 +1,195 @@
+{# Slides of the Christmas event (data: app/events/recap.py): the recap of a player and the results of everybody. Used by
+   event_story.html (game page) and by the Wrapped. Look: .wr-slide (wrapped.css) and event_end.css; figures and dates
+   are written by js/story.js. #}
+
+{% macro snow(n=18) %}<div class="xs-snow" aria-hidden="true">{% for i in range(n) %}<i style="--x:{{ (i * 37 + 11) % 100 }}%;--s:{{ 3 + (i * 5) % 4 }}px;--t:{{ 6 + (i * 7) % 6 }}s;--d:-{{ (i * 13) % 11 }}s"></i>{% endfor %}</div>{% endmacro %}
+
+{% macro flakes(n, text='') %}<span data-flakes="{{ n }}">{{ text or (n | num) }}</span>{% endmacro %}
+
+{% macro played(seconds) %}{% if seconds >= 3600 %}{{ tr('{n} h', '{n} h', n=((seconds / 3600) | round(0, 'floor') | int | num)) }}{% else %}{{ tr('{n} min', '{n} min', n=[1, (seconds / 60) | int] | max) }}{% endif %}{% endmacro %}
+
+{% macro face(p, cls='') %}<img class="{{ cls }}" src="{{ p.avatar or url_for('static', filename='images/base_avatar_big.png') }}" alt="" data-fallback="{{ url_for('static', filename='images/base_avatar_big.png') }}">{% endmacro %}
+
+{% macro badge(b, i) %}
+<li class="wr-in" style="--i:{{ i }};--badge:{{ b.color }}"><span>{{ b.icon | safe }}</span><b>{{ b.tier_label }}</b></li>
+{% endmacro %}
+
+{# ---- The recap of a player. you: it is their own; short: the version of the Wrapped #}
+{% macro recap(r, you, sprite, start_iso, end_iso, short=False) %}
+<section class="wr-slide" data-tone="ice-night">
+    {{ snow(26) }}
+    <span class="wr-in xs-sprite" style="--i:0">{{ sprite | safe }}</span>
+    {% if short %}
+    <p class="wr-in wr-kicker" style="--i:1">{{ pixel_icon('snowflake', 13) }} {{ tr('Et ce n’est pas tout…', 'And that is not all…') }}</p>
+    <h2 class="wr-in wr-date" style="--i:2">{% if you %}{{ tr('Mais tu as aussi joué au Sablier enneigé !', 'But you also played The snowy hourglass!') }}{% else %}{{ tr('{name} a aussi joué au Sablier enneigé !', '{name} also played The snowy hourglass!', name=r.name) }}{% endif %}</h2>
+    <p class="wr-in wr-lead" style="--i:3">{% if you %}{{ tr('Voici ton récap.', 'Here is your recap.') }}{% else %}{{ tr('Voici son récap.', 'Here is their recap.') }}{% endif %}</p>
+    {% else %}
+    <p class="wr-in wr-kicker" style="--i:1">{{ pixel_icon('snowflake', 13) }} {{ tr('Résumé de ma partie', 'My game recap') }}</p>
+    <h2 class="wr-in wr-date" style="--i:2">{{ tr('Ton sablier enneigé', 'Your snowy hourglass') }}</h2>
+    <p class="wr-in wr-lead" style="--i:3"><time data-when="day" datetime="{{ start_iso }}"></time> → <time data-when="day" datetime="{{ end_iso }}"></time></p>
+    <p class="wr-in wr-hint" style="--i:5">{{ tr('Touche pour continuer', 'Tap to continue') }} ›</p>
+    {% endif %}
+</section>
+
+<section class="wr-slide" data-tone="ice-blue">
+    {{ snow() }}
+    <p class="wr-in wr-kicker" style="--i:0">{{ pixel_icon('snowflake', 14) }} {% if you %}{{ tr('Tu as récolté', 'You collected') }}{% else %}{{ tr('Flocons récoltés', 'Snowflakes collected') }}{% endif %}</p>
+    <p class="wr-in wr-big xs-flakes" style="--i:1"><b>{{ flakes(r.score, r.score_text) }}</b></p>
+    <p class="wr-in wr-lead" style="--i:2">{{ tr('flocons', 'snowflakes') }}</p>
+    <div class="wr-in xs-places" style="--i:4">
+        <div class="xs-place"><b>#{{ r.place | num }}</b><span>{{ tr('sur {n} joueurs', 'out of {n} players', n=r.players | num) }}</span></div>
+        {% set part = r.part * 100 %}
+        <div class="xs-place"><b>{% if part < 0.01 %}&lt;&nbsp;{% endif %}<i data-count="{{ [part, 0.01] | max }}" data-dec="{{ 2 if part < 0.1 else 0 if (part | round(1)) == (part | round) else 1 }}">0</i>&nbsp;%</b><span>{{ tr('de l’objectif commun', 'of the shared goal') }}</span></div>
+    </div>
+</section>
+
+<section class="wr-slide" data-tone="ice-red">
+    {{ snow(10) }}
+    {% if r.clicks %}
+    <p class="wr-in wr-kicker" style="--i:0">{{ pixel_icon('mitten', 14) }} {{ tr('Clics à la main', 'Clicks by hand') }}</p>
+    <p class="wr-in wr-big" style="--i:1"><b data-count="{{ r.clicks }}">{{ r.clicks | num }}</b></p>
+    {% endif %}
+    {% if r.play >= 60 %}
+    <p class="wr-in wr-kicker" style="--i:2">{{ pixel_icon('clock', 14) }} {{ tr('Temps de jeu', 'Play time') }}</p>
+    <p class="wr-in wr-big is-second" style="--i:3"><b>{{ played(r.play) }}</b></p>
+    {% endif %}
+    {% if r.hour %}<p class="wr-in wr-lead" style="--i:4">{% if you %}{{ tr('Ton heure la plus folle', 'Your craziest hour') }}{% else %}{{ tr('L’heure la plus folle', 'The craziest hour') }}{% endif %}<br><b><time data-when="hour" datetime="{{ r.hour.at }}"></time></b><br>{{ tr('{n} clics', '{n} clicks', n=r.hour.clicks | num) }}</p>{% endif %}
+</section>
+
+{% if r.curve and not short %}
+<section class="wr-slide" data-tone="ice-night" data-seconds="9">
+    {{ snow(10) }}
+    <p class="wr-in wr-kicker" style="--i:0">{{ pixel_icon('chart', 14) }} {{ tr('Ta progression', 'Your progress') }}</p>
+    <div class="wr-in xs-curve" style="--i:1">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <path class="is-area" d="M{% for x, y in r.curve.points %}{{ x }} {{ y }} {% endfor %}V100H0z"/>
+            <path class="is-line" d="M{% for x, y in r.curve.points %}{{ x }} {{ y }} {% endfor %}" vector-effect="non-scaling-stroke"/>
+        </svg>
+        {% for m in r.curve.milestones %}<i style="left:{{ m.x }}%;top:{{ m.y }}%;--n:{{ loop.index }}"></i>{% endfor %}
+    </div>
+    <p class="wr-in xs-span" style="--i:1"><time data-when="day" datetime="{{ r.curve.from }}"></time><time data-when="day" datetime="{{ r.curve.to }}"></time></p>
+    <ul class="xs-steps">
+        {% for m in r.curve.milestones %}<li class="wr-in" style="--i:{{ 3 + loop.index * 2 }}"><b>{{ flakes(m.n) }}</b><time data-when="hour" datetime="{{ m.at }}"></time></li>{% endfor %}
+    </ul>
+    <p class="wr-in wr-small" style="--i:4">{{ tr('Chaque étape vaut mille fois la précédente.', 'Each step is worth a thousand times the one before.') }}</p>
+</section>
+{% endif %}
+
+{% if r.favorite %}
+<section class="wr-slide" data-tone="ice-green">
+    {{ snow(10) }}
+    <p class="wr-in wr-kicker" style="--i:0">{{ pixel_icon('star', 14) }} {% if you %}{{ tr('La star de ton village', 'The star of your village') }}{% else %}{{ tr('La star du village', 'The star of the village') }}{% endif %}</p>
+    <span class="wr-in wr-style-icon" style="--i:1">{{ pixel_icon(r.favorite.icon, 56) }}</span>
+    <h2 class="wr-in wr-date" style="--i:2">{{ r.favorite.name }}</h2>
+    <p class="wr-in wr-lead" style="--i:3">{{ tr('niveau {n}', 'level {n}', n=r.favorite.level) }}{% if r.favorite.share >= 0.01 %} · {{ tr('{n} % de la production', '{n}% of the production', n=(r.favorite.share * 100) | round | int) }}{% endif %}</p>
+    <div class="wr-in xs-facts" style="--i:5">
+        <span><b>{{ r.bought | num }}</b>{{ tr('niveaux achetés', 'levels bought') }}</span>
+        <span><b>{{ flakes(r.spent, r.spent_text) }}</b>{{ tr('flocons dépensés', 'snowflakes spent') }}</span>
+    </div>
+</section>
+{% endif %}
+
+{% if not short %}
+<section class="wr-slide" data-tone="ice-violet">
+    {{ snow(10) }}
+    <p class="wr-in wr-kicker" style="--i:0">{{ pixel_icon('eye', 14) }} {{ tr('Tes découvertes', 'Your discoveries') }}</p>
+    <div class="wr-in xs-found" style="--i:1"><b>{{ r.duos }}<small>/{{ r.duos_all }}</small></b><span>{{ tr('duos secrets', 'secret duos') }}</span></div>
+    <div class="wr-in xs-found" style="--i:3"><b>{{ r.emoji }}<small>/{{ r.emoji_all }}</small></b><span>{{ tr('émojis de chat', 'chat emoji') }}</span></div>
+    <p class="wr-in wr-lead" style="--i:5">{% if r.duos == r.duos_all %}{{ tr('Tous les duos trouvés : rien ne t’échappe !', 'Every duo found: nothing gets past you!') }}{% elif r.duos %}{{ tr('Le village gardait encore quelques secrets…', 'The village still kept a few secrets…') }}{% else %}{{ tr('Le village a bien gardé ses secrets !', 'The village kept its secrets well!') }}{% endif %}</p>
+</section>
+{% endif %}
+
+{% if r.badges or not short %}
+<section class="wr-slide" data-tone="ice-gold">
+    {{ snow(26) }}
+    {% if r.badges %}
+    <p class="wr-in wr-kicker" style="--i:0">{{ pixel_icon('trophy', 14) }} {% if you %}{{ tr('Tes badges gagnés', 'The badges you won') }}{% else %}{{ tr('Badges gagnés', 'Badges won') }}{% endif %}</p>
+    <ul class="xs-badges">{% for b in r.badges %}{{ badge(b, loop.index) }}{% endfor %}</ul>
+    {% endif %}
+    {% if not short %}
+    <h2 class="wr-in wr-date" style="--i:5">{{ tr('Merci d’avoir joué !', 'Thanks for playing!') }}</h2>
+    <p class="wr-in wr-lead" style="--i:6">{% if r.badges %}{{ tr('Tes badges t’attendent sur ton profil.', 'Your badges are waiting on your profile.') }}{% else %}{{ tr('Chaque flocon a compté.', 'Every snowflake counted.') }}{% endif %}</p>
+    <button type="button" class="wr-in wr-btn" style="--i:7" data-wr-close>{{ tr('Retour au village', 'Back to the village') }} ›</button>
+    {% endif %}
+</section>
+{% endif %}
+{% endmacro %}
+
+
+{# ---- The results of everybody #}
+{% macro results(res, sprite, season) %}
+<section class="wr-slide" data-tone="ice-night">
+    {{ snow(26) }}
+    <span class="wr-in xs-sprite" style="--i:0">{{ sprite | safe }}</span>
+    <p class="wr-in wr-kicker" style="--i:1">{{ tr('Le sablier enneigé', 'The snowy hourglass') }} {{ season }}</p>
+    <h2 class="wr-in wr-giant xs-title" style="--i:2">{{ tr('Les résultats', 'The results') }}</h2>
+    <p class="wr-in wr-lead" style="--i:3">{{ tr('{n} joueurs, un seul sablier.', '{n} players, one hourglass.', n=res.players | num) }}</p>
+    <p class="wr-in wr-hint" style="--i:5">{{ tr('Touche pour continuer', 'Tap to continue') }} ›</p>
+</section>
+
+<section class="wr-slide" data-tone="ice-blue">
+    {{ snow() }}
+    <p class="wr-in wr-kicker" style="--i:0">{{ pixel_icon('users', 14) }} {{ tr('Tous ensemble', 'All together') }}</p>
+    <p class="wr-in wr-big xs-flakes" style="--i:1"><b>{{ flakes(res.total) }}</b></p>
+    <p class="wr-in wr-lead" style="--i:2">{{ tr('flocons récoltés', 'snowflakes collected') }}</p>
+    <div class="wr-in xs-goal" style="--i:3" aria-hidden="true">{% for n in range(1, [res.steps, 1] | max + 1) %}<i{% if res.steps >= n %} class="is-done"{% endif %}>{{ pixel_icon('snowflake', 26) }}</i>{% endfor %}</div>
+    <p class="wr-in wr-lead" style="--i:4">{% if res.steps >= 3 %}{{ tr('Les trois étapes de l’objectif commun sont atteintes. Incroyable !', 'All three steps of the shared goal are reached. Incredible!') }}{% elif res.steps == 2 %}{{ tr('Objectif commun atteint, et sa deuxième étape aussi !', 'Shared goal reached, and its second step too!') }}{% elif res.steps == 1 %}{{ tr('Objectif commun atteint !', 'Shared goal reached!') }}{% else %}{{ tr('L’objectif commun n’a pas été atteint cette fois.', 'The shared goal was not reached this time.') }}{% endif %}</p>
+    <div class="wr-in xs-facts" style="--i:5">
+        <span><b>{{ res.clicks | num }}</b>{{ tr('clics', 'clicks') }}</span>
+        <span><b>{{ played(res.play) }}</b>{{ tr('de jeu', 'of play') }}</span>
+    </div>
+</section>
+
+{% if res.top %}
+<section class="wr-slide" data-tone="ice-violet" data-seconds="13" data-podium="{{ res.top | length }}">
+    {{ snow(10) }}
+    <p class="wr-in wr-kicker" style="--i:0">{{ pixel_icon('trophy', 14) }} {{ tr('Le top {n}', 'The top {n}', n=res.top | length) }}</p>
+    <ol class="xs-podium">
+        {% for p in res.top %}
+        <li data-place="{{ p.place }}" style="--turn:{{ res.top | length - loop.index }}">
+            <span class="xs-podium-badge">{{ top_badge(p.place, 40) }}</span>
+            {{ face(p) }}
+            <span class="xs-podium-name"><b>{{ p.name }}</b><small>{{ flakes(p.score) }}</small></span>
+        </li>
+        {% endfor %}
+    </ol>
+</section>
+
+{% set win = res.top[0] %}
+<section class="wr-slide" data-tone="ice-gold" data-seconds="9" data-winner>
+    <div class="xs-confetti" aria-hidden="true">{% for i in range(44) %}<i style="--x:{{ (i * 41 + 7) % 100 }}%;--t:{{ 3 + (i * 3) % 4 }}s;--d:{{ ((i * 17) % 30) / 10 }}s;--c:{{ ['#ffd23f', '#ff8ad8', '#6fb6ff', '#5fd58d', '#ffffff', '#e5483a'][i % 6] }}"></i>{% endfor %}</div>
+    <p class="wr-in wr-kicker" style="--i:0">{{ pixel_icon('crown', 16) }} {{ tr('Grand vainqueur', 'The winner') }}</p>
+    <span class="wr-in xs-winner" style="--i:1">{{ face(win, 'wr-avatar') }}<span>{{ top_badge(1, 56) }}</span></span>
+    <h2 class="wr-in wr-date" style="--i:2">{{ win.name }}</h2>
+    <p class="wr-in wr-big xs-flakes" style="--i:3"><b>{{ flakes(win.score) }}</b></p>
+    <p class="wr-in wr-lead" style="--i:4">{{ tr('flocons. Félicitations !', 'snowflakes. Congratulations!') }}</p>
+</section>
+{% endif %}
+
+{% for group in res.records | batch(3) %}
+<section class="wr-slide" data-tone="{{ 'ice-green' if loop.first else 'ice-red' }}" data-seconds="9">
+    {{ snow(10) }}
+    <p class="wr-in wr-kicker" style="--i:0">{{ pixel_icon('star', 14) }} {{ tr('Les records de l’événement', 'The records of the event') }}</p>
+    <ul class="xs-records">
+        {% for rec in group %}
+        <li class="wr-in" style="--i:{{ loop.index * 4 - 2 }}">
+            {{ face(rec) }}
+            <div>
+                <small>{% if rec.key == 'play' %}{{ tr('Le plus d’heures de jeu', 'Most hours played') }}{% elif rec.key == 'clicks' %}{{ tr('Le plus de clics', 'Most clicks') }}{% elif rec.key == 'bought' %}{{ tr('Le plus d’améliorations', 'Most upgrades') }}{% elif rec.key == 'spent' %}{{ tr('Le plus de flocons dépensés', 'Most snowflakes spent') }}{% elif rec.key == 'messages' %}{{ tr('Le plus de messages dans la discussion', 'Most messages in the chat') }}{% else %}{{ tr('Le plus de clics en une heure', 'Most clicks in one hour') }}{% endif %}</small>
+                <b>{{ rec.name }}</b>
+                <span>{% if rec.key == 'play' %}{{ played(rec.value) }}{% elif rec.key == 'spent' %}{{ flakes(rec.value) }}{% elif rec.key == 'bought' %}{{ tr('{n} niveaux', '{n} levels', n=rec.value | num) }}{% elif rec.key == 'messages' %}{{ tr('{n} messages', '{n} messages', n=rec.value | num) }}{% else %}{{ tr('{n} clics', '{n} clicks', n=rec.value | num) }}{% endif %}{% if rec.at %}<small> · <time data-when="hour" datetime="{{ rec.at }}"></time></small>{% endif %}</span>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+{% endfor %}
+
+<section class="wr-slide" data-tone="ice-night" data-seconds="12">
+    {{ snow(26) }}
+    <h2 class="wr-in wr-date" style="--i:0">{{ tr('Merci à tous !', 'Thank you all!') }}</h2>
+    <p class="wr-in wr-lead" style="--i:1">{{ tr('{n} joueurs', '{n} players', n=res.players | num) }}</p>
+    <div class="wr-in xs-credits" style="--i:2" data-credits><p>{% for name in res.names %}<span>{{ name }}</span> {% endfor %}</p></div>
+    <button type="button" class="wr-in wr-btn" style="--i:4" data-wr-close>{{ tr('Retour au village', 'Back to the village') }} ›</button>
+</section>
+{% endmacro %}

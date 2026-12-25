@@ -7127,10 +7127,6 @@
   "Merci à tous les participants ! Les badges ont été ajoutés aux profils.",
   "Thanks to every participant! The badges have been added to the profiles."
  ],
- "p2039": [
-  "Tu as fini à la place {n}.",
-  "You finished in place {n}."
- ],
  "p2040": [
   "{n} joueurs",
   "{n} players"
@@ -7606,10 +7602,6 @@
  "p2181": [
   "Tu n’as pas encore débloqué cet émoji.",
   "You have not unlocked this emoji yet."
- ],
- "p2182": [
-  "L’événement est terminé : le chat est fermé.",
-  "The event is over: the chat is closed."
  ],
  "p2183": [
   "Message non envoyé, réessaie.",
@@ -9614,5 +9606,537 @@
  "p2823": [
   "Part de tes clics",
   "Share of your clicks"
+ ],
+ "p2824": [
+  "Le village est pris dans la glace",
+  "The village is caught in the ice"
+ ],
+ "p2825": [
+  "Le sablier enneigé est terminé : merci d’avoir joué ! Ton village restera ici, figé tel que tu l’as laissé.",
+  "The snowy hourglass is over: thanks for playing! Your village will stay here, frozen just as you left it."
+ ],
+ "p2827": [
+  "Résumé de ma partie",
+  "My game recap"
+ ],
+ "p2828": [
+  "Résultats",
+  "Results"
+ ],
+ "p2829": [
+  "Discussion fermée : lecture seule",
+  "Chat closed: read only"
+ ],
+ "p2830": [
+  "{n} h",
+  "{n} h"
+ ],
+ "p2831": [
+  "Et ce n’est pas tout…",
+  "And that is not all…"
+ ],
+ "p2832": [
+  "Mais tu as aussi joué au Sablier enneigé !",
+  "But you also played The snowy hourglass!"
+ ],
+ "p2833": [
+  "{name} a aussi joué au Sablier enneigé !",
+  "{name} also played The snowy hourglass!"
+ ],
+ "p2834": [
+  "Voici ton récap.",
+  "Here is your recap."
+ ],
+ "p2835": [
+  "Voici son récap.",
+  "Here is their recap."
+ ],
+ "p2836": [
+  "Ton sablier enneigé",
+  "Your snowy hourglass"
+ ],
+ "p2837": [
+  "Tu as récolté",
+  "You collected"
+ ],
+ "p2838": [
+  "sur {n} joueurs",
+  "out of {n} players"
+ ],
+ "p2841": [
+  "{n} clics",
+  "{n} clicks"
+ ],
+ "p2842": [
+  "Ta progression",
+  "Your progress"
+ ],
+ "p2843": [
+  "Chaque étape vaut mille fois la précédente.",
+  "Each step is worth a thousand times the one before."
+ ],
+ "p2844": [
+  "La star de ton village",
+  "The star of your village"
+ ],
+ "p2845": [
+  "La star du village",
+  "The star of the village"
+ ],
+ "p2846": [
+  "niveau {n}",
+  "level {n}"
+ ],
+ "p2847": [
+  "{n} % de la production",
+  "{n}% of the production"
+ ],
+ "p2848": [
+  "niveaux achetés",
+  "levels bought"
+ ],
+ "p2849": [
+  "flocons dépensés",
+  "snowflakes spent"
+ ],
+ "p2850": [
+  "Tes découvertes",
+  "Your discoveries"
+ ],
+ "p2851": [
+  "duos secrets",
+  "secret duos"
+ ],
+ "p2852": [
+  "émojis de chat",
+  "chat emoji"
+ ],
+ "p2853": [
+  "Tous les duos trouvés : rien ne t’échappe !",
+  "Every duo found: nothing gets past you!"
+ ],
+ "p2854": [
+  "Le village gardait encore quelques secrets…",
+  "The village still kept a few secrets…"
+ ],
+ "p2855": [
+  "Le village a bien gardé ses secrets !",
+  "The village kept its secrets well!"
+ ],
+ "p2856": [
+  "Tes badges gagnés",
+  "The badges you won"
+ ],
+ "p2857": [
+  "Badges gagnés",
+  "Badges won"
+ ],
+ "p2858": [
+  "Merci d’avoir joué !",
+  "Thanks for playing!"
+ ],
+ "p2859": [
+  "Tes badges t’attendent sur ton profil.",
+  "Your badges are waiting on your profile."
+ ],
+ "p2860": [
+  "Chaque flocon a compté.",
+  "Every snowflake counted."
+ ],
+ "p2861": [
+  "Retour au village",
+  "Back to the village"
+ ],
+ "p2862": [
+  "Les résultats",
+  "The results"
+ ],
+ "p2863": [
+  "{n} joueurs, un seul sablier.",
+  "{n} players, one hourglass."
+ ],
+ "p2864": [
+  "Tous ensemble",
+  "All together"
+ ],
+ "p2865": [
+  "flocons récoltés",
+  "snowflakes collected"
+ ],
+ "p2866": [
+  "Les trois étapes de l’objectif commun sont atteintes. Incroyable !",
+  "All three steps of the shared goal are reached. Incredible!"
+ ],
+ "p2867": [
+  "Objectif commun atteint, et sa deuxième étape aussi !",
+  "Shared goal reached, and its second step too!"
+ ],
+ "p2868": [
+  "Objectif commun atteint !",
+  "Shared goal reached!"
+ ],
+ "p2869": [
+  "L’objectif commun n’a pas été atteint cette fois.",
+  "The shared goal was not reached this time."
+ ],
+ "p2870": [
+  "de jeu",
+  "of play"
+ ],
+ "p2871": [
+  "Le top {n}",
+  "The top {n}"
+ ],
+ "p2872": [
+  "Grand vainqueur",
+  "The winner"
+ ],
+ "p2873": [
+  "flocons. Félicitations !",
+  "snowflakes. Congratulations!"
+ ],
+ "p2874": [
+  "Les records de l’événement",
+  "The records of the event"
+ ],
+ "p2875": [
+  "Le plus d’heures de jeu",
+  "Most hours played"
+ ],
+ "p2876": [
+  "Le plus de clics",
+  "Most clicks"
+ ],
+ "p2877": [
+  "Le plus d’améliorations",
+  "Most upgrades"
+ ],
+ "p2878": [
+  "Le plus de flocons dépensés",
+  "Most snowflakes spent"
+ ],
+ "p2879": [
+  "Le plus de messages dans la discussion",
+  "Most messages in the chat"
+ ],
+ "p2880": [
+  "Le plus de clics en une heure",
+  "Most clicks in one hour"
+ ],
+ "p2881": [
+  "{n} niveaux",
+  "{n} levels"
+ ],
+ "p2882": [
+  "Merci à tous !",
+  "Thank you all!"
+ ],
+ "p2884": [
+  "La discussion est fermée.",
+  "The chat is closed."
+ ],
+ "p2885": [
+  "Ton heure la plus folle",
+  "Your craziest hour"
+ ],
+ "p2886": [
+  "L’heure la plus folle",
+  "The craziest hour"
+ ],
+ "p2887": [
+  "La discussion reste ouverte jusqu’au {date}.",
+  "The chat stays open until {date}."
+ ],
+ "p2888": [
+  "de l’objectif commun",
+  "of the shared goal"
+ ],
+ "p2889": [
+  "Statistiques détaillées",
+  "Detailed statistics"
+ ],
+ "p2890": [
+  "Statistiques du sablier enneigé",
+  "Statistics of the snowy hourglass"
+ ],
+ "p2891": [
+  "Toute la partie, joueur par joueur. L’adresse de la page garde tes réglages : copie-la pour partager un graphique.",
+  "The whole game, player by player. The address of the page keeps your settings: copy it to share a chart."
+ ],
+ "p2892": [
+  "Sections des statistiques",
+  "Statistics sections"
+ ],
+ "p2893": [
+  "La partie heure par heure",
+  "The game hour by hour"
+ ],
+ "p2894": [
+  "Comparer",
+  "Compare"
+ ],
+ "p2895": [
+  "Classements et nuage de points",
+  "Rankings and scatter plot"
+ ],
+ "p2896": [
+  "Les heures les plus actives",
+  "The busiest hours"
+ ],
+ "p2897": [
+  "Achats et niveaux",
+  "Purchases and levels"
+ ],
+ "p2898": [
+  "Tableaux",
+  "Tables"
+ ],
+ "p2899": [
+  "Tous les chiffres, à trier",
+  "Every figure, to sort"
+ ],
+ "p2900": [
+  "Glisse les poignées sous le graphique pour zoomer, ou Ctrl + molette. Clique sur le graphique pour l’agrandir.",
+  "Drag the handles under the chart to zoom, or Ctrl + wheel. Click the chart to enlarge it."
+ ],
+ "p2901": [
+  "Tout voir",
+  "See everything"
+ ],
+ "p2902": [
+  "Rechercher un joueur",
+  "Search for a player"
+ ],
+ "p2903": [
+  "Par joueur",
+  "Per player"
+ ],
+ "p2904": [
+  "Empilé",
+  "Stacked"
+ ],
+ "p2905": [
+  "Ensemble",
+  "Together"
+ ],
+ "p2906": [
+  "Calcul",
+  "Calculation"
+ ],
+ "p2907": [
+  "Précision",
+  "Detail"
+ ],
+ "p2908": [
+  "Échelle",
+  "Scale"
+ ],
+ "p2909": [
+  "Linéaire",
+  "Linear"
+ ],
+ "p2910": [
+  "Temps",
+  "Time"
+ ],
+ "p2911": [
+  "Date",
+  "Date"
+ ],
+ "p2912": [
+  "Depuis l’arrivée",
+  "Since they joined"
+ ],
+ "p2913": [
+  "Choisis au moins un joueur.",
+  "Pick at least one player."
+ ],
+ "p2914": [
+  "Nuage de points",
+  "Scatter plot"
+ ],
+ "p2915": [
+  "Un point par joueur : croise deux mesures pour voir qui sort du lot. La taille montre la troisième.",
+  "One dot per player: cross two metrics to see who stands out. The size shows the third one."
+ ],
+ "p2916": [
+  "Horizontal",
+  "Horizontal"
+ ],
+ "p2917": [
+  "Vertical",
+  "Vertical"
+ ],
+ "p2918": [
+  "Taille",
+  "Size"
+ ],
+ "p2919": [
+  "Heure par heure",
+  "Hour by hour"
+ ],
+ "p2920": [
+  "Moyenne selon l’heure",
+  "Average by hour of the day"
+ ],
+ "p2921": [
+  "Frise des achats",
+  "Timeline of the purchases"
+ ],
+ "p2922": [
+  "Chaque point est un achat : plus il est gros, plus le joueur a pris de niveaux dans l’heure.",
+  "Each dot is a purchase: the bigger it is, the more levels the player bought within the hour."
+ ],
+ "p2923": [
+  "Toutes les améliorations",
+  "All the upgrades"
+ ],
+ "p2924": [
+  "Part de la production : ce que tout le monde perdrait par seconde sans cette amélioration. Les parts se recoupent, leur somme dépasse 100 %.",
+  "Share of the production: what everybody would lose per second without this upgrade. The shares overlap, they add up to more than 100%."
+ ],
+ "p2925": [
+  "Qui a quoi",
+  "Who has what"
+ ],
+ "p2926": [
+  "Clique sur une colonne pour trier.",
+  "Click a column to sort."
+ ],
+ "p2927": [
+  "Colonnes",
+  "Columns"
+ ],
+ "p2928": [
+  "Nombres",
+  "Numbers"
+ ],
+ "p2929": [
+  "Courts",
+  "Short"
+ ],
+ "p2930": [
+  "Complets",
+  "Full"
+ ],
+ "p2931": [
+  "La course aux paliers",
+  "The race to the milestones"
+ ],
+ "p2932": [
+  "Quand chaque joueur a dépassé ces totaux, à l’heure près. « – » : jamais, ou avant le début des relevés.",
+  "When each player passed these totals, to the hour. “–”: never, or before the records began."
+ ],
+ "p2933": [
+  "Flocons en réserve",
+  "Snowflakes in stock"
+ ],
+ "p2934": [
+  "Flocons dépensés",
+  "Snowflakes spent"
+ ],
+ "p2935": [
+  "Niveaux achetés",
+  "Levels bought"
+ ],
+ "p2936": [
+  "Place au classement",
+  "Place in the ranking"
+ ],
+ "p2937": [
+  "Part du total de tous",
+  "Share of everybody’s total"
+ ],
+ "p2938": [
+  "Clics de la meilleure heure",
+  "Clicks of the best hour"
+ ],
+ "p2939": [
+  "Temps passé à cliquer",
+  "Time spent clicking"
+ ],
+ "p2940": [
+  "Clics par heure de jeu",
+  "Clicks per hour played"
+ ],
+ "p2941": [
+  "Améliorations différentes",
+  "Different upgrades"
+ ],
+ "p2942": [
+  "Duos trouvés",
+  "Duos found"
+ ],
+ "p2943": [
+  "Émojis débloqués",
+  "Emoji unlocked"
+ ],
+ "p2944": [
+  "Première visite",
+  "First visit"
+ ],
+ "p2945": [
+  "Joueurs qui ont cliqué",
+  "Players who clicked"
+ ],
+ "p2946": [
+  "par 10 minutes",
+  "per 10 minutes"
+ ],
+ "p2947": [
+  "par heure",
+  "per hour"
+ ],
+ "p2948": [
+  "par jour",
+  "per day"
+ ],
+ "p2949": [
+  "{t} après son arrivée",
+  "{t} after they joined"
+ ],
+ "p2950": [
+  "et {n} autres",
+  "and {n} more"
+ ],
+ "p2951": [
+  "Record : {day} à {hour}, {n}.",
+  "Record: {day} at {hour}, {n}."
+ ],
+ "p2952": [
+  "Rien à montrer ici.",
+  "Nothing to show here."
+ ],
+ "p2953": [
+  "+{n} dans l’heure",
+  "+{n} within the hour"
+ ],
+ "p2954": [
+  "Plus haut niveau",
+  "Highest level"
+ ],
+ "p2955": [
+  "Part de la production",
+  "Share of the production"
+ ],
+ "p2956": [
+  "Premier à l’avoir",
+  "First to get it"
+ ],
+ "p2957": [
+  "avant le {date}",
+  "before {date}"
+ ],
+ "p2958": [
+  "Duo",
+  "Duo"
+ ],
+ "p2959": [
+  "Trouvé par",
+  "Found by"
+ ],
+ "p2960": [
+  "Tout le monde",
+  "Everybody"
  ]
 }

@@ -107,6 +107,18 @@ def view(w: dict, viewer_id: int | None) -> dict:
                 exact_label=label(w["exact_from"]) if w.get("exact_from") else None)
 
 
+def _event_recap(user_id: int, year: int, lang: str) -> tuple[dict | None, dict]:
+    """The snowy hourglass in the Wrapped of its year: the recap of a member who played, once the event is over
+    (before: only for the admin of the game, in the preview)."""
+    from app.admin.access import is_game_admin
+    from app.events import christmas, recap
+
+    if str(year) != christmas.KEY.rsplit("-", 1)[-1] or not (christmas.status() == "closed" or is_game_admin()):
+        return None, {}
+    found = recap.mine(user_id, lang)
+    return found, {"sprite": christmas.sprite_svg(6), "start_iso": christmas.start().isoformat() + "Z", "end_iso": christmas.end().isoformat() + "Z"} if found else {}
+
+
 @wrapped_bp.route("/wrapped")
 def latest():
     return redirect(url_for("wrapped.year_page", year=LATEST))
@@ -154,7 +166,8 @@ def member(year: int, identifier: str):
         return render_template("wrapped.html", year=year, member=member_info, open=True, w=None, private=True, is_owner=False), 403
     w = view(wr.get(user_id, year), viewer_id)
     lang = current_lang()
-    return render_template("wrapped.html", year=year, member=member_info, open=True, w=w, is_owner=is_owner, preview=preview,
+    event, extra = _event_recap(user_id, year, lang)
+    return render_template("wrapped.html", year=year, member=member_info, open=True, w=w, is_owner=is_owner, preview=preview, event=event, **extra,
                            styles=personalities(lang), opens_at=wr.OPEN_AT[year],
                            share_url=url_for("wrapped.member", year=year, identifier=target.username or user_id, _external=True),
                            og_image=url_for("wrapped.og", year=year, user_id=user_id, lang=lang, _external=True,

@@ -1,0 +1,180 @@
+/* End of the Christmas event: the frozen village (game page), then the slides of the recap and of the results (.wr-slide
+   of wrapped.css, in the ice colors), used by the Wrapped too. Written by event_christmas.js and event_slides.html. */
+
+/* ================================================================ the frozen game */
+.xm-end { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; padding: 22px 26px; overflow: hidden; clip-path: var(--cut-m);
+    background: linear-gradient(115deg, #12315f 0%, #2c6fb4 55%, #8fd0ff 130%); color: #fff; animation: xm-end-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.xm-end[hidden] { display: none; }
+@keyframes xm-end-in { from { opacity: 0; transform: translateY(-14px); } }
+.xm-end-text { flex: 1 1 340px; min-width: 0; }
+.xm-end h2 { margin: 0 0 6px; color: #fff; font: italic 700 clamp(1.2rem, 2.6vw, 1.6rem)/1.15 var(--ar-display); text-transform: uppercase; }
+.xm-end p { margin: 0; color: #dcedff; font-size: 0.92rem; line-height: 1.5; }
+.xm-end-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+.xm-end-buttons button { display: inline-flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 10px; min-height: 54px; padding: 0 26px; border: 0; clip-path: var(--slant); cursor: pointer;
+    background: #fff; color: #12315f; font: 700 1rem var(--ar-display); letter-spacing: 0.03em; text-transform: uppercase; transition: transform 0.15s ease, background 0.15s ease; }
+.xm-end-buttons button + button { background: #ffd23f; color: #2a1d05; }
+.xm-end-buttons button:hover { transform: translateY(-2px); }
+.xm-end-buttons button:focus-visible { outline: 3px solid #10182f; outline-offset: -6px; }
+.xm-end-buttons button:disabled { opacity: 0.6; cursor: progress; }
+.xm-soon .xm-end-buttons { margin-top: 8px; }
+
+/* Frost: pixels drawn by the script, over the game and the shop */
+.xm-frost { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.xm-play > .xm-frost.is-game { position: absolute !important; z-index: 9 !important; cursor: default; background: radial-gradient(ellipse at 50% 45%, rgba(159, 211, 255, 0.05) 0%, rgba(140, 200, 255, 0.3) 100%); }
+.xm-shop:has(> .xm-frost) { position: relative; }
+.xm-frost.is-shop { z-index: 0; pointer-events: none; }
+.xm-shop:has(> .xm-frost) > :not(.xm-frost) { position: relative; z-index: 1; }  /* the texts stay above the frost */
+.xm-play > .xm-ice { position: absolute !important; z-index: 8 !important; pointer-events: none; transform: translateX(-50%); }
+.xm-ice svg { display: block; width: 100%; height: 100%; }
+.xm-ice.is-growing { animation: xm-ice-grow 4.5s steps(26) both; }
+@keyframes xm-ice-grow { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
+.xm-chip { z-index: 10; background: #dff3ff; }
+/* The figures stay above the frost */
+.xm.is-frozen .xm-play > .xm-figures { z-index: 10 !important; pointer-events: none; }
+.xm.is-frozen .xm-flakes small { color: #fff; text-shadow: 0 1px 0 rgba(8, 14, 34, 0.7); }
+.xm.is-frozen .xm-play > .xm-hourglass { cursor: default; }
+
+/* Every animation stops where it is; nothing is waiting for the player any more */
+.xm.is-frozen :is(.xm-scene, .xm-scene *, .xm-front *, .xm-lights i, .xm-hourglass, .xm-hourglass *, .xm-bear, .xm-bear *, .xm-item, .xm-item *),
+.xm.is-frozen :is(.xm-scene, .xm-scene *, .xm-item, .xm-item *)::before, .xm.is-frozen :is(.xm-scene, .xm-scene *, .xm-item, .xm-item *)::after { animation-play-state: paused !important; }
+.xm.is-frozen .xm-snow i { animation-play-state: paused; }
+.xm.is-frozen :is(.xm-bear-time, .xm-bear-zzz, .xm-combo, .xm-boost, .xm-hint, .xm-stars, #xmNewsOpen, .xm-buy-mode, .xm-rank-sort, .xm-rank-live) { display: none !important; }
+.xm.is-frozen .xm-scene { filter: saturate(0.6) brightness(0.96); transition: filter 5s linear; }
+.xm.is-frozen .xm-shop-tabs button::after { display: none; }
+
+/* The shop under the ice: same rows, cold and still; every text keeps its contrast */
+.xm.is-frozen .xm-shop { background: linear-gradient(180deg, rgba(110, 180, 240, 0.26), rgba(110, 180, 240, 0.1) 40%, rgba(110, 180, 240, 0.22)), var(--ar-panel); }
+.xm.is-frozen .xm-item { cursor: default; background: linear-gradient(160deg, rgba(159, 211, 255, 0.24) 0%, rgba(159, 211, 255, 0.08) 45%, rgba(159, 211, 255, 0.18) 100%), color-mix(in srgb, var(--ar-panel-2) 86%, transparent);
+    box-shadow: inset 0 0 0 1px rgba(176, 219, 255, 0.4), inset 0 3px 0 rgba(233, 247, 255, 0.7) !important; }
+.xm.is-frozen .xm-item::after { display: none; }
+.xm.is-frozen .xm-item .xm-item-cost { color: var(--xm-ice); }
+.xm.is-frozen .xm-sub { display: none; }  /* how to play: over */
+.xm.is-frozen .xm-shop-tabs button.is-active { background: #9fd3ff; color: #0d2748; }
+html[data-theme="light"] .xm.is-frozen .xm-item { background: linear-gradient(160deg, #d3e9fb 0%, #edf6fd 45%, #dbecfa 100%); box-shadow: inset 0 0 0 1px #9cc6ea, inset 0 3px 0 #fff !important; }
+
+.xm-chat.is-closed .xm-chat-form :is(button, input) { opacity: 0.55; pointer-events: none; }
+
+@media (max-width: 640px) {
+    .xm-end { padding: 18px 16px; }
+    .xm-end-buttons { width: 100%; }
+    .xm-end-buttons button { flex-basis: 100%; padding: 0 14px; font-size: 0.92rem; }
+}
+
+/* ================================================================ the slides */
+.wr-slide:is([data-tone^="ice-"]) { align-items: center; text-align: center; }
+.wr-slide[data-tone="ice-night"]  { --bg: linear-gradient(170deg, #060b1f 0%, #12265a 55%, #2f63ab 100%); }
+.wr-slide[data-tone="ice-blue"]   { --bg: linear-gradient(165deg, #0a3a78 0%, #1f7ccc 60%, #8fd3ff 115%); }
+.wr-slide[data-tone="ice-red"]    { --bg: linear-gradient(165deg, #5a0f12 0%, #b92f2b 60%, #f0705e 115%); }
+.wr-slide[data-tone="ice-green"]  { --bg: linear-gradient(165deg, #06382a 0%, #14754d 60%, #4fbf83 120%); }
+.wr-slide[data-tone="ice-violet"] { --bg: linear-gradient(165deg, #1d1050 0%, #4b32a8 60%, #8f7af0 115%); }
+.wr-slide[data-tone="ice-gold"]   { --bg: linear-gradient(165deg, #3d2303 0%, #a5650a 60%, #e8a52c 115%); }
+.wr-slide[data-tone^="ice-"] .wr-kicker { font: 700 0.9rem/1.2 var(--ar-display, sans-serif); letter-spacing: 0.12em; text-transform: uppercase; }
+.wr-slide[data-tone^="ice-"] :is(.wr-lead, .wr-date, .wr-small) { text-wrap: balance; }
+
+/* Snow falling behind each slide */
+.xs-snow, .xs-confetti { position: absolute !important; inset: 0; z-index: 0 !important; overflow: hidden; pointer-events: none; }
+.xs-snow i { position: absolute; left: var(--x); top: -10px; width: var(--s); height: var(--s); background: #fff; opacity: 0.5; animation: xs-fall var(--t) linear var(--d) infinite; }
+@keyframes xs-fall { to { transform: translate(24px, 900px); } }
+.xs-confetti i { position: absolute; left: var(--x); top: -16px; width: 8px; height: 12px; background: var(--c); animation: xs-confetti var(--t) linear var(--d) infinite; }
+@keyframes xs-confetti { to { transform: translate(-20px, 900px) rotate(720deg); } }
+
+.xs-sprite .xm-sprite { display: block; width: 130px; height: auto; filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.4)); }
+.xs-title { font-size: clamp(2.6rem, 13vw, 4rem); text-transform: uppercase; letter-spacing: -0.01em; }
+/* A shortened figure and its unit are one text: smaller, and it may take two lines */
+.wr-big.xs-flakes { justify-content: center; font-size: clamp(2.8rem, 14vw, 4.4rem); line-height: 1; text-wrap: balance; }
+.wr-big.xs-flakes.is-long { font-size: clamp(1.8rem, 9vw, 3rem); }
+@media (max-width: 350px) { .wr-slide[data-tone^="ice-"] .wr-kicker { letter-spacing: 0.04em; } }
+.wr-big.xs-flakes span, .wr-poster .wr-big b span { font-size: 1em; font-style: inherit; opacity: 1; }
+.wr-big.is-second { font-size: clamp(3rem, 15vw, 4.6rem); }
+.wr-slide[data-tone="ice-red"] .is-second { margin-bottom: 14px; }
+.wr-slide[data-tone="ice-red"] .wr-big + .wr-kicker { margin-top: 18px; }
+.xs-places { display: grid; gap: 8px; margin-top: 18px; }
+.xs-place { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 14px 22px; background: rgba(0, 0, 0, 0.22); }
+.xs-place > span { text-align: right; }
+.xs-place b { white-space: nowrap; font: italic 800 2.6rem/1 var(--ar-display, sans-serif); }
+.xs-facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: 100%; margin-top: 14px; }
+.xs-facts span { flex: 1 1 130px; padding: 14px 10px; background: rgba(0, 0, 0, 0.22); font-size: 0.86rem; }
+.xs-facts b { display: block; margin-bottom: 4px; font: italic 800 1.5rem/1.1 var(--ar-display, sans-serif); }
+.xs-facts b span { padding: 0; background: none; font-size: inherit; }
+.xs-found { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; padding: 16px 22px; background: rgba(0, 0, 0, 0.22); font-size: 1.05rem; }
+.xs-found b { font: italic 800 3.2rem/1 var(--ar-display, sans-serif); }
+.xs-found small { font-size: 0.45em; opacity: 0.75; }
+.xs-goal { display: flex; gap: 10px; }
+.xs-goal i { display: grid; place-items: center; width: 54px; height: 54px; background: rgba(0, 0, 0, 0.22); color: rgba(255, 255, 255, 0.35); }
+.xs-goal .is-done { background: #fff; color: #1f7ccc; }
+
+/* The curve: drawn from left to right, a dot at each round figure */
+.xs-curve { position: relative; width: 100%; height: 190px; margin-top: 6px; border-bottom: 2px solid rgba(255, 255, 255, 0.35); }
+.xs-curve svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.xs-curve .is-line { fill: none; stroke: #9fe7ff; stroke-width: 4px; stroke-linejoin: round; }
+.xs-curve .is-area { fill: rgba(159, 231, 255, 0.2); }
+.wr-slide.is-active .xs-curve svg { animation: xs-reveal 2.6s 0.5s ease-out both; }
+@keyframes xs-reveal { from { clip-path: inset(-10px 100% -10px -10px); } to { clip-path: inset(-10px); } }
+.xs-curve i { position: absolute; width: 12px; height: 12px; margin: -6px; background: #fff; box-shadow: 0 0 0 3px rgba(18, 38, 90, 0.9); }
+.wr-slide.is-active .xs-curve i { animation: wr-pop 0.4s calc(0.6s + var(--n) * 0.5s) both; }
+.xs-span { display: flex; justify-content: space-between; width: 100%; margin: -6px 0 0; font-size: 0.8rem; opacity: 0.8; }
+.xs-steps { display: grid; gap: 6px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.xs-steps li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 9px 14px; background: rgba(0, 0, 0, 0.24); font-size: 0.92rem; }
+.xs-steps b { font: italic 800 1.15rem/1 var(--ar-display, sans-serif); white-space: nowrap; }
+
+/* Badges */
+.xs-badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.xs-badges li { display: flex; flex: 0 1 130px; flex-direction: column; align-items: center; gap: 10px; }
+.xs-badges li > span { display: grid; place-items: center; width: 92px; height: 92px; background: #14151e; color: var(--badge); box-shadow: 0 14px 30px rgba(0, 0, 0, 0.35), inset 0 0 0 3px var(--badge); }
+.xs-badges svg { width: 60px; height: 60px; }
+.xs-badges b { font: 800 0.86rem/1.2 var(--ar-display, sans-serif); text-transform: uppercase; }
+
+/* The top: revealed from the last place to the first one (--turn: its order) */
+.xs-podium { display: grid; gap: 8px; width: 100%; margin: 0; padding: 0; list-style: none; text-align: left; }
+.xs-podium li { display: flex; align-items: center; gap: 12px; padding: 9px 14px 9px 10px; background: rgba(0, 0, 0, 0.26); }
+.wr-slide.is-active .xs-podium li { animation: xs-reveal-row 0.6s calc(0.6s + var(--turn) * 1.5s) cubic-bezier(0.2, 1.2, 0.4, 1) both; }
+@keyframes xs-reveal-row { from { opacity: 0; transform: scale(1.25); } }
+.xs-podium img { flex: none; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; }
+.xs-podium-badge { flex: none; display: grid; color: #6fb6ff; }
+.xs-podium :is([data-place="2"], [data-place="3"]) .xs-podium-badge { color: #c3a0ff; }
+.xs-podium-name { display: grid; min-width: 0; }
+.xs-podium-name b { overflow: hidden; font: 800 1.1rem/1.25 var(--ar-display, sans-serif); text-overflow: ellipsis; white-space: nowrap; }
+.xs-podium-name small { opacity: 0.85; }
+.xs-podium [data-place="1"] { padding: 16px 14px 16px 10px; background: linear-gradient(100deg, #ffd23f, #ffe894); color: #2a1d05; }
+.xs-podium [data-place="1"] img { width: 62px; height: 62px; }
+.xs-podium [data-place="1"] .xs-podium-badge { color: #a8127a; }
+.xs-podium [data-place="1"] b { font-size: 1.35rem; }
+.xs-winner { position: relative; }
+.xs-winner .wr-avatar { width: 150px; height: 150px; object-fit: cover; }
+.xs-winner > span { position: absolute; right: -14px; bottom: -8px; display: grid; padding: 8px; background: #14151e; color: #ff8ad8; }
+
+/* Records and thanks */
+.xs-records { display: grid; gap: 12px; width: 100%; margin: 6px 0 0; padding: 0; list-style: none; text-align: left; }
+.xs-records li { display: flex; align-items: center; gap: 14px; padding: 14px 16px; background: rgba(0, 0, 0, 0.24); }
+.xs-records img { flex: none; width: 60px; height: 60px; border-radius: 50%; object-fit: cover; }
+.xs-records div { display: grid; gap: 3px; min-width: 0; }
+.xs-records div > small { font: 700 0.76rem/1.25 var(--ar-display, sans-serif); letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.85; }
+.xs-records b { overflow: hidden; font: 800 1.3rem/1.2 var(--ar-display, sans-serif); text-overflow: ellipsis; white-space: nowrap; }
+.xs-credits { width: 100%; max-height: 46%; overflow: hidden; }
+.xs-credits.is-long { mask-image: linear-gradient(transparent, #000 8%, #000 90%, transparent); -webkit-mask-image: linear-gradient(transparent, #000 8%, #000 90%, transparent); }
+.xs-credits p { margin: 0; padding: 14px 0; font: 700 1rem/2 var(--ar-display, sans-serif); }
+.xs-credits span { display: inline-block; max-width: 100%; margin: 0 9px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; white-space: nowrap; }
+.xm-story .wr-btn { margin-top: 12px; font-family: var(--ar-display, sans-serif); }
+
+/* Its tile in the recap of the Wrapped */
+.wr-poster[data-tone="ice"] { --bg: linear-gradient(150deg, #0a3a78 0%, #1f7ccc 60%, #8fd3ff 120%); }
+.xs-tile-badges { display: flex; gap: 6px; margin: 0; }
+.xs-tile-badges span { display: grid; place-items: center; width: 40px; height: 40px; background: #14151e; color: var(--badge); }
+
+@media (max-height: 700px) {
+    .wr-slide[data-tone^="ice-"] { gap: 10px; padding-top: 74px; padding-bottom: 28px; }
+    .xs-curve { height: 130px; }
+    .xs-sprite .xm-sprite { width: 96px; }
+    .xs-podium li { padding-top: 6px; padding-bottom: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .xm-end, .xm-ice.is-growing, .xs-snow i, .xs-confetti i, .wr-slide.is-active :is(.xs-curve svg, .xs-curve i, .xs-podium li) { animation: none; }
+    .xs-snow, .xs-confetti { display: none; }
+    .xs-credits.is-long { overflow-y: auto; z-index: 4 !important; }
+    .xm.is-frozen .xm-scene { transition: none; }
+}
+/* One tile more in the Wrapped: the last one fills its row instead of leaving a hole */
+.wr-mosaic:has(> [data-tone="ice"]) > :last-child:nth-child(3n + 1) { grid-column: 1 / -1; }
+/* For the few who love figures: a quiet link under the two buttons */
+.xm-stats-link { flex-basis: 100%; color: rgba(255, 255, 255, 0.78); font-size: 0.85rem; text-align: right; text-decoration: none; }
+.xm-stats-link:hover { color: #fff; text-decoration: underline; }

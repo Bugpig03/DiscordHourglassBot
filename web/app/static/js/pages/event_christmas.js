@@ -9,6 +9,9 @@
     // its version (X-Build). Hidden tab: reloaded at once; tab in front: a banner offers it, and it reloads as soon
     // as the tab goes to the background. The clicks not sent yet leave with the page (pagehide).
     let newBuild = false;
+    // The event is over: the village is caught in the ice (the page came frozen, or freeze() did it at the very end)
+    let frozen = root.classList.contains('is-frozen');
+    let endReached = null;  // what the countdown does at the end (set by the game; none: the page is loaded again)
     let gameBusy = () => false;  // a request of the game still running (set once the game is loaded)
     function reloadNow() {
         const go = () => (gameBusy() ? setTimeout(go, 300) : location.reload());
@@ -36,23 +39,11 @@
     root.classList.toggle('is-lite', lite);
     const fmt = new Intl.NumberFormat(HG.locale, { maximumFractionDigits: 0 });
     const fmtRate = new Intl.NumberFormat(HG.locale, { maximumFractionDigits: 1 });
-    const compact = new Intl.NumberFormat(HG.locale, { notation: 'compact', maximumFractionDigits: 2 });
     // Up to 9 999 in full, then 12,5 k / 1,2 M… (localized), so the figures stay short
-    // Big numbers: in French, « k, M, Md (milliard), billions » (the browser's « Bn » means a thousand milliards,
-    // which few people know); other languages keep their usual short forms
     const fmtPercent = new Intl.NumberFormat(HG.locale, { style: 'percent', maximumFractionDigits: 2 });
     const fmt2 = new Intl.NumberFormat(HG.locale, { maximumFractionDigits: 2 });
-    // After the milliard: billion (10^12), billiard (10^15), trillion (10^18), written in full (no common short form)
-    const FR_UNITS = [[1e18, ' trillion', ' trillions'], [1e15, ' billiard', ' billiards'], [1e12, ' billion', ' billions'],
-        [1e9, ' Md'], [1e6, ' M'], [1e3, ' k']];
     const french = String(HG.locale || document.documentElement.lang || '').toLowerCase().startsWith('fr');
-    function short(n) {
-        if (!french) return compact.format(n);
-        for (const [unit, one, many] of FR_UNITS) {
-            if (n >= unit) { const v = n / unit; return fmt2.format(v) + (many && v >= 2 ? many : one); }
-        }
-        return fmt.format(Math.floor(n));
-    }
+    const short = HG.shortNumber;  // js/story.js: the stories of the end write their figures the same way
     const big = n => (n >= 1e3 ? short(n) : fmt.format(Math.floor(n)));
     // Small rates keep their decimal (0,2 /s), bigger ones are shortened like the rest
     const rate = n => (n >= 1e3 ? short(n) : fmtRate.format(n));
@@ -87,7 +78,10 @@
             const m = Math.floor(left / 60000) % 60, s = Math.floor(left / 1000) % 60;
             const pad = v => String(v).padStart(2, '0');
             el.textContent = (d ? T('{d} j ', '{d} d ', { d }) : '') + pad(h) + ':' + pad(m) + ':' + pad(s);
-            if (left === 0) { setTimeout(() => location.reload(), 1500); return; }
+            if (left === 0) {
+                if (el.dataset.countdown === 'end' && endReached) endReached(); else setTimeout(() => location.reload(), 1500);
+                return;
+            }
             setTimeout(tick, 1000);
         }
         tick();
@@ -265,11 +259,40 @@
     });
     if (rankSort === 'rate' && rankingData) drawRanking(rankingData);
     if (root.dataset.status === 'open') {
-        setInterval(() => { if (!document.hidden) rankingTick(); }, 1000);
+        setInterval(() => { if (!document.hidden && !frozen) rankingTick(); }, 1000);
         setInterval(() => {
-            if (document.hidden) return;
+            if (document.hidden || frozen) return;
             loadRanking();
         }, 20000);
+    }
+
+    // ---- The end: the recap of the player and the results of everybody, as stories (js/story.js) ----
+    HG.storyDates(root);
+    const stories = {};  // already asked for: opened again at once
+    root.querySelectorAll('[data-story]').forEach(btn => btn.addEventListener('click', () => {
+        const name = btn.dataset.story;
+        if (stories[name]) { stories[name].open(); return; }
+        if (btn.disabled) return;
+        btn.disabled = true;
+        fetch('/sablier-enneige/' + name + (root.dataset.preview ? '?preview=1' : ''), { credentials: 'same-origin' })
+            .then(r => (r.ok ? r.text() : Promise.reject(new Error('http ' + r.status)))).then(html => {
+                const box = document.createElement('template');
+                box.innerHTML = html;
+                const node = box.content.querySelector('.wr-story');
+                document.body.appendChild(node);
+                node.addEventListener('story:slide', e => storySounds(e.detail, node));
+                stories[name] = HG.story(node);
+                btn.disabled = false;
+                btn.focus({ preventScroll: true });
+                stories[name].open();
+            }).catch(() => { btn.disabled = false; });
+    }));
+    // A note as each place of the top is revealed, higher and higher, then a fanfare for the winner
+    function storySounds(slide, node) {
+        const here = () => slide.classList.contains('is-active') && !node.hidden;
+        const podium = Number(slide.dataset.podium) || 0;
+        for (let i = 0; i < podium; i++) setTimeout(() => { if (here()) Sound.ping([523, 659, 784, 1047, 1319][5 - podium + i], 0.14); }, 700 + i * 1500);
+        if (slide.dataset.winner != null) [523, 659, 784, 1047, 784, 1047, 1319].forEach((note, i) => setTimeout(() => { if (here()) Sound.ping(note, 0.14); }, 200 + i * 130));
     }
 
     // ---- Music: "Silent Night" (Franz Gruber, 1818, public domain), arranged here as a soft lullaby: a celesta-like
@@ -538,7 +561,7 @@
     }
 
     function shown() {
-        const seconds = (performance.now() - lastSync) / 1000;
+        const seconds = frozen ? 0 : (performance.now() - lastSync) / 1000;
         return { flakes: game.flakes + predicted + game.per_second * seconds, total: game.total + predicted + game.per_second * seconds };
     }
     // Five times a second: only the figures that changed are written (no work for the browser otherwise)
@@ -626,7 +649,7 @@
         setNum(el('xmTotal'), big(now.total), now.total);
         // Play time goes on while the page is shown (the server counts the same between two syncs)
         if (game.play_seconds != null) {
-            const played = game.play_seconds + (document.hidden ? 0 : Math.min(45, (performance.now() - lastSync) / 1000));
+            const played = game.play_seconds + (document.hidden || frozen ? 0 : Math.min(45, (performance.now() - lastSync) / 1000));
             setText(el('xmPlayTime'), played >= 60 ? playTime(played) : T('{m} min', '{m} min', { m: 0 }));
         }
         setNum(el('xmPerClick'), rate(game.per_click), game.per_click);
@@ -652,7 +675,7 @@
             // The level, the one after the purchase (x10, Max), and always the highest one of the upgrade
             setText(part.level, part.once || far ? '' : T('niv. {n}', 'lvl {n}', { n: level + (price != null && want.n > 1 ? '→' + (level + want.n) : '') + '/' + maxOf(key) }));
             item.classList.toggle('is-owned', price == null);
-            const off = price == null || !open || now.flakes < want.price;
+            const off = frozen || price == null || !open || now.flakes < want.price;
             if (item.disabled !== off) item.disabled = off;
             item.classList.toggle('is-far', far);
         });
@@ -1016,7 +1039,7 @@
     }
     const replay = (node, frames, ms) => { if (node && node.animate) node.animate(frames, { duration: ms, easing: 'ease-in-out' }); };
     setInterval(() => {
-        if (!scene || document.hidden || !sceneSeen || reduceMotion || !game.per_second) return;
+        if (!scene || document.hidden || frozen || !sceneSeen || reduceMotion || !game.per_second) return;
         const now = performance.now();
         const live = scene.getElementsByClassName('xm-made').length;
         if (live > (lite ? 10 : 70)) return;  // enough on screen at once
@@ -1065,7 +1088,7 @@
     // North star: shooting stars, more often with more stars
     (function shoot() {
         const stars = scene ? scene.querySelectorAll('[data-thing="north_star"], [data-thing="comet"], [data-thing="sky_hourglass"], [data-thing="cosmic_hourglass"]').length : 0;
-        if (stars && !root.classList.contains('is-stars') && !document.hidden && sceneSeen && !reduceMotion && !lite) {
+        if (stars && !frozen && !root.classList.contains('is-stars') && !document.hidden && sceneSeen && !reduceMotion && !lite) {
             const s = document.createElement('i');
             s.className = 'xm-shoot';
             s.style.left = (40 + Math.random() * 55) + '%';
@@ -1112,7 +1135,9 @@
     }
 
     function apply(data) {
-        if (!data || data.flakes == null) return;
+        if (!data || frozen) return;
+        if (data.status === 'closed') { freeze(data); return; }
+        if (data.flakes == null) return;
         game = data;
         // The server counted everything sent: what stays on top of its answer is the clicks not sent yet
         predicted = data.click_room ? pending * data.per_click : 0;
@@ -1131,7 +1156,6 @@
             el('xmPlace').textContent = data.place ? fmt.format(data.place) : '–';
             el('xmPlayers').textContent = fmt.format(data.players || 0);
         }
-        if (data.status && data.status !== 'open') location.reload();
         drawScene(apply.fresh);
         haloShow(haloKey);  // after the scene: its new copies wear it too
         tierCheck();
@@ -1172,7 +1196,7 @@
         }).catch(error => { pending += clicks; throw error; });
     }
     function sync(force) {
-        if (inFlight || (!pending && !force)) return;
+        if (frozen || inFlight || (!pending && !force)) return;
         queue(() => sendClicks().then(({ data, clicks }) => {
             apply(data);
             // The server keeps at most 10 clicks per second (20 during a bonus), the bear's included
@@ -1189,7 +1213,7 @@
     // Hidden: the clicks go now. Shown again: a sync right away, so the member is back online in the ranking
     document.addEventListener('visibilitychange', () => sync(!document.hidden));
     window.addEventListener('pagehide', () => {
-        if (!pending) return;
+        if (!pending || frozen) return;
         fetch('/sablier-enneige/sync', {
             method: 'POST', credentials: 'same-origin', keepalive: true,
             headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': root.dataset.csrf },
@@ -1251,6 +1275,7 @@
         }
     }
     button.addEventListener('click', e => {
+        if (frozen) return;
         const t = performance.now();
         recent.push(t);
         while (recent.length && t - recent[0] > 1000) recent.shift();
@@ -1287,7 +1312,7 @@
 
     const buying = new Map();  // purchases on their way, by upgrade
     items.forEach(item => item.addEventListener('click', () => {
-        if (item.disabled) return;
+        if (item.disabled || frozen) return;
         const key = item.dataset.key, once = item.classList.contains('is-once');
         const amount = once ? 1 : buyMode === 'max' ? 'max' : Number(buyMode);
         // The button stays active while the server answers, so that purchases can follow each other: a few wait their
@@ -1323,7 +1348,7 @@
     const later = (min, max) => min + Math.random() * (max - min);
     const pick = list => list[Math.floor(Math.random() * list.length)];
     const ofKind = key => (scene ? [...scene.querySelectorAll(`[data-thing="${key}"]`)] : []);
-    const busy = () => !scene || document.hidden || !sceneSeen || reduceMotion;
+    const busy = () => !scene || frozen || document.hidden || !sceneSeen || reduceMotion;
     // Added on top of what the sprite already does (its place, its size, its walk)
     const nudge = (node, frames, ms, easing) => {
         if (!node || !node.animate) return null;
@@ -1399,6 +1424,7 @@
             v: 0.4 + size * 0.25 + Math.random() * 0.4, sway: Math.random() * 6.28, a: 0.45 + Math.random() * 0.5 };
     }
     function snowFrame() {
+        if (frozen) { snowRun = false; return; }  // the last flakes stay where they are
         if (busy() || lite || !pen) { snowRun = false; flakes.length = 0; return; }
         const want = snowWanted();
         while (flakes.length < want) flakes.push(newFlake(false));
@@ -1427,10 +1453,21 @@
         pen.globalAlpha = 1;
         requestAnimationFrame(snowFrame);
     }
+    // The village is frozen: flakes caught in the air
+    function snowStill() {
+        if (!pen || lite) return;
+        pen.fillStyle = '#ffffff';
+        for (let i = 0; i < snowWanted(); i++) {
+            const f = newFlake(false);
+            pen.globalAlpha = f.a * 0.8;
+            pen.fillRect(Math.round(f.x), Math.round(f.y), f.s, f.s);
+        }
+        pen.globalAlpha = 1;
+    }
     function snowGo() { if (!snowRun && !busy() && !lite && pen) { snowRun = true; requestAnimationFrame(snowFrame); } }
     if (scene && pen) {
         snowSize();
-        if ('ResizeObserver' in window) new ResizeObserver(snowSize).observe(scene);
+        if ('ResizeObserver' in window) new ResizeObserver(() => { snowSize(); if (frozen) snowStill(); }).observe(scene);
         setInterval(snowGo, 1000);
         snowGo();
     }
@@ -1621,6 +1658,7 @@
     // While the boost lasts: a golden pill with the seconds left, and the whole game glows gold
     const boostPill = el('xmBoost');
     setInterval(() => {
+        if (frozen) return;
         const left = Math.ceil((boostEnd - performance.now()) / 1000);
         const clicks = Math.ceil((clickEnd - performance.now()) / 1000);
         const ball = Math.ceil((ballEnd - performance.now()) / 1000);
@@ -1642,7 +1680,7 @@
     }, 250);
     goldPlan(game);
     function goldDrop() {
-        if (!play || goldNode || goldAt == null || document.hidden) return;
+        if (!play || frozen || goldNode || goldAt == null || document.hidden) return;
         const now = performance.now();
         const left = goldAt + goldWindow * 1000 - now;
         if (now < goldAt || left < 2500) return;
@@ -1871,7 +1909,7 @@
         });
     }
     setInterval(() => {
-        if (!play || giftNode || giftComing || giftAt == null || document.hidden) return;
+        if (!play || frozen || giftNode || giftComing || giftAt == null || document.hidden) return;
         const late = performance.now() - giftAt;
         if (late < 0 || late > giftWindow * 1000 - 4000) return;
         const x = later(0.25, 0.72);
@@ -2121,7 +2159,7 @@
         }).catch(() => {}).finally(() => { bearAsked = false; });
     }
     setInterval(() => {
-        if (!bearNode) return;
+        if (!bearNode || frozen) return;
         bearClock();
         if (!bearAwake() && bearLook.startsWith('true')) { bearLook = ''; sync(true); return; }  // it just fell asleep
         if (bearAwake() && !document.hidden && performance.now() >= ballAt) { ballAt = Infinity; sync(true); }
@@ -2858,7 +2896,9 @@
         // What the next purchase adds
         const price = game.costs[key];
         let notes = '';
-        if (price != null) {
+        if (frozen) {
+            // nothing can be bought any more: only what it makes
+        } else if (price != null) {
             const want = plan(key, level, price, shown().flakes, once);
             const next = level + want.n;
             const after = ratesOf({ ...levels, [key]: next });
@@ -3188,7 +3228,7 @@
             long: () => T('Message trop long (200 caractères au plus).', 'Message too long (200 characters at most).'),
             emoji: () => T('12 émojis au plus par message.', '12 emoji at most per message.'),
             locked: () => T('Tu n’as pas encore débloqué cet émoji.', 'You have not unlocked this emoji yet.'),
-            closed: () => T('L’événement est terminé : le chat est fermé.', 'The event is over: the chat is closed.'),
+            closed: () => T('La discussion est fermée.', 'The chat is closed.'),
         };
         function warn(text) {
             note.textContent = text;
@@ -3247,13 +3287,200 @@
         document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
     })();
 
+    // =============================================================================================================
+    // The end: the village freezes. Frost grows from the edges over the game and the shop, a block of ice closes on the
+    // hourglass (and the bear), every animation stops where it is. Everything can still be read.
+    // =============================================================================================================
+    const FROST_CELL = 5;      // pixels of the screen for one pixel of frost
+    const FROST_SECONDS = 5;
+    // Pixels of frost of a surface, in the order they appear: [moment 0 to 1, x, y, color]. Ferns grow from the edges and
+    // branch out; a thin veil follows them. inner: how far the frost reaches, in fraction of the smaller side
+    function frostCells(w, h, inner, veil) {
+        const cells = new Map(), reach = Math.min(w, h) * inner;
+        const add = (at, x, y, strength) => {
+            x = Math.round(x); y = Math.round(y);
+            if (x < 0 || y < 0 || x >= w || y >= h) return;
+            const id = y * w + x, old = cells.get(id);
+            if (!old || old[1] < strength) cells.set(id, [old ? Math.min(old[0], at) : at, Math.max(old ? old[1] : 0, strength)]);
+        };
+        // Soft patches (random values on a coarse grid, blended in between), in flat steps like the rest of the drawing
+        const step = 7, wide = Math.ceil(w / step) + 2, grid = Array.from({ length: wide * (Math.ceil(h / step) + 2) }, Math.random);
+        const patch = (x, y) => {
+            const gx = Math.floor(x / step), gy = Math.floor(y / step), fx = x / step - gx, fy = y / step - gy, at = gy * wide + gx;
+            return (grid[at] * (1 - fx) + grid[at + 1] * fx) * (1 - fy) + (grid[at + wide] * (1 - fx) + grid[at + wide + 1] * fx) * fy;
+        };
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+            const far = Math.min(x, y, w - 1 - x, h - 1 - y) / reach + (patch(x, y) - 0.5) * 0.7;
+            const strength = Math.round(Math.max(far < 0.55 ? 0.62 - Math.max(0, far) * 1.05 : 0, veil * (1.2 - far)) * 14) / 14;
+            if (strength > 0) add(Math.min(1, Math.max(0, far) * 0.7), x, y, Math.min(0.62, strength));
+        }
+        const fern = (x, y, angle, length, start, strength, depth) => {
+            for (let i = 0; i < length; i++) {
+                const at = Math.min(1, start + i / reach * 0.75), fade = strength * (1 - i / length * 0.6);
+                x += Math.cos(angle); y += Math.sin(angle);
+                add(at, x, y, fade);
+                if (depth < 2 && i > 2 && i % 4 === 0) {
+                    const side = (length - i) * (depth ? 0.3 : 0.45);
+                    fern(x, y, angle + Math.PI / 3, side, at, fade * 0.8, depth + 1);
+                    fern(x, y, angle - Math.PI / 3, side, at, fade * 0.8, depth + 1);
+                }
+            }
+        };
+        const every = 24;
+        for (let i = 0; i < (w + h) * 2 / every; i++) {
+            const p = (i + Math.random() * 0.7) * every, long = reach * (0.35 + Math.random() * 0.75), tilt = (Math.random() - 0.5) * 0.7;
+            if (p < w) fern(p, 0, Math.PI / 2 + tilt, long, 0, 0.8, 0);
+            else if (p < w + h) fern(w - 1, p - w, Math.PI + tilt, long, 0, 0.8, 0);
+            else if (p < 2 * w + h) fern(2 * w + h - p, h - 1, -Math.PI / 2 + tilt, long, 0, 0.8, 0);
+            else fern(0, 2 * (w + h) - p, tilt, long, 0, 0.8, 0);
+        }
+        return [...cells].map(([id, [at, strength]]) => [at, id % w, Math.floor(id / w), strength]).sort((a, b) => a[0] - b[0]);
+    }
+    const ices = [];
+    function iceOver(box, name, inner, veil) {
+        if (!box) return;
+        const cv = document.createElement('canvas');
+        cv.className = 'xm-frost ' + name;
+        cv.setAttribute('aria-hidden', 'true');
+        box.appendChild(cv);
+        const ice = { cv, box, cells: [], w: 0, h: 0, drawn: 0,
+            size() {
+                const w = Math.ceil(box.clientWidth / FROST_CELL), h = Math.ceil(box.clientHeight / FROST_CELL);
+                if (!w || !h || w === ice.w && h === ice.h) return false;
+                Object.assign(ice, { w, h, drawn: 0, cells: frostCells(w, h, inner, veil) });
+                cv.width = w; cv.height = h;
+                return true;
+            },
+            // Everything that appeared since the last time, up to this moment (0 to 1)
+            draw(until) {
+                const ctx = cv.getContext('2d');
+                while (ice.drawn < ice.cells.length && ice.cells[ice.drawn][0] <= until) {
+                    const [, x, y, strength] = ice.cells[ice.drawn++];
+                    ctx.fillStyle = `rgba(${strength > 0.64 ? '255,255,255' : strength > 0.42 ? '205,234,255' : '140,200,250'},${strength})`;
+                    ctx.fillRect(x, y, 1, 1);
+                }
+            } };
+        ices.push(ice);
+        return ice;
+    }
+    // Block of ice in pixels around the hourglass
+    function iceBlock() {
+        const w = 40, h = 52, rows = [];
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+            const cut = Math.max(0, 5 - Math.min(x, w - 1 - x) - Math.min(y, h - 1 - y));  // corners cut
+            if (cut) continue;
+            const edge = Math.min(x, y, w - 1 - x, h - 1 - y), corner = Math.min(x, w - 1 - x) + Math.min(y, h - 1 - y) === 5;
+            const shine = (x + y > 21 && x + y < 26) || (x + y > 28 && x + y < 30), low = x + y > w + h - 22;
+            rows.push([x, y, edge === 0 || corner ? '#e9f7ff' : edge === 1 ? '#9fd8ff' : shine ? '#ffffff' : low ? '#5fa8e6' : '#8fcaf7',
+                edge === 0 || corner ? 0.95 : edge === 1 ? 0.7 : shine ? 0.42 : 0.26]);
+        }
+        const by = {};
+        rows.forEach(([x, y, color, alpha]) => { (by[color + alpha] = by[color + alpha] || { color, alpha, d: '' }).d += `M${x} ${y}h1v1h-1z`; });
+        const crack = 'M9 12h1v3h1v3h2v1h1v3h-1v-2h-2v-1h-1v-3h-1zM14 21h3v1h-3zM30 34h1v3h-1v2h-2v3h-1v-3h1v-2h2zM31 33h2v-2h1v3h-3z';
+        return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" shape-rendering="crispEdges">${Object.values(by).map(p => `<path fill="${p.color}" fill-opacity="${p.alpha}" d="${p.d}"/>`).join('')}`
+            + `<path fill="#ffffff" fill-opacity=".75" d="${crack}"/></svg>`;
+    }
+    // The ice on the screen. live: it grows (the end of the event, page open); else it is already there
+    function iceShow(live) {
+        const grow = live && !reduceMotion && !lite && !document.hidden;
+        const game_ = iceOver(play, 'is-game', 0.5, 0.16), shop = iceOver(document.querySelector('.xm-shop'), 'is-shop', 0.35, 0.12);
+        const block = document.createElement('span');
+        block.className = 'xm-ice' + (grow ? ' is-growing' : '');
+        block.setAttribute('aria-hidden', 'true');
+        block.innerHTML = iceBlock();
+        play.appendChild(block);
+        const place = () => {
+            const top = button.offsetTop + hgEl.offsetTop, up = bearNode ? bearNode.offsetHeight * 0.62 : 0;
+            Object.assign(block.style, { left: button.offsetLeft + button.offsetWidth / 2 + 'px', top: top - up - 10 + 'px',
+                width: Math.max(hgEl.offsetWidth * 1.35, 190) + 'px', height: hgEl.offsetHeight + up + 24 + 'px' });
+        };
+        const start = performance.now();
+        const lay = () => { place(); ices.forEach(i => { if (i.size()) i.draw(grow ? (performance.now() - start) / 1000 / FROST_SECONDS : 1); }); };
+        lay();
+        const watch = new ResizeObserver(lay);
+        [play, button, shop && shop.box].forEach(n => n && watch.observe(n));
+        if (grow) {
+            (function step() {
+                const p = (performance.now() - start) / 1000 / FROST_SECONDS;
+                ices.forEach(i => i.draw(Math.min(1, p)));
+                if (p < 1) requestAnimationFrame(step);
+            })();
+            [0, 500, 1100, 1700, 2400, 3200, 4100].forEach((ms, i) => setTimeout(() => Sound.ping([2093, 1760, 1568, 1319, 1175, 1047, 784][i], 0.08), ms));
+        }
+        // The frost takes every click of the village: a chip of ice, and a note
+        game_.cv.addEventListener('pointerdown', e => {
+            const box = game_.cv.getBoundingClientRect();
+            Sound.ping(2093 + Math.random() * 400, 0.06);
+            if (reduceMotion) return;
+            for (let i = 0; i < 6; i++) {
+                const chip = document.createElement('i');
+                chip.className = 'xm-flake xm-chip';
+                chip.style.left = e.clientX - box.left + 'px';
+                chip.style.top = e.clientY - box.top + 'px';
+                chip.style.setProperty('--dx', later(-50, 50) + 'px');
+                chip.style.setProperty('--dy', later(20, 90) + 'px');
+                play.appendChild(chip);
+                setTimeout(() => chip.remove(), 800);
+            }
+        });
+    }
+    // The server says that the event is over: its last figures, then the ice
+    function freeze(data) {
+        if (frozen) return;
+        frozen = true;
+        pending = predicted = 0;
+        if (data.flakes != null) game = data;
+        [goldNode, giftNode, treeNode].forEach(node => node && node.remove());
+        document.querySelectorAll('.xm-update').forEach(bar => bar.remove());
+        root.classList.remove('is-boost', 'is-stars');
+        if (boostPill) boostPill.hidden = true;
+        hint.hidden = true;
+        haloShow(null);
+        drawScene();
+        drawBear();
+        drawDuos();
+        // Stops every animation where it is, scripted ones included
+        play.getAnimations({ subtree: true }).forEach(a => { if (!a.effect?.target?.closest('.xm-made, .xm-plus, .xm-flake')) a.pause(); });
+        root.classList.add('is-frozen');
+        shopSeen = true;  // even scrolled away, its buttons close now
+        render();
+        if (game.place) el('xmPlace').textContent = fmt.format(game.place);
+        iceShow(true);
+        const timer = document.querySelector('.xm-timer');
+        if (timer) timer.remove();
+        setTimeout(() => {
+            const end = el('xmEnd');
+            end.hidden = false;
+            if (sceneSeen) end.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
+        }, reduceMotion || lite ? 500 : FROST_SECONDS * 1000);
+        rankSort = 'total';  // nobody produces any more
+        rankPage = 1;
+        loadRanking();
+    }
+
     // The figures move between two syncs
-    setInterval(render, 200);
+    setInterval(() => { if (!frozen) render(); }, 200);
     drawScene();
     drawBear();
     tierCheck();
     render();
-    sync(true);
+    if (frozen) {
+        drawDuos();
+        el('xmPlace').textContent = game.place ? fmt.format(game.place) : '–';
+        el('xmPlayers').textContent = fmt.format(game.players || 0);
+        snowStill();
+        iceShow(false);
+    } else {
+        sync(true);
+    }
+    // The last clicks leave just before the end; then the server is asked until it says that the event is over (the
+    // clock of the player may be ahead of it)
+    setTimeout(() => sync(false), Math.min(2 ** 31 - 1, Math.max(0, Date.parse(root.dataset.end) - Date.now() - 1500)));
+    endReached = () => {
+        if (frozen) return;
+        sync(true);
+        setTimeout(endReached, 1500 + Math.random() * 1500);
+    };
 
     // ---- What is new: the newest update opens once, for the members who already played (a new player has nothing to
     // catch up); the button of the header opens it again. One update at a time, from the oldest (page 1) to the newest (last page) ----
@@ -3295,7 +3522,7 @@
         el('xmNewsOpen').addEventListener('click', show);
         let seen = null;
         try { seen = localStorage.getItem('hgXmasNews'); } catch (e) { return; /* private mode: it would open at every visit */ }
-        if (seen === box.dataset.news) return;
+        if (frozen || seen === box.dataset.news) return;
         if (!(game.total > 0)) { done(); return; }
         // Never over another window of the site, nor twice when the button was faster
         (function open() {

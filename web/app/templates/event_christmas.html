@@ -15,18 +15,23 @@
 
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/event_christmas.css', v=asset_version('css/pages/event_christmas.css')) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/wrapped.css', v=asset_version('css/pages/wrapped.css')) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/event_end.css', v=asset_version('css/pages/event_end.css')) }}">
+{# Once the event is over, the game stays there, caught in the ice: nothing moves or can be bought, everything can still be
+   read. event_christmas.js freezes the pages left open at the very end, and the same markup comes frozen afterwards #}
+{% set playing = me and status in ('open', 'closed') %}
 
-<div class="xm" id="xmRoot" data-status="{{ status }}" data-start="{{ start_iso }}" data-end="{{ end_iso }}" data-growth="{{ growth }}" data-max-level="{{ max_level }}"
-     data-csrf="{{ csrf_token() }}" data-signed="{{ '1' if current_user else '' }}" data-build="{{ build }}"
+<div class="xm{% if status == 'closed' and me %} is-frozen{% endif %}" id="xmRoot" data-status="{{ status }}" data-start="{{ start_iso }}" data-end="{{ end_iso }}" data-growth="{{ growth }}" data-max-level="{{ max_level }}"
+     data-csrf="{{ csrf_token() }}" data-signed="{{ '1' if current_user else '' }}" data-build="{{ build }}"{% if preview %} data-preview="1"{% endif %}
      data-hoho="{{ url_for('static', filename='sounds/santa_hoho.mp3', v=asset_version('sounds/santa_hoho.mp3')) }}">
     <div class="xm-snow" aria-hidden="true"></div>
 
     <header class="xm-head">
         <span class="xm-tag">{{ pixel_icon('snowflake', 12) }}{{ tr('Événement', 'Event') }}</span>
         <h1 class="xm-title">{{ tr('Le sablier enneigé', 'The snowy hourglass') }}</h1>
-        <p class="xm-sub">{{ tr('Clique sur le sablier pour faire tomber des flocons, achète des améliorations et grimpe au classement. Du 21 au 31 décembre.', 'Click the hourglass to make snowflakes fall, buy upgrades and climb the ranking. From 21 to 31 December.') }}</p>
-        {% if status == 'open' %}
-        {% if current_user %}
+        {% if status != 'closed' %}<p class="xm-sub">{{ tr('Clique sur le sablier pour faire tomber des flocons, achète des améliorations et grimpe au classement. Du 21 au 31 décembre.', 'Click the hourglass to make snowflakes fall, buy upgrades and climb the ranking. From 21 to 31 December.') }}</p>{% endif %}
+        {% if status == 'open' or playing %}
+        {% if playing %}
         <div class="xm-audio">
             <button type="button" class="xm-sound is-on" id="xmMusic" aria-pressed="true" data-on="{{ tr('Musique : activée', 'Music: on') }}" data-off="{{ tr('Musique : coupée', 'Music: off') }}">{{ pixel_icon('headphones', 14) }}<span>{{ tr('Musique : activée', 'Music: on') }}</span></button>
             <button type="button" class="xm-sound is-on" id="xmSfx" aria-pressed="true" data-on="{{ tr('Sons : activés', 'Sounds: on') }}" data-off="{{ tr('Sons : coupés', 'Sounds: off') }}">{{ pixel_icon('bell', 14) }}<span>{{ tr('Sons : activés', 'Sounds: on') }}</span></button>
@@ -34,7 +39,7 @@
             <button type="button" class="xm-sound" id="xmNewsOpen" title="{{ tr('Revoir les dernières mises à jour du jeu', 'See the latest updates of the game again') }}">{{ pixel_icon('megaphone', 14) }}<span>{{ tr('Nouveautés', 'News') }}</span></button>
         </div>
         {% endif %}
-        <p class="xm-timer">{{ tr('Fin dans', 'Ends in') }} <strong data-countdown="end">…</strong></p>
+        {% if status == 'open' %}<p class="xm-timer">{{ tr('Fin dans', 'Ends in') }} <strong data-countdown="end">…</strong></p>{% endif %}
         {% endif %}
     </header>
 
@@ -60,7 +65,21 @@
         </div>
     </section>
 
-    {% elif status == 'open' %}
+    {% elif playing %}
+    <!-- The end: shown when the village freezes -->
+    <section class="xm-end" id="xmEnd"{% if status == 'open' %} hidden{% endif %}>
+        <div class="xm-end-text">
+            <h2>{{ tr('Le village est pris dans la glace', 'The village is caught in the ice') }}</h2>
+            <p>{{ tr('Le sablier enneigé est terminé : merci d’avoir joué ! Ton village restera ici, figé tel que tu l’as laissé.', 'The snowy hourglass is over: thanks for playing! Your village will stay here, frozen just as you left it.') }}
+            {% if chat_open %}{{ tr('La discussion reste ouverte jusqu’au {date}.', 'The chat stays open until {date}.', date='<time datetime="' ~ chat_until ~ '" data-when="day"></time>') | safe }}{% endif %}</p>
+        </div>
+        <div class="xm-end-buttons">
+            {% if status == 'open' or me.place %}<button type="button" data-story="recap">{{ pixel_icon('snowflake', 18) }}{{ tr('Résumé de ma partie', 'My game recap') }}</button>{% endif %}
+            <button type="button" data-story="results">{{ pixel_icon('trophy', 18) }}{{ tr('Résultats', 'Results') }}</button>
+            <a class="xm-stats-link" href="{{ url_for('event.christmas_stats', preview=1 if preview else None) }}">{{ tr('Statistiques détaillées', 'Detailed statistics') }} ›</a>
+        </div>
+    </section>
+
     <!-- The game -->
     <div class="xm-game">
         <section class="xm-panel xm-play" id="xmPlay">
@@ -175,13 +194,13 @@
     <script type="application/json" id="xmUpgrades">{{ upgrades | tojson }}</script>
 
     {% else %}
-    <!-- Closed: results -->
+    <!-- Closed, visitor or member who did not play -->
     <section class="xm-panel xm-soon">
         <div class="xm-soon-sprite">{{ sprite | safe }}</div>
         <div class="xm-soon-text">
             <h2 class="xm-h2">{{ tr('L’événement est terminé', 'The event is over') }}</h2>
             <p class="xm-note">{{ tr('Merci à tous les participants ! Les badges ont été ajoutés aux profils.', 'Thanks to every participant! The badges have been added to the profiles.') }}</p>
-            {% if me and me.place %}<p class="xm-note">{{ tr('Tu as fini à la place {n}.', 'You finished in place {n}.', n=me.place) }}</p>{% endif %}
+            {% if ranking.players %}<div class="xm-end-buttons"><button type="button" data-story="results">{{ pixel_icon('trophy', 18) }}{{ tr('Résultats', 'Results') }}</button><a class="xm-stats-link" href="{{ url_for('event.christmas_stats', preview=1 if preview else None) }}">{{ tr('Statistiques détaillées', 'Detailed statistics') }} ›</a></div>{% endif %}
         </div>
     </section>
     {% endif %}
@@ -254,10 +273,10 @@
         </section>
     </div>
 
-    {% if status == 'open' and me %}
+    {% if playing %}
     <!-- Chat of the players, floating at the bottom left: closed, new messages show briefly in transparency; open, an
          opaque panel. Plain text and the pixel emoji of what each one unlocked (app/events/chat.py) -->
-    <aside class="xm-chat" id="xmChat" data-cut-skip>
+    <aside class="xm-chat{% if not chat_open %} is-closed{% endif %}" id="xmChat" data-cut-skip>
         <div class="xm-chat-ghosts" id="xmChatGhosts" aria-hidden="true"></div>
         <div class="xm-chat-panel" id="xmChatPanel" role="dialog" aria-label="{{ tr('Discussion', 'Chat') }}" hidden>
             <header class="xm-chat-top">
@@ -270,7 +289,7 @@
             <div class="xm-chat-picker" id="xmChatPicker" hidden></div>
             <form class="xm-chat-form" id="xmChatForm" autocomplete="off">
                 <button type="button" class="xm-chat-emoji" id="xmChatEmoji" aria-expanded="false" aria-controls="xmChatPicker" title="{{ tr('Émojis pixel débloqués', 'Unlocked pixel emoji') }}">{{ pixel_icon('snowflake', 14) }}</button>
-                <input type="text" id="xmChatInput" maxlength="400" placeholder="{{ tr('Écris un message…', 'Write a message…') }}" aria-label="{{ tr('Message', 'Message') }}">
+                <input type="text" id="xmChatInput" maxlength="400"{% if not chat_open %} disabled{% endif %} placeholder="{% if chat_open %}{{ tr('Écris un message…', 'Write a message…') }}{% else %}{{ tr('Discussion fermée : lecture seule', 'Chat closed: read only') }}{% endif %}" aria-label="{{ tr('Message', 'Message') }}">
                 <button type="submit" class="xm-chat-send" aria-label="{{ tr('Envoyer', 'Send') }}" title="{{ tr('Envoyer', 'Send') }}"><svg width="14" height="14" viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M0 0h2v1h2v1h2v1h1v1h-1v1h-2v1h-2v1h-2v-3h3v-1h-3z"/></svg></button>
             </form>
             <p class="xm-chat-note" id="xmChatNote" role="status"></p>
@@ -279,5 +298,6 @@
     </aside>
     {% endif %}
 </div>
+<script src="{{ url_for('static', filename='js/story.js', v=asset_version('js/story.js')) }}" defer></script>
 <script src="{{ url_for('static', filename='js/pages/event_christmas.js', v=asset_version('js/pages/event_christmas.js')) }}" defer></script>
 {% endblock %}

@@ -635,9 +635,33 @@ def _view(game: dict, now: datetime) -> dict:
     }
 
 
+def frozen(user_id: int, now: datetime | None = None) -> dict | None:
+    """The member's game caught in the ice: as it was at the end, with the total of the final ranking. Only read:
+    nothing moves any more, so the badges, the ranking and the recap always agree. None: never played.
+    now: an earlier moment (preview of the end)."""
+    at = min(now or utc_now(), end())
+    row = db.execute_sql(_RANKED + "SELECT k.score, k.per_second, k.place, k.players, p.total FROM event_players p "
+                         "LEFT JOIN ranked k ON k.user_id = p.user_id WHERE p.event_key = %(k)s AND p.user_id = %(u)s",
+                         _params(at, u=user_id)).fetchone()
+    if row is None:
+        return None
+    game = _load(user_id, at, lock=False)
+    score = float(row[0] or 0)
+    game["flakes"] = max(0.0, game["flakes"] + score - game["total"])
+    game["total"] = score
+    per_click = rates(game["upgrades"])[0]
+    return {**_view(game, at), "status": "closed", "per_click": per_click, "per_second": float(row[1] or 0),
+            "place": int(row[2]) if row[2] else None, "players": int(row[3] or 0),
+            # No bonus, gift or snowball any more
+            **dict.fromkeys(("golden_in", "gift_in", "snowball_in", "ball_in", "halo", "halo_in", "tree", "away")),
+            **dict.fromkeys(("boost_left", "clicks_left", "stars_left", "ball_left", "halo_left", "click_room"), 0)}
+
+
 def state(user_id: int) -> dict:
     """The member's game as it is now (production since the last visit included)."""
     now = utc_now()
+    if status(now) == "closed":
+        return frozen(user_id, now) or {"status": "closed", "levels": {}}
     with db.atomic():
         game = _load(user_id, now, lock=True)
         _save(user_id, game)
@@ -944,6 +968,14 @@ def rank_of(user_id: int) -> tuple[int | None, int]:
     return view["place"], view["players"]
 
 
+SETTLE_SECONDS = 10  # after the end: the last requests are written before the final figures are read
+
+
+def settled(now: datetime | None = None) -> bool:
+    """The event is over and its figures are final."""
+    return (now or utc_now()) >= end() + timedelta(seconds=SETTLE_SECONDS)
+
+
 def award() -> bool:
     """Hand out the badges once the event is over (safe to run again: nothing is given twice)."""
     if status() != "closed":
@@ -1006,7 +1038,7 @@ _awarded = False
 
 def _award_job() -> None:
     global _awarded
-    if not _awarded and award():
+    if not _awarded and settled() and award():
         _awarded = True
 
 

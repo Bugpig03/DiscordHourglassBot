@@ -1,0 +1,16 @@
+{# One story of the end of the Christmas event, asked by event_christmas.js: story is "recap" or "results" #}
+{% import "event_slides.html" as slides with context %}
+{% set title = tr('Résumé de ma partie', 'My game recap') if story == 'recap' else tr('Résultats', 'Results') %}
+<div class="wr-story xm-story" role="dialog" aria-modal="true" aria-label="{{ title }}" data-cut-skip hidden>
+    <div class="wr-frame">
+        <div class="wr-bars" aria-hidden="true"></div>
+        <div class="wr-top-actions">
+            <span class="wr-tag">{{ pixel_icon('snowflake', 13) }} {{ title }}</span>
+            <button type="button" class="wr-icon" data-wr-pause aria-label="{{ tr('Pause', 'Pause') }}"><i class="wr-pause-ico"></i></button>
+            <button type="button" class="wr-icon" data-wr-close aria-label="{{ tr('Fermer', 'Close') }}">{{ pixel_icon('close', 14) }}</button>
+        </div>
+        {% if story == 'recap' %}{{ slides.recap(r, True, sprite, start_iso, end_iso) }}{% else %}{{ slides.results(res, sprite, season) }}{% endif %}
+        <button type="button" class="wr-nav wr-prev" data-wr-prev aria-label="{{ tr('Précédent', 'Previous') }}"></button>
+        <button type="button" class="wr-nav wr-next" data-wr-next aria-label="{{ tr('Suivant', 'Next') }}"></button>
+    </div>
+</div>

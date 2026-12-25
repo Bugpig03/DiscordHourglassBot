@@ -1,14 +1,18 @@
 """Le sablier enneigé (Christmas 2026 event): the clicker page and its JSON calls (members only, see app/events/christmas.py)."""
 
 import os
+from datetime import timedelta
 
-from flask import Blueprint, jsonify, redirect, render_template, request
+from flask import Blueprint, abort, jsonify, make_response, redirect, render_template, request
 
 from app.auth import get_current_user
-from app.admin.access import is_admin
+from app.admin.access import is_admin, is_game_admin
 from app.admin.audience import on_mobile
+from app.database import utc_now
 from app.events import chat
 from app.events import christmas as game
+from app.events import recap
+from app.events import stats
 from app.events.badges import badge_icon
 from app.i18n import current_lang, tr
 from app.security import valid_csrf
@@ -16,7 +20,8 @@ from app.security import valid_csrf
 event_bp = Blueprint("event", __name__)
 
 # Files of the game page: their change means a new version of the game (local run, without an image version)
-_GAME_FILES = ("static/js/pages/event_christmas.js", "static/css/pages/event_christmas.css", "templates/event_christmas.html")
+_GAME_FILES = ("static/js/pages/event_christmas.js", "static/css/pages/event_christmas.css", "templates/event_christmas.html",
+               "static/js/story.js", "static/css/pages/event_end.css", "templates/event_slides.html")
 
 
 def build() -> str:
@@ -84,11 +89,17 @@ def _ranking_payload(user_id: int | None, page: int = 1) -> dict:
             "producers": game.producers(user_id, RANK_PAGE, page), "per_page": RANK_PAGE}
 
 
+def _preview() -> bool:
+    """?preview=1: the end of the event as it would be right now, before it comes (the game's admin only)."""
+    return request.args.get("preview") == "1" and is_game_admin() and game.status() == "open"
+
+
 @event_bp.route("/sablier-enneige", methods=["GET"])
 def christmas():
     lang = current_lang()
     user_id = _member()
-    status = game.status()
+    preview = _preview()
+    status = "closed" if preview else game.status()
     upgrades = [{"key": u[0], "name": tr(u[1], u[2], lang), "what": tr(u[3], u[4], lang), "icon": u[5], "kind": u[6], "value": u[8], "base": u[7], "growth": game.GROWTH_OF.get(u[0], game.GROWTH), "soft": game.SOFT_OF.get(u[0]),
                  "max": game.max_level(u[0]), "need": game.NEEDS.get(u[0]),
                  "shared": u[0] not in game.NO_CLICK_SHARE, "rated": u[0] == game.CLICK_RATE_OF,
@@ -98,8 +109,8 @@ def christmas():
     if user_id and status == "open":
         me = _play(game.state(user_id))
     elif user_id and status == "closed":
-        place, _players = game.rank_of(user_id)
-        me = {"place": place}
+        me = game.frozen(user_id)
+        me = _play(me) if me else None
     return render_template(
         "event_christmas.html",
         status=status,
@@ -115,7 +126,72 @@ def christmas():
         badge_icons={"participant": badge_icon(None, 40), "together": badge_icon(None, 40), **{f"top{n}": badge_icon(n, 40) for n in range(1, 6)}},
         season=game.KEY.rsplit("-", 1)[-1],
         build=build(),
+        preview=preview,
+        chat_open=chat.is_open(),
+        chat_until=(game.end() + timedelta(days=chat.DAYS_AFTER)).isoformat() + "Z",
     )
+
+
+def _story(name: str, **data):
+    """The slides of a story, asked by the page when its button is pressed."""
+    response = make_response(render_template("event_story.html", story=name, sprite=game.sprite_svg(6), start_iso=game.start().isoformat() + "Z",
+                                             end_iso=game.end().isoformat() + "Z", season=game.KEY.rsplit("-", 1)[-1], top_badge=badge_icon, **data))
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
+@event_bp.route("/sablier-enneige/recap", methods=["GET"])
+def christmas_recap():
+    """The member's own recap, once the event is over."""
+    if game.status() != "closed" and not _preview():
+        abort(404)
+    user_id = _member()
+    data = recap.mine(user_id, current_lang(), utc_now() if _preview() else None) if user_id else None
+    if not data:
+        abort(404)
+    return _story("recap", r=data)
+
+
+@event_bp.route("/sablier-enneige/results", methods=["GET"])
+def christmas_results():
+    """The results of everybody, once the event is over."""
+    if game.status() != "closed" and not _preview():
+        abort(404)
+    data = recap.results(utc_now() if _preview() else None)
+    if not data:
+        abort(404)
+    return _story("results", res=data)
+
+
+@event_bp.route("/sablier-enneige/stats", methods=["GET"])
+def christmas_stats():
+    """Every figure of the event, in charts and tables, once it is over (it names what was secret)."""
+    if game.status() != "closed" and not _preview():
+        abort(404)
+    lang = current_lang()
+    # Only what at least one player found: the rest stays a secret
+    levels = [p["raw"] for p in recap._players(utc_now() if _preview() else game.end())]
+    owned = {key for held in levels for key in held}
+    found = {key for held in levels for key in game.duos_found(held)}
+    return render_template(
+        "event_stats.html", preview=_preview(), user_id=str(_member() or ""), season=game.KEY.rsplit("-", 1)[-1],
+        # None: nobody has it, the page shows nothing about it
+        upgrades=[{"key": u[0], "name": tr(u[1], u[2], lang), "icon": u[5], "max": 1 if u[6] in game.ONCE else game.max_level(u[0])} if u[0] in owned else None
+                  for u in game.UPGRADES],
+        duos=[{"key": d[0], "name": tr(d[1], d[2], lang)} for d in game.DUOS if d[0] in found],
+    )
+
+
+@event_bp.route("/sablier-enneige/stats/data", methods=["GET"])
+def christmas_stats_data():
+    if game.status() != "closed" and not _preview():
+        abort(404)
+    step = request.args.get("step", stats.STEPS[0], type=int)
+    if step not in stats.STEPS:
+        abort(404)
+    response = make_response(stats.payload(step, utc_now() if _preview() else None))
+    response.headers.update({"Content-Type": "application/json", "Content-Encoding": "gzip", "Cache-Control": "private, no-store"})
+    return response
 
 
 def _play(view: dict) -> dict:

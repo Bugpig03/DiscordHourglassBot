@@ -134,7 +134,7 @@ def create_app():
     @app.after_request
     def optimize_images(response):
         """Apply avatar downsizing and lazy-loading to HTML pages and JSON API payloads."""
-        if response.direct_passthrough or response.status_code != 200:
+        if response.direct_passthrough or response.status_code != 200 or response.content_encoding:
             return response
         if response.mimetype in ("text/html", "application/json"):
             body = response.get_data(as_text=True)

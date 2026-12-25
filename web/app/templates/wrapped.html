@@ -12,6 +12,7 @@
 
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/wrapped.css', v=asset_version('css/pages/wrapped.css')) }}">
+{% if event %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/event_end.css', v=asset_version('css/pages/event_end.css')) }}">{% import "event_slides.html" as event_slides with context %}{% endif %}
 
 {% if not open %}
 {# ============================================================ countdown: nothing shown before the opening #}
@@ -200,6 +201,8 @@
             <p class="wr-in wr-lead" style="--i:3">{{ style[1] }}</p>
         </section>
 
+        {% if event %}{{ event_slides.recap(event, you, sprite, start_iso, end_iso, short=True) }}{% endif %}
+
         <section class="wr-slide" data-tone="outro">
             <div class="wr-deco" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
             <img class="wr-in wr-avatar" style="--i:0" src="{{ avatar }}" alt="" data-fallback="{{ url_for('static', filename='images/base_avatar_big.png') }}">
@@ -295,6 +298,14 @@
             {% if w.prestige and w.prestige[1] > w.prestige[0] %}<div class="wr-prestige"><span>{{ tr('Prestige', 'Prestige') }}</span><b>{{ w.prestige[0] }}</b><i>→</i><b class="is-new">{{ w.prestige[1] }}</b></div>{% endif %}
         </div>
         {% endif %}
+        {% if event %}
+        <div class="wr-poster xs-tile" data-tone="ice">
+            <p class="wr-kicker">{{ pixel_icon('snowflake', 13) }} {{ tr('Le sablier enneigé', 'The snowy hourglass') }}</p>
+            <p class="wr-big is-mid"><b>{{ event_slides.flakes(event.score, event.score_text) }}</b></p>
+            <p class="wr-lead">{{ tr('flocons', 'snowflakes') }} · #{{ event.place | num }} {{ tr('sur {n} joueurs', 'out of {n} players', n=event.players | num) }}</p>
+            {% if event.badges %}<p class="xs-tile-badges">{% for b in event.badges %}<span style="--badge:{{ b.color }}" title="{{ b.tier_label }}">{{ b.icon | safe }}</span>{% endfor %}</p>{% endif %}
+        </div>
+        {% endif %}
         <div class="wr-poster wr-style-tile" data-tone="style">
             <p class="wr-kicker">{% if you %}{{ tr('Ton style de l’année', 'Your style of the year') }}{% else %}{{ tr('Le style de l’année', 'The style of the year') }}{% endif %}</p>
             <div class="wr-pic-row"><span class="wr-style-icon">{{ pixel_icon(style[2], 34) }}</span><h2 class="wr-style">{{ style[0] }}</h2></div>
@@ -312,5 +323,6 @@
 </section>
 {% endif %}
 
+<script src="{{ url_for('static', filename='js/story.js', v=asset_version('js/story.js')) }}" defer></script>
 <script src="{{ url_for('static', filename='js/pages/wrapped.js', v=asset_version('js/pages/wrapped.js')) }}" defer></script>
 {% endblock %}
