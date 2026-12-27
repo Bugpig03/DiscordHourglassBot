@@ -112,23 +112,26 @@ class ChristmasHabits(unittest.TestCase):
 
         rows = [(self.now + timedelta(minutes=8 * i), "golden", "missed" if ms is None else how, ms, ms) for i, ms in enumerate(times)]
         golden = _speed(rows, "golden")
-        signs = _signs({**dict.fromkeys(SUMS, 0.0), **(sums or {})}, rows, golden, _speed(rows, "gift"), _streak(rows), None, "fr")
+        signs = _signs({**dict.fromkeys(SUMS, 0.0), **(sums or {})}, rows, golden, _speed(rows, "gift"), _streak(rows), "fr")
         return _level(signs, golden["caught"] >= 20)
 
     def test_verdicts(self):
         human = [2100, 1300, 4800, None, 900, 3200, 1700, 2600, None, 7100, 1500, 2300] * 3
         self.assertEqual(self._verdict(human), "fine")
         self.assertEqual(self._verdict(human[:8]), "wait")
-        self.assertEqual(self._verdict([300, 550, 120, 420] * 6), "likely")          # always quick
+        self.assertEqual(self._verdict([300, 550, 120, 420] * 6), "doubt")           # always quick
         self.assertEqual(self._verdict([400, 700, 900, 1100, 650, 800] * 5), "look")  # a focused player
-        self.assertEqual(self._verdict([2000, 2050, 1960, 2020] * 6), "likely")      # always the same delay
+        self.assertEqual(self._verdict([2000, 2050, 1960, 2020] * 6), "doubt")       # always the same delay
         self.assertEqual(self._verdict([500, 700, 650, 2400, 600, None] * 5), "look")  # very quick, not always
-        self.assertEqual(self._verdict(human[:3], how="script"), "likely")
-        self.assertEqual(self._verdict(human[:3] * 40), "likely")                    # 16 hours without a miss
-        clicks = {"batches": 100.0, "clicks": 2000.0, "pace": 10000.0}
-        self.assertEqual(self._verdict(human, sums={**clicks, "regular": 95.0}), "likely")
-        self.assertEqual(self._verdict(human, sums={**clicks, "regular": 8.0}), "fine")
-        self.assertEqual(self._verdict(human, sums={**clicks, "keyed": 1900.0}), "look")
+        self.assertEqual(self._verdict(human[:3], how="script"), "script")
+        self.assertEqual(self._verdict(human[:3], how="bare"), "wait")
+        self.assertEqual(self._verdict([700] + [None] * 3 + human[:3] * 2, how="bare"), "look")  # maybe an old page
+        self.assertEqual(self._verdict(human[:3] * 40), "fine")                      # 16 hours without a miss, but a hand
+        self.assertEqual(self._verdict([400, 700, 900, 1100, 650, 800] * 20), "doubt")  # the same, very quick
+        # An auto-clicker is allowed: the clicks alone never make a player suspicious
+        clicks = {"batches": 100.0, "regular": 100.0, "clicks": 90000.0, "fake": 90000.0, "keyed": 90000.0, "still": 90000.0, "pace": 10000.0}
+        self.assertEqual(self._verdict(human, sums=clicks), "fine")
+        self.assertEqual(self._verdict(human[:3], sums=clicks), "wait")
 
     def test_clicking_run(self):
         """Longest time clicking, stopped by ten minutes of rest."""
@@ -165,22 +168,21 @@ class ChristmasHabits(unittest.TestCase):
 
         buys = [(self.now + timedelta(minutes=i), "buy", how, None, ms) for i, ms in enumerate(times)]
         nothing = _speed([], "golden")
-        return _level(_signs({**dict.fromkeys(SUMS, 0.0), **sums}, [], nothing, nothing, _streak([]), None, "fr", buys, buying), True)
+        return _level(_signs({**dict.fromkeys(SUMS, 0.0), **sums}, [], nothing, nothing, _streak([]), "fr", buys, buying), True)
 
     def test_buying_verdicts(self):
         human = [2100, 900, 6800, 15000, 400, 3200, 1700, 42000, 600, 7100] * 5
         self.assertEqual(self._buyer(human), "fine")
         self.assertEqual(self._buyer([None] * 300), "fine")                      # one after the other: no reaction to judge
         self.assertEqual(self._buyer([120, 300, 50, 210] * 3), "fine")           # too few
-        self.assertEqual(self._buyer([120, 300, 50, 210] * 6), "look")           # the mouse waiting on the button
-        self.assertEqual(self._buyer([120, 300, 50, 210] * 12), "likely")
-        self.assertEqual(self._buyer([5000, 5040, 4980, 5100] * 6), "likely")    # always the same delay
-        self.assertEqual(self._buyer(human[:4], how="script"), "likely")
+        self.assertEqual(self._buyer([120, 300, 50, 210] * 12), "fine")          # an auto-clicker or the mouse waiting on the button
+        self.assertEqual(self._buyer([5000, 5040, 4980, 5100] * 6), "doubt")     # always the same delay
+        self.assertEqual(self._buyer(human[:4], how="script"), "script")
         self.assertEqual(self._buyer([None] * 30, how="bare"), "look")           # maybe an old page
         self.assertEqual(self._buyer(human, refused=400.0), "look")
         self.assertEqual(self._buyer(human, buying={"seconds": 8 * 3600, "levels": 90}), "fine")
         self.assertEqual(self._buyer(human, buying={"seconds": 12 * 3600, "levels": 90}), "look")
-        self.assertEqual(self._buyer(human, buying={"seconds": 20 * 3600, "levels": 90}), "likely")
+        self.assertEqual(self._buyer(human, buying={"seconds": 40 * 3600, "levels": 90}), "look")
 
     def test_buying_run(self):
         """Longest time buying: a short rest goes on, an hour of rest or a hole in the snapshots stops it."""

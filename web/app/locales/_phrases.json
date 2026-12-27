@@ -10151,10 +10151,6 @@
   "Automatisation",
   "Automation"
  ],
- "p2964": [
-  "Les plus suspects en premier. Clique sur un joueur pour voir tous ses signes.",
-  "The most suspicious first. Click a player to see all their signs."
- ],
  "p2966": [
   "Une main donne un nuage étalé, un outil une ligne bien droite.",
   "A hand gives a scattered cloud, a tool a very straight line."
@@ -10170,10 +10166,6 @@
  "p2969": [
   "Récolte de chaque joueur par source, depuis le début des mesures.",
   "What each player collected by source, since the figures began."
- ],
- "p2970": [
-  "Très probable",
-  "Very likely"
  ],
  "p2971": [
   "À regarder",
@@ -10215,22 +10207,6 @@
   "sans la page",
   "without the page"
  ],
- "p2981": [
-  "au moins un signe presque impossible à la main",
-  "at least one sign hardly possible by hand"
- ],
- "p2982": [
-  "un ou plusieurs signes rares",
-  "one or more rare signs"
- ],
- "p2983": [
-  "assez de mesures, aucun signe",
-  "enough figures, no sign"
- ],
- "p2984": [
-  "moins de {n} flocons dorés et peu de clics",
-  "under {n} golden snowflakes and few clicks"
- ],
  "p2985": [
   "Avis",
   "Verdict"
@@ -10242,10 +10218,6 @@
  "p2987": [
   "Clics réguliers",
   "Regular clicks"
- ],
- "p2988": [
-  "Clics sans pause",
-  "Clicking without a pause"
  ],
  "p2989": [
   "Signe principal",
@@ -10510,5 +10482,37 @@
  "p3055": [
   "Achats",
   "Purchases"
+ ],
+ "p3056": [
+  "Les plus suspects en premier. L’autoclic est autorisé : les clics ne comptent pas dans l’avis.",
+  "The most suspicious first. Auto-clickers are allowed: the clicks do not count in the verdict."
+ ],
+ "p3057": [
+  "moins de {n} flocons dorés et peu d’achats",
+  "under {n} golden snowflakes and few purchases"
+ ],
+ "p3058": [
+  "Script détecté",
+  "Script detected"
+ ],
+ "p3059": [
+  "Soupçon",
+  "Suspicion"
+ ],
+ "p3060": [
+  "la page a vu un script ramasser ou acheter",
+  "the page saw a script catch or buy"
+ ],
+ "p3061": [
+  "presque impossible à la main, mais pas une preuve",
+  "hardly possible by hand, but not a proof"
+ ],
+ "p3062": [
+  "un signe rare, sans plus",
+  "a rare sign, nothing more"
+ ],
+ "p3063": [
+  "assez de mesures, rien de suspect",
+  "enough figures, nothing suspicious"
  ]
 }

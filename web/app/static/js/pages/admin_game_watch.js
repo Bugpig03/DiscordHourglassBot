@@ -4,10 +4,10 @@
     const { big } = window.HGGame;
     const $ = id => document.getElementById(id);
     const LEVELS = {
-        likely: [T('Très probable', 'Very likely'), 'ko'], look: [T('À regarder', 'Worth a look'), 'warn'],
+        script: [T('Script détecté', 'Script detected'), 'ko'], doubt: [T('Soupçon', 'Suspicion'), 'warn'], look: [T('À regarder', 'Worth a look'), ''],
         fine: [T('Rien à signaler', 'Nothing to report'), 'ok'], wait: [T('Pas assez de mesures', 'Not enough figures'), ''],
     };
-    const ORDER = ['likely', 'look', 'wait', 'fine'];
+    const ORDER = ['script', 'doubt', 'look', 'wait', 'fine'];
     // Checked for color blindness on the panel background, in this order
     const SOURCES = [
         ['alone', T('Production du village', 'Production of the village'), '#3987e5'], ['bear', T('Ours', 'Bear'), '#d95926'],
@@ -30,10 +30,11 @@
     function drawStats() {
         const count = level => data.players.filter(p => p.level === level).length;
         renderStats($('watchStats'), [
-            [LEVELS.likely[0], HG.fmt(count('likely')), T('au moins un signe presque impossible à la main', 'at least one sign hardly possible by hand'), count('likely') ? 'ko' : ''],
-            [LEVELS.look[0], HG.fmt(count('look')), T('un ou plusieurs signes rares', 'one or more rare signs'), count('look') ? 'warn' : ''],
-            [LEVELS.fine[0], HG.fmt(count('fine')), T('assez de mesures, aucun signe', 'enough figures, no sign')],
-            [LEVELS.wait[0], HG.fmt(count('wait')), T('moins de {n} flocons dorés et peu de clics', 'under {n} golden snowflakes and few clicks', { n: data.enough })],
+            [LEVELS.script[0], HG.fmt(count('script')), T('la page a vu un script ramasser ou acheter', 'the page saw a script catch or buy'), count('script') ? 'ko' : ''],
+            [LEVELS.doubt[0], HG.fmt(count('doubt')), T('presque impossible à la main, mais pas une preuve', 'hardly possible by hand, but not a proof'), count('doubt') ? 'warn' : ''],
+            [LEVELS.look[0], HG.fmt(count('look')), T('un signe rare, sans plus', 'a rare sign, nothing more')],
+            [LEVELS.fine[0], HG.fmt(count('fine')), T('assez de mesures, rien de suspect', 'enough figures, nothing suspicious')],
+            [LEVELS.wait[0], HG.fmt(count('wait')), T('moins de {n} flocons dorés et peu d’achats', 'under {n} golden snowflakes and few purchases', { n: data.enough })],
         ]);
     }
 
@@ -48,10 +49,10 @@
 
     function drawPlayers() {
         const rows = [...data.players].sort((a, b) => ORDER.indexOf(a.level) - ORDER.indexOf(b.level) || a.rank - b.rank);
-        grid('watchPlayers', [T('Joueur', 'Player'), T('Avis', 'Verdict'), T('Signe principal', 'Main sign'), T('Flocons dorés', 'Golden snowflakes'), T('Réaction', 'Reaction'), T('Cadeaux', 'Gifts'), T('Clics réguliers', 'Regular clicks'), T('Clics sans pause', 'Clicking without a pause'), T('Réaction achats', 'Buying reaction'), T('Achats sans pause', 'Buying without a pause')],
+        grid('watchPlayers', [T('Joueur', 'Player'), T('Avis', 'Verdict'), T('Signe principal', 'Main sign'), T('Flocons dorés', 'Golden snowflakes'), T('Réaction', 'Reaction'), T('Cadeaux', 'Gifts'), T('Réaction achats', 'Buying reaction'), T('Achats sans pause', 'Buying without a pause')],
             rows.map(p => [p, [elfPill(p) + pill(p.level),
                 p.signs.length ? `<span class="adm-why" title="${HG.esc(p.signs.map(s => s.text).join('\n'))}">${p.signs.length > 1 ? `<b>${p.signs.length} ·</b> ` : ''}${HG.esc(p.signs[0].text)}</span>` : '—',
-                caught(p.golden), seconds(p.golden.median), caught(p.gift), percent(p.regular, p.batches), p.clicking ? span(p.clicking.seconds) : '—',
+                caught(p.golden), seconds(p.golden.median), caught(p.gift),
                 seconds(p.buy.median), p.buying ? span(p.buying.seconds) : '—']]));
         $('watchLegend').innerHTML = SOURCES.map(([, name, color]) => `<li><i style="background:${color}"></i>${name}</li>`).join('');
         grid('watchSources', [T('Joueur', 'Player'), T('Répartition', 'Split'), T('Récolté', 'Collected'), ...SOURCES.map(s => s[1])],
@@ -65,7 +66,7 @@
         $('watchPlayerName').innerHTML = `${HG.esc(p.name)} ${pill(p.level)}${elfPill(p)}`;
         $('watchMark').textContent = isElf(p) ? T('Retirer la marque', 'Remove the mark') : T('Marquer mauvais lutin', 'Mark as naughty elf');
         $('watchPlayerDesc').textContent = p.since ? T('Mesuré depuis {d}, {t} de jeu', 'Measured since {d}, {t} played', { d: moment(p.since), t: span(p.play) }) : T('Pas encore de mesure : pas revenu en jeu depuis la mise en place.', 'No figure yet: not back in the game since it was set up.');
-        $('watchSigns').innerHTML = p.signs.map(s => `<li class="is-w${s.weight}">${HG.esc(s.text)}</li>`).join('') || `<li>${T('Aucun signe d’automatisation', 'No sign of automation')}</li>`;
+        $('watchSigns').innerHTML = p.signs.map(s => `<li class="is-w${s.proof ? 3 : s.weight > 1 ? 2 : 1}">${HG.esc(s.text)}</li>`).join('') || `<li>${T('Aucun signe d’automatisation', 'No sign of automation')}</li>`;
         const reaction = s => (s.caught ? T('de {a} à {b}, sans les extrêmes', '{a} to {b}, extremes left out', { a: seconds(s.quick), b: seconds(s.slow) }) : '');
         renderStats($('watchPlayerStats'), [
             [T('Réaction aux flocons dorés', 'Reaction to golden snowflakes'), seconds(p.golden.median), reaction(p.golden), '', T('Temps entre l’apparition et le clic, une fois sur deux. À la main, c’est souvent 1 à 5 s, et surtout très variable.', 'Time between the appearance and the click, half of the time. By hand, often 1 to 5 s, and above all very variable.')],

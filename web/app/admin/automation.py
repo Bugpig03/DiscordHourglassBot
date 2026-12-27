@@ -1,6 +1,6 @@
-"""Figures of the "Automation" section of the admin page (/admin/game/automation): who may play with an auto-clicker or a
-script, why it looks so (catches, clicks, purchases), and where the snowflakes of each player come from. Read only, and only clues: a very good player
-can look like a tool. The figures are recorded by app/events/habits.py."""
+"""Figures of the "Automation" section of the admin page (/admin/game/automation): who may catch
+or buy with a tool, why it looks so, and where the snowflakes of each player come from. Read only, and only clues: a very
+good player can look like a tool. The figures are recorded by app/events/habits.py."""
 
 import json
 from datetime import datetime, timedelta
@@ -15,11 +15,9 @@ from app.i18n import tr
 SOURCES = ("alone", "bear", "clicks", "golden", "gifts", "bonus")
 # Catches needed before judging how fast they are
 ENOUGH = {"golden": 20, "gift": 12, "buy": 20}
-SURE_BUYS = 40                      # waiting with the mouse on the button is quick too: more are needed to be sure
 QUICK_MS, QUICK_ALL_MS = 800, 700  # half of the catches under the first is rare; nine in ten under the second is hardly possible by hand
 STEADY = 0.3                        # (slowest - quickest, extremes left out) / median: under it, always the same delay
 STREAK_GAP = timedelta(minutes=25)  # without a golden snowflake for longer, the page was closed: the streak stops
-ENOUGH_BATCHES = 40
 # Clicking without a pause, in the snapshots of every 10 minutes (known since the start of the event)
 PAUSE_CPS = 0.5
 MAX_CATCHES_SHOWN = 300
@@ -134,18 +132,21 @@ def _streak(rows: list[tuple]) -> dict:
     return best
 
 
-def _signs(sums: dict, rows: list[tuple], golden: dict, gift: dict, streak: dict, clicking: dict | None, lang: str,
+def _signs(sums: dict, rows: list[tuple], golden: dict, gift: dict, streak: dict, lang: str,
            buys: list[tuple] = (), buying: dict | None = None) -> list[dict]:
-    """What makes this player look like a tool: [{weight, text}]. 3: hardly possible by hand, 2: rare, 1: a detail."""
+    """What makes this player look like a tool: [{weight, proof, text}], proofs first. proof: the page saw a script act;
+    the rest is only a suspicion, from the speed or the time played. 3: hardly possible by hand, 2: rare, 1: a detail.
+    Clicking with a tool is allowed: the clicks never count here, the page only shows their figures."""
     out = []
 
-    def sign(weight: int, fr: str, en: str, **values) -> None:
-        out.append({"weight": weight, "text": tr(fr, en, lang, **values)})
+    def sign(weight: int, fr: str, en: str, proof: bool = False, **values) -> None:
+        out.append({"weight": weight, "proof": proof, "text": tr(fr, en, lang, **values)})
 
     scripted = sum(1 for r in rows if r[2] == "script")
-    if sums["fake"] >= 20 or scripted >= 3:
-        sign(3, "Clics faits par un script dans la page : {n} clics, {c} flocons ou cadeaux", "Clicks made by a script in the page: {n} clicks, {c} snowflakes or gifts", n=int(sums["fake"]), c=scripted)
-    # The page always tells how it caught: nothing told is a request sent without it, or a page not updated yet
+    if scripted >= 3:
+        sign(3, "{n} flocons dorés ou cadeaux pris par un script dans la page", "{n} golden snowflakes or gifts caught by a script in the page", proof=True, n=scripted)
+    # The page always tells how it caught: nothing told is a request sent without it, or a tab
+    # never reloaded (maybe on another device): a suspicion, never a proof
     bare, updated = _bare(rows)
     if bare >= 5:
         sign(3 if updated else 2, "{n} prises envoyées sans passer par la page du jeu (ou page pas encore mise à jour)", "{n} catches sent without the game page (or a page not updated yet)", n=bare)
@@ -161,27 +162,15 @@ def _signs(sums: dict, rows: list[tuple], golden: dict, gift: dict, streak: dict
         elif speed["median"] <= QUICK_MS:
             sign(2, "{what} : réaction très rapide, {m} s une fois sur deux ({n} prises)", "{what}: very quick, {m} s half of the time ({n} catches)", **values)
     if streak["seconds"] >= 8 * 3600:
-        sign(3 if streak["seconds"] >= 14 * 3600 else 2, "{n} flocons dorés d’affilée sans un raté, pendant {t}", "{n} golden snowflakes in a row without a miss, for {t}", n=streak["count"], t=_time(streak["seconds"]))
+        # A very attentive player can do it: it only counts with a reaction that looks like a tool
+        odd = golden["caught"] >= ENOUGH["golden"] and (golden["median"] <= QUICK_MS or golden["slow"] - golden["quick"] < STEADY * golden["median"])
+        sign(1 if not odd else 3 if streak["seconds"] >= 14 * 3600 else 2, "{n} flocons dorés d’affilée sans un raté, pendant {t}", "{n} golden snowflakes in a row without a miss, for {t}", n=streak["count"], t=_time(streak["seconds"]))
     elif golden["shown"] >= 60 and golden["caught"] >= 0.95 * golden["shown"]:
         sign(1, "{n} flocons dorés pris sur {m}", "{n} golden snowflakes caught out of {m}", n=golden["caught"], m=golden["shown"])
-    if sums["batches"] >= ENOUGH_BATCHES:
-        share = sums["regular"] / sums["batches"]
-        if share >= 0.5:
-            sign(3 if share >= 0.8 else 2, "Clics réguliers comme une horloge {p} % du temps ({c} par seconde)", "Clicks as regular as a clock {p}% of the time ({c} a second)",
-                 p=round(share * 100), c=_number(1000 * sums["batches"] / sums["pace"], lang) if sums["pace"] else "?")
-    if sums["clicks"] >= 1000:
-        if sums["keyed"] >= 0.5 * sums["clicks"]:
-            sign(1, "{p} % des clics au clavier : sans doute une touche maintenue", "{p}% of the clicks with the keyboard: probably a key held down", p=round(100 * sums["keyed"] / sums["clicks"]))
-        if sums["still"] >= 0.99 * sums["clicks"]:
-            sign(1, "Clique toujours exactement au même endroit", "Always clicks on the exact same spot")
-    if clicking and clicking["seconds"] >= 3 * 3600:
-        hours = clicking["seconds"] / 3600
-        sign(3 if hours >= 10 else 2 if hours >= 6 else 1, "A cliqué {t} sans pause de 10 min, à {c} clics par seconde", "Clicked for {t} without a 10 min pause, at {c} clicks a second",
-             t=_time(clicking["seconds"]), c=_number(clicking["cps"], lang))
     # Purchases: the same clues, on the time between "can be bought" and the click
     scripted = sum(1 for r in buys if r[2] == "script")
     if scripted >= 3:
-        sign(3, "{n} achats faits par un script dans la page", "{n} purchases made by a script in the page", n=scripted)
+        sign(3, "{n} achats faits par un script dans la page", "{n} purchases made by a script in the page", proof=True, n=scripted)
     bare, updated = _bare(buys)
     if bare >= 5:
         sign(3 if updated else 2, "{n} achats envoyés sans passer par la page du jeu (ou page pas encore mise à jour)", "{n} purchases sent without the game page (or a page not updated yet)", n=bare)
@@ -189,7 +178,8 @@ def _signs(sums: dict, rows: list[tuple], golden: dict, gift: dict, streak: dict
     if timed["caught"] >= ENOUGH["buy"]:
         values = {"m": _number(timed["median"] / 1000, lang), "q": _number(timed["quick"] / 1000, lang), "s": _number(timed["slow"] / 1000, lang), "n": timed["caught"]}
         if timed["slow"] <= QUICK_ALL_MS:
-            sign(3 if timed["caught"] >= SURE_BUYS else 2, "Achats : faits en moins de {s} s dès que c’est possible, neuf fois sur dix ({n} achats)",
+            # An auto-clicker left on the button does the same, and it is allowed
+            sign(1, "Achats : faits en moins de {s} s dès que c’est possible, neuf fois sur dix ({n} achats)",
                  "Purchases: made in under {s} s once possible, nine times out of ten ({n} purchases)", **values)
         elif timed["slow"] - timed["quick"] < STEADY * timed["median"]:
             sign(3, "Achats : toujours le même délai, entre {q} et {s} s ({n} achats)", "Purchases: always the same delay, between {q} and {s} s ({n} purchases)", **values)
@@ -198,16 +188,20 @@ def _signs(sums: dict, rows: list[tuple], golden: dict, gift: dict, streak: dict
     if sums["refused"] >= 50 and sums["refused"] > len(buys):
         sign(2, "{n} achats demandés sans avoir assez de flocons : la page ne le permet pas", "{n} purchases asked without enough snowflakes: the page does not allow it", n=int(sums["refused"]))
     if buying and buying["seconds"] >= 12 * 3600:
-        sign(3 if buying["seconds"] >= 18 * 3600 else 2, "A acheté des améliorations pendant {t} sans pause de 45 min ({n} niveaux)", "Bought upgrades for {t} without a 45 min pause ({n} levels)",
+        sign(2, "A acheté des améliorations pendant {t} sans pause de 45 min ({n} niveaux)", "Bought upgrades for {t} without a 45 min pause ({n} levels)",
              t=_time(buying["seconds"]), n=buying["levels"])
-    return sorted(out, key=lambda s: -s["weight"])
+    return sorted(out, key=lambda s: (not s["proof"], -s["weight"]))
 
 
 def _level(signs: list[dict], measured: bool) -> str:
-    """likely, look, fine, or wait (not enough figures yet)."""
-    if any(s["weight"] >= 3 for s in signs) or sum(s["weight"] for s in signs) >= 4:
-        return "likely"
-    return "look" if signs else "fine" if measured else "wait"
+    """script (seen by the page), doubt (hardly possible by hand), look, fine, or wait (not enough figures yet). A detail
+    alone changes nothing."""
+    if any(s["proof"] for s in signs):
+        return "script"
+    total = sum(s["weight"] for s in signs)
+    if total >= 4 or any(s["weight"] >= 3 for s in signs):
+        return "doubt"
+    return "look" if total >= 2 else "fine" if measured else "wait"
 
 
 def compute_automation(lang: str) -> dict:
@@ -221,14 +215,15 @@ def compute_automation(lang: str) -> dict:
         since, sums = habits.get(user_id, (None, dict.fromkeys(SUMS, 0.0)))
         rows, buys = catches.get(user_id, []), purchases.get(user_id, [])
         golden, gift, streak = _speed(rows, "golden"), _speed(rows, "gift"), _streak(rows)
-        signs = _signs(sums, rows, golden, gift, streak, clicking.get(user_id), lang, buys, buying.get(user_id))
-        measured = golden["caught"] >= ENOUGH["golden"] or sums["batches"] >= ENOUGH_BATCHES
+        timed = _timed(buys)
+        signs = _signs(sums, rows, golden, gift, streak, lang, buys, buying.get(user_id))
+        measured = golden["caught"] >= ENOUGH["golden"] or timed["caught"] >= ENOUGH["buy"]
         made = {s: sums[f"made_{s}"] for s in SOURCES}
         players.append({
             **{k: p[k] for k in ("id", "name", "avatar", "rank", "total", "rate", "online", "duos")},
             "bought": sum(p["levels"].values()), "level": _level(signs, measured), "signs": signs, "since": _iso(since), "play": sums["play"],
             "golden": golden, "gift": gift, "streak": streak, "clicking": clicking.get(user_id),
-            "buy": {**_timed(buys), "count": len(buys)}, "buying": buying.get(user_id), "refused": sums["refused"],
+            "buy": {**timed, "count": len(buys)}, "buying": buying.get(user_id), "refused": sums["refused"],
             "clicks": sums["clicks"], "batches": sums["batches"], "regular": sums["regular"], "still": sums["still"], "keyed": sums["keyed"], "fake": sums["fake"],
             "cps": 1000 * sums["batches"] / sums["pace"] if sums["pace"] else None,
             "made": made, "made_total": sum(made.values()),
