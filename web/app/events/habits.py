@@ -1,5 +1,5 @@
-"""How the players of the Christmas game play (migration 0009): where their snowflakes come from, how they click, and how
-they catch the golden snowflakes and the gifts. Only read by the "Automation" section of the admin page
+"""How the players of the Christmas game play (migrations 0009 and 0011): where their snowflakes come from, how they click,
+how they catch the golden snowflakes and the gifts, and how they buy. Only read by the "Automation" section of the admin page
 (app/admin/automation.py): nothing here changes a game, and a failure never stops one."""
 
 import logging
@@ -11,7 +11,7 @@ from app.database import db
 log = logging.getLogger(__name__)
 
 SUMS = ("play", "made_alone", "made_golden", "made_bonus", "made_bear", "made_clicks", "made_gifts",
-        "clicks", "fake", "keyed", "still", "batches", "regular", "pace", "pace_sq")
+        "clicks", "fake", "keyed", "still", "batches", "regular", "pace", "pace_sq", "refused")
 MIN_GAPS = 8        # pauses between clicks needed to judge how regular a group is
 REGULAR = 0.1       # spread of the pauses / their average: under it, a group is regular (a hand is around 0.2)
 MAX_MS = 120_000
@@ -25,12 +25,24 @@ def add(game: dict, **sums: float) -> None:
             notes[key] = notes.get(key, 0.0) + float(value)
 
 
-def caught(game: dict, kind: str, fell_at: datetime, now: datetime, told: dict | None) -> None:
-    """A golden snowflake or a gift caught. told: what the page says of it ({ms, by})."""
+def _told(told) -> tuple[str | None, int | None]:
+    """(by, ms) as the page tells them, None for what is missing or makes no sense."""
     told = told if isinstance(told, dict) else {}
     ms, by = told.get("ms"), told.get("by")
-    ms = min(MAX_MS, max(0, int(ms))) if isinstance(ms, (int, float)) and math.isfinite(ms) else None
-    how = by if by in ("hand", "key", "script") and ms is not None else "bare"
+    return (by if by in ("hand", "key", "script") else None,
+            min(MAX_MS, max(0, int(ms))) if isinstance(ms, (int, float)) and math.isfinite(ms) else None)
+
+
+def bought(game: dict, key: str, levels: int, told: dict | None) -> None:
+    """A purchase. told: {ms, by}, ms only when the player had to wait for the price."""
+    by, ms = _told(told)
+    game.setdefault("buys", []).append((key, levels, by or "bare", ms if by else None))
+
+
+def caught(game: dict, kind: str, fell_at: datetime, now: datetime, told: dict | None) -> None:
+    """A golden snowflake or a gift caught. told: what the page says of it ({ms, by})."""
+    by, ms = _told(told)
+    how = by if by and ms is not None else "bare"
     game.setdefault("catches", []).append((kind, how, min(MAX_MS, max(0, int((now - fell_at).total_seconds() * 1000))), ms))
 
 
@@ -58,8 +70,8 @@ def hand(game: dict, told) -> None:
 
 def save(event_key: str, user_id: int, game: dict, now: datetime) -> None:
     """Write what was remembered, in the transaction of the game but in its own savepoint."""
-    notes, catches = game.pop("notes", None), game.pop("catches", None)
-    if not notes and not catches:
+    notes, catches, buys = game.pop("notes", None), game.pop("catches", None), game.pop("buys", None)
+    if not notes and not catches and not buys:
         return
     try:
         with db.atomic():
@@ -72,5 +84,8 @@ def save(event_key: str, user_id: int, game: dict, now: datetime) -> None:
             for catch in catches or ():
                 db.execute_sql("INSERT INTO event_catches (event_key, user_id, at, kind, how, server_ms, page_ms) VALUES (%s, %s, %s, %s, %s, %s, %s)",
                                (event_key, user_id, now, *catch))
+            for buy in buys or ():
+                db.execute_sql("INSERT INTO event_buys (event_key, user_id, at, upgrade, levels, how, page_ms) VALUES (%s, %s, %s, %s, %s, %s, %s)",
+                               (event_key, user_id, now, *buy))
     except Exception:
         log.exception("Habits of the event player not written")

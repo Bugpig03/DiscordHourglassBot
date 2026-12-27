@@ -22,9 +22,9 @@ class ChristmasHabits(unittest.TestCase):
                                                 "EVENT_SABLIER_END": (self.now + timedelta(hours=48)).isoformat()})
         self.env.start()
         self.addCleanup(self.env.stop)
-        for table in ("event_players", "event_habits", "event_catches", "event_snapshots"):
+        for table in ("event_players", "event_habits", "event_catches", "event_buys", "event_snapshots"):
             db.execute_sql("DELETE FROM " + table)
-        self.addCleanup(lambda: [db.execute_sql("DELETE FROM " + t) for t in ("event_players", "event_habits", "event_catches", "event_snapshots")])
+        self.addCleanup(lambda: [db.execute_sql("DELETE FROM " + t) for t in ("event_players", "event_habits", "event_catches", "event_buys", "event_snapshots")])
 
     def _habits(self, user_id=MEMBER_ID) -> dict:
         from app.database import db
@@ -142,6 +142,62 @@ class ChristmasHabits(unittest.TestCase):
                            "VALUES (%s, %s, %s, 1, 1, 1, %s, '{}')", ("sablier-enneige-2026", at + timedelta(minutes=10 * slot), MEMBER_ID, clicks))
         run = _clicking()[MEMBER_ID]
         self.assertEqual((run["seconds"], run["cps"]), (39 * 600, 5))
+
+    def test_purchases(self):
+        """Every purchase is written once, with what the page tells of it; a refused one is only counted."""
+        from app.database import db
+        from app.events.christmas import buy, state
+
+        state(MEMBER_ID)
+        self._set("flakes = 1000, total = 1000")
+        self.assertIsNone(buy(MEMBER_ID, "mittens", 10, {"by": "hand", "ms": 640})[1])
+        self.assertIsNone(buy(MEMBER_ID, "mittens", 1, {"by": "hand", "ms": None})[1])
+        self.assertIsNone(buy(MEMBER_ID, "mittens", 1)[1])
+        self._set("flakes = 0")
+        self.assertEqual(buy(MEMBER_ID, "mittens", 10, {"by": "script", "ms": 1})[1], "price")
+        rows = db.execute_sql("SELECT upgrade, levels, how, page_ms FROM event_buys WHERE user_id = %s", (MEMBER_ID,)).fetchall()
+        self.assertCountEqual(rows, [("mittens", 10, "hand", 640), ("mittens", 1, "hand", None), ("mittens", 1, "bare", None)])
+        self.assertEqual(self._habits()["refused"], 1)
+
+    def _buyer(self, times, how="hand", buying=None, **sums):
+        from app.admin.automation import _level, _signs, _speed, _streak
+        from app.events.habits import SUMS
+
+        buys = [(self.now + timedelta(minutes=i), "buy", how, None, ms) for i, ms in enumerate(times)]
+        nothing = _speed([], "golden")
+        return _level(_signs({**dict.fromkeys(SUMS, 0.0), **sums}, [], nothing, nothing, _streak([]), None, "fr", buys, buying), True)
+
+    def test_buying_verdicts(self):
+        human = [2100, 900, 6800, 15000, 400, 3200, 1700, 42000, 600, 7100] * 5
+        self.assertEqual(self._buyer(human), "fine")
+        self.assertEqual(self._buyer([None] * 300), "fine")                      # one after the other: no reaction to judge
+        self.assertEqual(self._buyer([120, 300, 50, 210] * 3), "fine")           # too few
+        self.assertEqual(self._buyer([120, 300, 50, 210] * 6), "look")           # the mouse waiting on the button
+        self.assertEqual(self._buyer([120, 300, 50, 210] * 12), "likely")
+        self.assertEqual(self._buyer([5000, 5040, 4980, 5100] * 6), "likely")    # always the same delay
+        self.assertEqual(self._buyer(human[:4], how="script"), "likely")
+        self.assertEqual(self._buyer([None] * 30, how="bare"), "look")           # maybe an old page
+        self.assertEqual(self._buyer(human, refused=400.0), "look")
+        self.assertEqual(self._buyer(human, buying={"seconds": 8 * 3600, "levels": 90}), "fine")
+        self.assertEqual(self._buyer(human, buying={"seconds": 12 * 3600, "levels": 90}), "look")
+        self.assertEqual(self._buyer(human, buying={"seconds": 20 * 3600, "levels": 90}), "likely")
+
+    def test_buying_run(self):
+        """Longest time buying: a short rest goes on, an hour of rest or a hole in the snapshots stops it."""
+        from app.admin.automation import _buying
+        from app.database import db
+
+        at, level = self.now.replace(minute=0, second=0, microsecond=0) - timedelta(hours=20), 0
+        for slot in range(70):
+            if 41 <= slot <= 50:  # no snapshot
+                level += 1
+                continue
+            level += 0 if slot in (0, 5, 6) or 13 <= slot <= 20 else 2
+            db.execute_sql("INSERT INTO event_snapshots (event_key, at, user_id, score, flakes, per_second, clicks, upgrades) "
+                           "VALUES (%s, %s, %s, 1, 1, 1, 0, %s)", ("sablier-enneige-2026", at + timedelta(minutes=10 * slot), MEMBER_ID,
+                                                                    f'{{"mittens": {level}, "potato": {slot}}}'))
+        run = _buying()[MEMBER_ID]
+        self.assertEqual((run["seconds"], run["levels"]), (20 * 600, 40))
 
     def test_page(self):
         from app.admin.automation import compute_automation

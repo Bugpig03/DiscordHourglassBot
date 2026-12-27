@@ -10155,10 +10155,6 @@
   "Les plus suspects en premier. Clique sur un joueur pour voir tous ses signes.",
   "The most suspicious first. Click a player to see all their signs."
  ],
- "p2965": [
-  "Temps de réaction, prise par prise",
-  "Reaction time, catch by catch"
- ],
  "p2966": [
   "Une main donne un nuage étalé, un outil une ligne bien droite.",
   "A hand gives a scattered cloud, a tool a very straight line."
@@ -10470,5 +10466,49 @@
  "p3044": [
   "Et encore {n} de plus…",
   "And {n} more…"
+ ],
+ "p3045": [
+  "Temps de réaction, prise par prise et achat par achat",
+  "Reaction time, catch by catch and purchase by purchase"
+ ],
+ "p3046": [
+  "Réaction achats",
+  "Buying reaction"
+ ],
+ "p3047": [
+  "Achats sans pause",
+  "Buying without a pause"
+ ],
+ "p3048": [
+  "Réaction aux achats",
+  "Buying reaction"
+ ],
+ "p3049": [
+  "Temps entre le moment où une amélioration devient achetable et le clic, une fois sur deux. Seulement après au moins 5 s d’attente.",
+  "Time between the moment an upgrade can be bought and the click, half of the time. Only after waiting for at least 5 s."
+ ],
+ "p3050": [
+  "Achats mesurés",
+  "Purchases measured"
+ ],
+ "p3051": [
+  "{n} refusés, faute de flocons",
+  "{n} refused, not enough snowflakes"
+ ],
+ "p3052": [
+  "Plus longue série d’achats",
+  "Longest buying run"
+ ],
+ "p3053": [
+  "{n} niveaux, le {d}",
+  "{n} levels, {d}"
+ ],
+ "p3054": [
+  "Sans pause de 45 min, depuis le premier relevé de l’événement.",
+  "Without a 45 min pause, since the first snapshot of the event."
+ ],
+ "p3055": [
+  "Achats",
+  "Purchases"
  ]
 }

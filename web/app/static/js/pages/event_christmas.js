@@ -571,6 +571,7 @@
     // The shop is only worked out while it is on screen (on a phone it is often scrolled away); back in view, it catches up
     const shopList = document.querySelector('.xm-shop-list');
     let shopSeen = true;
+    let shopDrawn = -Infinity;  // last time the shop was worked out
     if (shopList && 'IntersectionObserver' in window) {
         new IntersectionObserver(entries => {
             const seen = entries[0].isIntersecting;
@@ -580,7 +581,8 @@
         }).observe(shopList);
     }
     const parts = items.map(item => ({ cost: item.querySelector('[data-cost]'), level: item.querySelector('[data-level]'), once: item.classList.contains('is-once'),
-        what: item.querySelector('.xm-item-what'), total: item.querySelector('.xm-item-total') }));
+        what: item.querySelector('.xm-item-what'), total: item.querySelector('.xm-item-total'),
+        ready: null, closed: performance.now() }));  // since when it can, or cannot, be bought
     // What the next purchase really adds (its levels, the tier growth and the multipliers owned), instead of the base value
     function gainText(key, kind, levels, n, base) {
         const next = ratesOf({ ...levels, [key]: (levels[key] || 0) + n });
@@ -614,6 +616,7 @@
         buyMode = b.dataset.buyMode;
         try { localStorage.setItem('hgXmasBuy', buyMode); } catch (e) {}
         showMode();
+        shopDrawn = -Infinity;  // another price: nobody waited for it
         render();
     }));
     showMode();
@@ -657,7 +660,9 @@
         setNum(el('xmPerClick'), rate(game.per_click), game.per_click);
         setNum(el('xmPerSecond'), rate(game.per_second), game.per_second);
         if (!shopSeen) return;
-        const base = ratesOf(game.levels);
+        const base = ratesOf(game.levels), drawnAt = performance.now();
+        const watched = drawnAt - shopDrawn < 1500;  // the shop was on screen just before: what opens now opens for real
+        shopDrawn = drawnAt;
         items.forEach((item, index) => {
             const key = item.dataset.key;
             const price = game.costs[key];
@@ -678,7 +683,12 @@
             setText(part.level, part.once || far ? '' : T('niv. {n}', 'lvl {n}', { n: level + (price != null && want.n > 1 ? '→' + (level + want.n) : '') + '/' + maxOf(key) }));
             item.classList.toggle('is-owned', price == null);
             const off = frozen || price == null || !open || now.flakes < want.price;
-            if (item.disabled !== off) item.disabled = off;
+            if (item.disabled !== off) {
+                item.disabled = off;
+                // Since when it can be bought, only after a real wait (not one level after the other)
+                part.ready = !off && watched && drawnAt - part.closed > 5000 ? drawnAt : null;
+                if (off) part.closed = drawnAt;
+            }
             item.classList.toggle('is-far', far);
         });
         shopDots();
@@ -1330,7 +1340,7 @@
     });
 
     const buying = new Map();  // purchases on their way, by upgrade
-    items.forEach(item => item.addEventListener('click', () => {
+    items.forEach((item, index) => item.addEventListener('click', e => {
         if (item.disabled || frozen) return;
         const key = item.dataset.key, once = item.classList.contains('is-once');
         const amount = once ? 1 : buyMode === 'max' ? 'max' : Number(buyMode);
@@ -1339,10 +1349,12 @@
         const waiting = buying.get(key) || 0;
         if (waiting >= (once || amount === 'max' ? 1 : 4)) return;
         buying.set(key, waiting + 1);
+        const ready = parts[index].ready, by = made(e), ms = ready == null ? null : Math.round(performance.now() - ready);
+        parts[index].ready = null;
         // Pending clicks first, so the server counts them before the purchase
         queue(() => (pending ? sendClicks().then(({ data }) => apply(data)) : Promise.resolve())
             .then(() => (waiting && plan(key, game.levels[key] || 0, game.costs[key], shown().flakes, once).price > shown().flakes ? null
-                : post('/sablier-enneige/buy', { key, amount }))))
+                : post('/sablier-enneige/buy', { key, amount, by, ms }))))
             .finally(() => { buying.set(key, buying.get(key) - 1); })
             .then(data => {
                 if (data) apply.fresh = key;

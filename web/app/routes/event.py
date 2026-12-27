@@ -234,7 +234,7 @@ def christmas_buy():
     body = request.get_json(silent=True) or {}
     amount = body.get("amount")
     amount = "max" if amount == "max" else 10 if amount == 10 else 1
-    view, error = game.buy(_member(), str(body.get("key") or ""), amount)
+    view, error = game.buy(_member(), str(body.get("key") or ""), amount, body)
     view["error"] = error
     return jsonify(_play(view)), (200 if not error else 409)
 

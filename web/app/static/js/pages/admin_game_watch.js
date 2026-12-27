@@ -48,10 +48,11 @@
 
     function drawPlayers() {
         const rows = [...data.players].sort((a, b) => ORDER.indexOf(a.level) - ORDER.indexOf(b.level) || a.rank - b.rank);
-        grid('watchPlayers', [T('Joueur', 'Player'), T('Avis', 'Verdict'), T('Flocons dorés', 'Golden snowflakes'), T('Réaction', 'Reaction'), T('Cadeaux', 'Gifts'), T('Clics réguliers', 'Regular clicks'), T('Clics sans pause', 'Clicking without a pause'), T('Signe principal', 'Main sign')],
+        grid('watchPlayers', [T('Joueur', 'Player'), T('Avis', 'Verdict'), T('Signe principal', 'Main sign'), T('Flocons dorés', 'Golden snowflakes'), T('Réaction', 'Reaction'), T('Cadeaux', 'Gifts'), T('Clics réguliers', 'Regular clicks'), T('Clics sans pause', 'Clicking without a pause'), T('Réaction achats', 'Buying reaction'), T('Achats sans pause', 'Buying without a pause')],
             rows.map(p => [p, [elfPill(p) + pill(p.level),
+                p.signs.length ? `<span class="adm-why" title="${HG.esc(p.signs.map(s => s.text).join('\n'))}">${p.signs.length > 1 ? `<b>${p.signs.length} ·</b> ` : ''}${HG.esc(p.signs[0].text)}</span>` : '—',
                 caught(p.golden), seconds(p.golden.median), caught(p.gift), percent(p.regular, p.batches), p.clicking ? span(p.clicking.seconds) : '—',
-                p.signs.length ? `<span class="adm-why" title="${HG.esc(p.signs.map(s => s.text).join('\n'))}">${p.signs.length > 1 ? `<b>${p.signs.length} ·</b> ` : ''}${HG.esc(p.signs[0].text)}</span>` : '—']]));
+                seconds(p.buy.median), p.buying ? span(p.buying.seconds) : '—']]));
         $('watchLegend').innerHTML = SOURCES.map(([, name, color]) => `<li><i style="background:${color}"></i>${name}</li>`).join('');
         grid('watchSources', [T('Joueur', 'Player'), T('Répartition', 'Split'), T('Récolté', 'Collected'), ...SOURCES.map(s => s[1])],
             data.players.filter(p => p.made_total).map(p => [p, [bar(p), big(p.made_total), ...SOURCES.map(([key]) => percent(p.made[key], p.made_total, 1))]]));
@@ -74,16 +75,19 @@
             [T('Clics réguliers', 'Regular clicks'), percent(p.regular, p.batches), p.cps ? T('{n} clics par seconde', '{n} clicks a second', { n: HG.fmt(p.cps, 1) }) : '', '', T('Part des séries de clics où la pause entre deux clics ne varie presque pas. À la main, c’est rare.', 'Share of the groups of clicks where the pause between two clicks hardly changes. By hand, it is rare.')],
             [T('Au même pixel', 'Same pixel'), percent(p.still, p.clicks), T('clavier : {n}', 'keyboard: {n}', { n: percent(p.keyed, p.clicks) }), '', T('Une souris posée peut rester immobile : ce n’est qu’un détail.', 'A mouse at rest may stay still: only a detail.')],
             [T('Plus longue série de clics', 'Longest clicking run'), p.clicking ? span(p.clicking.seconds) : '—', p.clicking ? T('à {n} par seconde, le {d}', 'at {n} a second, {d}', { n: HG.fmt(p.clicking.cps, 1), d: moment(p.clicking.start) }) : '', '', T('Sans pause de 10 min, depuis le premier relevé de l’événement.', 'Without a 10 min pause, since the first snapshot of the event.')],
+            [T('Réaction aux achats', 'Buying reaction'), seconds(p.buy.median), p.buy.caught ? `${reaction(p.buy)} (${HG.fmt(p.buy.caught)})` : '', '', T('Temps entre le moment où une amélioration devient achetable et le clic, une fois sur deux. Seulement après au moins 5 s d’attente.', 'Time between the moment an upgrade can be bought and the click, half of the time. Only after waiting for at least 5 s.')],
+            [T('Achats mesurés', 'Purchases measured'), HG.fmt(p.buy.count), p.refused ? T('{n} refusés, faute de flocons', '{n} refused, not enough snowflakes', { n: HG.fmt(p.refused) }) : ''],
+            [T('Plus longue série d’achats', 'Longest buying run'), p.buying ? span(p.buying.seconds) : '—', p.buying ? T('{n} niveaux, le {d}', '{n} levels, {d}', { n: HG.fmt(p.buying.levels), d: moment(p.buying.start) }) : '', '', T('Sans pause de 45 min, depuis le premier relevé de l’événement.', 'Without a 45 min pause, since the first snapshot of the event.')],
         ]);
 
-        const shown = p.catches.filter(c => c.ms !== null), kinds = [['golden', T('Flocons dorés', 'Golden snowflakes'), '#c98500'], ['gift', T('Cadeaux', 'Gifts'), '#d55181']];
+        const shown = p.catches.filter(c => c.ms !== null), kinds = [['golden', T('Flocons dorés', 'Golden snowflakes'), '#c98500'], ['gift', T('Cadeaux', 'Gifts'), '#d55181'], ['buy', T('Achats', 'Purchases'), '#3987e5']];
         $('watchChartBox').hidden = !shown.length;
         if (shown.length) {
             HG.draw('watchChart', {
                 grid: HG.grid({ top: 36 }), legend: HG.legend(),
                 tooltip: HG.tooltip({ trigger: 'item', formatter: c => HG.tipHtml(moment(c.value[0]), [{ color: c.color, name: `${c.seriesName}, ${HOW[c.value[2]]}`, value: seconds(c.value[1] * 1000) }]) }),
                 xAxis: HG.timeAxis({ splitNumber: 5 }), yAxis: HG.valueAxis({ axisLabel: { formatter: v => `${HG.fmt(v, v % 1 ? 1 : 0)} s` } }),
-                series: kinds.map(([kind, name, color]) => ({ type: 'scatter', name, symbolSize: 9, itemStyle: { color, opacity: 0.85 }, data: shown.filter(c => c.kind === kind).map(c => [+new Date(c.at), c.ms / 1000, c.how]) })),
+                series: kinds.filter(([kind]) => shown.some(c => c.kind === kind)).map(([kind, name, color]) => ({ type: 'scatter', name, symbolSize: 9, itemStyle: { color, opacity: 0.85 }, data: shown.filter(c => c.kind === kind).map(c => [+new Date(c.at), c.ms / 1000, c.how]) })),
             });
         }
 

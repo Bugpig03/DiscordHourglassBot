@@ -723,10 +723,10 @@ def sync(user_id: int, clicks: int, mobile: bool | None = None, potato: bool | N
     return view
 
 
-def buy(user_id: int, key: str, amount: int | str = 1) -> tuple[dict, str | None]:
+def buy(user_id: int, key: str, amount: int | str = 1, told: dict | None = None) -> tuple[dict, str | None]:
     """Buy levels of an upgrade: amount 1 or 10 (all of them must be affordable, fewer only when level 100 comes
-    first), or "max" (as many as the snowflakes pay for). (game, None) or (game, error: closed / unknown / owned /
-    locked / price)."""
+    first), or "max" (as many as the snowflakes pay for). told: how the page says it was bought (app/events/habits.py).
+    (game, None) or (game, error: closed / unknown / owned / locked / price)."""
     now = utc_now()
     if status(now) != "open":
         return state(user_id), "closed"
@@ -754,7 +754,10 @@ def buy(user_id: int, key: str, amount: int | str = 1) -> tuple[dict, str | None
             else:
                 game["flakes"] -= sum(prices)
                 level += len(prices)
+        if error == "price":
+            habits.add(game, refused=1)
         if not error:
+            habits.bought(game, key, level - int(game["upgrades"].get(key, 0)), told)
             game["upgrades"][key] = level
             if key == "bear":
                 game["bear_until"] = now + timedelta(seconds=longer(game["upgrades"], BEAR_SECONDS))
