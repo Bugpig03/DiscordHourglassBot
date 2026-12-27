@@ -396,11 +396,21 @@
             <p class="an-card-desc" id="watchMeta">{{tr('Chargement…', 'Loading…')}}</p>
             <div class="adm-stats" id="watchStats"></div>
             <section class="an-card">
+                {{ card(tr('Mauvais lutins et badges', 'Naughty elves and badges'), tr('Marque un joueur depuis sa fiche. Rien ne change pour lui avant la fin de l’événement ; ensuite il sort du classement et reçoit le badge « Lutin mécanique ».', 'Mark a player from their figures. Nothing changes for them before the end of the event; then they leave the ranking and get the “Mechanical elf” badge.')) }}
+                <input type="hidden" id="watchCsrf" value="{{ csrf_token() }}">
+                <p id="watchElves"></p>
+                <p class="an-card-desc" id="watchBadgesText" role="status"></p>
+                <div class="adm-elf-actions">
+                    <button type="button" class="adm-btn adm-btn-primary" id="watchBadges" disabled>{{ pixel_icon('trophy', 16) }}<span>{{tr('Distribuer les badges', 'Hand out the badges')}}</span></button>
+                    <a class="adm-btn" id="watchPreview" href="{{ url_for('event.christmas', preview=1) }}" target="_blank" rel="noopener">{{tr('Voir les résultats', 'See the results')}}</a>
+                </div>
+            </section>
+            <section class="an-card">
                 {{ card(tr('Joueurs', 'Players'), tr('Les plus suspects en premier. Clique sur un joueur pour voir tous ses signes.', 'The most suspicious first. Click a player to see all their signs.')) }}
                 <div class="adm-grid-scroll"><table class="adm-grid" id="watchPlayers"><thead></thead><tbody></tbody></table></div>
             </section>
             <section class="an-card" id="watchPlayer" hidden>
-                <div class="an-card-head"><div><h2 class="an-card-title" id="watchPlayerName"></h2><p class="an-card-desc" id="watchPlayerDesc"></p></div></div>
+                <div class="an-card-head"><div><h2 class="an-card-title" id="watchPlayerName"></h2><p class="an-card-desc" id="watchPlayerDesc"></p></div><button type="button" class="adm-btn" id="watchMark"></button></div>
                 <ul class="adm-signs" id="watchSigns"></ul>
                 <div class="adm-stats" id="watchPlayerStats"></div>
                 <div id="watchChartBox" hidden>

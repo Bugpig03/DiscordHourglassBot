@@ -23,7 +23,7 @@ class ChristmasEnd(unittest.TestCase):
         self.now = utc_now()
         self.env = self._event(-24, 1)
         self.env.start()
-        for table in ("event_players", "event_badges", "event_chat", "event_snapshots"):
+        for table in ("event_players", "event_badges", "event_marks", "event_chat", "event_snapshots"):
             db.execute_sql("DELETE FROM " + table)
         recap._results = None
 
@@ -34,6 +34,7 @@ class ChristmasEnd(unittest.TestCase):
         self.env.stop()
         db.execute_sql("DELETE FROM event_snapshots")
         db.execute_sql("DELETE FROM event_chat")
+        db.execute_sql("DELETE FROM event_marks")
         recap._results = None
 
     def _event(self, start: float, end: float):
@@ -160,6 +161,86 @@ class ChristmasEnd(unittest.TestCase):
             self.assertEqual((best["play"], best["clicks"], best["spent"], best["hour"]), (str(ADMIN_ID), str(MEMBER_ID), str(ADMIN_ID), str(MEMBER_ID)))
             self.assertNotIn("messages", best)  # nobody wrote
             self.assertIs(recap.results(), res)  # kept
+
+    def test_mechanical_elves(self):
+        """A marked player: nothing before the end, then out of the ranking everywhere, and the next one takes the place."""
+        from app.config import Config
+        from app.database import db
+        from app.events import recap
+        from app.events.badges import event_badges
+        from app.events.christmas import award, community, frozen, standings
+        from app.events.elves import mark, marked, view
+
+        self._players()
+        owner, other = self.app.test_client(), self.app.test_client()
+        login(owner, ADMIN_ID)
+        login(other, MEMBER_ID)
+        with mock.patch.object(Config, "GAME_ADMIN_USER_ID", str(ADMIN_ID)):
+            owner.get("/sablier-enneige")
+            with owner.session_transaction() as session:
+                token = session["csrf_token"]
+            form = {"player": str(ADMIN_ID), "on": "1", "csrf_token": token}
+            self.assertEqual(owner.post("/admin/game/elf", data={**form, "csrf_token": "no"}).status_code, 400)
+            for path in ("/admin/game/elf", "/admin/game/badges"):
+                self.assertNotEqual(other.post(path, data=form).status_code, 200)
+            self.assertFalse(owner.post("/admin/game/elf", data={**form, "player": str(UNKNOWN_ID)}).get_json()["ok"])
+            self.assertFalse(owner.post("/admin/game/elf", data={**form, "player": "x"}).get_json()["ok"])
+            answer = owner.post("/admin/game/elf", data=form).get_json()
+            self.assertEqual((answer["ok"], answer["elves"]["marked"], answer["elves"]["over"]), (True, [str(ADMIN_ID)], False))
+            # Too early for the badges
+            self.assertFalse(owner.post("/admin/game/badges", data=form).get_json()["ok"])
+            self.assertEqual(db.execute_sql("SELECT COUNT(*) FROM event_badges").fetchone()[0], 0)
+            # During the event nothing shows, for anybody
+            now = standings(MEMBER_ID)
+            self.assertEqual(([p["rank"] for p in now["top"]], now["top"][0]["user_id"], now["place"]), ([1, 2], str(ADMIN_ID), 2))
+            self.assertNotIn("elf", now["top"][0])
+            self.assertEqual(standings(MEMBER_ID, final=True)["place"], 1)  # the preview of the admin
+            with self._event(-24, -1):
+                end = standings(MEMBER_ID)
+                self.assertEqual((end["place"], [p.get("elf") for p in end["top"]]), (1, [None, True]))
+                self.assertIsNone(standings(ADMIN_ID)["place"])
+                total = community()["total"]
+                mark(ADMIN_ID, False)
+                self.assertEqual(community()["total"], total)  # still counted in the shared goal
+                mark(ADMIN_ID, True)
+                self.assertEqual((frozen(ADMIN_ID)["place"], frozen(ADMIN_ID)["elf"], frozen(MEMBER_ID)["place"]), (None, True, 1))
+                res = recap.results()
+                self.assertEqual([(p["id"], p["place"]) for p in res["top"]], [(str(MEMBER_ID), 1)])
+                self.assertEqual({r["id"] for r in res["records"]}, {str(MEMBER_ID)})
+                self.assertEqual((res["elves"]["count"], res["elves"]["top"][0]["id"], res["elves"]["top"][0]["place"]), (1, str(ADMIN_ID), 1))
+                mine = recap.mine(ADMIN_ID, "fr")
+                self.assertEqual((mine["elf"], [b["tier_label"] for b in mine["badges"]], mine["handed"]), (1, ["Lutin mécanique 2026"], False))
+                self.assertIsNone(recap.mine(MEMBER_ID, "fr")["elves"])
+                self.assertIn("mauvais lutins", other.get("/sablier-enneige/results").get_data(as_text=True))
+                self.assertIn("mauvais lutins", owner.get("/sablier-enneige/recap").get_data(as_text=True))
+                self.assertNotIn("mauvais lutins", other.get("/sablier-enneige/recap").get_data(as_text=True))
+                self.assertIn("is-elf", other.get("/sablier-enneige").get_data(as_text=True))
+                self.assertTrue(owner.post("/admin/game/badges", data=form).get_json()["ok"])
+                self.assertEqual([b["tier_label"] for b in event_badges(ADMIN_ID, "fr")], ["Lutin mécanique 2026"])
+                self.assertEqual([b["tier_label"] for b in event_badges(MEMBER_ID, "fr")], ["Top 1 Neige 2026", "Participant Neige 2026"])
+                self.assertFalse(view()["stale"])
+                # A mistake: the mark taken back, the badges handed out again
+                self.assertTrue(mark(ADMIN_ID, False))
+                self.assertEqual((marked(), view()["stale"]), (set(), True))
+                self.assertEqual(recap.results()["top"][0]["id"], str(ADMIN_ID))  # not the results kept before
+                self.assertTrue(award(again=True))
+                self.assertEqual([b["tier_label"] for b in event_badges(ADMIN_ID, "fr")], ["Top 1 Neige 2026", "Participant Neige 2026"])
+                self.assertEqual([b["tier_label"] for b in event_badges(MEMBER_ID, "fr")], ["Top 2 Neige 2026", "Participant Neige 2026"])
+
+    def test_only_elves(self):
+        """Everybody marked: no podium, no record, and the pages still open."""
+        from app.events import recap
+        from app.events.christmas import award
+        from app.events.elves import mark
+
+        self._players()
+        mark(ADMIN_ID, True)
+        mark(MEMBER_ID, True)
+        with self._event(-24, -1):
+            res = recap.results()
+            self.assertEqual((res["top"], res["records"], res["elves"]["count"]), ([], [], 2))
+            self.assertEqual(self.app.test_client().get("/sablier-enneige/results").status_code, 200)
+            self.assertTrue(award())
 
     def test_pages(self):
         """The stories open with the end, not before; ?preview=1 is for the admin of the game only."""

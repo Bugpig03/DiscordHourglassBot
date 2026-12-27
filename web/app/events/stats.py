@@ -11,7 +11,7 @@ import time
 from datetime import datetime, timezone
 
 from app.database import safe_rows, utc_now
-from app.events import chat, recap
+from app.events import chat, elves, recap
 from app.events import christmas as game
 
 STEPS = (60, 10)       # minutes between two points: every hour, or every snapshot
@@ -87,7 +87,7 @@ def _compute(step: int, at: datetime) -> dict:
     messages = safe_rows("SELECT date_trunc('hour', created_at), user_id, COUNT(*) FROM event_chat WHERE event_key = %s AND deleted_at IS NULL "
                          "AND body <> %s AND created_at BETWEEN %s AND %s GROUP BY 1, 2 ORDER BY 1", (game.KEY, chat.SHARED, game.start(), at))
     data["players"] = [{
-        "id": str(p["id"]), "name": p["name"], "avatar": p["avatar"], "place": p["place"], "score": p["score"], "rate": p["rate"],
+        "id": str(p["id"]), "name": p["name"], "avatar": p["avatar"], "place": p["place"], "elf": p["elf"], "score": p["score"], "rate": p["rate"],
         "flakes": max(0.0, p["score"] - p["spent"]), "spent": p["spent"], "clicks": p["clicks"], "play": round(p["play"]),
         "active": active.get(p["id"], 0) * game.SNAPSHOT_MINUTES * 60, "bought": p["bought"], "messages": p["messages"], "joined": _epoch(p["joined"]),
         "duos": sorted(game.duos_found(p["raw"])), "emoji": sum(1 for e in chat.emoji_of(p["raw"]) if e["open"] and not e.get("hidden")),
@@ -100,7 +100,7 @@ def _compute(step: int, at: datetime) -> dict:
 
 def payload(step: int, at: datetime | None = None) -> bytes:
     """The figures as compressed JSON, the same for everybody. at: an earlier moment (preview of the end)."""
-    key = (step, at is None)
+    key = (step, at is None, frozenset(elves.marked()))
     kept = _kept.get(key)
     final = at is None and game.settled()
     if kept and time.monotonic() - kept[0] < (KEEP_SECONDS if final else PREVIEW_SECONDS) and (final or at):

@@ -177,6 +177,9 @@ code { font-family: var(--mono); font-size: 0.86em; color: var(--accent-hi); }
 .adm-pill.warn { color: var(--warn); }
 /* Automation: the signs of a player, the split of their snowflakes */
 .adm-why { display: inline-block; max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+.adm-elf-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.adm-btn:disabled { opacity: 0.5; cursor: default; }
+.adm-elf { margin-left: 6px; }
 .adm-signs { display: grid; gap: 6px; margin: 0 0 16px; padding: 0; list-style: none; font-size: 13.5px; }
 .adm-signs li { padding: 8px 12px; background: rgba(127, 127, 150, 0.08); box-shadow: inset 3px 0 0 var(--muted); }
 .adm-signs .is-w3 { box-shadow: inset 3px 0 0 var(--ko); }

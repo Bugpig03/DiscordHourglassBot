@@ -6,7 +6,7 @@ Members only (Discord login), from 21 to 31 December 2026 (Paris time). The serv
   clicks included (an auto-clicker gains almost nothing: the bear already does the same for everyone);
 - prices and effects are computed here; the page only shows a prediction between two syncs.
 The ranking is the total collected during the event (spending never costs places); ties go to who got there first.
-When the event is over, award() hands out the badges (event_badges): 100 snowflakes or more, then the top 5.
+When the event is over, award() hands out the badges (event_badges) when the admin of the game asks for it: 100 snowflakes or more, then the top 5.
 """
 
 import json
@@ -650,9 +650,9 @@ def frozen(user_id: int, now: datetime | None = None) -> dict | None:
     nothing moves any more, so the badges, the ranking and the recap always agree. None: never played.
     now: an earlier moment (preview of the end)."""
     at = min(now or utc_now(), end())
-    row = db.execute_sql(_RANKED + "SELECT k.score, k.per_second, k.place, k.players, p.total FROM event_players p "
+    row = db.execute_sql(_RANKED + "SELECT k.score, k.per_second, k.place, k.players, p.total, k.elf FROM event_players p "
                          "LEFT JOIN ranked k ON k.user_id = p.user_id WHERE p.event_key = %(k)s AND p.user_id = %(u)s",
-                         _params(at, u=user_id)).fetchone()
+                         _params(at, u=user_id, final=True)).fetchone()
     if row is None:
         return None
     game = _load(user_id, at, lock=False)
@@ -661,7 +661,7 @@ def frozen(user_id: int, now: datetime | None = None) -> dict | None:
     game["total"] = score
     per_click = rates(game["upgrades"])[0]
     return {**_view(game, at), "status": "closed", "per_click": per_click, "per_second": float(row[1] or 0),
-            "place": int(row[2]) if row[2] else None, "players": int(row[3] or 0),
+            "place": int(row[2]) if row[2] and not row[5] else None, "players": int(row[3] or 0), "elf": bool(row[5]),
             # No bonus, gift or snowball any more
             **dict.fromkeys(("golden_in", "gift_in", "snowball_in", "ball_in", "halo", "halo_in", "tree", "away")),
             **dict.fromkeys(("boost_left", "clicks_left", "stars_left", "ball_left", "halo_left", "click_room"), 0)}
@@ -897,15 +897,19 @@ _BALLS = ("CASE WHEN EXTRACT(EPOCH FROM (%(until)s - p.last_tick)) > " + str(PLA
 # What the bear made since then, as long as it was awake, and what it makes right now
 _BEAR = ("(p.bear_rate + " + _BALLS + ") * GREATEST(0, EXTRACT(EPOCH FROM (LEAST(%(until)s, COALESCE(p.bear_until, %(start)s)) - GREATEST(p.last_tick, %(start)s)))::float8)")
 _BEAR_NOW = "CASE WHEN p.bear_until > %(until)s THEN p.bear_rate ELSE 0 END"  # without the snowballs: the same figure page open or closed
-_RANKED = ("WITH r AS (SELECT p.user_id, " + _LIVE + " + " + _BEAR + " AS score, p.per_second + " + _BEAR_NOW + " AS per_second, p.total_at, p.last_tick FROM event_players p "
+_RANKED = ("WITH r AS (SELECT p.user_id, " + _LIVE + " + " + _BEAR + " AS score, p.per_second + " + _BEAR_NOW + " AS per_second, p.total_at, p.last_tick, "
+           # Marked by the admin (app/events/elves.py): after the others once the event is over, ranked among themselves (own)
+           "(%(final)s AND EXISTS (SELECT 1 FROM event_marks m WHERE m.event_key = p.event_key AND m.user_id = p.user_id)) AS elf FROM event_players p "
            "WHERE p.event_key = %(k)s), "
-           "ranked AS (SELECT r.*, ROW_NUMBER() OVER (ORDER BY score DESC, total_at ASC, user_id ASC) AS place, "
+           "ranked AS (SELECT r.*, ROW_NUMBER() OVER (ORDER BY elf, score DESC, total_at ASC, user_id ASC) AS place, "
+           "ROW_NUMBER() OVER (PARTITION BY elf ORDER BY score DESC, total_at ASC, user_id ASC) AS own, "
            "COUNT(*) OVER () AS players FROM r WHERE score > 0) ")
 
 
 def _params(now: datetime | None = None, **extra) -> dict:
+    """final: the marked players are set apart (once the event is over; the preview of the end asks for it)."""
     now = now or utc_now()
-    return {"k": KEY, "start": start(), "until": max(start(), min(now, end())), **extra}
+    return {"k": KEY, "start": start(), "until": max(start(), min(now, end())), "final": now >= end(), **extra}
 
 
 NEAR = 2  # players shown just above and below the member, outside the top
@@ -914,34 +918,35 @@ NEAR = 2  # players shown just above and below the member, outside the top
 ONLINE_SECONDS = 75
 
 
-def standings(user_id: int | None = None, limit: int = 10, page: int = 1) -> dict:
+def standings(user_id: int | None = None, limit: int = 10, page: int = 1, final: bool | None = None) -> dict:
     """Ranking on the snowflakes collected during the event (spending never costs places), production of closed pages
     included: the best players (top), the member and the NEAR players above and below them when they are further down
     (around), how many play. rate is the live production per second, so the page can keep counting between two
     refreshes. online: the player has the game open right now; online_count: how many players do. The play time stays
     private: only the member's own game gives it (_view). page: the places (page - 1) x limit + 1 to page x limit in
-    top; the near players only come with the first page."""
+    top; the near players only come with the first page. elf: marked, shown after the others without a place (final: as
+    once the event is over)."""
     page = max(1, int(page or 1))
     rows = safe_rows(
         _RANKED + "SELECT k.user_id, " + NAME + ", k.score, k.per_second, k.place, n.players, "
-        "k.last_tick >= %(seen)s, n.online, " + HAS_PROFILE + ", n.mine "
+        "k.last_tick >= %(seen)s, n.online, " + HAS_PROFILE + ", n.mine, k.elf "
         "FROM (SELECT COUNT(*) AS players, (SELECT place FROM ranked WHERE user_id = %(u)s) AS mine, "
         "COUNT(*) FILTER (WHERE last_tick >= %(seen)s) AS online FROM ranked) n "
         "LEFT JOIN ranked k ON k.place BETWEEN %(skip)s + 1 AND %(skip)s + %(limit)s "
         "OR (%(first)s AND k.place BETWEEN n.mine - %(near)s AND n.mine + %(near)s) "
         "" + JOIN_NAMES + " ORDER BY k.place",
         _params(limit=limit, u=user_id or 0, near=NEAR, seen=utc_now() - timedelta(seconds=ONLINE_SECONDS),
-                skip=(page - 1) * limit, first=page == 1))
+                skip=(page - 1) * limit, first=page == 1, **({} if final is None else {"final": final})))
     live = status() == "open"
     skip = (page - 1) * limit
     lines = [{"rank": int(r[5]), "user_id": str(r[0]), "name": r[1] or str(r[0]), "avatar": r[2], "total": float(r[3]),
-              "rate": float(r[4]) if live else 0.0, "online": bool(live and r[7]), "profile": bool(r[9])} for r in rows if r[0] is not None]
+              "rate": float(r[4]) if live else 0.0, "online": bool(live and r[7]), "profile": bool(r[9]), **({"elf": True} if r[11] else {})} for r in rows if r[0] is not None]
     players = int(rows[0][6]) if rows else 0
     me = next((line for line in lines if user_id and line["user_id"] == str(user_id)), None)
     mine = rows[0][10] if rows else None  # the member's place, even when their line is on another page
     in_page = lambda line: skip < line["rank"] <= skip + limit  # noqa: E731
     return {"top": [line for line in lines if in_page(line)], "around": [line for line in lines if not in_page(line)],
-            "me": me, "place": int(mine) if mine else None, "players": players, "page": page,
+            "me": me, "place": int(mine) if mine and not (me and me.get("elf")) else None, "players": players, "page": page,
             "online": int(rows[0][8] or 0) if rows and live else 0}
 
 
@@ -994,21 +999,24 @@ def settled(now: datetime | None = None) -> bool:
     return (now or utc_now()) >= end() + timedelta(seconds=SETTLE_SECONDS)
 
 
-def award() -> bool:
-    """Hand out the badges once the event is over (safe to run again: nothing is given twice)."""
+def award(again: bool = False) -> bool:
+    """Hand out the badges once the event is over, when the admin of the game asks for it (admin page, "Automation"):
+    they check the marked players first. Safe to run again: nothing is given twice. again: work them out once more, after
+    a change of the marks (the figures no longer move, so only the badges of the ranking may differ)."""
     if status() != "closed":
         return False
     with db.atomic():
         db.execute_sql("SELECT pg_advisory_xact_lock(727031986443)")  # one worker at a time
         done = db.execute_sql("SELECT 1 FROM event_badges WHERE event_key = %s LIMIT 1", (KEY,)).fetchone()
-        if done:
+        if done and not again:
             return True
+        db.execute_sql("DELETE FROM event_badges WHERE event_key = %s", (KEY,))
         # Final totals: what each village made until the end counts, even if the page was never opened again
         final = _params(end(), least=PARTICIPANT_MIN, top=TOP)
         db.execute_sql(_RANKED + "INSERT INTO event_badges (event_key, user_id, badge, total) "
-                       "SELECT %(k)s, user_id, 'participant', score FROM ranked WHERE score >= %(least)s "
+                       "SELECT %(k)s, user_id, CASE WHEN elf THEN 'elf' ELSE 'participant' END, score FROM ranked WHERE score >= %(least)s "
                        "ON CONFLICT DO NOTHING", final)
-        top = db.execute_sql(_RANKED + "SELECT user_id, score FROM ranked WHERE score >= %(least)s "
+        top = db.execute_sql(_RANKED + "SELECT user_id, score FROM ranked WHERE score >= %(least)s AND NOT elf "
                              "ORDER BY place LIMIT %(top)s", final).fetchall()
         for place, (user_id, total) in enumerate(top, start=1):
             db.execute_sql("INSERT INTO event_badges (event_key, user_id, badge, rank, total) VALUES (%s, %s, %s, %s, %s) "
@@ -1051,20 +1059,9 @@ def snapshot(now: datetime | None = None) -> int:
     return cur.rowcount or 0
 
 
-_awarded = False
-
-
-def _award_job() -> None:
-    global _awarded
-    if not _awarded and settled() and award():
-        _awarded = True
-
-
 def init_christmas(app) -> None:
-    """Background jobs: the badges handed out shortly after the end, and the snapshots of the timeline (every worker
-    checks, one does it)."""
+    """Background job: the snapshots of the timeline (every worker checks, one does it)."""
     if not app.config.get("TESTING"):
-        start_periodic("christmas-award", 120, _award_job, first_delay=45)
         start_periodic("christmas-snapshot", 60, snapshot, first_delay=20)
 
 

@@ -112,11 +112,12 @@ def _event_recap(user_id: int, year: int, lang: str) -> tuple[dict | None, dict]
     (before: only for the admin of the game, in the preview)."""
     from app.admin.access import is_game_admin
     from app.events import christmas, recap
+    from app.events.badges import badge_icon
 
     if str(year) != christmas.KEY.rsplit("-", 1)[-1] or not (christmas.status() == "closed" or is_game_admin()):
         return None, {}
     found = recap.mine(user_id, lang)
-    return found, {"sprite": christmas.sprite_svg(6), "start_iso": christmas.start().isoformat() + "Z", "end_iso": christmas.end().isoformat() + "Z"} if found else {}
+    return found, {"sprite": christmas.sprite_svg(6), "top_badge": badge_icon, "start_iso": christmas.start().isoformat() + "Z", "end_iso": christmas.end().isoformat() + "Z"} if found else {}
 
 
 @wrapped_bp.route("/wrapped")

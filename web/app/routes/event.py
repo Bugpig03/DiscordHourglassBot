@@ -84,8 +84,8 @@ def _community() -> dict:
     return goal
 
 
-def _ranking_payload(user_id: int | None, page: int = 1) -> dict:
-    return {**game.standings(user_id, RANK_PAGE, page), "community": _community(),
+def _ranking_payload(user_id: int | None, page: int = 1, final: bool | None = None) -> dict:
+    return {**game.standings(user_id, RANK_PAGE, page, final), "community": _community(),
             "producers": game.producers(user_id, RANK_PAGE, page), "per_page": RANK_PAGE}
 
 
@@ -118,12 +118,12 @@ def christmas():
         end_iso=game.end().isoformat() + "Z",
         upgrades=upgrades,
         me=me,
-        ranking=_ranking_payload(user_id),
+        ranking=_ranking_payload(user_id, final=True if preview else None),
         participant_min=game.PARTICIPANT_MIN,
         growth=game.GROWTH,
         max_level=game.MAX_LEVEL,
         sprite=game.sprite_svg(12),
-        badge_icons={"participant": badge_icon(None, 40), "together": badge_icon(None, 40), **{f"top{n}": badge_icon(n, 40) for n in range(1, 6)}},
+        badge_icons={"participant": badge_icon(None, 40), "together": badge_icon(None, 40), "elf": badge_icon(None, 22, cog=True), **{f"top{n}": badge_icon(n, 40) for n in range(1, 6)}},
         season=game.KEY.rsplit("-", 1)[-1],
         build=build(),
         preview=preview,

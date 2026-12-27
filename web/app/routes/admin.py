@@ -71,11 +71,38 @@ def admin_game():
 def admin_game_automation():
     """Christmas game: who may play with a tool, why, and where the snowflakes of each player come from."""
     from app.admin.automation import compute_automation
+    from app.events import elves
 
     lang = current_lang()
-    response = jsonify(cache.get_or_set(("admin_game_automation", lang), GAME_CACHE_SECONDS, lambda: compute_automation(lang)))
+    data = cache.get_or_set(("admin_game_automation", lang), GAME_CACHE_SECONDS, lambda: compute_automation(lang))
+    response = jsonify({**data, "elves": elves.view()})  # the marks are never cached
     response.headers["Cache-Control"] = "no-store"
     return response
+
+
+@admin_bp.route("/admin/game/elf", methods=["POST"])
+@admin_required
+@game_admin_required
+def admin_game_elf():
+    """Mark a player as a mechanical elf (on=1), or take the mark back."""
+    from app.events import elves
+
+    _admin_csrf()
+    player = request.form.get("player", "")
+    ok = player.isdigit() and len(player) <= 19 and elves.mark(int(player), request.form.get("on") == "1")
+    return jsonify({"ok": ok, "elves": elves.view()})
+
+
+@admin_bp.route("/admin/game/badges", methods=["POST"])
+@admin_required
+@game_admin_required
+def admin_game_badges():
+    """Hand out the badges of the event once it is over, or work them out again after a change of the marks."""
+    from app.events import christmas, elves
+
+    _admin_csrf()
+    ok = christmas.settled() and christmas.award(again=True)
+    return jsonify({"ok": ok, "elves": elves.view()})
 
 
 @admin_bp.route("/admin/game/wiki", methods=["GET"])

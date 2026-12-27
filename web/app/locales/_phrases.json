@@ -10366,5 +10366,109 @@
  "p3017": [
   "Aucune mesure pour le moment : elles arrivent avec les prochains clics des joueurs.",
   "No figure yet: they come with the next clicks of the players."
+ ],
+ "p3018": [
+  "Lutin mécanique {y}",
+  "Mechanical elf {y}"
+ ],
+ "p3019": [
+  "Le sablier enneigé : a laissé une machine attraper les cadeaux à sa place ({flakes} flocons).",
+  "The snowy hourglass: let a machine catch the gifts in their place ({flakes} snowflakes)."
+ ],
+ "p3020": [
+  "Mauvais lutins et badges",
+  "Naughty elves and badges"
+ ],
+ "p3021": [
+  "Marque un joueur depuis sa fiche. Rien ne change pour lui avant la fin de l’événement ; ensuite il sort du classement et reçoit le badge « Lutin mécanique ».",
+  "Mark a player from their figures. Nothing changes for them before the end of the event; then they leave the ranking and get the “Mechanical elf” badge."
+ ],
+ "p3022": [
+  "Distribuer les badges",
+  "Hand out the badges"
+ ],
+ "p3023": [
+  "Voir les résultats",
+  "See the results"
+ ],
+ "p3024": [
+  "Lutin mécanique",
+  "Mechanical elf"
+ ],
+ "p3025": [
+  "Les mauvais lutins",
+  "The naughty elves"
+ ],
+ "p3026": [
+  "Une machine attrapait les cadeaux à leur place… Le Père Noël a tout vu !",
+  "A machine caught the gifts for them… Santa saw it all!"
+ ],
+ "p3028": [
+  "Un classement pour rire : les vrais gagnants ont tout attrapé à la main.",
+  "A ranking for fun: the real winners caught everything by hand."
+ ],
+ "p3029": [
+  "des mauvais lutins",
+  "of the naughty elves"
+ ],
+ "p3030": [
+  "Tes badges arrivent bientôt sur ton profil.",
+  "Your badges are coming soon to your profile."
+ ],
+ "p3031": [
+  "Lutin",
+  "Elf"
+ ],
+ "p3032": [
+  "Retirer la marque",
+  "Remove the mark"
+ ],
+ "p3033": [
+  "Marquer mauvais lutin",
+  "Mark as naughty elf"
+ ],
+ "p3034": [
+  "{n} marqués : {names}",
+  "{n} marked: {names}"
+ ],
+ "p3035": [
+  "Aucun joueur marqué.",
+  "No player marked."
+ ],
+ "p3036": [
+  "Les badges se distribuent ici après la fin ({d}) : aucun ne part tout seul.",
+  "The badges are handed out here after the end ({d}): none goes out by itself."
+ ],
+ "p3037": [
+  "L’événement est fini : vérifie la liste, puis distribue les badges.",
+  "The event is over: check the list, then hand out the badges."
+ ],
+ "p3038": [
+  "La liste a changé depuis la distribution : relance-la pour mettre les badges à jour.",
+  "The list changed since the badges were handed out: do it again to update them."
+ ],
+ "p3039": [
+  "Badges distribués, à jour avec la liste.",
+  "Badges handed out, up to date with the list."
+ ],
+ "p3040": [
+  "Redistribuer les badges",
+  "Hand out the badges again"
+ ],
+ "p3041": [
+  "L’action a échoué : recharge la page et réessaie.",
+  "The action failed: reload the page and try again."
+ ],
+ "p3042": [
+  "Distribuer les badges à tous les joueurs ? Joueurs marqués : {n}.",
+  "Hand out the badges to every player? Marked players: {n}."
+ ],
+ "p3043": [
+  "lutin",
+  "elf"
+ ],
+ "p3044": [
+  "Et encore {n} de plus…",
+  "And {n} more…"
  ]
 }

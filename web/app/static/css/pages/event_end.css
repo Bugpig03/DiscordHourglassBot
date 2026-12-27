@@ -139,6 +139,8 @@ html[data-theme="light"] .xm.is-frozen .xm-item { background: linear-gradient(16
 .xs-podium [data-place="1"] img { width: 62px; height: 62px; }
 .xs-podium [data-place="1"] .xs-podium-badge { color: #a8127a; }
 .xs-podium [data-place="1"] b { font-size: 1.35rem; }
+.xs-elves .xs-podium-badge { margin-left: auto; color: #e0a06a; }
+.xs-elf-place { flex: none; min-width: 26px; font: italic 800 1.6rem/1 var(--ar-display, sans-serif); text-align: center; }
 .xs-winner { position: relative; }
 .xs-winner .wr-avatar { width: 150px; height: 150px; object-fit: cover; }
 .xs-winner > span { position: absolute; right: -14px; bottom: -8px; display: grid; padding: 8px; background: #14151e; color: #ff8ad8; }

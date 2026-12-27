@@ -2,7 +2,7 @@
 event_slides.html, on the game page once it is frozen and in the Wrapped of the year).
 
 Everything comes from the final figures (christmas._RANKED at the end) and the snapshots taken every ten minutes, never
-from the badges job: both can be shown as soon as the event is over. at: an earlier moment, for the preview of the end.
+from the badges themselves: both can be shown as soon as the event is over. at: an earlier moment, for the preview of the end.
 """
 
 import json
@@ -13,16 +13,18 @@ from datetime import datetime
 from app.database import safe_rows, utc_now
 from app.events import chat
 from app.events import christmas as game
+from app.events import elves
 from app.events.badges import _badge, _short
 
 KEEP_SECONDS = 600     # the results are worked out again after this long (names and avatars may change)
 MILESTONES = (1e3, 1e6, 1e9, 1e12, 1e15, 1e18)
 MILESTONES_SHOWN = 4   # the last ones reached
+ELVES_SHOWN = 5
 CURVE_MIN = 6          # hours of snapshots needed to draw the curve
 # An hour is known by its last snapshot: the one of 21:00 closes the hour that started at 20:00
 _HOUR = "date_trunc('hour', at - INTERVAL '1 minute')"
 
-_results: tuple[float, dict] | None = None
+_results: tuple[float, set, dict] | None = None
 
 
 def _levels(raw) -> dict:
@@ -30,18 +32,18 @@ def _levels(raw) -> dict:
 
 
 def _players(at: datetime) -> list[dict]:
-    """Every ranked player, the first one first."""
+    """Every ranked player, the first one first; the mechanical elves after the others (own: place in their own group)."""
     rows = safe_rows(
-        game._RANKED + "SELECT k.user_id, " + game.NAME + ", k.score, k.place, p.flakes - p.total, p.clicks, p.play_seconds, p.upgrades, k.per_second, p.created_at, "
+        game._RANKED + "SELECT k.user_id, " + game.NAME + ", k.score, k.place, p.flakes - p.total, p.clicks, p.play_seconds, p.upgrades, k.per_second, p.created_at, k.elf, k.own, "
         "(SELECT COUNT(*) FROM event_chat c WHERE c.event_key = %(k)s AND c.user_id = k.user_id AND c.deleted_at IS NULL "
         "AND c.body <> %(shared)s AND c.created_at <= %(until)s) "
         "FROM ranked k JOIN event_players p ON p.event_key = %(k)s AND p.user_id = k.user_id " + game.JOIN_NAMES + " ORDER BY k.place",
-        game._params(at, shared=chat.SHARED))
+        game._params(at, shared=chat.SHARED, final=True))
     out = []
-    for user_id, name, avatar, score, place, unspent, clicks, play, upgrades, rate, joined, messages in rows:
+    for user_id, name, avatar, score, place, unspent, clicks, play, upgrades, rate, joined, elf, own, messages in rows:
         levels = _levels(upgrades)
         owned = {u[0]: int(levels[u[0]]) for u in game.UPGRADES if int(levels.get(u[0], 0) or 0) > 0}
-        out.append({"id": int(user_id), "name": name or str(user_id), "avatar": avatar, "score": float(score), "place": int(place),
+        out.append({"id": int(user_id), "name": name or str(user_id), "avatar": avatar, "score": float(score), "place": int(place), "elf": bool(elf), "own": int(own),
                     # Collected less what is left (flakes and total only differ by the purchases)
                     "spent": max(0.0, -float(unspent)), "clicks": int(clicks), "play": float(play or 0), "rate": float(rate or 0), "joined": joined, "messages": int(messages),
                     "bought": sum(owned.values()), "levels": owned, "raw": levels})
@@ -49,8 +51,9 @@ def _players(at: datetime) -> list[dict]:
 
 
 def _busiest_hour(user_id: int | None = None) -> tuple[int, datetime, int] | None:
-    """(player, start of the hour in UTC, clicks) of the hour with the most clicks: of this member, or of everybody."""
-    only = "AND user_id = %(u)s " if user_id else ""
+    """(player, start of the hour in UTC, clicks) of the hour with the most clicks: of this member, or of everybody (the
+    mechanical elves left out)."""
+    only = "AND user_id = %(u)s " if user_id else "AND user_id NOT IN (SELECT user_id FROM event_marks WHERE event_key = %(k)s) "
     rows = safe_rows(
         "WITH h AS (SELECT user_id, " + _HOUR + " AS hour, MAX(clicks) AS clicks FROM event_snapshots "
         "WHERE event_key = %(k)s " + only + "GROUP BY 1, 2), "
@@ -106,11 +109,21 @@ def _badges(player: dict, together: float, lang: str) -> list[dict]:
     """The badges these figures earn (same rules as christmas.award), the best one first."""
     if player["score"] < game.PARTICIPANT_MIN:
         return []
-    names = [f"top{player['place']}"] if player["place"] <= game.TOP else []
+    names = [f"top{player['place']}"] if player["place"] <= game.TOP and not player["elf"] else []
     step = _steps(together)
     if step:
         names.append("together" + (str(step) if step > 1 else ""))
-    return [_badge(game.KEY, name, player["score"], lang) for name in names + ["participant"]]
+    return [_badge(game.KEY, name, player["score"], lang) for name in names + ["elf" if player["elf"] else "participant"]]
+
+
+def _card(p: dict) -> dict:
+    return {"id": str(p["id"]), "name": p["name"], "avatar": p["avatar"], "score": p["score"], "place": p["own"]}
+
+
+def _elves(players: list[dict]) -> dict:
+    """The mechanical elves among themselves, the best ones first."""
+    found = [p for p in players if p["elf"]]
+    return {"count": len(found), "top": [_card(p) for p in found[:ELVES_SHOWN]]}
 
 
 def _steps(total: float) -> int:
@@ -142,7 +155,8 @@ def mine(user_id: int, lang: str, at: datetime | None = None) -> dict | None:
         "favorite": {"name": tr(upgrade[1], upgrade[2], lang), "icon": upgrade[5], "level": favorite[1], "share": favorite[2]} if upgrade else None,
         "duos": len(game.duos_found(me["raw"])), "duos_all": len(game.duos(me["raw"], lang)),  # as many as the shop shows
         "emoji": sum(1 for e in emoji if e["open"]), "emoji_all": len(emoji),
-        "badges": _badges(me, together, lang),
+        "badges": _badges(me, together, lang), "handed": elves.handed(),
+        "elf": me["own"] if me["elf"] else None, "elves": _elves(players) if me["elf"] else None,
     }
 
 
@@ -150,28 +164,28 @@ def results(at: datetime | None = None) -> dict | None:
     """The results of the event, the same for everybody. None: nobody played."""
     global _results
     final = at is None and game.settled()
-    if final and _results and time.monotonic() - _results[0] < KEEP_SECONDS:
-        return _results[1]
+    marks = elves.marked()
+    if final and _results and time.monotonic() - _results[0] < KEEP_SECONDS and _results[1] == marks:
+        return _results[2]
     players = _players(min(at or utc_now(), game.end()))
     if not players:
         return None
-    card = lambda p: {"id": str(p["id"]), "name": p["name"], "avatar": p["avatar"], "score": p["score"], "place": p["place"]}  # noqa: E731
-    records = []
+    fair, records = [p for p in players if not p["elf"]], []
     for key in ("play", "clicks", "bought", "spent", "messages"):
-        best = max(players, key=lambda p: (p[key], -p["place"]))
-        if best[key] > 0:
-            records.append({"key": key, "value": best[key], **card(best)})
+        best = max(fair, key=lambda p: (p[key], -p["place"]), default=None)
+        if best and best[key] > 0:
+            records.append({"key": key, "value": best[key], **_card(best)})
     hour = _busiest_hour()
     who = next((p for p in players if hour and p["id"] == hour[0]), None)
     if who:
-        records.append({"key": "hour", "value": hour[2], "at": hour[1].isoformat() + "Z", **card(who)})
+        records.append({"key": "hour", "value": hour[2], "at": hour[1].isoformat() + "Z", **_card(who)})
     total = sum(p["score"] for p in players)
     out = {
         "total": total, "steps": _steps(total), "goal": game.COMMUNITY_GOAL, "players": len(players),
         "clicks": sum(p["clicks"] for p in players), "play": sum(p["play"] for p in players),
-        "top": [card(p) for p in players if p["score"] >= game.PARTICIPANT_MIN][:game.TOP],
-        "records": records, "names": [p["name"] for p in players],
+        "top": [_card(p) for p in fair if p["score"] >= game.PARTICIPANT_MIN][:game.TOP],
+        "records": records, "elves": _elves(players), "names": [p["name"] for p in players],
     }
     if final:
-        _results = (time.monotonic(), out)
+        _results = (time.monotonic(), marks, out)
     return out

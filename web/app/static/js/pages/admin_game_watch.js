@@ -21,6 +21,8 @@
     const seconds = ms => (ms === null ? '—' : `${HG.fmt(ms / 1000, 1)} s`);
     const percent = (n, all, digits = 0) => (all ? `${HG.fmt(n / all * 100, digits)} %` : '—');
     const moment = v => new Date(v).toLocaleString(HG.locale, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const isElf = p => data.elves.marked.includes(p.id);
+    const elfPill = p => (isElf(p) ? `<span class="adm-pill warn adm-elf">${T('Lutin', 'Elf')}</span>` : '');
     const pill = level => `<span class="adm-pill ${LEVELS[level][1]}">${LEVELS[level][0]}</span>`;
     const face = p => `<button type="button" class="adm-user">${p.avatar ? `<img src="${HG.esc(p.avatar)}" alt="">` : ''}<span class="adm-cut">${HG.esc(p.name)}</span></button>`;
     const caught = s => (s.shown ? `${HG.fmt(s.caught)} / ${HG.fmt(s.shown)}` : '—');
@@ -47,7 +49,7 @@
     function drawPlayers() {
         const rows = [...data.players].sort((a, b) => ORDER.indexOf(a.level) - ORDER.indexOf(b.level) || a.rank - b.rank);
         grid('watchPlayers', [T('Joueur', 'Player'), T('Avis', 'Verdict'), T('Flocons dorés', 'Golden snowflakes'), T('Réaction', 'Reaction'), T('Cadeaux', 'Gifts'), T('Clics réguliers', 'Regular clicks'), T('Clics sans pause', 'Clicking without a pause'), T('Signe principal', 'Main sign')],
-            rows.map(p => [p, [pill(p.level),
+            rows.map(p => [p, [elfPill(p) + pill(p.level),
                 caught(p.golden), seconds(p.golden.median), caught(p.gift), percent(p.regular, p.batches), p.clicking ? span(p.clicking.seconds) : '—',
                 p.signs.length ? `<span class="adm-why" title="${HG.esc(p.signs.map(s => s.text).join('\n'))}">${p.signs.length > 1 ? `<b>${p.signs.length} ·</b> ` : ''}${HG.esc(p.signs[0].text)}</span>` : '—']]));
         $('watchLegend').innerHTML = SOURCES.map(([, name, color]) => `<li><i style="background:${color}"></i>${name}</li>`).join('');
@@ -59,7 +61,8 @@
         const p = data.players.find(x => x.id === chosen);
         $('watchPlayer').hidden = !p;
         if (!p) return;
-        $('watchPlayerName').innerHTML = `${HG.esc(p.name)} ${pill(p.level)}`;
+        $('watchPlayerName').innerHTML = `${HG.esc(p.name)} ${pill(p.level)}${elfPill(p)}`;
+        $('watchMark').textContent = isElf(p) ? T('Retirer la marque', 'Remove the mark') : T('Marquer mauvais lutin', 'Mark as naughty elf');
         $('watchPlayerDesc').textContent = p.since ? T('Mesuré depuis {d}, {t} de jeu', 'Measured since {d}, {t} played', { d: moment(p.since), t: span(p.play) }) : T('Pas encore de mesure : pas revenu en jeu depuis la mise en place.', 'No figure yet: not back in the game since it was set up.');
         $('watchSigns').innerHTML = p.signs.map(s => `<li class="is-w${s.weight}">${HG.esc(s.text)}</li>`).join('') || `<li>${T('Aucun signe d’automatisation', 'No sign of automation')}</li>`;
         const reaction = s => (s.caught ? T('de {a} à {b}, sans les extrêmes', '{a} to {b}, extremes left out', { a: seconds(s.quick), b: seconds(s.slow) }) : '');
@@ -94,11 +97,40 @@
             r: big(p.rate), s: first && first.rate ? HG.fmt(p.rate / first.rate * 100) : '—', n: HG.fmt(p.bought), m: HG.fmt(average(x => x.bought)), d: p.duos.length, e: HG.fmt(average(x => x.duos.length), 1) });
     }
 
+    // The marked players, and the badges: handed out by hand once the event is over
+    function drawElves(error) {
+        const e = data.elves, names = data.players.filter(isElf).map(p => p.name);
+        $('watchElves').textContent = names.length ? T('{n} marqués : {names}', '{n} marked: {names}', { n: names.length, names: names.join(', ') }) : T('Aucun joueur marqué.', 'No player marked.');
+        $('watchBadgesText').textContent = error || (!e.over ? T('Les badges se distribuent ici après la fin ({d}) : aucun ne part tout seul.', 'The badges are handed out here after the end ({d}): none goes out by itself.', { d: moment(e.end) })
+            : !e.handed ? T('L’événement est fini : vérifie la liste, puis distribue les badges.', 'The event is over: check the list, then hand out the badges.')
+                : e.stale ? T('La liste a changé depuis la distribution : relance-la pour mettre les badges à jour.', 'The list changed since the badges were handed out: do it again to update them.')
+                    : T('Badges distribués, à jour avec la liste.', 'Badges handed out, up to date with the list.'));
+        $('watchBadges').disabled = !e.over || (e.handed && !e.stale);
+        $('watchBadges').querySelector('span').textContent = e.handed ? T('Redistribuer les badges', 'Hand out the badges again') : T('Distribuer les badges', 'Hand out the badges');
+        $('watchPreview').href = '/sablier-enneige' + (e.over ? '' : '?preview=1');
+    }
+    async function post(button, url, fields) {
+        const body = new FormData();
+        Object.entries({ ...fields, csrf_token: $('watchCsrf').value }).forEach(([k, v]) => body.append(k, v));
+        button.disabled = true;
+        let answer = null;
+        try {
+            const res = await fetch(url, { method: 'POST', body, credentials: 'same-origin' });
+            if (res.ok) answer = await res.json();
+        } catch (err) { console.error('Automation action failed:', err); }
+        button.disabled = false;
+        if (answer) data.elves = answer.elves;
+        drawPlayers();
+        drawPlayer();
+        drawElves(answer && answer.ok ? '' : T('L’action a échoué : recharge la page et réessaie.', 'The action failed: reload the page and try again.'));
+    }
+
     function draw() {
         $('watchMeta').textContent = data.since ? T('Mesuré depuis {d}. Ce sont des indices, pas des preuves : un très bon joueur peut ressembler à un outil.', 'Measured since {d}. These are clues, not proof: a very good player can look like a tool.', { d: moment(data.since) })
             : T('Aucune mesure pour le moment : elles arrivent avec les prochains clics des joueurs.', 'No figure yet: they come with the next clicks of the players.');
         if (!chosen && data.players.length) chosen = [...data.players].sort((a, b) => ORDER.indexOf(a.level) - ORDER.indexOf(b.level) || a.rank - b.rank)[0].id;
         drawStats();
+        drawElves();
         drawPlayers();
         drawPlayer();
     }
@@ -116,6 +148,16 @@
         timer = on ? setInterval(() => { if (!document.hidden) load(); }, 60000) : null;
         if (on) load();
     }
+    document.addEventListener('DOMContentLoaded', () => {
+        $('watchMark').addEventListener('click', e => {
+            const p = data && data.players.find(x => x.id === chosen);
+            if (p) post(e.currentTarget, '/admin/game/elf', { player: p.id, on: isElf(p) ? 0 : 1 });
+        });
+        $('watchBadges').addEventListener('click', e => {
+            const n = data.elves.marked.length;
+            if (confirm(T('Distribuer les badges à tous les joueurs ? Joueurs marqués : {n}.', 'Hand out the badges to every player? Marked players: {n}.', { n }))) post(e.currentTarget, '/admin/game/badges', {});
+        });
+    });
     document.addEventListener('DOMContentLoaded', () => ['watchPlayers', 'watchSources'].forEach(id => $(id).addEventListener('click', e => {
         const row = e.target.closest('[data-player]');
         if (!row) return;

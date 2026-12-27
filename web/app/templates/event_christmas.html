@@ -74,7 +74,7 @@
             {% if chat_open %}{{ tr('La discussion reste ouverte jusqu’au {date}.', 'The chat stays open until {date}.', date='<time datetime="' ~ chat_until ~ '" data-when="day"></time>') | safe }}{% endif %}</p>
         </div>
         <div class="xm-end-buttons">
-            {% if status == 'open' or me.place %}<button type="button" data-story="recap">{{ pixel_icon('snowflake', 18) }}{{ tr('Résumé de ma partie', 'My game recap') }}</button>{% endif %}
+            {% if status == 'open' or me.place or me.elf %}<button type="button" data-story="recap">{{ pixel_icon('snowflake', 18) }}{{ tr('Résumé de ma partie', 'My game recap') }}</button>{% endif %}
             <button type="button" data-story="results">{{ pixel_icon('trophy', 18) }}{{ tr('Résultats', 'Results') }}</button>
             <a class="xm-stats-link" href="{{ url_for('event.christmas_stats', preview=1 if preview else None) }}">{{ tr('Statistiques détaillées', 'Detailed statistics') }} ›</a>
         </div>
@@ -225,10 +225,12 @@
                 {% else %}<span>{{ tr('Total récolté', 'Total collected') }}</span>{% endif %}
             </div>
             {% macro live_tag() %}<span class="xm-rank-live" title="{{ tr('En ligne sur le jeu', 'Playing right now') }}">{{ pixel_icon('snowflake', 10) }}<span>{{ tr('en jeu', 'playing') }}</span></span>{% endmacro %}
+            {% macro elf_tag() %}<span title="{{ tr('Lutin mécanique', 'Mechanical elf') }}">{{ badge_icons.elf }}</span>{% endmacro %}
+            <template id="xmElfTag">{{ elf_tag() }}</template>
             <template id="xmLiveTag">{{ live_tag() }}</template>
             {% macro rank_line(p, me_id) %}
-                <li class="xm-rank{% if p.rank <= 5 %} is-top{% endif %}{% if me_id and p.user_id == me_id %} is-me{% endif %}">
-                    <span class="xm-rank-place">{{ p.rank }}</span>
+                <li class="xm-rank{% if p.elf %} is-elf{% elif p.rank <= 5 %} is-top{% endif %}{% if me_id and p.user_id == me_id %} is-me{% endif %}">
+                    <span class="xm-rank-place">{% if p.elf %}{{ elf_tag() }}{% else %}{{ p.rank }}{% endif %}</span>
                     <span class="xm-rank-av"><img src="{{ p.avatar or url_for('static', filename='images/base_avatar_big.png') }}" alt="" loading="lazy" width="32" height="32" data-fallback="{{ url_for('static', filename='images/base_avatar_big.png') }}"></span>
                     {% if p.profile %}<a class="xm-rank-name" href="{{ url_for('user_profile.profile', username=p.user_id) }}">{{ p.name }}</a>{% else %}<span class="xm-rank-name">{{ p.name }}</span>{% endif %}{% if p.online %}{{ live_tag() }}{% endif %}
                     <span class="xm-rank-score"><span class="xm-rank-total" data-total="{{ p.total }}" data-rate="{{ p.rate }}">{{ p.total | round | int | num }}</span>{% if p.rate %}<small class="xm-rank-rate" data-rate="{{ p.rate }}"></small>{% endif %}</span>

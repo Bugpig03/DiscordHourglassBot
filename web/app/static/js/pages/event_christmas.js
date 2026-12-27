@@ -102,8 +102,9 @@
         if (m < 60) return T('{m} min', '{m} min', { m: Math.max(1, m) });
         return T('{h} h {m}', '{h}h {m}', { h: fmt.format(Math.floor(m / 60)), m: String(m % 60).padStart(2, '0') });
     };
-    const rankLine = (p, meId, byRate) => `<li class="xm-rank${p.rank <= 5 ? ' is-top' : ''}${meId && p.user_id === meId ? ' is-me' : ''}">
-            <span class="xm-rank-place">${p.rank}</span>
+    const ELF_TAG = document.getElementById('xmElfTag')?.innerHTML || '';
+    const rankLine = (p, meId, byRate) => `<li class="xm-rank${p.elf ? ' is-elf' : p.rank <= 5 ? ' is-top' : ''}${meId && p.user_id === meId ? ' is-me' : ''}">
+            <span class="xm-rank-place">${p.elf ? ELF_TAG : p.rank}</span>
             <span class="xm-rank-av"><img src="${HG.esc(p.avatar || '/static/images/base_avatar_big.png')}" alt="" loading="lazy" width="32" height="32" data-fallback="/static/images/base_avatar_big.png"></span>
             ${p.profile === false ? `<span class="xm-rank-name">${HG.esc(p.name)}</span>` : `<a class="xm-rank-name" href="/profile/${HG.esc(p.user_id)}">${HG.esc(p.name)}</a>`}${p.online ? LIVE_TAG : ''}
             <span class="xm-rank-score">${byRate
@@ -116,7 +117,7 @@
     let before = rankingData ? { place: rankingData.place, ranks: ranksOf(rankingData) } : null;
     function overtakes(data) {
         const place = data.place, now = ranksOf(data);
-        if (before && before.place && place && place !== before.place && document.getElementById('xmState')) {
+        if (!frozen && before && before.place && place && place !== before.place && document.getElementById('xmState')) {
             const worse = place > before.place;
             const other = Object.values(now).find(p => {
                 const was = before.ranks[p.user_id];
@@ -192,6 +193,7 @@
         showPager(data);
         rankingList.innerHTML = html || `<li class="xm-rank-empty">${HG.esc(T('Personne ne produit encore de flocons.', 'Nobody produces snowflakes yet.'))}</li>`;
         overtakes(data);
+        if (frozen && document.getElementById('xmPlace')) document.getElementById('xmPlace').textContent = data.place ? fmt.format(data.place) : '–';
         rankingCount.textContent = T('{n} joueurs', '{n} players', { n: fmt.format(data.players) })
             + (data.online ? ' · ' + T('{n} en ligne', '{n} online', { n: fmt.format(data.online) }) : '');
         rankingAt = performance.now();

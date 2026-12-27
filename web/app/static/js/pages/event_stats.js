@@ -138,7 +138,7 @@
 
     // Everything the snapshots do not say themselves: spent, levels, places, share
     function complete(d) {
-        const n = d.times.length, players = d.score.length;
+        const n = d.times.length, players = d.score.length, elf = (d.players || data.players).map(p => (p.elf ? 1 : 0));
         d.spent = d.score.map((line, p) => line.map((v, i) => (v == null ? null : Math.max(0, v - d.flakes[p][i]))));
         d.place = d.score.map(() => Array(n).fill(null));
         d.share = d.score.map(() => Array(n).fill(null));
@@ -146,7 +146,7 @@
             const order = [];
             let all = 0;
             for (let p = 0; p < players; p++) if (d.score[p][i] != null) { order.push(p); all += d.score[p][i]; }
-            order.sort((a, b) => d.score[b][i] - d.score[a][i]);
+            order.sort((a, b) => elf[a] - elf[b] || d.score[b][i] - d.score[a][i]);  // the mechanical elves after the others
             order.forEach((p, k) => { d.place[p][i] = k + 1; d.share[p][i] = all ? d.score[p][i] / all : 0; });
         }
         if (d.buys) {
@@ -593,6 +593,7 @@
     async function start() {
         try {
             data = complete(await load(60));
+            data.players.forEach(p => { if (p.elf) p.name += ` (${T('lutin', 'elf')})`; });
         } catch (e) {
             $('stError').hidden = false;
             document.querySelectorAll('.chart-loading-overlay').forEach(n => n.classList.add('loaded'));

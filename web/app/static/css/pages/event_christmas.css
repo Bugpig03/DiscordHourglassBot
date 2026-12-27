@@ -269,6 +269,7 @@ html[data-theme="light"] .xm { --xm-ice: #2f7fc4; --xm-ice-soft: rgba(47, 127, 1
 }
 .xm-rank.is-top .xm-rank-place { color: var(--xm-ice); }
 .xm-rank:nth-child(1) .xm-rank-place { color: #ff8ad8; }
+.xm-rank.is-elf .xm-rank-place { display: grid; place-items: center; color: #d08a4f; }
 .xm-rank-name { flex: 1; min-width: 0; color: var(--ar-fg); font-weight: 600; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 a.xm-rank-name:hover { text-decoration: underline; }
 .xm-rank-total { color: var(--ar-fg); font-family: var(--ar-display); font-weight: 700; font-variant-numeric: tabular-nums; }
