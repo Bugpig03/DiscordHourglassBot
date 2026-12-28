@@ -5,7 +5,7 @@
 (function () {
     'use strict';
     window.HG = window.HG || {};
-    const W = 360, H = 440, GROUND = 404;
+    const W = 360, H = 440, GROUND = 404, EDGE = 30;
     const RAIN = 7;             // the last seconds: it rains honey
     const BEES_FROM = 4;        // seconds of calm first
     const FRENZY = 5, GOLDS = 3;  // seconds of a frenzy, golden drops to start one
@@ -60,7 +60,7 @@
             }
             // The bear is where the mouse is, but for a hint of weight
             const was = w.x, reach = 1500 * dt;
-            w.x = Math.max(30, Math.min(W - 30, was + Math.max(-reach, Math.min(reach, (w.target - was) * (1 - Math.exp(-24 * dt))))));
+            w.x = Math.max(EDGE, Math.min(W - EDGE, was + Math.max(-reach, Math.min(reach, (w.target - was) * (1 - Math.exp(-24 * dt))))));
             w.vx += ((w.x - was) / dt - w.vx) * Math.min(1, dt * 14);
             const wide = w.frenzy ? 58 : 36;  // in a frenzy, the honey close by comes to the bear: standing still is not enough
             w.falls = w.falls.filter(d => {
@@ -297,7 +297,7 @@
             if (phase !== 'play') return;
             const spent = Math.min(0.1, (now - last) / 1000);
             last = now;
-            if (keys) w.target = Math.max(30, Math.min(W - 30, w.target + keys * 620 * spent));
+            if (keys) w.target = Math.max(EDGE, Math.min(W - EDGE, w.target + keys * 620 * spent));
             for (let dt = spent; dt > 0; dt -= 0.01) w.step(Math.min(dt, 0.01));  // small steps: nothing jumps over the bear on a slow computer
             w.events.splice(0).forEach(happened);
             shake = Math.max(0, shake - spent);
@@ -388,8 +388,17 @@
             if (act === 'again') finish(toSend);
         });
         // The bear goes where the mouse or the finger is, or with the arrows
-        // (anywhere on the screen: leaving the picture does not lose it)
-        const follow = e => { if (!w || (phase !== 'play' && phase !== 'count')) return; const r = canvas.getBoundingClientRect(); w.target = ((e.clientX - r.left) / r.width * canvas.width - left) / scale; };
+        // The finger points at the place. The mouse pushes the bear: past the edge of the field nothing is stored up, the bear
+        // turns back as soon as the mouse does, anywhere on the screen
+        let mouseX = null;
+        const follow = e => {
+            if (!w || (phase !== 'play' && phase !== 'count')) { mouseX = null; return; }
+            const r = canvas.getBoundingClientRect(), unit = canvas.width / r.width / scale;
+            if (e.pointerType !== 'mouse') { w.target = (e.clientX - r.left) * unit - left / scale; return; }
+            const moved = mouseX === null ? 0 : (e.clientX - mouseX) * unit;
+            mouseX = e.clientX;
+            w.target = e.clientX <= 1 ? EDGE : e.clientX >= innerWidth - 2 ? W - EDGE : Math.max(EDGE, Math.min(W - EDGE, w.target + moved));
+        };
         box.addEventListener('pointermove', follow);
         box.addEventListener('pointerdown', follow);
         const side = e => ({ ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 }[e.code] || 0);

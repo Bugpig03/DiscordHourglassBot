@@ -1403,7 +1403,7 @@ html[data-theme="light"] .xm-item.is-halo .xm-item-name { color: #7a5600; }
 .xm-honey-over > * { max-width: 480px; }
 .xm-honey-over[hidden] { display: none; }
 .xm-honey-over.is-light { background: none; touch-action: none; text-shadow: 0 4px 0 #0b1026; }
-.xm-honey.is-playing { cursor: none; }
+.xm-honey.is-playing, .xm-honey.is-playing::backdrop { cursor: none; }
 .xm-honey-over > :first-child { margin-top: auto; }
 .xm-honey-over > :last-child { margin-bottom: auto; }
 .xm-honey-over h2 { margin: 0; color: #fff; font: italic 700 1.4rem var(--ar-display); text-transform: uppercase; }
