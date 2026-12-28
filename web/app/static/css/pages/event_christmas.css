@@ -269,7 +269,7 @@ html[data-theme="light"] .xm { --xm-ice: #2f7fc4; --xm-ice-soft: rgba(47, 127, 1
 }
 .xm-rank.is-top .xm-rank-place { color: var(--xm-ice); }
 .xm-rank:nth-child(1) .xm-rank-place { color: #ff8ad8; }
-.xm-rank.is-elf .xm-rank-place { display: grid; place-items: center; color: #d08a4f; }
+.xm-rank.is-elf .xm-rank-place { color: #e5786c; }
 .xm-rank-name { flex: 1; min-width: 0; color: var(--ar-fg); font-weight: 600; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 a.xm-rank-name:hover { text-decoration: underline; }
 .xm-rank-total { color: var(--ar-fg); font-family: var(--ar-display); font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -1156,6 +1156,9 @@ html[data-theme="light"] .xm-chat-body { color: var(--ar-fg); }
 /* The evening of the stars */
 .xm-stars { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; clip-path: var(--slant); background: #4a3aa8; color: #ffe08a; font-style: normal; font-weight: 700; }
 .xm-stars[hidden] { display: none; }
+.xm-stars.is-nice { background: #1f6b46; color: #eafff2; }
+.xm-rates .xm-stars.is-nice span { padding: 0; clip-path: none; background: none; color: inherit; }
+.xm-stars.is-nice svg { width: 16px; height: 16px; }
 .xm.is-stars .xm-play > .xm-scene { background: linear-gradient(180deg, #0b0a2e 0%, #2b1f63 55%, #5a3f8f 100%); }
 .xm-shoot.is-gold { height: 3px; background: linear-gradient(90deg, transparent, #ffe08a 70%, #fff); }
 /* Potato mode, chosen by the member: the same game with far fewer sprites, animations and glows */
@@ -1181,6 +1184,65 @@ html[data-theme="light"] .xm-chat-body { color: var(--ar-fg); }
 .xm-news-pager + .xm-news-ok { margin-top: 12px; }
 .xm-news-ok:hover { background: #fff; }
 .xm-news-ok:focus-visible { outline: 3px solid #10182f; outline-offset: -6px; }
+/* The letter from Santa: real paper, a candy cane border, a stamp and a wax seal. The same in both themes */
+.xm-letter { width: min(600px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); margin: auto; padding: 12px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #b3261e #f0dfba; border: 0; border-radius: 6px;
+    background: repeating-linear-gradient(135deg, #d63a30 0 14px, #fffaf0 14px 28px, #2a8a55 28px 42px, #fffaf0 42px 56px); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); color: #43291b; }
+.xm-letter::backdrop { background: rgba(5, 9, 22, 0.82); }
+.xm-letter-paper { padding: 22px 28px 24px; border-radius: 2px;
+    background: linear-gradient(rgba(120, 80, 40, 0.07), transparent 2px) 0 33% / 100% 14px no-repeat, linear-gradient(rgba(120, 80, 40, 0.07), transparent 2px) 0 66% / 100% 14px no-repeat,
+        radial-gradient(120% 90% at 50% 40%, #fdf5e2 55%, #f0dfba 100%); font: 1rem/1.55 Georgia, "Times New Roman", serif; }
+.xm-letter-paper p { margin: 0 0 12px; color: inherit; }
+.xm-letter-top { position: relative; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; min-height: 74px; }
+.xm-letter-top p { font-size: 0.88rem; line-height: 1.4; }
+.xm-letter-top p b { display: block; color: #b3261e; font-size: 1.05rem; }
+.xm-letter-stamp { flex-shrink: 0; padding: 7px; background: radial-gradient(circle, transparent 2.5px, #fff 3px) -4px -4px / 8px 8px; transform: rotate(3deg); }
+.xm-letter-stamp i { display: grid; place-items: center; padding: 5px 5px 3px; background: #2a6f4a; line-height: 0; }
+.xm-letter-postmark { position: absolute; top: 14px; right: 44px; width: 120px; color: #43291b; opacity: 0.4; transform: rotate(-9deg); pointer-events: none; }
+.xm-letter-title, .xm-letter-name { font-family: "Segoe Script", "Bradley Hand", "Snell Roundhand", "Apple Chancery", "Dancing Script", cursive; font-weight: 700; }
+.xm-letter-title { margin: 6px 0 12px; color: #b3261e; font-size: 1.5rem; line-height: 1.3; }
+.xm-letter-frozen { padding: 8px 12px; border-left: 3px solid #2b6cb0; background: rgba(43, 108, 176, 0.1); color: #1d4e80; }
+.xm-letter-pact { margin: 0 0 14px; padding: 14px 16px; border: 2px dashed #b3261e; background: rgba(255, 255, 255, 0.45); }
+.xm-letter-pact.is-gift { border-color: #1f7a4a; }
+.xm-letter-pact.is-gift h3 { color: #1f7a4a; }
+.xm-letter-pact h3 { margin: 0 0 10px; color: #b3261e; font: 700 1.1rem Georgia, "Times New Roman", serif; }
+.xm-letter ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.xm-letter li { display: grid; grid-template-columns: 20px 1fr; gap: 8px; }
+.xm-letter li > i { color: #1f7a45; font-style: normal; font-weight: 700; text-align: center; }
+.xm-letter li.is-loss > i { color: #b3261e; }
+.xm-letter-end { display: flex; align-items: center; justify-content: flex-end; gap: 16px; margin: 4px 0 14px; }
+.xm-letter-name { color: #43291b; font-size: 1.25rem; transform: rotate(-3deg); }
+.xm-letter-done { order: -1; margin-right: auto; padding: 2px 12px; border: 3px solid #1f7a45; color: #1f7a45; font: 700 1.1rem var(--ar-display); letter-spacing: 0.08em; text-transform: uppercase; transform: rotate(-6deg); }
+.xm-letter-seal { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 48% 52% 50% 50% / 52% 48% 53% 47%; color: #7d150f;
+    background: radial-gradient(circle at 35% 30%, #e4574b, #b3261e 55%, #8a1a13); box-shadow: inset 0 0 0 6px rgba(125, 21, 15, 0.35), 0 3px 6px rgba(67, 41, 27, 0.4); }
+.xm-letter-paper .xm-letter-note { padding: 10px 12px; background: #fff3c4; border: 1px solid #d9b13b; }
+.xm-letter-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+.xm-letter-buttons button { min-height: 46px; border: 0; border-radius: 4px; font: 700 1rem var(--ar-display); cursor: pointer; }
+.xm-letter-sign { flex: 1 1 100%; background: #b3261e; color: #fff; }
+.xm-letter-sign:hover:not(:disabled) { background: #931d16; }
+.xm-letter-alt { flex: 1 1 160px; background: #e3cfa2; color: #43291b; }
+.xm-letter-alt:hover:not(:disabled) { background: #d8bf88; }
+.xm-letter-buttons button:disabled { opacity: 0.55; cursor: default; }
+.xm-letter-buttons button:focus-visible { outline: 3px solid #1d4e80; outline-offset: 2px; }
+.xm-letter [hidden], .xm-letter-open[hidden] { display: none !important; }
+.xm-letter-open { color: #ffd23f; }
+@media (max-width: 520px) { .xm-letter { padding: 9px; } .xm-letter-paper { padding: 16px 16px 18px; } .xm-letter-postmark { top: 26px; right: 30px; width: 84px; } .xm-letter-top p { max-width: 55%; } }
+/* The ranking of the nice elves and the one of the naughty ones */
+.xm-rank-groups { display: flex; gap: 6px; margin: 0 0 10px; }
+.xm-rank-groups[hidden], .xm-rank-naughty[hidden] { display: none; }
+.xm-rank-groups button { display: inline-flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 4px 10px; border: 0; background: var(--ar-panel-2); color: var(--ar-muted); font: 700 0.8rem var(--ar-display); cursor: pointer; }
+.xm-rank-groups button:hover { color: var(--ar-fg); }
+.xm-rank-groups button[aria-pressed="true"] { color: var(--ar-fg); box-shadow: inset 0 -3px 0 var(--xm-ice); }
+.xm-rank-groups button:focus-visible { outline: 2px solid var(--ar-accent-hi); outline-offset: 1px; }
+.xm-rank-groups small { font-weight: 600; opacity: 0.75; }
+.xm-rank-naughty { margin: 0 0 10px; color: var(--ar-muted); font-size: 0.82rem; line-height: 1.45; }
+.xm-rank-elf { flex-shrink: 0; line-height: 0; }
+[data-early] ~ * .xm-rank-elf { display: none; }
+@media (max-width: 520px) { .xm-rank-note.is-owner { display: none; } .xm-rank-note + .xm-rank-live { gap: 0; font-size: 0; } .xm-rank-name { min-width: 48px; } .xm-rank-score { white-space: nowrap; } }
+.xm-rank-elf + .xm-rank-score { margin-left: auto; }
+@media (max-width: 520px) { .xm-rank-groups button { flex-direction: column; gap: 2px; padding: 6px 4px; font-size: 0.74rem; text-align: center; } }
+.xm-rank-note { flex-shrink: 0; margin-right: auto; color: var(--muted, #9fb0d4); font-size: 0.68rem; white-space: nowrap; }
+.xm-rank-note + .xm-rank-live { margin-left: 0; }
+.xm-rank-note:has(+ .xm-rank-live) { margin-right: 0; }
 /* The buttons fill the first line: the countdown shares the second one with the sentence */
 @media (min-width: 1000px) { .xm-head .xm-sub { flex: 1 1 0; width: auto; min-width: 420px; margin: 0; } }
 

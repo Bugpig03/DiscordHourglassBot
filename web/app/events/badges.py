@@ -16,8 +16,8 @@ from app.profile.gamification import TIERS
 TIER_OF = {t[0]: t for t in TIERS}
 # Participant: platinum (icy teal); top 1: mythic, 2-3: legend, 4-5: diamond
 RARITY = {"participant": ("platinum", 4), "top1": ("mythic", 7), "top2": ("legend", 6), "top3": ("legend", 6),
-          "top4": ("diamond", 5), "top5": ("diamond", 5), "together": ("legend", 6), "together2": ("mythic", 7), "together3": ("mythic", 7), "elf": ("bronze", 1)}
-ORDER = ["top1", "top2", "top3", "top4", "top5", "together3", "together2", "together", "participant", "elf"]
+          "top4": ("diamond", 5), "top5": ("diamond", 5), "together": ("legend", 6), "together2": ("mythic", 7), "together3": ("mythic", 7), "elf": ("bronze", 1), "pact": ("silver", 2)}
+ORDER = ["top1", "top2", "top3", "top4", "top5", "together3", "together2", "together", "participant", "pact", "elf"]
 
 # 3 x 5 digits drawn in the middle of the snowflake of the top 5 badges
 DIGITS = {
@@ -33,6 +33,7 @@ STAR = ["...#...", "...#...", "#######", ".#####.", "..###..", ".##.##.", ".#...
 # 7 x 7 crown: its third step
 CROWN = [".......", "#..#..#", "##.#.##", "#######", "#######", ".......", "#######"]
 # 7 x 7 cogwheel: the mechanical elves
+PEN = [".....##", "....###", "...###.", "..###..", ".###...", "###....", "##....."]
 COG = [".#.#.#.", "#######", ".#...#.", "##...##", ".#...#.", "#######", ".#.#.#."]
 
 
@@ -49,9 +50,21 @@ def _flake_cells() -> set[tuple[int, int]]:
 FLAKE = _flake_cells()
 
 
-def badge_icon(place: int | None = None, size: int = 24, step: int = 1, cog: bool = False) -> Markup:
+_FACE = {"g": "#2fae62", "d": "#1f7a45", "r": "#e5483a", "e": "#8f2a22", "s": "#f2c39b", "k": "#1b1b24", "w": "#f4f8ff", "p": "#ff9fb0"}
+NICE = ["......ww.", ".....gww.", "...ggggg.", "..gggggg.", ".wwwwwww.", "sskssskss", ".psssssp.", ".sskkkss.", "..sssss.."]
+NAUGHTY = [".r.....r.", ".rr...rr.", ".rrrrrrr.", ".eeeeeee.", ".kssssks.", "ssksskkss", ".sksssks.", ".sskkkss.", "..ksssk.."]
+
+
+def elf_face(naughty: bool, size: int = 18) -> Markup:
+    """The small face beside the name of a player: a nice elf, or a naughty one with its horns."""
+    rects = "".join(f'<rect x="{x}" y="{y}" width="1" height="1" fill="{_FACE[c]}"/>'
+                    for y, row in enumerate(NAUGHTY if naughty else NICE) for x, c in enumerate(row) if c != ".")
+    return Markup(f'<svg width="{size}" height="{size}" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true">{rects}</svg>')
+
+
+def badge_icon(place: int | None = None, size: int = 24, step: int = 1, cog: bool = False, pen: bool = False) -> Markup:
     """The snowflake of the event badges, with the place (1 to 5) in its middle for the top 5, or a golden
-    star or crown (second and third step of the shared goal), or a cogwheel."""
+    star or crown (second and third step of the shared goal), or a cogwheel, or a quill (the pact)."""
     cells = set(FLAKE)
     extra = ""
     if place in DIGITS:
@@ -62,9 +75,9 @@ def badge_icon(place: int | None = None, size: int = 24, step: int = 1, cog: boo
         cells -= {(x, y) for x in range(3, 10) for y in range(3, 10)}
         gold = "".join(f"M{3 + c} {3 + r}h1v1h-1z" for r, row in enumerate(CROWN if step == 3 else STAR) for c, ch in enumerate(row) if ch == "#")
         extra = f'<path d="{gold}" fill="#ffd23f"/><path d="{"M6 6h1v1h-1z" if step == 3 else "M6 5h1v3h-1z"}" fill="#fff6c9"/>'
-    if cog:
+    if cog or pen:
         cells -= {(x, y) for x in range(3, 10) for y in range(3, 10)}
-        extra = f'<path d="{"".join(f"M{3 + c} {3 + r}h1v1h-1z" for r, row in enumerate(COG) for c, ch in enumerate(row) if ch == "#")}" fill="#dfe5ee"/>'
+        extra = f'<path d="{"".join(f"M{3 + c} {3 + r}h1v1h-1z" for r, row in enumerate(COG if cog else PEN) for c, ch in enumerate(row) if ch == "#")}" fill="#dfe5ee"/>'
     flake = "".join(f"M{x} {y}h1v1h-1z" for x, y in sorted(cells))
     return Markup(f'<svg width="{size}" height="{size}" aria-hidden="true" viewBox="0 0 13 13" fill="currentColor" '
                   f'shape-rendering="crispEdges"><path d="{flake}"/>{extra}</svg>')
@@ -132,6 +145,10 @@ def _badge(event_key: str, badge: str, total: float | None, lang: str, levels: d
         label = tr("Lutin mécanique {y}", "Mechanical elf {y}", lang, y=year)
         description = tr("Le sablier enneigé : a laissé une machine attraper les cadeaux à sa place ({flakes} flocons).",
                          "The snowy hourglass: let a machine catch the gifts in their place ({flakes} snowflakes).", lang, flakes=flakes)
+    elif badge == "pact":
+        label = tr("Lutin repenti {y}", "Reformed elf {y}", lang, y=year)
+        description = tr("Le sablier enneigé : a signé un pacte avec le Père Noël pour revenir chez les gentils lutins ({flakes} flocons).",
+                         "The snowy hourglass: signed a pact with Santa to come back among the nice elves ({flakes} snowflakes).", lang, flakes=flakes)
     elif place:
         label = tr("Top {n} Neige {y}", "Top {n} Snow {y}", lang, n=place, y=year)
         description = tr("Le sablier enneigé : {n}e place du classement avec {flakes} flocons.",
@@ -145,7 +162,7 @@ def _badge(event_key: str, badge: str, total: float | None, lang: str, levels: d
         "id": f"{event_key}_{badge}" if place or badge != "participant" else event_key,
         "name": tr("Le sablier enneigé", "The snowy hourglass", lang),
         "description": description,
-        "icon": str(badge_icon(place, step={"together2": 2, "together3": 3}.get(badge, 1), cog=badge == "elf")),
+        "icon": str(badge_icon(place, step={"together2": 2, "together3": 3}.get(badge, 1), cog=badge == "elf", pen=badge == "pact")),
         "pixel": "snowflake",
         "tier": tier,
         "tier_key": rarity,

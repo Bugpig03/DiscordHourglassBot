@@ -24,7 +24,7 @@ CURVE_MIN = 6          # hours of snapshots needed to draw the curve
 # An hour is known by its last snapshot: the one of 21:00 closes the hour that started at 20:00
 _HOUR = "date_trunc('hour', at - INTERVAL '1 minute')"
 
-_results: tuple[float, set, dict] | None = None
+_results: tuple[float, dict, dict] | None = None
 
 
 def _levels(raw) -> dict:
@@ -34,16 +34,16 @@ def _levels(raw) -> dict:
 def _players(at: datetime) -> list[dict]:
     """Every ranked player, the first one first; the mechanical elves after the others (own: place in their own group)."""
     rows = safe_rows(
-        game._RANKED + "SELECT k.user_id, " + game.NAME + ", k.score, k.place, p.flakes - p.total, p.clicks, p.play_seconds, p.upgrades, k.per_second, p.created_at, k.elf, k.own, "
+        game._RANKED + "SELECT k.user_id, " + game.NAME + ", k.score, k.place, p.flakes - p.total, p.clicks, p.play_seconds, p.upgrades, k.per_second, p.created_at, k.elf, k.own, k.pact, k.barred, "
         "(SELECT COUNT(*) FROM event_chat c WHERE c.event_key = %(k)s AND c.user_id = k.user_id AND c.deleted_at IS NULL "
         "AND c.body <> %(shared)s AND c.created_at <= %(until)s) "
         "FROM ranked k JOIN event_players p ON p.event_key = %(k)s AND p.user_id = k.user_id " + game.JOIN_NAMES + " ORDER BY k.place",
         game._params(at, shared=chat.SHARED, final=True))
     out = []
-    for user_id, name, avatar, score, place, unspent, clicks, play, upgrades, rate, joined, elf, own, messages in rows:
+    for user_id, name, avatar, score, place, unspent, clicks, play, upgrades, rate, joined, elf, own, pact, barred, messages in rows:
         levels = _levels(upgrades)
         owned = {u[0]: int(levels[u[0]]) for u in game.UPGRADES if int(levels.get(u[0], 0) or 0) > 0}
-        out.append({"id": int(user_id), "name": name or str(user_id), "avatar": avatar, "score": float(score), "place": int(place), "elf": bool(elf), "own": int(own),
+        out.append({"id": int(user_id), "name": name or str(user_id), "avatar": avatar, "score": float(score), "place": int(place), "elf": bool(elf), "own": int(own), "pact": bool(pact and not elf), "barred": bool(barred),
                     # Collected less what is left (flakes and total only differ by the purchases)
                     "spent": max(0.0, -float(unspent)), "clicks": int(clicks), "play": float(play or 0), "rate": float(rate or 0), "joined": joined, "messages": int(messages),
                     "bought": sum(owned.values()), "levels": owned, "raw": levels})
@@ -109,15 +109,15 @@ def _badges(player: dict, together: float, lang: str) -> list[dict]:
     """The badges these figures earn (same rules as christmas.award), the best one first."""
     if player["score"] < game.PARTICIPANT_MIN:
         return []
-    names = [f"top{player['place']}"] if player["place"] <= game.TOP and not player["elf"] else []
+    names = [f"top{player['place']}"] if not player["elf"] and game.on_podium(player["place"], player["barred"]) else []
     step = _steps(together)
-    if step:
+    if step and not player["elf"]:
         names.append("together" + (str(step) if step > 1 else ""))
-    return [_badge(game.KEY, name, player["score"], lang) for name in names + ["elf" if player["elf"] else "participant"]]
+    return [_badge(game.KEY, name, player["score"], lang) for name in names + ["elf" if player["elf"] else "participant"] + (["pact"] if player["pact"] else [])]
 
 
 def _card(p: dict) -> dict:
-    return {"id": str(p["id"]), "name": p["name"], "avatar": p["avatar"], "score": p["score"], "place": p["own"]}
+    return {"id": str(p["id"]), "name": p["name"], "avatar": p["avatar"], "score": p["score"], "place": p["own"] if p["elf"] else p["place"]}
 
 
 def _elves(players: list[dict]) -> dict:
@@ -142,7 +142,7 @@ def mine(user_id: int, lang: str, at: datetime | None = None) -> dict | None:
         return None
     favorite = _favorite(me["levels"])
     upgrade = game.BY_KEY[favorite[0]] if favorite else None
-    together = sum(p["score"] for p in players)
+    together = sum(p["score"] for p in players) + game.taken()
     hour = _busiest_hour(int(user_id))
     emoji = [e for e in chat.emoji_of(me["raw"]) if not e.get("hidden")]
     return {
@@ -164,22 +164,23 @@ def results(at: datetime | None = None) -> dict | None:
     """The results of the event, the same for everybody. None: nobody played."""
     global _results
     final = at is None and game.settled()
-    marks = elves.marked()
+    marks = elves.states()
     if final and _results and time.monotonic() - _results[0] < KEEP_SECONDS and _results[1] == marks:
         return _results[2]
     players = _players(min(at or utc_now(), game.end()))
     if not players:
         return None
     fair, records = [p for p in players if not p["elf"]], []
+    clean = [p for p in fair if not p["pact"]]  # the records are for who never cheated
     for key in ("play", "clicks", "bought", "spent", "messages"):
-        best = max(fair, key=lambda p: (p[key], -p["place"]), default=None)
+        best = max(clean, key=lambda p: (p[key], -p["place"]), default=None)
         if best and best[key] > 0:
             records.append({"key": key, "value": best[key], **_card(best)})
     hour = _busiest_hour()
     who = next((p for p in players if hour and p["id"] == hour[0]), None)
     if who:
         records.append({"key": "hour", "value": hour[2], "at": hour[1].isoformat() + "Z", **_card(who)})
-    total = sum(p["score"] for p in players)
+    total = sum(p["score"] for p in players) + game.taken()
     out = {
         "total": total, "steps": _steps(total), "goal": game.COMMUNITY_GOAL, "players": len(players),
         "clicks": sum(p["clicks"] for p in players), "play": sum(p["play"] for p in players),

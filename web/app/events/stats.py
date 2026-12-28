@@ -100,7 +100,7 @@ def _compute(step: int, at: datetime) -> dict:
 
 def payload(step: int, at: datetime | None = None) -> bytes:
     """The figures as compressed JSON, the same for everybody. at: an earlier moment (preview of the end)."""
-    key = (step, at is None, frozenset(elves.marked()))
+    key = (step, at is None, frozenset(elves.states().items()))
     kept = _kept.get(key)
     final = at is None and game.settled()
     if kept and time.monotonic() - kept[0] < (KEEP_SECONDS if final else PREVIEW_SECONDS) and (final or at):

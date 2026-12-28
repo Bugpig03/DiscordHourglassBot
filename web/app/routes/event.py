@@ -11,9 +11,10 @@ from app.admin.audience import on_mobile
 from app.database import utc_now
 from app.events import chat
 from app.events import christmas as game
+from app.events import elves
 from app.events import recap
 from app.events import stats
-from app.events.badges import badge_icon
+from app.events.badges import badge_icon, elf_face
 from app.i18n import current_lang, tr
 from app.security import valid_csrf
 
@@ -67,8 +68,6 @@ def _community() -> dict:
             "info": tr("La première étape est réussie : chaque participant a gagné son badge. Si vous atteignez aussi celle-ci avant la fin, il devient « {badge} », en version mythique.",
                        "The first step is done: every participant has earned their badge. If you also reach this one before the end, it becomes « {badge} », in a mythic version.", lang, badge=title),
             "toast": tr("Objectif commun atteint ! Une deuxième étape se dévoile…", "Shared goal reached! A second step is revealed…", lang),
-            "badge": {"title": title, "text": tr("Si l’étape 2 est atteinte : remplace le précédent", "If step 2 is reached: replaces the previous one", lang),
-                      "icon": str(badge_icon(None, 40, step=2))},
         })
     if goal["step"] >= 3:
         title = tr("Tous ensemble III Neige {y}", "All together III Snow {y}", lang, y=year)
@@ -78,15 +77,22 @@ def _community() -> dict:
             "info": tr("Les deux premières étapes sont réussies. Si vous atteignez aussi la dernière avant la fin, le badge de chaque participant devient « {badge} ».",
                        "The first two steps are done. If you also reach the last one before the end, the badge of every participant becomes « {badge} ».", lang, badge=title),
             "toast": tr("Étape 2 atteinte ! Une troisième étape se dévoile…", "Step 2 reached! A third step is revealed…", lang),
-            "badge": {"title": title, "text": tr("Si l’étape 3 est atteinte : remplace le précédent", "If step 3 is reached: replaces the previous one", lang),
-                      "icon": str(badge_icon(None, 40, step=3))},
         })
+    # One badge only: the best step reached
+    best = goal.pop("reached")
+    goal["badge"] = {
+        "step": best, "icon": str(badge_icon(None, 40, step=max(1, best))),
+        "title": [tr("Tous ensemble Neige {y}", "All together Snow {y}", lang, y=year), tr("Tous ensemble II Neige {y}", "All together II Snow {y}", lang, y=year),
+                  tr("Tous ensemble III Neige {y}", "All together III Snow {y}", lang, y=year)][max(0, best - 1)],
+        "text": tr("Objectif commun atteint : seul le palier le plus haut donne son badge", "Shared goal reached: only the highest step gives its badge", lang) if best
+        else tr("Si l’objectif commun est atteint", "If the shared goal is reached", lang),
+    }
     return goal
 
 
-def _ranking_payload(user_id: int | None, page: int = 1, final: bool | None = None) -> dict:
-    return {**game.standings(user_id, RANK_PAGE, page, final), "community": _community(),
-            "producers": game.producers(user_id, RANK_PAGE, page), "per_page": RANK_PAGE}
+def _ranking_payload(user_id: int | None, page: int = 1, final: bool | None = None, group: str = "all") -> dict:
+    return {**game.standings(user_id, RANK_PAGE, page, final, group), "letters": game.letters_out(), "community": _community(),
+            "producers": game.producers(user_id, RANK_PAGE, page, group), "per_page": RANK_PAGE}
 
 
 def _preview() -> bool:
@@ -123,7 +129,8 @@ def christmas():
         growth=game.GROWTH,
         max_level=game.MAX_LEVEL,
         sprite=game.sprite_svg(12),
-        badge_icons={"participant": badge_icon(None, 40), "together": badge_icon(None, 40), "elf": badge_icon(None, 22, cog=True), **{f"top{n}": badge_icon(n, 40) for n in range(1, 6)}},
+        letters_out=game.letters_out(),
+        badge_icons={"participant": badge_icon(None, 40), "nice": elf_face(False), "naughty": elf_face(True), "nice_big": elf_face(False, 36), "naughty_big": elf_face(True, 36), **{f"top{n}": badge_icon(n, 40) for n in range(1, 6)}},
         season=game.KEY.rsplit("-", 1)[-1],
         build=build(),
         preview=preview,
@@ -259,6 +266,20 @@ def christmas_bear():
     return jsonify(_play(view)), (200 if not error else 409)
 
 
+@event_bp.route("/sablier-enneige/pact", methods=["POST"])
+def christmas_pact():
+    """The answer to the letter from Santa: read (closed: the village starts again), sign the pact, or say that they did not cheat."""
+    refused = _guard()
+    if refused:
+        return refused
+    user_id, answer = _member(), (request.get_json(silent=True) or {}).get("answer")
+    error = elves.sign(user_id) if answer == "sign" else None if {"deny": elves.deny, "read": elves.read}.get(answer, lambda _: False)(user_id) else "none"
+    view = game.state(user_id)
+    view["place"], view["players"] = game.rank_of(user_id)
+    view["error"] = error
+    return jsonify(_play(view)), (200 if not error else 409)
+
+
 @event_bp.route("/sablier-enneige/gift", methods=["POST"])
 def christmas_gift():
     refused = _guard()
@@ -283,7 +304,8 @@ def christmas_tree():
 @event_bp.route("/sablier-enneige/ranking", methods=["GET"])
 def christmas_ranking():
     page = min(max(1, request.args.get("page", 1, type=int)), 10_000)
-    return jsonify(_ranking_payload(_member(), page))
+    group = request.args.get("group")
+    return jsonify(_ranking_payload(_member(), page, group=group if group in game.GROUPS else "all"))
 
 
 @event_bp.route("/sablier-enneige/chat", methods=["GET"])

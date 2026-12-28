@@ -102,18 +102,20 @@
         if (m < 60) return T('{m} min', '{m} min', { m: Math.max(1, m) });
         return T('{h} h {m}', '{h}h {m}', { h: fmt.format(Math.floor(m / 60)), m: String(m % 60).padStart(2, '0') });
     };
-    const ELF_TAG = document.getElementById('xmElfTag')?.innerHTML || '';
+    const [ELF_TAG, NICE_TAG, PACT_TAG, OWNER_TAG] = ['xmElfTag', 'xmNiceTag', 'xmPactTag', 'xmOwnerTag'].map(id => document.getElementById(id)?.innerHTML.trim() || '');
+    // All the players, the nice elves only or the naughty ones only (ranked apart)
+    let rankGroup = 'all';
     const rankLine = (p, meId, byRate) => `<li class="xm-rank${p.elf ? ' is-elf' : p.rank <= 5 ? ' is-top' : ''}${meId && p.user_id === meId ? ' is-me' : ''}">
-            <span class="xm-rank-place">${p.elf ? ELF_TAG : p.rank}</span>
+            <span class="xm-rank-place">${p.elf && rankGroup === 'all' ? '–' : p.rank}</span>
             <span class="xm-rank-av"><img src="${HG.esc(p.avatar || '/static/images/base_avatar_big.png')}" alt="" loading="lazy" width="32" height="32" data-fallback="/static/images/base_avatar_big.png"></span>
-            ${p.profile === false ? `<span class="xm-rank-name">${HG.esc(p.name)}</span>` : `<a class="xm-rank-name" href="/profile/${HG.esc(p.user_id)}">${HG.esc(p.name)}</a>`}${p.online ? LIVE_TAG : ''}
+            ${p.profile === false ? `<span class="xm-rank-name">${HG.esc(p.name)}</span>` : `<a class="xm-rank-name" href="/profile/${HG.esc(p.user_id)}">${HG.esc(p.name)}</a>`}${p.elf ? ELF_TAG : NICE_TAG}${p.pact ? PACT_TAG : p.owner ? OWNER_TAG : ''}${p.online ? LIVE_TAG : ''}
             <span class="xm-rank-score">${byRate
         ? `<b class="xm-rank-prod" title="${HG.esc(fmt.format(Math.floor(p.rate)))} /s">+${big(p.rate)}/s</b><small class="xm-rank-total" data-total="${p.total}" data-rate="${p.rate}"></small>`
         : `<span class="xm-rank-total" data-total="${p.total}" data-rate="${p.rate}"></span>${p.rate ? `<small class="xm-rank-rate" data-rate="${p.rate}"></small>` : ''}`}</span></li>`;
     // Overtaken, or overtaking someone: a short message naming the player who really changed side (it was below
     // and is now above, or the other way round), between two refreshes of the ranking
     const rankingData = (() => { try { return JSON.parse(document.getElementById('xmRankingData').textContent); } catch (e) { return null; } })();
-    const ranksOf = data => Object.fromEntries([...(data.top || []), ...(data.around || [])].map(p => [p.user_id, p]));
+    const ranksOf = data => Object.fromEntries([...(data.top || []), ...(data.around || [])].filter(p => !p.elf).map(p => [p.user_id, p]));
     let before = rankingData ? { place: rankingData.place, ranks: ranksOf(rankingData) } : null;
     function overtakes(data) {
         const place = data.place, now = ranksOf(data);
@@ -152,7 +154,7 @@
     let rankPage = 1;
     const pager = document.getElementById('xmRankPager');
     function pagesOf(data) {
-        const count = rankSort === 'rate' && data.producers ? data.producers.count : data.players;
+        const count = rankSort === 'rate' && data.producers ? data.producers.count : data.count;
         return Math.max(1, Math.ceil((count || 0) / (data.per_page || 10)));
     }
     function showPager(data) {
@@ -167,9 +169,27 @@
     let rankFetching = 0;
     function loadRanking() {
         const ask = ++rankFetching;
-        return fetch('/sablier-enneige/ranking?page=' + rankPage, { credentials: 'same-origin' }).then(seeBuild).then(r => r.ok ? r.json() : null)
+        return fetch(`/sablier-enneige/ranking?page=${rankPage}&group=${rankGroup}`, { credentials: 'same-origin' }).then(seeBuild).then(r => r.ok ? r.json() : null)
             .then(data => { if (ask === rankFetching) drawRanking(data); }).catch(() => {});
     }
+    const groupBar = document.getElementById('xmRankGroups');
+    function showGroup(data) {
+        if (!groupBar) return;
+        groupBar.toggleAttribute('data-early', !data.letters);  // no elf beside the names before the letters go out
+        groupBar.hidden = !data.counts.naughty && rankGroup === 'all';
+        groupBar.querySelectorAll('button').forEach(b => {
+            b.setAttribute('aria-pressed', b.dataset.group === rankGroup ? 'true' : 'false');
+            b.querySelector('small').textContent = fmt.format(data.counts[b.dataset.group]);
+        });
+        document.getElementById('xmRankNaughty').hidden = rankGroup !== 'naughty';
+    }
+    groupBar?.addEventListener('click', e => {
+        const b = e.target.closest('button[data-group]');
+        if (!b || b.dataset.group === rankGroup) return;
+        rankGroup = b.dataset.group;
+        rankPage = 1;
+        loadRanking();
+    });
     pager?.addEventListener('click', e => {
         const b = e.target.closest('button[data-page]');
         if (!b || b.disabled || !lastRanking) return;
@@ -182,13 +202,14 @@
         // the list got shorter than the page shown (players left the production ranking): back to its last page
         if (rankPage > pagesOf(data)) { rankPage = pagesOf(data); loadRanking(); return; }
         lastRanking = data;
+        showGroup(data);
         const meId = data.me ? data.me.user_id : null;
         const byRate = rankSort === 'rate' && data.producers;
         const view = byRate ? data.producers : data;
         showSort();
         let html = view.top.map(p => rankLine(p, meId, byRate)).join('');
         const around = view.around || [];
-        if (around.length && around[0].rank > view.top.length + 1) html += '<li class="xm-rank-gap" aria-hidden="true">···</li>';
+        if (around.length && around[0].pos > view.top.length + 1) html += '<li class="xm-rank-gap" aria-hidden="true">···</li>';
         html += around.map(p => rankLine(p, meId, byRate)).join('');
         showPager(data);
         rankingList.innerHTML = html || `<li class="xm-rank-empty">${HG.esc(T('Personne ne produit encore de flocons.', 'Nobody produces snowflakes yet.'))}</li>`;
@@ -202,12 +223,21 @@
             goalBox.dataset.rate = data.community.rate;
             goalBox.dataset.goal = data.community.goal;
             secretSteps(data.community);
+            togetherBadge(data.community.badge);
         }
         rankingList.querySelectorAll('.xm-rank-rate').forEach(el => { el.textContent = '+' + big(parseFloat(el.dataset.rate)) + '/s'; });
         rankingTick();
     }
     // Shared goal: every player's snowflakes together, counted live between two refreshes
     const goalBox = document.getElementById('xmGoal');
+    // Its badge: one only, the best step reached
+    function togetherBadge(badge) {
+        const card = document.getElementById('xmTogether');
+        if (!card || Number(card.dataset.step) === badge.step) return;
+        card.dataset.step = badge.step;
+        card.className = 'xm-badge rarity-' + (badge.step > 1 ? 'mythic' : 'legend');
+        card.innerHTML = `<span class="xm-badge-icon">${badge.icon}</span><span class="xm-badge-text"><strong>${HG.esc(badge.title)}</strong><small>${HG.esc(badge.text)}</small></span>`;
+    }
     // Second and third steps: a surprise, the server sends the texts of each one once the one before is reached
     function secretSteps(goal) {
         const steps = goal.secret || [];
@@ -218,12 +248,6 @@
         goalBox.querySelector('[role=progressbar]').setAttribute('aria-label', title);
         tip.dataset.info = info;
         tip.setAttribute('aria-label', info);
-        document.querySelectorAll('.xm-badge[data-secret]').forEach((card, i) => {
-            if (!steps[i]) return;
-            const badge = steps[i].badge;
-            card.innerHTML = `<span class="xm-badge-icon">${badge.icon}</span><span class="xm-badge-text"><strong>${HG.esc(badge.title)}</strong><small>${HG.esc(badge.text)}</small></span>`;
-            card.hidden = false;
-        });
         if (document.getElementById('xmState')) showToast(text, '', false, 7000);
     }
     function goalTick(seconds) {
@@ -543,6 +567,7 @@
     if (!stateNode || !button) return;
     let game = JSON.parse(stateNode.textContent);
     let pending = 0;        // clicks not sent yet
+    let letterPlan = () => {};  // the letter from Santa (end of the file)
     let predicted = 0;      // snowflakes added here since the last answer of the server
     let lastSync = performance.now();
     const el = id => document.getElementById(id);
@@ -698,7 +723,7 @@
     // shows the snowflakes it makes ("+N" rising from it).
     const PAL = { W: '#f4f8ff', w: '#c9dcf2', K: '#1b1b24', O: '#f97316', R: '#e5483a', r: '#a8322a', G: '#2fae62',
         g: '#1f7a45', Y: '#f5c542', y: '#c99a2e', B: '#7a4a2a', b: '#a8683c', S: '#f2c39b', L: '#6fb6ff', P: '#ff8ad8',
-        C: '#9fe7ff', F: '#ffd27a', D: '#3b2a1a', N: '#26324d', M: '#e8eefc', m: '#b9c6e2', H: '#e5483a', h: '#a8322a' };
+        C: '#9fe7ff', F: '#ffd27a', D: '#3b2a1a', N: '#26324d', M: '#e8eefc', m: '#b9c6e2', H: '#e5483a', h: '#a8322a', U: '#59617a', u: '#8f9ab8' };
     const SPRITES = {
         snowman: ['...KKKKK...', '...KKKKK...', '..RRRRRRR..', '...WWWWW...', '..WWKWKWW..', '..WWWOOWW..', '..WWWWWWW..',
             '.RRRRRRRRr.', '..WWWrWWW..', '.WWWWKWWWW.', 'WWWWWWWWWWW', 'WWWWWKWWWWW', '.WWWWWWWWW.', '..wwwwwww..'],
@@ -1037,7 +1062,7 @@
     }
 
     // Production made visible: every 1.2 s a producer sends its share of the snowflakes up ("+N")
-    const AUTO_MULT = () => ['bells', 'garlands', 'fireplace'].reduce((m, k) => m * ((game.levels[k] || 0) ? VALUE[k].value : 1), 1) * (game.duo_mult || 1);
+    const AUTO_MULT = () => ['bells', 'garlands', 'fireplace'].reduce((m, k) => m * ((game.levels[k] || 0) ? VALUE[k].value : 1), 1) * (game.duo_mult || 1) * (game.pact_x ?? 1);
     // Each producer shows, now and then, the snowflakes it made ("+N" next to it): every elf, every tree…
     const nextPop = new WeakMap();
     let lastBell = 0;
@@ -1159,6 +1184,7 @@
         haloPlan(data);
         ballPlan(data);
         treePlan(data);
+        letterPlan(data);
         drawBear();
         drawDuos();
         if (data.snowball) giantBall(data.snowball);
@@ -1738,6 +1764,7 @@
                 .then(data => {
                     if (data && !data.error) {
                         apply(data);
+                        if (data.coal) { showToast(T('Du charbon ! Le Père Noël ne donne rien aux méchants lutins.', 'Coal! Santa gives nothing to naughty elves.'), '#b9c6e2', true, 5000); return; }
                         bigBurst();
                         [0, 120, 240, 360].forEach((d, i) => setTimeout(() => Sound.ping([1047, 1319, 1568, 2093][i], 0.1), d));
                     } else if (data) {
@@ -1763,7 +1790,12 @@
     giftPlan(game);
     // What a gift holds, told to the member: picture, name, what they get, and what it means
     const PRIZES = [GOLD, SPRITES.mittens, GIFT, RARE_DEER, SPRITES.sky_hourglass];
+    const COAL = ['...UUUU...', '..UuuUUUU.', '.UuuUUUKUU', 'UuUUUUuKUU', 'UUUKUuuUUK', 'UKKUUUUUKK', '.KKKUUUKK.', '..KKKKKK..'];
     function prizeOf(g) {
+        if (g.kind === 'coal') {
+            return { rows: COAL, look: 'ice', name: T('Du charbon', 'Coal'), got: T('Rien du tout', 'Nothing at all'),
+                why: T('Le Père Noël n’offre plus rien aux méchants lutins. Relis sa lettre pour signer le pacte.', 'Santa no longer gives anything to naughty elves. Read his letter again to sign the pact.') };
+        }
         const got = T('Flocons : +{n}', 'Snowflakes: +{n}', { n: big(g.gained) });
         if (g.kind === 'clicks') {
             return { rows: SPRITES.mittens, look: 'red', name: T('Frénésie', 'Frenzy'), got: T('Clics ×{x} pendant {s} s', 'Clicks ×{x} for {s} s', { x: g.value, s: game.bonus_seconds || 60 }),
@@ -2869,7 +2901,8 @@
         });
         autoMult *= game.duo_mult || 1;
         perSecond *= autoMult;
-        return { click: perClick * clickMult + share * (perSecond - unshared * autoMult) + clickRate * rated * autoMult, second: perSecond + late * (game.duo_mult || 1) };
+        const left = game.pact_x ?? 1;  // the pact with Santa
+        return { click: (perClick * clickMult + share * (perSecond - unshared * autoMult) + clickRate * rated * autoMult) * left, second: (perSecond + late * (game.duo_mult || 1)) * left };
     }
     const amount = n => (n >= 10 ? big(n) : fmtRate.format(n));
     function duration(seconds) {
@@ -3515,6 +3548,107 @@
         sync(true);
         setTimeout(endReached, 1500 + Math.random() * 1500);
     };
+
+    // ---- The letter from Santa. Nice elves: congratulations, and a bonus that starts when it opens. Players marked by the admin of the game: it opens by itself when it comes, and until it is closed the village makes nothing. Then
+    // once per visit until it is signed; its button in the header opens it again ----
+    (function letter() {
+        const box = el('xmLetter'), open = el('xmLetterOpen');
+        if (!box || !open || typeof box.showModal !== 'function') return;
+        const part = name => box.querySelector(`[data-letter-${name}]`);
+        const note = part('note'), signIt = part('sign'), denyIt = part('deny');
+        let known, sure = false;
+        part('santa').innerHTML = sprite(SANTA_BIG, 2, 'letter', 0);
+        const fill = () => {
+            const m = game.mark;
+            if (!m) return;
+            box.querySelectorAll('[data-letter]').forEach(n => { n.hidden = !n.dataset.letter.split(' ').includes(m.state); });
+            part('seen').textContent = m.seen ? T('J’ai compté {n} flocons dorés, cadeaux ou achats pris par un script à ta place.', 'I counted {n} golden snowflakes, gifts or purchases made by a script in your place.', { n: fmt.format(m.seen) })
+                : T('Un outil a l’air de jouer à ta place.', 'A tool seems to be playing in your place.');
+            part('take').textContent = T('Je prends {p} % de tes flocons : {n} en ce moment.', 'I take {p}% of your snowflakes: {n} right now.', { p: m.take, n: big(shown().total * m.take / 100) });
+            part('malus').textContent = T('Ta production baisse de {p} % jusqu’à la fin.', 'Your production drops by {p}% until the end.', { p: m.malus });
+            part('signed').textContent = T('Pacte signé : ta production est réduite de {p} % jusqu’à la fin. Bienvenue chez les gentils lutins !', 'Pact signed: your production is cut by {p}% until the end. Welcome among the nice elves!', { p: m.malus });
+            part('frozen').hidden = m.read;
+            if (m.state === 'nice') {
+                const left = Math.max(0, niceEnd - performance.now()) / 1000;
+                part('gift').textContent = T('Ton village produit {p} % de plus pendant {h} h, même page fermée.', 'Your village makes {p}% more for {h} h, even with the page closed.', { p: m.bonus, h: m.hours })
+                    + (!m.read ? '' : ' ' + (left > 0 ? T('Encore {t}.', '{t} left.', { t: duration(left) }) : T('C’est terminé.', 'It is over.')));
+            }
+            denyIt.disabled = m.denied;
+            signIt.textContent = sure ? T('Oui, je signe pour de bon', 'Yes, I sign for good') : T('Signer le pacte', 'Sign the pact');
+        };
+        // Naughty: closed, the village starts again. Nice: opened, the bonus starts
+        const tellRead = () => {
+            if (frozen || !game.mark || game.mark.read) return;
+            queue(() => post('/sablier-enneige/pact', { answer: 'read' })).then(data => { apply(data); loadRanking(); }).catch(() => {});
+        };
+        const say = text => { note.textContent = text; note.hidden = !text; };
+        const show = () => {
+            sure = false;
+            say(game.mark && game.mark.denied && game.mark.state === 'naughty' ? T('Ton message est transmis. Rien ne change en attendant la réponse.', 'Your message was passed on. Nothing changes until the answer.') : '');
+            fill();
+            if (!box.open) box.showModal();
+            box.scrollTop = 0;
+            if (game.mark && game.mark.state === 'nice') tellRead();
+        };
+        // The bonus of the nice elves, in the scene as long as it lasts
+        const chip = el('xmNice');
+        let niceEnd = 0;
+        const drawNice = () => {
+            const left = (niceEnd - performance.now()) / 1000;
+            chip.hidden = left <= 0;
+            if (left > 0) setText(chip.querySelector('span'), T('Gentil lutin : +{p} %', 'Nice elf: +{p}%', { p: game.mark ? game.mark.bonus : 20 }));
+        };
+        setInterval(drawNice, 20000);
+        letterPlan = data => {
+            const state = data.mark ? data.mark.state : null;
+            niceEnd = state === 'nice' && data.mark.left > 0 ? performance.now() + data.mark.left * 1000 : 0;
+            drawNice();
+            open.hidden = !state;
+            if (box.open) { if (state) fill(); else box.close(); }
+            if (state === known) return;
+            const first = known === undefined;
+            known = state;
+            if (state === 'nice') {
+                // Its bonus starts when it opens: only in front of the player, never over another window
+                (function wait() {
+                    if (frozen || !game.mark || game.mark.state !== 'nice' || game.mark.read || box.open) return;
+                    if (document.hidden || document.querySelector('dialog[open]')) { setTimeout(wait, 1000); return; }
+                    show();
+                })();
+            } else if (state && state !== 'signed') {
+                const key = 'hgXmasLetter' + state;
+                let read = false;
+                try { read = first && data.mark.read && sessionStorage.getItem(key) === '1'; sessionStorage.setItem(key, '1'); } catch (e) { /* private mode */ }
+                if (!read) show();
+            }
+        };
+        const answer = (button, value, done) => {
+            button.disabled = true;
+            queue(() => (pending ? sendClicks().then(({ data }) => apply(data)) : Promise.resolve()).then(() => post('/sablier-enneige/pact', { answer: value })))
+                .then(data => {
+                    apply(data);
+                    if (data.error) say(T('Ça n’a pas marché. Recharge la page et réessaie.', 'It did not work. Reload the page and try again.'));
+                    else done();
+                })
+                .catch(() => say(T('Ça n’a pas marché. Recharge la page et réessaie.', 'It did not work. Reload the page and try again.')))
+                .finally(() => { button.disabled = value === 'deny' && !!(game.mark && game.mark.denied); });
+        };
+        signIt.addEventListener('click', () => {
+            if (!sure) {  // asked twice: it cannot be undone
+                sure = true;
+                fill();
+                say(T('Sûr ? Un pacte signé ne s’annule pas.', 'Sure? A signed pact cannot be undone.'));
+                return;
+            }
+            answer(signIt, 'sign', () => { sure = false; say(''); fill(); loadRanking(); Sound.hoho(); });
+        });
+        denyIt.addEventListener('click', () => answer(denyIt, 'deny', show));
+        part('close').addEventListener('click', () => box.close());
+        box.addEventListener('close', tellRead);
+        box.addEventListener('click', e => { if (e.target === box) box.close(); });
+        open.addEventListener('click', show);
+        if (!frozen) letterPlan(game);
+    })();
 
     // ---- What is new: the newest update opens once, for the members who already played (a new player has nothing to
     // catch up); the button of the header opens it again. One update at a time, from the oldest (page 1) to the newest (last page) ----

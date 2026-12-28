@@ -8311,10 +8311,6 @@
   "Objectif commun atteint ! Une deuxième étape se dévoile…",
   "Shared goal reached! A second step is revealed…"
  ],
- "p2421": [
-  "Si l’étape 2 est atteinte : remplace le précédent",
-  "If step 2 is reached: replaces the previous one"
- ],
  "p2432": [
   "Monte tes améliorations très haut : un indice apparaît ici.",
   "Take your upgrades very high: a hint shows up here."
@@ -9347,10 +9343,6 @@
   "Étape 2 atteinte ! Une troisième étape se dévoile…",
   "Step 2 reached! A third step is revealed…"
  ],
- "p2749": [
-  "Si l’étape 3 est atteinte : remplace le précédent",
-  "If step 3 is reached: replaces the previous one"
- ],
  "p2750": [
   "Sapin du 25 décembre",
   "Tree of 25 December"
@@ -10344,12 +10336,8 @@
   "The snowy hourglass: let a machine catch the gifts in their place ({flakes} snowflakes)."
  ],
  "p3020": [
-  "Mauvais lutins et badges",
+  "Méchants lutins et badges",
   "Naughty elves and badges"
- ],
- "p3021": [
-  "Marque un joueur depuis sa fiche. Rien ne change pour lui avant la fin de l’événement ; ensuite il sort du classement et reçoit le badge « Lutin mécanique ».",
-  "Mark a player from their figures. Nothing changes for them before the end of the event; then they leave the ranking and get the “Mechanical elf” badge."
  ],
  "p3022": [
   "Distribuer les badges",
@@ -10364,7 +10352,7 @@
   "Mechanical elf"
  ],
  "p3025": [
-  "Les mauvais lutins",
+  "Les méchants lutins",
   "The naughty elves"
  ],
  "p3026": [
@@ -10376,23 +10364,19 @@
   "A ranking for fun: the real winners caught everything by hand."
  ],
  "p3029": [
-  "des mauvais lutins",
+  "des méchants lutins",
   "of the naughty elves"
  ],
  "p3030": [
   "Tes badges arrivent bientôt sur ton profil.",
   "Your badges are coming soon to your profile."
  ],
- "p3031": [
-  "Lutin",
-  "Elf"
- ],
  "p3032": [
   "Retirer la marque",
   "Remove the mark"
  ],
  "p3033": [
-  "Marquer mauvais lutin",
+  "Marquer méchant lutin",
   "Mark as naughty elf"
  ],
  "p3034": [
@@ -10514,5 +10498,429 @@
  "p3063": [
   "assez de mesures, rien de suspect",
   "enough figures, nothing suspicious"
+ ],
+ "p3064": [
+  "Lutin repenti {y}",
+  "Reformed elf {y}"
+ ],
+ "p3065": [
+  "Le sablier enneigé : a signé un pacte avec le Père Noël pour revenir chez les gentils lutins ({flakes} flocons).",
+  "The snowy hourglass: signed a pact with Santa to come back among the nice elves ({flakes} snowflakes)."
+ ],
+ "p3067": [
+  "Lettre du Père Noël",
+  "Letter from Santa"
+ ],
+ "p3068": [
+  "Je t’ai vu…",
+  "I saw you…"
+ ],
+ "p3069": [
+  "L’autoclic est autorisé. Mais ramasser les flocons dorés et les cadeaux, ou acheter, avec un script ne l’est pas.",
+  "Auto-clickers are allowed. But catching the golden snowflakes and the gifts, or buying, with a script is not."
+ ],
+ "p3071": [
+  "Signe un pacte avec moi",
+  "Sign a pact with me"
+ ],
+ "p3074": [
+  "Tu as recommencé après avoir signé : le pacte est rompu, et il n’y en aura pas d’autre.",
+  "You started again after signing: the pact is broken, and there will not be another one."
+ ],
+ "p3075": [
+  "Signer le pacte",
+  "Sign the pact"
+ ],
+ "p3076": [
+  "Je n’ai pas triché",
+  "I did not cheat"
+ ],
+ "p3077": [
+  "A signé un pacte avec le Père Noël : dans le classement, mais pas sur le podium",
+  "Signed a pact with Santa: in the ranking, but not on the podium"
+ ],
+ "p3078": [
+  "repenti",
+  "reformed"
+ ],
+ "p3079": [
+  "A créé le jeu : dans le classement, mais pas sur le podium",
+  "Made the game: in the ranking, but not on the podium"
+ ],
+ "p3080": [
+  "création du jeu",
+  "made the game"
+ ],
+ "p3081": [
+  "Petit lutin farceur",
+  "Little prankster elf"
+ ],
+ "p3082": [
+  "Lutin tricheur",
+  "Cheating elf"
+ ],
+ "p3084": [
+  "Méchant lutin",
+  "Naughty elf"
+ ],
+ "p3085": [
+  "Pacte signé",
+  "Pact signed"
+ ],
+ "p3086": [
+  "Pacte rompu",
+  "Pact broken"
+ ],
+ "p3087": [
+  "conseillé",
+  "suggested"
+ ],
+ "p3090": [
+  "N’a pas encore signé.",
+  "Has not signed yet."
+ ],
+ "p3091": [
+  "{n} prises ou achats par script depuis la signature.",
+  "{n} catches or purchases by a script since they signed."
+ ],
+ "p3092": [
+  "Aucun script depuis.",
+  "No script since then."
+ ],
+ "p3093": [
+  "Dit ne pas avoir triché ({d}).",
+  "Says they did not cheat ({d})."
+ ],
+ "p3094": [
+  "conteste",
+  "denies it"
+ ],
+ "p3095": [
+  "a recommencé ?",
+  "started again?"
+ ],
+ "p3096": [
+  "Retirer la marque de {name} ? Tout ce que le Père Noël a pris lui est rendu.",
+  "Remove the mark of {name}? They get back everything Santa took."
+ ],
+ "p3097": [
+  "Retirer la marque de {name} ?",
+  "Remove the mark of {name}?"
+ ],
+ "p3098": [
+  "Rompre le pacte de {name} ? Plus de deuxième chance.",
+  "Break the pact of {name}? No second chance."
+ ],
+ "p3100": [
+  "Du charbon ! Le Père Noël ne donne rien aux méchants lutins.",
+  "Coal! Santa gives nothing to naughty elves."
+ ],
+ "p3101": [
+  "Du charbon",
+  "Coal"
+ ],
+ "p3102": [
+  "Rien du tout",
+  "Nothing at all"
+ ],
+ "p3103": [
+  "Le Père Noël n’offre plus rien aux méchants lutins. Relis sa lettre pour signer le pacte.",
+  "Santa no longer gives anything to naughty elves. Read his letter again to sign the pact."
+ ],
+ "p3104": [
+  "J’ai compté {n} flocons dorés, cadeaux ou achats pris par un script à ta place.",
+  "I counted {n} golden snowflakes, gifts or purchases made by a script in your place."
+ ],
+ "p3105": [
+  "Un outil a l’air de jouer à ta place.",
+  "A tool seems to be playing in your place."
+ ],
+ "p3106": [
+  "Je prends {p} % de tes flocons : {n} en ce moment.",
+  "I take {p}% of your snowflakes: {n} right now."
+ ],
+ "p3107": [
+  "Ta production baisse de {p} % jusqu’à la fin.",
+  "Your production drops by {p}% until the end."
+ ],
+ "p3108": [
+  "Pacte signé : ta production est réduite de {p} % jusqu’à la fin. Bienvenue chez les gentils lutins !",
+  "Pact signed: your production is cut by {p}% until the end. Welcome among the nice elves!"
+ ],
+ "p3109": [
+  "Oui, je signe pour de bon",
+  "Yes, I sign for good"
+ ],
+ "p3110": [
+  "Ton message est transmis. Rien ne change en attendant la réponse.",
+  "Your message was passed on. Nothing changes until the answer."
+ ],
+ "p3111": [
+  "Ça n’a pas marché. Recharge la page et réessaie.",
+  "It did not work. Reload the page and try again."
+ ],
+ "p3112": [
+  "Sûr ? Un pacte signé ne s’annule pas.",
+  "Sure? A signed pact cannot be undone."
+ ],
+ "p3114": [
+  "Objectif commun atteint : seul le palier le plus haut donne son badge",
+  "Shared goal reached: only the highest step gives its badge"
+ ],
+ "p3115": [
+  "Marque un joueur depuis sa fiche : il passe tout de suite dans le classement des méchants lutins, ne gagne plus que du charbon, et son village est figé jusqu’à ce qu’il ait lu la lettre du Père Noël. S’il signe le pacte, il revient, sans podium.",
+  "Mark a player from their figures: they move to the naughty ranking at once, only get coal, and their village stands still until they read the letter from Santa. If they sign the pact they come back, off the podium."
+ ],
+ "p3116": [
+  "Effet de la lettre",
+  "What the letter changed"
+ ],
+ "p3117": [
+  "Avant la lettre → depuis qu’elle est lue. Le détail est dans la fiche du joueur.",
+  "Before the letter → since it was read. The details are in the figures of the player."
+ ],
+ "p3118": [
+  "Avant et après la lettre",
+  "Before and after the letter"
+ ],
+ "p3119": [
+  "Le Père Noël",
+  "Santa Claus"
+ ],
+ "p3120": [
+  "1, rue des Rennes, Pôle Nord",
+  "1 Reindeer Street, North Pole"
+ ],
+ "p3121": [
+  "Cher petit lutin,",
+  "Dear little elf,"
+ ],
+ "p3122": [
+  "Tu passes donc dans un classement à part, celui des méchants lutins : pas de place parmi les gentils lutins, pas de podium, et tes flocons dorés et tes cadeaux ne donnent plus que du charbon.",
+  "So you move to a separate ranking, the one of the naughty elves: no place among the nice elves, no podium, and your golden snowflakes and gifts only give coal now."
+ ],
+ "p3123": [
+  "Ton village est figé : il repartira quand tu refermeras cette lettre.",
+  "Your village stands still: it will start again when you close this letter."
+ ],
+ "p3124": [
+  "Tu reviens dans le classement des gentils lutins (mais pas sur le podium) et tes bonus remarchent.",
+  "You are back in the ranking of the nice elves (but not on the podium) and your bonuses work again."
+ ],
+ "p3125": [
+  "Sans ta signature, tu restes dans le classement des méchants lutins jusqu’à la fin. Tu peux signer quand tu veux, mais plus tu attends, plus je prends. Si tu recommences ensuite, il n’y aura pas de deuxième pacte.",
+  "Without your signature, you stay in the ranking of the naughty elves until the end. You can sign whenever you want, but the longer you wait, the more I take. If you start again afterwards, there will be no second pact."
+ ],
+ "p3126": [
+  "Signé",
+  "Signed"
+ ],
+ "p3127": [
+  "Filtrer le classement",
+  "Filter the ranking"
+ ],
+ "p3128": [
+  "Gentils lutins",
+  "Nice elves"
+ ],
+ "p3129": [
+  "Méchants lutins",
+  "Naughty elves"
+ ],
+ "p3130": [
+  "Un script a joué à leur place : ils sont classés à part, sans podium, tant qu’ils n’ont pas signé le pacte du Père Noël.",
+  "A script played in their place: they are ranked apart, off the podium, until they sign the pact with Santa."
+ ],
+ "p3131": [
+  "Méchant lutin : un script a joué à sa place",
+  "Naughty elf: a script played in their place"
+ ],
+ "p3132": [
+  "Gentil lutin",
+  "Nice elf"
+ ],
+ "p3133": [
+  "Avant la lettre",
+  "Before the letter"
+ ],
+ "p3134": [
+  "Depuis la lettre",
+  "Since the letter"
+ ],
+ "p3135": [
+  "Dont depuis le pacte",
+  "Of which since the pact"
+ ],
+ "p3136": [
+  "Part faite par un script",
+  "Share made by a script"
+ ],
+ "p3137": [
+  "Prises par un script",
+  "Catches by a script"
+ ],
+ "p3138": [
+  "Achats par un script",
+  "Purchases by a script"
+ ],
+ "p3139": [
+  "Flocons dorés et cadeaux pris",
+  "Golden snowflakes and gifts caught"
+ ],
+ "p3140": [
+  "Prises par heure de jeu",
+  "Catches per hour played"
+ ],
+ "p3141": [
+  "Achats par heure de jeu",
+  "Purchases per hour played"
+ ],
+ "p3142": [
+  "Production, à la fin",
+  "Production, at the end"
+ ],
+ "p3143": [
+  "Total, à la fin",
+  "Total, at the end"
+ ],
+ "p3144": [
+  "Place, à la fin",
+  "Place, at the end"
+ ],
+ "p3145": [
+  "à part",
+  "apart"
+ ],
+ "p3146": [
+  "Lettre",
+  "Letter"
+ ],
+ "p3147": [
+  "Par un script",
+  "By a script"
+ ],
+ "p3148": [
+  "Pas encore lue, village figé",
+  "Not read yet, village still"
+ ],
+ "p3149": [
+  "Lettre lue {d}.",
+  "Letter read {d}."
+ ],
+ "p3150": [
+  "Lettre pas encore lue : village figé.",
+  "Letter not read yet: the village stands still."
+ ],
+ "p3152": [
+  "Signé {d}, flocons pris : {n}.",
+  "Signed {d}: {n} snowflakes taken."
+ ],
+ "p3153": [
+  "Marquer {name} : « {level} » ? Tout le monde le verra : direction le classement des méchants lutins, et le village s’arrête jusqu’à ce que la lettre soit lue.",
+  "Mark {name}: “{level}”? Everybody will see it: they join the naughty elves, and their village stops until the letter is read."
+ ],
+ "p3154": [
+  "Mode anti-méchants lutins",
+  "Anti-naughty-elf mode"
+ ],
+ "p3159": [
+  "Félicitations ! J’ai bien regardé ton village : du beau travail, et aucune triche. Tu es un gentil lutin.",
+  "Congratulations! I had a good look at your village: fine work, and no cheating. You are a nice elf."
+ ],
+ "p3160": [
+  "Mon cadeau pour toi",
+  "My gift for you"
+ ],
+ "p3161": [
+  "Continue comme ça. Et chut… tous les lutins n’ont pas reçu la même lettre.",
+  "Keep it up. And hush… not every elf got the same letter."
+ ],
+ "p3162": [
+  "Une lettre pour chaque lutin…",
+  "A letter for every elf…"
+ ],
+ "p3163": [
+  "Le Père Noël a écrit à tout le village. As-tu ouvert la tienne ?",
+  "Santa has written to the whole village. Have you opened yours?"
+ ],
+ "p3164": [
+  "…mais pas la même pour tous",
+  "…but not the same for all"
+ ],
+ "p3165": [
+  "Certains n’ont pas été gentils, et il le sait. Il voit tout…",
+  "Some have not been nice, and he knows it. He sees everything…"
+ ],
+ "p3166": [
+  "Ton village produit {p} % de plus pendant {h} h, même page fermée.",
+  "Your village makes {p}% more for {h} h, even with the page closed."
+ ],
+ "p3167": [
+  "Encore {t}.",
+  "{t} left."
+ ],
+ "p3168": [
+  "C’est terminé.",
+  "It is over."
+ ],
+ "p3170": [
+  "Gentil lutin : +{p} %",
+  "Nice elf: +{p}%"
+ ],
+ "p3171": [
+  "Lettre pas encore envoyée",
+  "Letter not sent yet"
+ ],
+ "p3172": [
+  "niveau choisi tout seul d’après les scripts, si tu n’en prends pas un.",
+  "the level is worked out from the scripts, unless you pick one."
+ ],
+ "p3173": [
+  "Lettre envoyée le {d} : rien ne change avant.",
+  "Letter sent {d}: nothing changes before."
+ ],
+ "p3174": [
+  "Marquer {name} : « {level} » ? Rien ne change avant l’envoi des lettres, le {d}.",
+  "Mark {name}: “{level}”? Nothing changes before the letters go out, {d}."
+ ],
+ "p3175": [
+  "Suivi des pactes : ont-ils recommencé ?",
+  "Pacts: did they start again?"
+ ],
+ "p3176": [
+  "Seulement ce qu’ils ont fait depuis la signature. « A retriché » : la page a vu un script ramasser ou acheter au moins 3 fois. Clique sur un joueur pour le détail et le bouton « Pacte rompu ».",
+  "Only what they did since they signed. “Cheated again”: the page saw a script catch or buy at least 3 times. Click a player for the details and the “Pact broken” button."
+ ],
+ "p3177": [
+  "A retriché",
+  "Cheated again"
+ ],
+ "p3178": [
+  "Avis depuis le pacte",
+  "Verdict since the pact"
+ ],
+ "p3179": [
+  "Temps de jeu depuis",
+  "Played since"
+ ],
+ "p3180": [
+  "Dernier script",
+  "Last script"
+ ],
+ "p3181": [
+  "aucun",
+  "none"
+ ],
+ "p3182": [
+  "Depuis le pacte",
+  "Since the pact"
+ ],
+ "p3183": [
+  "Scripts vus du {a} au {b}.",
+  "Scripts seen from {a} to {b}."
+ ],
+ "p3184": [
+  "Aucun script vu.",
+  "No script seen."
  ]
 }

@@ -37,6 +37,7 @@
             <button type="button" class="xm-sound is-on" id="xmSfx" aria-pressed="true" data-on="{{ tr('Sons : activés', 'Sounds: on') }}" data-off="{{ tr('Sons : coupés', 'Sounds: off') }}">{{ pixel_icon('bell', 14) }}<span>{{ tr('Sons : activés', 'Sounds: on') }}</span></button>
             <button type="button" class="xm-sound" id="xmLite" aria-pressed="false" title="{{ tr('Pour les petits PC et téléphones : le jeu reste le même, avec beaucoup moins d’effets et d’animations', 'For slow computers and phones: the same game, with far fewer effects and animations') }}" data-on="{{ tr('Mode patate : activé', 'Potato mode: on') }}" data-off="{{ tr('Mode patate : coupé', 'Potato mode: off') }}">{{ pixel_icon('potato', 14) }}<span>{{ tr('Mode patate : coupé', 'Potato mode: off') }}</span></button>
             <button type="button" class="xm-sound" id="xmNewsOpen" title="{{ tr('Revoir les dernières mises à jour du jeu', 'See the latest updates of the game again') }}">{{ pixel_icon('megaphone', 14) }}<span>{{ tr('Nouveautés', 'News') }}</span></button>
+            {% if status == 'open' %}<button type="button" class="xm-sound xm-letter-open" id="xmLetterOpen" hidden>{{ pixel_icon('pen', 14) }}<span>{{ tr('Lettre du Père Noël', 'Letter from Santa') }}</span></button>{% endif %}
         </div>
         {% endif %}
         {% if status == 'open' %}<p class="xm-timer">{{ tr('Fin dans', 'Ends in') }} <strong data-countdown="end">…</strong></p>{% endif %}
@@ -102,6 +103,7 @@
                     <span>{{ pixel_icon('mitten', 12) }}<b id="xmPerClick">1</b> {{ tr('par clic', 'per click') }}</span>
                     <span>{{ pixel_icon('clock', 12) }}<b id="xmPerSecond">0</b> {{ tr('par seconde', 'per second') }}</span>
                     <i class="xm-stars" id="xmStars" hidden>{{ pixel_icon('star', 12) }}{{ tr('Heure des étoiles : +20 %', 'Star time: +20%') }}</i>
+                    <i class="xm-stars is-nice" id="xmNice" hidden>{{ badge_icons.nice }}<span></span></i>
                 </div>
                 <div class="xm-boost" id="xmBoost" hidden>{{ pixel_icon('snowflake', 12) }}<b></b></div>
                 <div class="xm-me">
@@ -162,7 +164,68 @@
     {# What is new in the game: one section per big update since 3.65, the newest first. The newest opens by itself once
        (data-news), for the members who already played; the "Nouveautés" button opens it again; the left arrow leads to the older ones. For a big update only:
        add a section on top and change data-news; never tell the secrets (hidden upgrades, duos, gifts) #}
-    <dialog class="xm-news" id="xmNews" data-news="3.68">
+    {% if status == 'open' %}
+    {# The letter from Santa to the players the admin marked (app/events/elves.py): filled and opened by event_christmas.js #}
+    <dialog class="xm-letter" id="xmLetter" aria-labelledby="xmLetterTitle" data-cut-skip>
+        <article class="xm-letter-paper">
+            <header class="xm-letter-top">
+                <p><b>{{ tr('Le Père Noël', 'Santa Claus') }}</b>{{ tr('1, rue des Rennes, Pôle Nord', '1 Reindeer Street, North Pole') }}</p>
+                <span class="xm-letter-stamp" aria-hidden="true"><i data-letter-santa></i></span>
+                <svg class="xm-letter-postmark" viewBox="0 0 120 50" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="25" cy="25" r="22"/><circle cx="25" cy="25" r="15"/><path d="M48 14q9-7 18 0t18 0 18 0 18 0M50 25q9-7 18 0t18 0 18 0 18 0M48 36q9-7 18 0t18 0 18 0 18 0"/></g><text x="25" y="29" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">{{ season }}</text></svg>
+            </header>
+            <h2 class="xm-letter-title" id="xmLetterTitle">{{ tr('Cher petit lutin,', 'Dear little elf,') }}</h2>
+            <div data-letter="naughty broken">
+                <p>{{ tr('Je t’ai vu…', 'I saw you…') }} <span data-letter-seen></span></p>
+                <p>{{ tr('L’autoclic est autorisé. Mais ramasser les flocons dorés et les cadeaux, ou acheter, avec un script ne l’est pas.', 'Auto-clickers are allowed. But catching the golden snowflakes and the gifts, or buying, with a script is not.') }}</p>
+                <p>{{ tr('Tu passes donc dans un classement à part, celui des méchants lutins : pas de place parmi les gentils lutins, pas de podium, et tes flocons dorés et tes cadeaux ne donnent plus que du charbon.', 'So you move to a separate ranking, the one of the naughty elves: no place among the nice elves, no podium, and your golden snowflakes and gifts only give coal now.') }}</p>
+                <p class="xm-letter-frozen" data-letter-frozen>{{ tr('Ton village est figé : il repartira quand tu refermeras cette lettre.', 'Your village stands still: it will start again when you close this letter.') }}</p>
+            </div>
+            <div data-letter="nice">
+                <p>{{ tr('Félicitations ! J’ai bien regardé ton village : du beau travail, et aucune triche. Tu es un gentil lutin.', 'Congratulations! I had a good look at your village: fine work, and no cheating. You are a nice elf.') }}</p>
+            </div>
+            <section class="xm-letter-pact is-gift" data-letter="nice">
+                <h3>{{ tr('Mon cadeau pour toi', 'My gift for you') }}</h3>
+                <ul>
+                    <li><i>+</i><span data-letter-gift></span></li>
+                </ul>
+            </section>
+            <p data-letter="nice">{{ tr('Continue comme ça. Et chut… tous les lutins n’ont pas reçu la même lettre.', 'Keep it up. And hush… not every elf got the same letter.') }}</p>
+            <section class="xm-letter-pact" data-letter="naughty">
+                <h3>{{ tr('Signe un pacte avec moi', 'Sign a pact with me') }}</h3>
+                <ul>
+                    <li class="is-loss"><i>−</i><span data-letter-take></span></li>
+                    <li class="is-loss"><i>−</i><span data-letter-malus></span></li>
+                    <li><i>+</i><span>{{ tr('Tu reviens dans le classement des gentils lutins (mais pas sur le podium) et tes bonus remarchent.', 'You are back in the ranking of the nice elves (but not on the podium) and your bonuses work again.') }}</span></li>
+                </ul>
+            </section>
+            <p data-letter="naughty">{{ tr('Sans ta signature, tu restes dans le classement des méchants lutins jusqu’à la fin. Tu peux signer quand tu veux, mais plus tu attends, plus je prends. Si tu recommences ensuite, il n’y aura pas de deuxième pacte.', 'Without your signature, you stay in the ranking of the naughty elves until the end. You can sign whenever you want, but the longer you wait, the more I take. If you start again afterwards, there will be no second pact.') }}</p>
+            <p data-letter="broken"><b>{{ tr('Tu as recommencé après avoir signé : le pacte est rompu, et il n’y en aura pas d’autre.', 'You started again after signing: the pact is broken, and there will not be another one.') }}</b></p>
+            <p data-letter="signed" data-letter-signed></p>
+            <footer class="xm-letter-end">
+                <span class="xm-letter-name">{{ tr('Le Père Noël', 'Santa Claus') }}</span>
+                <span class="xm-letter-done" data-letter="signed">{{ tr('Signé', 'Signed') }}</span>
+                <span class="xm-letter-seal" aria-hidden="true">{{ pixel_icon('snowflake', 26) }}</span>
+            </footer>
+            <p class="xm-letter-note" data-letter-note role="status" hidden></p>
+            <div class="xm-letter-buttons">
+                <button type="button" class="xm-letter-sign" data-letter="naughty" data-letter-sign>{{ tr('Signer le pacte', 'Sign the pact') }}</button>
+                <button type="button" class="xm-letter-alt" data-letter="naughty" data-letter-deny>{{ tr('Je n’ai pas triché', 'I did not cheat') }}</button>
+                <button type="button" class="xm-letter-alt" data-letter-close>{{ tr('Fermer', 'Close') }}</button>
+            </div>
+        </article>
+    </dialog>
+    {% endif %}
+    <dialog class="xm-news" id="xmNews" data-news="{{ '3.80' if letters_out else '3.68' }}">
+        {% if letters_out %}
+        <section>
+        <span class="xm-tag">{{ pixel_icon('snowflake', 12) }}{{ tr('Mise à jour', 'Update') }}</span><time datetime="2026-12-29"></time>
+        <h2 class="xm-news-title">{{ tr('Mode anti-méchants lutins', 'Anti-naughty-elf mode') }}</h2>
+        <ul>
+            <li><i>{{ badge_icons.nice_big }}</i><span><b>{{ tr('Une lettre pour chaque lutin…', 'A letter for every elf…') }}</b>{{ tr('Le Père Noël a écrit à tout le village. As-tu ouvert la tienne ?', 'Santa has written to the whole village. Have you opened yours?') }}</span></li>
+            <li><i>{{ badge_icons.naughty_big }}</i><span><b>{{ tr('…mais pas la même pour tous', '…but not the same for all') }}</b>{{ tr('Certains n’ont pas été gentils, et il le sait. Il voit tout…', 'Some have not been nice, and he knows it. He sees everything…') }}</span></li>
+        </ul>
+        </section>
+        {% endif %}
         <section>
         <span class="xm-tag">{{ pixel_icon('snowflake', 12) }}{{ tr('Mise à jour', 'Update') }}</span><time datetime="2026-12-23"></time>
         <h2 class="xm-news-title">{{ tr('Encore plus loin !', 'Even further!') }}</h2>
@@ -213,6 +276,12 @@
                 <div class="xm-goal-head"><span>{{ pixel_icon('snowflake', 12) }} <em data-goal-title>{{ goal.secret[-1].title if goal.secret else tr('Objectif commun', 'Shared goal') }}</em>{{ info(goal.secret[-1].info if goal.secret else tr('Si tous les joueurs ensemble récoltent ce total avant la fin, chacun reçoit le badge « Tous ensemble Neige {y} ».', 'If all the players together collect this total before the end, everyone gets the « All together Snow {y} » badge.', y=season)) }}</span><b data-goal-text>…</b></div>
                 <div class="xm-goal-bar" role="progressbar" aria-label="{{ tr('Objectif commun', 'Shared goal') }}" aria-valuemin="0" aria-valuemax="100"><i data-goal-fill></i></div>
             </div>
+            <div class="xm-rank-groups" id="xmRankGroups"{% if not letters_out %} data-early{% endif %} role="group" aria-label="{{ tr('Filtrer le classement', 'Filter the ranking') }}"{% if not ranking.counts.naughty %} hidden{% endif %}>
+                <button type="button" data-group="all" aria-pressed="true">{{ tr('Tous', 'All') }} <small>{{ ranking.counts.all }}</small></button>
+                <button type="button" data-group="nice" aria-pressed="false">{{ badge_icons.nice }}{{ tr('Gentils lutins', 'Nice elves') }} <small>{{ ranking.counts.nice }}</small></button>
+                <button type="button" data-group="naughty" aria-pressed="false">{{ badge_icons.naughty }}{{ tr('Méchants lutins', 'Naughty elves') }} <small>{{ ranking.counts.naughty }}</small></button>
+            </div>
+            <p class="xm-rank-naughty" id="xmRankNaughty" hidden>{{ tr('Un script a joué à leur place : ils sont classés à part, sans podium, tant qu’ils n’ont pas signé le pacte du Père Noël.', 'A script played in their place: they are ranked apart, off the podium, until they sign the pact with Santa.') }}</p>
             <div class="xm-rank-head"><span>{{ tr('Joueur', 'Player') }}</span>
                 {% if status == 'open' %}
                 <span class="xm-rank-col">
@@ -225,14 +294,18 @@
                 {% else %}<span>{{ tr('Total récolté', 'Total collected') }}</span>{% endif %}
             </div>
             {% macro live_tag() %}<span class="xm-rank-live" title="{{ tr('En ligne sur le jeu', 'Playing right now') }}">{{ pixel_icon('snowflake', 10) }}<span>{{ tr('en jeu', 'playing') }}</span></span>{% endmacro %}
-            {% macro elf_tag() %}<span title="{{ tr('Lutin mécanique', 'Mechanical elf') }}">{{ badge_icons.elf }}</span>{% endmacro %}
-            <template id="xmElfTag">{{ elf_tag() }}</template>
+            {% macro elf_tag(naughty) %}<span class="xm-rank-elf" role="img" {% if naughty %}title="{{ tr('Méchant lutin : un script a joué à sa place', 'Naughty elf: a script played in their place') }}" aria-label="{{ tr('Méchant lutin : un script a joué à sa place', 'Naughty elf: a script played in their place') }}">{{ badge_icons.naughty }}{% else %}title="{{ tr('Gentil lutin', 'Nice elf') }}" aria-label="{{ tr('Gentil lutin', 'Nice elf') }}">{{ badge_icons.nice }}{% endif %}</span>{% endmacro %}
+            {% macro note_tag(p) %}{% if p.pact %}<span class="xm-rank-note" title="{{ tr('A signé un pacte avec le Père Noël : dans le classement, mais pas sur le podium', 'Signed a pact with Santa: in the ranking, but not on the podium') }}">{{ tr('repenti', 'reformed') }}</span>{% elif p.owner %}<span class="xm-rank-note is-owner" title="{{ tr('A créé le jeu : dans le classement, mais pas sur le podium', 'Made the game: in the ranking, but not on the podium') }}">{{ tr('création du jeu', 'made the game') }}</span>{% endif %}{% endmacro %}
+            <template id="xmPactTag">{{ note_tag({'pact': True}) }}</template>
+            <template id="xmOwnerTag">{{ note_tag({'owner': True}) }}</template>
+            <template id="xmElfTag">{{ elf_tag(true) }}</template>
+            <template id="xmNiceTag">{{ elf_tag(false) }}</template>
             <template id="xmLiveTag">{{ live_tag() }}</template>
             {% macro rank_line(p, me_id) %}
                 <li class="xm-rank{% if p.elf %} is-elf{% elif p.rank <= 5 %} is-top{% endif %}{% if me_id and p.user_id == me_id %} is-me{% endif %}">
-                    <span class="xm-rank-place">{% if p.elf %}{{ elf_tag() }}{% else %}{{ p.rank }}{% endif %}</span>
+                    <span class="xm-rank-place">{% if p.elf %}–{% else %}{{ p.rank }}{% endif %}</span>
                     <span class="xm-rank-av"><img src="{{ p.avatar or url_for('static', filename='images/base_avatar_big.png') }}" alt="" loading="lazy" width="32" height="32" data-fallback="{{ url_for('static', filename='images/base_avatar_big.png') }}"></span>
-                    {% if p.profile %}<a class="xm-rank-name" href="{{ url_for('user_profile.profile', username=p.user_id) }}">{{ p.name }}</a>{% else %}<span class="xm-rank-name">{{ p.name }}</span>{% endif %}{% if p.online %}{{ live_tag() }}{% endif %}
+                    {% if p.profile %}<a class="xm-rank-name" href="{{ url_for('user_profile.profile', username=p.user_id) }}">{{ p.name }}</a>{% else %}<span class="xm-rank-name">{{ p.name }}</span>{% endif %}{{ elf_tag(p.elf) }}{{ note_tag(p) }}{% if p.online %}{{ live_tag() }}{% endif %}
                     <span class="xm-rank-score"><span class="xm-rank-total" data-total="{{ p.total }}" data-rate="{{ p.rate }}">{{ p.total | round | int | num }}</span>{% if p.rate %}<small class="xm-rank-rate" data-rate="{{ p.rate }}"></small>{% endif %}</span>
                 </li>
             {% endmacro %}
@@ -243,7 +316,7 @@
                 {% else %}
                 <li class="xm-rank-empty">{{ tr('Personne n’a encore joué.', 'Nobody has played yet.') }}</li>
                 {% endfor %}
-                {% if ranking.around %}{% if ranking.around[0].rank > ranking.top | length + 1 %}<li class="xm-rank-gap" aria-hidden="true">···</li>{% endif %}{% for p in ranking.around %}{{ rank_line(p, me_id) }}{% endfor %}{% endif %}
+                {% if ranking.around %}{% if ranking.around[0].pos > ranking.top | length + 1 %}<li class="xm-rank-gap" aria-hidden="true">···</li>{% endif %}{% for p in ranking.around %}{{ rank_line(p, me_id) }}{% endfor %}{% endif %}
             </ol>
             {% set pages = ((ranking.players + ranking.per_page - 1) // ranking.per_page) if ranking.players else 1 %}
             <nav class="xm-rank-pager" id="xmRankPager" aria-label="{{ tr('Pages du classement', 'Ranking pages') }}"{% if pages <= 1 %} hidden{% endif %}>
@@ -257,13 +330,10 @@
             <h2 class="xm-h2">{{ tr('Badges exclusifs', 'Exclusive badges') }}{{ info(tr('Ils rejoignent la nouvelle catégorie « Événements » de ton profil à la fin de l’événement, et ne seront plus jamais distribués.', 'They join the new “Events” category of your profile when the event ends, and will never be given again.')) }}</h2>
             <div class="xm-badge-list">
                 {{ badge_card('participant', tr('Participant Neige {y}', 'Participant Snow {y}', y=season), 'platinum', tr('{n} flocons récoltés ou plus', '{n} snowflakes collected or more', n=participant_min)) }}
-                {{ badge_card('together', tr('Tous ensemble Neige {y}', 'All together Snow {y}', y=season), 'legend', tr('Si l’objectif commun est atteint', 'If the shared goal is reached')) }}
-                {% for i in range(2) %}{% set step = goal.secret[i] if goal.secret | length > i else none %}
-                <div class="xm-badge rarity-mythic" data-secret{% if not step %} hidden{% endif %}>{% if step %}
-                    <span class="xm-badge-icon">{{ step.badge.icon | safe }}</span>
-                    <span class="xm-badge-text"><strong>{{ step.badge.title }}</strong><small>{{ step.badge.text }}</small></span>
-                {% endif %}</div>
-                {% endfor %}
+                <div class="xm-badge rarity-{{ 'mythic' if goal.badge.step > 1 else 'legend' }}" id="xmTogether" data-step="{{ goal.badge.step }}">
+                    <span class="xm-badge-icon">{{ goal.badge.icon | safe }}</span>
+                    <span class="xm-badge-text"><strong>{{ goal.badge.title }}</strong><small>{{ goal.badge.text }}</small></span>
+                </div>
                 {% for n, rarity, text in [(1, 'mythic', tr('1re place du classement', '1st place of the ranking')), (2, 'legend', tr('2e place', '2nd place')), (3, 'legend', tr('3e place', '3rd place')), (4, 'diamond', tr('4e place', '4th place')), (5, 'diamond', tr('5e place', '5th place'))] %}
                 {{ badge_card('top' ~ n, tr('Top {n} Neige {y}', 'Top {n} Snow {y}', n=n, y=season), rarity, text) }}
                 {% endfor %}

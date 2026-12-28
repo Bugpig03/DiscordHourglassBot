@@ -204,11 +204,63 @@ def _level(signs: list[dict], measured: bool) -> str:
     return "look" if total >= 2 else "fine" if measured else "wait"
 
 
+def _letters() -> dict[int, dict]:
+    """What was noted when each marked player got the letter from Santa, read it, signed... (app/events/elves.py): {step: figures},
+    since their last mark."""
+    out: dict[int, dict] = {}
+    for user_id, step, *row in safe_rows("SELECT user_id, step, at, total, per_second, place, play, clicks FROM event_mark_log "
+                                         "WHERE event_key = %s ORDER BY user_id, at", (game.KEY,)):
+        if step in ("marked", "removed"):
+            out[int(user_id)] = {}
+        if step != "removed":
+            out[int(user_id)][step] = dict(zip(("at", "total", "rate", "place", "play", "clicks"), row))
+    return out
+
+
+def _phases(steps: dict, now: dict, rows: list[tuple], buys: list[tuple], since: datetime | None) -> list[dict]:
+    """How the player played before the letter, since they read it, and since they signed: the same figures for each, so
+    they can be compared. The time their village stood still, waiting for the letter to be read, belongs to none."""
+    out = []
+    start = {"at": since, "total": None, "play": 0.0, "clicks": 0.0}
+    for key, first, last in (("before", start, steps.get("marked")), ("letter", steps.get("read"), now), ("pact", steps.get("signed"), now)):
+        if not first or not last or not first["at"]:
+            continue
+        mine = [r for r in rows if first["at"] <= r[0] < last["at"]]
+        bought = [r for r in buys if first["at"] <= r[0] < last["at"]]
+        got = [r for r in mine if r[2] != "missed"]
+        times = [r[4] if r[4] is not None else r[3] for r in got]
+        out.append({
+            "key": key, "from": _iso(first["at"]), "to": _iso(last["at"]), "seconds": (last["at"] - first["at"]).total_seconds(),
+            "play": max(0.0, float(last["play"]) - float(first["play"])), "clicks": max(0.0, float(last["clicks"]) - float(first["clicks"])),
+            "shown": len(mine), "caught": len(got), "scripted": sum(1 for r in got if r[2] == "script"), "median": median(times) if times else None,
+            "buys": len(bought), "scripted_buys": sum(1 for r in bought if r[2] == "script"),
+            "rate": float(last["rate"]), "total": float(last["total"]), "place": last["place"],
+        })
+    return out
+
+
+def _since_pact(signed: dict, now: dict, rows: list[tuple], buys: list[tuple], lang: str) -> dict:
+    """Did they start again? The verdict worked out on nothing but what they did since they signed. A single catch or
+    purchase by a script is already worth a look, three are a proof (_signs)."""
+    rows, buys = ([r for r in part if r[0] > signed["at"]] for part in (rows, buys))
+    golden, gift, timed = _speed(rows, "golden"), _speed(rows, "gift"), _timed(buys)
+    signs = _signs({"refused": 0}, rows, golden, gift, _streak(rows), lang, buys)  # refused: not known by date
+    level = _level(signs, golden["caught"] >= ENOUGH["golden"] or timed["caught"] >= ENOUGH["buy"])
+    got, scripts = [r for r in rows if r[2] != "missed"], sorted(r[0] for r in rows + buys if r[2] == "script")
+    if scripts and level in ("fine", "wait"):
+        level = "look"
+    return {
+        "signed": _iso(signed["at"]), "level": level, "signs": signs, "play": max(0.0, float(now["play"]) - float(signed["play"])),
+        "caught": len(got), "scripted": sum(1 for r in got if r[2] == "script"), "buys": len(buys), "scripted_buys": sum(1 for r in buys if r[2] == "script"),
+        "median": golden["median"], "first_script": _iso(scripts[0]) if scripts else None, "last_script": _iso(scripts[-1]) if scripts else None,
+    }
+
+
 def compute_automation(lang: str) -> dict:
     now = utc_now()
     habits = {int(user_id): (since, dict(zip(SUMS, map(float, sums)))) for user_id, since, *sums in
               safe_rows(f"SELECT user_id, since, {', '.join(SUMS)} FROM event_habits WHERE event_key = %s", (game.KEY,))}
-    catches, clicking, purchases, buying = _catches(), _clicking(), _purchases(), _buying()
+    catches, clicking, purchases, buying, letters = _catches(), _clicking(), _purchases(), _buying(), _letters()
     players = []
     for p in _players(now, game.status(now) == "open"):
         user_id = int(p["id"])
@@ -218,10 +270,14 @@ def compute_automation(lang: str) -> dict:
         timed = _timed(buys)
         signs = _signs(sums, rows, golden, gift, streak, lang, buys, buying.get(user_id))
         measured = golden["caught"] >= ENOUGH["golden"] or timed["caught"] >= ENOUGH["buy"]
+        current = {"at": now, "total": p["total"], "rate": p["rate"], "place": None if p["elf"] else p["rank"], "play": sums["play"], "clicks": sums["clicks"]}
         made = {s: sums[f"made_{s}"] for s in SOURCES}
         players.append({
             **{k: p[k] for k in ("id", "name", "avatar", "rank", "total", "rate", "online", "duos")},
             "bought": sum(p["levels"].values()), "level": _level(signs, measured), "signs": signs, "since": _iso(since), "play": sums["play"],
+            "scripted": sum(1 for r in rows + buys if r[2] == "script"),
+            "phases": _phases(letters[user_id], current, rows, buys, since) if user_id in letters else [],
+            "pact": _since_pact(letters[user_id]["signed"], current, rows, buys, lang) if "signed" in letters.get(user_id, ()) else None,
             "golden": golden, "gift": gift, "streak": streak, "clicking": clicking.get(user_id),
             "buy": {**timed, "count": len(buys)}, "buying": buying.get(user_id), "refused": sums["refused"],
             "clicks": sums["clicks"], "batches": sums["batches"], "regular": sums["regular"], "still": sums["still"], "keyed": sums["keyed"], "fake": sums["fake"],

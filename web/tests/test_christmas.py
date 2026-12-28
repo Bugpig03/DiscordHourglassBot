@@ -15,11 +15,18 @@ class Christmas(unittest.TestCase):
 
     def setUp(self):
         from app.database import db, utc_now
+        from app.events import christmas
 
         now = utc_now()
         self.env = mock.patch.dict(os.environ, {"EVENT_SABLIER_START": (now - timedelta(hours=1)).isoformat(),
-                                                "EVENT_SABLIER_END": (now + timedelta(hours=1)).isoformat()})
+                                                "EVENT_SABLIER_END": (now + timedelta(hours=1)).isoformat(),
+                                                "EVENT_LETTERS_AT": (now - timedelta(minutes=1)).isoformat()})
         self.env.start()
+        # The admin of the game is off the podium (test_christmas_end.py): here, a player like the others
+        real = christmas._params
+        patch = mock.patch.object(christmas, "_params", lambda *a, **k: {**real(*a, **k), "owner": 0})
+        patch.start()
+        self.addCleanup(patch.stop)
         db.execute_sql("DELETE FROM event_players")
         db.execute_sql("DELETE FROM event_badges")
 

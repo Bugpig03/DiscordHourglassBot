@@ -84,12 +84,14 @@ def admin_game_automation():
 @admin_required
 @game_admin_required
 def admin_game_elf():
-    """Mark a player as a mechanical elf (on=1), or take the mark back."""
+    """Mark a player (level: 1 to 3), take the mark back (0), or tell that they started again after the pact (broken)."""
     from app.events import elves
 
     _admin_csrf()
     player = request.form.get("player", "")
-    ok = player.isdigit() and len(player) <= 19 and elves.mark(int(player), request.form.get("on") == "1")
+    level = request.form.get("level", "")
+    ok = player.isdigit() and len(player) <= 19 and (
+        elves.break_pact(int(player)) if level == "broken" else level in ("0", "1", "2", "3") and elves.mark(int(player), int(level)))
     return jsonify({"ok": ok, "elves": elves.view()})
 
 
