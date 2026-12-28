@@ -82,6 +82,7 @@ TREE_EMOJI = ("santa", "kiss")  # kept the same way, under the name of their gif
 # How the member plays, for the figures of the admin page only: seconds played on each kind of device, and potato mode
 # as it was last time (1 / 0). Kept the same way
 ON_MOBILE, ON_PC, POTATO = "on_mobile", "on_pc", "potato"
+HONEY_EMOJI = "honey_pot"  # the same, for whoever played the honey rush once
 RARE_EMOJI = "rare_deer"  # kept with the upgrade levels of the member (1: found); the rules of the game ignore it
 
 # Secret duos: two upgrades at these levels unlock an effect and a chat emoji. The shop only tells what the member
@@ -730,7 +731,7 @@ def _view(game: dict, now: datetime) -> dict:
         # The honey rush: seconds before the next game (0: now), and the bonus running
         "honey": {"in": max(0.0, HONEY_EVERY - (now - game["honey_at"]).total_seconds()) if game.get("honey_at") else 0.0, "left": honey_left(game, now),
                   "percent": round(game["honey_x"] * 100, 4), "makes": honey, "best": game["honey_best"], "play": HONEY_PLAY, "every": HONEY_EVERY,
-                  "lasts": longer(levels, HONEY_SECONDS), "from": HONEY_X[0] * 100, "to": HONEY_X[1] * 100, "full": HONEY_FULL} if levels.get("bear") else None,
+                  "lasts": longer(levels, HONEY_SECONDS), "from": HONEY_X[0] * 100, "to": HONEY_X[1] * 100, "full": HONEY_FULL, "emoji": bool(game["upgrades"].get(HONEY_EMOJI))} if levels.get("bear") else None,
         # Before the next giant snowball (None: duo not found)
         "snowball_in": (max(0.0, SNOWBALL_EVERY - (now - game["snowball_at"]).total_seconds()) if game.get("snowball_at") else 0.0)
         if "duo_snowball" in duos_found(levels) else None,
@@ -928,6 +929,8 @@ def honey_end(user_id: int, score: int) -> tuple[dict, str | None]:
                 tar = naughty(game)
                 x = 0.0 if tar else honey_worth(score)
                 won = {"score": score, "percent": round(x * 100, 4), "tar": tar, "whole": whole, "record": whole and score > game["honey_best"]}
+                won["emoji"] = not game["upgrades"].get(HONEY_EMOJI)  # just won
+                game["upgrades"][HONEY_EMOJI] = 1
                 game["honey_best"] = max(game["honey_best"], score)
                 if x:
                     game["honey_x"], game["honey_until"] = x, now + timedelta(seconds=longer(game["upgrades"], HONEY_SECONDS))

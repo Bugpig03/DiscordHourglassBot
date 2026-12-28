@@ -1383,9 +1383,13 @@ html[data-theme="light"] .xm-item.is-halo .xm-item-name { color: #7a5600; }
 @media (max-width: 520px) { .xm-honey-pot { left: 6px; padding: 6px 6px 4px; } .xm-honey-pot svg { width: 32px; height: auto; } .xm-honey-pot b { font-size: 0.75rem; } }
 @keyframes xm-honey-hop { 0%, 60%, 100% { transform: none; } 75% { transform: translateY(-7px) rotate(-6deg); } 88% { transform: translateY(0) rotate(4deg); } }
 .xm.is-lite .xm-honey-pot svg { animation: none; }
-.xm-honey { width: min(560px, calc(100vw - 12px), calc((100dvh - 76px) * 0.818)); touch-action: none; max-width: none; max-height: none; margin: auto; padding: 0; overflow: hidden; border: 0; clip-path: var(--cut-s); background: #10182f; color: #dfe6f7; }
+/* Over the whole village (placed by event_honey.js), which rests meanwhile */
+.xm-honey { position: fixed; inset: auto; box-sizing: border-box; touch-action: none; max-width: none; max-height: none; margin: 0; padding: 0; overflow: hidden; border: 0; clip-path: var(--cut-s); background: #10182f; color: #dfe6f7; }
 .xm-honey::backdrop { background: rgba(5, 9, 22, 0.82); }
-.xm-honey-bar { display: grid; grid-template-columns: 52px 1fr 52px; gap: 12px; align-items: center; height: 54px; padding: 0 14px; font: 700 1.15rem var(--ar-display); }
+.xm-honey[open] { display: flex; flex-direction: column; }
+.xm-play.is-honey > * { visibility: hidden; }
+.xm-play.is-honey > :is(.xm-scene, .xm-front) { content-visibility: hidden; }
+.xm-honey-bar { flex: none; display: grid; grid-template-columns: 52px 1fr 52px; gap: 12px; align-items: center; height: 54px; padding: 0 14px; font: 700 1.15rem var(--ar-display); }
 .xm-honey-time.is-late { color: #ff9d8f; }
 .xm-honey-score { color: #ffd23f; text-align: right; }
 .xm-honey-goal { position: relative; height: 10px; margin-bottom: 12px; background: rgba(255, 255, 255, 0.14); }
@@ -1393,9 +1397,10 @@ html[data-theme="light"] .xm-item.is-halo .xm-item-name { color: #7a5600; }
 .xm-honey-goal em { position: absolute; left: 0; right: 0; top: 14px; color: #ffe08a; font: 700 0.8rem/1 var(--ar-display); text-align: center; white-space: nowrap; }
 .xm-honey-goal.is-done em { color: #8dffb0; }
 .xm-honey-goal.is-done i { background: #8dffb0; }
-.xm-honey-stage { position: relative; touch-action: none; user-select: none; -webkit-user-select: none; }
-.xm-honey-stage canvas { display: block; width: 100%; aspect-ratio: 360 / 440; image-rendering: pixelated; }
+.xm-honey-stage { position: relative; flex: 1; min-height: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+.xm-honey-stage canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; image-rendering: pixelated; }
 .xm-honey-over { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 14px 20px; overflow-y: auto; background: rgba(9, 14, 33, 0.86); text-align: center; touch-action: auto; }
+.xm-honey-over > * { max-width: 480px; }
 .xm-honey-over[hidden] { display: none; }
 .xm-honey-over.is-light { background: none; touch-action: none; text-shadow: 0 4px 0 #0b1026; }
 .xm-honey.is-playing { cursor: none; }

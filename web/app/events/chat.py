@@ -2,7 +2,7 @@
 
 Pixel emoji: :key: is the sprite of an upgrade the member bought (level 1 at least), :key.N: its variant of tier N
 (1 Amethyst, 2 Gold, 3 Diamond, 4 Mythic: levels 25, 50, 75, 100), for the upgrades whose look changes with the tiers.
-:flake: is free; :duo_...: comes with a secret duo. The server checks every emoji against the member's game when posting; the page draws them.
+:flake: is free; :duo_...: comes with a secret duo, :honey_pot: with a game of honey rush. The server checks every emoji against the member's game when posting; the page draws them.
 Anti-spam: a few seconds between two messages, a cap per minute, the same text not twice in a row.
 """
 
@@ -42,7 +42,7 @@ def emoji_of(levels: dict) -> list[dict]:
             out += [{"code": f":{key}.{n}:", "key": key, "tier": n, "open": reached >= n} for n in range(1, 5)]
     found = game.duos_found(levels)
     out += [{"code": f":{d[0]}:", "key": d[0], "tier": 0, "open": d[0] in found} for d in game.DUOS]
-    out.append({"code": f":{game.RARE_EMOJI}:", "key": game.RARE_EMOJI, "tier": 0, "open": bool(levels.get(game.RARE_EMOJI))})
+    out += [{"code": f":{key}:", "key": key, "tier": 0, "open": bool(levels.get(key))} for key in (game.HONEY_EMOJI, game.RARE_EMOJI)]
     # Only won on 25 December: the list of who does not have it never shows it
     for key in game.TREE_EMOJI:
         out.append({"code": f":{key}:", "key": key, "tier": 0, "open": bool(levels.get(key)), "hidden": not levels.get(key)})

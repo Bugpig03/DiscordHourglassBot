@@ -122,7 +122,7 @@
 
     /* o: { honey(): the state given by the server, tar(): marked by Santa, bear: {rows, colors}, ping(freq, volume), calm(): few
        effects, start(), end(score), leave(): promises of the game or the last chance when the page goes, duration(seconds),
-       running(): the bonus running, in words } */
+       running(): the bonus running, in words, stage(): what the window covers, cover(on): stop what is under it meanwhile } */
     HG.honey = function (o) {
         const esc = HG.esc, fmt = new Intl.NumberFormat(HG.locale || document.documentElement.lang || 'fr');
         const percent = new Intl.NumberFormat(HG.locale || document.documentElement.lang || 'fr', { maximumFractionDigits: 2 });
@@ -142,31 +142,61 @@
             Object.keys(ART).forEach(name => { art[name] = bake(draw(name), { hive: 5, pot: 5 }[name] || 4, COLORS); });
             art.bear = bake(o.bear.rows, 4, o.bear.colors);
             art.asleep = bake(o.bear.dizzy, 4, o.bear.colors);
-            // The night, the pines and the snow: drawn once
+        }
+        // The night, the pines and the snow: drawn once, at the size of the screen. The field keeps its size for everybody (360 × 440): what is left
+        // on the sides is a forest, what is left in height goes to the sky and to the snow (room for the finger on phones)
+        function backdrop() {
             const back = document.createElement('canvas'), b = back.getContext('2d');
-            back.width = W; back.height = H;
-            const sky = b.createLinearGradient(0, 0, 0, H);
+            back.width = canvas.width; back.height = canvas.height;
+            b.setTransform(scale, 0, 0, scale, left, top);
+            const L = -left / scale, R = L + canvas.width / scale, Y = -top / scale, B = Y + canvas.height / scale;
+            const sky = b.createLinearGradient(0, Y, 0, GROUND);
             sky.addColorStop(0, '#0d1533'); sky.addColorStop(1, '#2b3d73');
-            b.fillStyle = sky; b.fillRect(0, 0, W, H);
-            for (let i = 0; i < 46; i++) { b.fillStyle = i % 5 ? 'rgba(255,255,255,0.35)' : '#ffe9a8'; b.fillRect((i * 83) % W, (i * 47) % 230, 2, 2); }
-            for (let i = 0; i < 9; i++) {
-                const x = i * 46 - 8, tall = 90 + (i * 37) % 60;
-                b.fillStyle = i % 2 ? '#152a45' : '#1a3352';
-                for (let y = 0; y < tall; y += 6) { const half = 4 + ((y % 24) + y * 0.35) * 0.55; b.fillRect(x + 20 - half, GROUND - tall + y, half * 2, 6); }
+            b.fillStyle = sky; b.fillRect(L, Y, R - L, B - Y);
+            for (let i = 0, n = Math.round(46 * (R - L) / W); i < n; i++) { b.fillStyle = i % 5 ? 'rgba(255,255,255,0.35)' : '#ffe9a8'; b.fillRect(L + (i * 83) % (R - L), Y + (i * 47) % (230 - Y), 2, 2); }
+            const pine = (x, tall, color, wide, snow) => {
+                for (let y = 0; y < tall; y += 6) {
+                    const half = (4 + ((y % 24) + y * 0.35) * 0.55) * wide;
+                    b.fillStyle = color; b.fillRect(x - half, GROUND - tall + y, half * 2, 6);
+                    if (snow && y % 24 === 18) { b.fillStyle = '#dfeaf8'; b.fillRect(x - half, GROUND - tall + y, half * 0.7, 4); b.fillRect(x + half * 0.45, GROUND - tall + y, half * 0.55, 4); }
+                }
+            };
+            for (let i = Math.floor(L / 46) - 1; i * 46 < R + 46; i++) { const k = Math.abs(i); pine(i * 46 + 12, 90 + (k * 37) % 60, k % 2 ? '#152a45' : '#1a3352', 1); }
+            // The edges of the field: tall snowy pines
+            for (let k = 0; k * 58 < -L + 40; k++) [-34 - k * 58, W + 34 + k * 58].forEach(x => pine(x, 190 + (k * 53) % 80, k % 2 ? '#1d4a3a' : '#17402f', 0.72, true));
+            b.fillStyle = '#e8f1ff'; b.fillRect(L, GROUND, R - L, B - GROUND);
+            b.fillStyle = '#c9dcf2'; b.fillRect(L, GROUND + 6, R - L, 3);
+            for (let i = 0, n = Math.round((R - L) / 24); B > H && i < n; i++) b.fillRect(L + (i * 97) % (R - L), H + (i * 31) % (B - H), 10, 3);
+            // Above the branch, the tree itself (phones: the village is much taller than the field)
+            if (Y < 0) {
+                b.fillStyle = '#143828'; b.fillRect(L, Y, R - L, 10 - Y);
+                for (let y = 0, row = 0; y > Y - 24; y -= 24, row++) for (let x = L - 40 + (row % 2) * 20, i = 0; x < R; x += 40, i++) {
+                    b.fillStyle = (i + row) % 3 ? '#1a4533' : '#205440';
+                    [[4, 32], [8, 24], [12, 16], [16, 8]].forEach(([dy, wide], k) => b.fillRect(x + (40 - wide) / 2, y - 24 + dy + 4 * k, wide, 8));
+                    if ((i * 5 + row * 3) % 4 === 0) { b.fillStyle = '#dfeaf8'; b.fillRect(x + 6, y - 20, 16, 4); b.fillRect(x + 10, y - 16, 8, 3); }
+                }
             }
-            b.fillStyle = '#e8f1ff'; b.fillRect(0, GROUND, W, H - GROUND);
-            b.fillStyle = '#c9dcf2'; b.fillRect(0, GROUND + 6, W, 3);
-            b.fillStyle = '#4a2c17'; b.fillRect(0, 12, W, 8);
-            b.fillStyle = '#f4f8ff'; b.fillRect(0, 9, W, 4);
+            b.fillStyle = '#4a2c17'; b.fillRect(L, 12, R - L, 8);
+            b.fillStyle = '#f4f8ff'; b.fillRect(L, 9, R - L, 4);
             art.back = back;
         }
+        let left = 0, top = 0;  // where the field starts in the picture
+        function place() {
+            const r = o.stage().getBoundingClientRect(), y = Math.max(0, r.top), tall = Math.min(innerHeight, r.bottom) - y;
+            const enough = tall >= Math.min(420, innerHeight);
+            Object.assign(box.style, { left: r.left + 'px', width: r.width + 'px', top: (enough ? y : 0) + 'px', height: (enough ? tall : innerHeight) + 'px' });
+        }
         function fit() {
-            const wide = canvas.clientWidth;
-            if (!wide) return;
-            const px = Math.min(3, window.devicePixelRatio || 1);
-            scale = wide * px / W;
-            canvas.width = Math.round(W * scale);
-            canvas.height = Math.round(H * scale);
+            const wide = canvas.clientWidth, tall = canvas.clientHeight;
+            if (!wide || !tall) return;
+            // Never more than a million pixels to paint: a big window stays smooth on a small computer
+            const px = Math.min(o.calm() ? 1 : 2, window.devicePixelRatio || 1, Math.sqrt(1e6 / (wide * tall)));
+            canvas.width = Math.round(wide * px);
+            canvas.height = Math.round(tall * px);
+            scale = Math.min(canvas.width / W, canvas.height / H);
+            left = Math.round((canvas.width - W * scale) / 2);
+            top = Math.round((canvas.height - H * scale) * 0.5);
+            backdrop();
         }
         const snap = v => Math.round(v * scale) / scale;  // on the pixels of the screen: smooth, and still sharp
         const put = (img, x, y) => g.drawImage(img, snap(x - img.width / 2), snap(y - img.height));
@@ -179,10 +209,12 @@
             g.fillStyle = color; g.fillText(text, x, y);
         }
         function render() {
-            g.setTransform(scale, 0, 0, scale, 0, 0);
+            g.setTransform(1, 0, 0, 1, 0, 0);
             g.imageSmoothingEnabled = false;
             g.drawImage(art.back, 0, 0);
-            if (w.frenzy) { g.fillStyle = `rgba(255, 190, 40, ${0.2 + 0.06 * Math.sin(w.t * 12)})`; g.fillRect(0, 0, W, GROUND); }
+            g.setTransform(scale, 0, 0, scale, left, top);
+            const L = -left / scale, Y = -top / scale, wide = canvas.width / scale, tall = canvas.height / scale;
+            if (w.frenzy) { g.fillStyle = `rgba(255, 190, 40, ${0.2 + 0.06 * Math.sin(w.t * 12)})`; g.fillRect(L, Y, wide, GROUND - Y); }
             if (shake > 0) g.translate(Math.sin(shake * 90) * 5 * shake * 3, 0);
             put(art.hive, w.hive, 88 + Math.abs(Math.sin(w.t * 9)) * 2);
             // Where the next bee dives: it closes in as the bee comes
@@ -217,18 +249,19 @@
             w.bees.forEach(b => {
                 const img2 = art[Math.floor(w.t * 14) % 2 ? 'bee' : 'bee2'];
                 g.save();
+                g.globalAlpha = Math.min(1, b.p * 8);
                 g.translate(snap(b.x), snap(b.y));
                 if (b.side < 0) g.scale(-1, 1);
                 g.drawImage(img2, -img2.width / 2, -img2.height / 2);
                 g.restore();
             });
             // The golden drops towards the frenzy
-            for (let i = 0; i < GOLDS; i++) { g.globalAlpha = w.frenzy || i < w.golds ? 1 : 0.22; g.drawImage(art.gold, 10 + i * 25, 28, 21, 21); }
+            for (let i = 0; i < GOLDS; i++) { g.globalAlpha = w.frenzy || i < w.golds ? 1 : 0.22; g.drawImage(art.gold, L + 10 + i * 25, 28, 21, 21); }
             g.globalAlpha = 1;
-            if (w.frenzy) { g.fillStyle = '#ffd23f'; g.fillRect(10, 54, 71 * w.frenzy / FRENZY, 4); }
+            if (w.frenzy) { g.fillStyle = '#ffd23f'; g.fillRect(L + 10, 54, 71 * w.frenzy / FRENZY, 4); }
             pops.forEach(p => { g.globalAlpha = Math.min(1, p.life * 2); if (p.text) write(p.text, p.x, p.y, p.color, p.size); else { g.fillStyle = p.color; g.fillRect(p.x, p.y, 5, 5); } });
             g.globalAlpha = 1;
-            if (flash > 0) { g.fillStyle = `rgba(229, 72, 58, ${flash})`; g.fillRect(-10, 0, W + 20, H); }
+            if (flash > 0) { g.fillStyle = `rgba(229, 72, 58, ${flash})`; g.fillRect(L - 10, Y, wide + 20, tall); }
             if (phase === 'play' && w.left <= RAIN && w.left > RAIN - 1.6) write(tar ? T('Pluie de goudron !', 'It rains tar!') : T('Pluie de miel !', 'It rains honey!'), W / 2, 150, '#ffd23f', 28);
         }
         const pop = (text, x, y, color, size, life) => pops.push({ text, x: Math.max(46, Math.min(W - 46, x)), y, vx: 0, vy: -60, life: life || 0.7, color, size });
@@ -281,21 +314,22 @@
         const icon = name => { const c = bake(ART[name], 3, COLORS); return `<img src="${c.toDataURL()}" width="${c.width}" height="${c.height}" alt="">`; };
         function screen(html) { over.classList.remove('is-light'); box.classList.toggle('is-playing', !html); over.innerHTML = html; over.hidden = !html; const b = over.querySelector('button:not(:disabled)'); if (b) b.focus({ preventScroll: true }); }
         function wait() {
-            const h = o.honey(), left = h ? h.until - performance.now() : 0;
-            return left > 0 ? left / 1000 : 0;
+            const h = o.honey();
+            return h ? Math.max(0, h.until - performance.now()) / 1000 : 0;
         }
         function home() {
             phase = 'home';
-            const h = o.honey(), left = wait();
+            const h = o.honey(), soon = wait();
             screen(`<h2>${esc(T('La ruée vers le miel', 'The honey rush'))}</h2>
                 <ul><li><span>${icon('drop')}</span>${esc(T('Suis la ruche et attrape le miel : souris, doigt ou flèches.', 'Follow the hive and catch the honey: mouse, finger or arrows.'))}</li>
                 <li><span>${icon('pot')}</span>${esc(T('Enchaîne sans te faire piquer : chaque goutte vaut jusqu’à ×4.', 'Keep going without a sting: each drop is worth up to ×4.'))}</li>
                 <li><span>${icon('gold')}</span>${esc(T('3 gouttes dorées : frénésie ! Le miel tout proche vient à toi et compte double.', '3 golden drops: frenzy! The honey close by comes to you and counts double.'))}</li>
                 <li><span>${icon('bee')}</span>${esc(T('Une abeille plonge sur la marque rouge. Piqué, tu repars à ×1. Frôlée, elle te donne un bonus.', 'A bee dives on the red mark. Stung, you are back to ×1. Dodge it closely for a bonus.'))}</li></ul>
                 <p class="xm-honey-gain">${esc(T('À gagner : pendant {t}, chaque clic de l’ours rapporte jusqu’à {p} % de ta production par seconde', 'To win: for {t}, each click of the bear makes up to {p}% of your production per second', { p: percent.format(h.to), t: o.duration(h.lasts) }))}</p>
+                ${h.emoji ? '' : `<p>${esc(T('Ta première partie débloque aussi l’émoji pot de miel de la discussion', 'Your first game also unlocks the honey pot emoji of the chat'))}</p>`}
                 ${o.running() ? `<p class="xm-honey-record">${esc(o.running())}</p>` : ''}
                 ${h.best ? `<p>${esc(T('Ton record : {n}', 'Your best: {n}', { n: fmt.format(h.best) }))}</p>` : ''}
-                <div>${left ? `<button type="button" disabled>${esc(T('Prochaine partie dans {t}', 'Next game in {t}', { t: o.duration(left) }))}</button>` : button('play', T('Jouer', 'Play'))}${button('close', T('Fermer', 'Close'), true)}</div>`);
+                <div>${soon ? `<button type="button" disabled>${esc(T('Prochaine partie dans {t}', 'Next game in {t}', { t: o.duration(soon) }))}</button>` : button('play', T('Jouer', 'Play'))}${button('close', T('Fermer', 'Close'), true)}</div>`);
         }
         const failed = again => screen(`<p>${esc(T('Pas de réponse du serveur.', 'No answer from the server.'))}</p><div>${button(again, T('Réessayer', 'Try again'))}${button('close', T('Fermer', 'Close'), true)}</div>`);
         function begin() {
@@ -341,6 +375,7 @@
                     ${won.whole ? `<strong class="xm-honey-count">${fmt.format(won.score)}</strong>` : ''}${won.record ? `<p class="xm-honey-record">${esc(T('Nouveau record !', 'New best!'))}</p>` : ''}
                     <p class="xm-honey-gain">${esc(won.tar ? T('Pas de miel pour les méchants lutins. Le Père Noël attend toujours ta signature.', 'No honey for the naughty elves. Santa is still waiting for your signature.')
                         : T('Chaque clic de l’ours rapporte {p} % de ta production par seconde pendant {t}, même page fermée', 'Each click of the bear makes {p}% of your production per second for {t}, even with the page closed', { p: percent.format(won.percent), t: o.duration(data.honey.left) }))}</p>
+                    ${won.emoji ? `<p class="xm-honey-record">${esc(T('Émoji pot de miel débloqué dans la discussion !', 'Honey pot emoji unlocked in the chat!'))}</p>` : ''}
                     <div>${button('close', T('Fermer', 'Close'))}</div>`);
             }).catch(() => { phase = 'done'; failed('again'); });
         }
@@ -354,7 +389,7 @@
         });
         // The bear goes where the mouse or the finger is, or with the arrows
         // (anywhere on the screen: leaving the picture does not lose it)
-        const follow = e => { if (!w || (phase !== 'play' && phase !== 'count')) return; const r = canvas.getBoundingClientRect(); w.target = (e.clientX - r.left) / r.width * W; };
+        const follow = e => { if (!w || (phase !== 'play' && phase !== 'count')) return; const r = canvas.getBoundingClientRect(); w.target = ((e.clientX - r.left) / r.width * canvas.width - left) / scale; };
         box.addEventListener('pointermove', follow);
         box.addEventListener('pointerdown', follow);
         const side = e => ({ ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 }[e.code] || 0);
@@ -364,16 +399,24 @@
         box.addEventListener('cancel', e => { if (playing()) { e.preventDefault(); pause(); } });
         box.addEventListener('click', e => { if (e.target === box && !playing()) box.close(); });
         box.addEventListener('close', () => {  // some browsers close it at the second Escape, whatever the page says
+            o.cover(false);
             if (phase === 'pause') finish(0);
             else if (!playing()) phase = 'home';
         });
         document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
         window.addEventListener('blur', () => { keys = 0; });
         window.addEventListener('pagehide', () => { if (['count', 'play', 'pause'].includes(phase)) { phase = 'done'; o.leave(); } });
-        window.addEventListener('resize', () => { if (box.open && w) { fit(); render(); } });
+        window.addEventListener('resize', () => { if (box.open && w) { place(); fit(); render(); } });
+        window.addEventListener('scroll', () => { if (box.open) box.style.top = Math.max(0, o.stage().getBoundingClientRect().top) + 'px'; }, { passive: true });
+        // The page behind stays where it is
+        box.addEventListener('wheel', e => { if (over.hidden || over.scrollHeight <= over.clientHeight) e.preventDefault(); }, { passive: false });
         return {
             open() {
                 if (box.open || !o.honey()) return;
+                const stage = o.stage(), r = stage.getBoundingClientRect();
+                if (r.top < 0 || r.bottom > innerHeight) stage.scrollIntoView({ behavior: 'instant', block: r.height > innerHeight ? 'start' : 'nearest' });
+                place();
+                o.cover(true);
                 box.showModal();
                 tar = false;
                 paint();

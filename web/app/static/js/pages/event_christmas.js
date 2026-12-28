@@ -17,6 +17,7 @@
         const go = () => (gameBusy() ? setTimeout(go, 300) : location.reload());
         go();
     }
+    let covered = false;  // the small game is over the village, which rests meanwhile
     let honeyPlaying = () => false;  // never reloaded in the middle of the small game
     let tipItem = null;  // what the shared tooltip tells about; up here: the ranking is drawn, and asks, before the tooltip is made
     function seeBuild(r) {
@@ -1118,7 +1119,7 @@
     }
     const replay = (node, frames, ms) => { if (node && node.animate) node.animate(frames, { duration: ms, easing: 'ease-in-out' }); };
     setInterval(() => {
-        if (!scene || document.hidden || frozen || !sceneSeen || reduceMotion || !game.per_second) return;
+        if (!scene || document.hidden || frozen || covered || !sceneSeen || reduceMotion || !game.per_second) return;
         const now = performance.now();
         const live = scene.getElementsByClassName('xm-made').length;
         if (live > (lite ? 10 : 70)) return;  // enough on screen at once
@@ -1167,7 +1168,7 @@
     // North star: shooting stars, more often with more stars
     (function shoot() {
         const stars = scene ? scene.querySelectorAll('[data-thing="north_star"], [data-thing="comet"], [data-thing="sky_hourglass"], [data-thing="cosmic_hourglass"]').length : 0;
-        if (stars && !frozen && !root.classList.contains('is-stars') && !document.hidden && sceneSeen && !reduceMotion && !lite) {
+        if (stars && !frozen && !root.classList.contains('is-stars') && !document.hidden && !covered && sceneSeen && !reduceMotion && !lite) {
             const s = document.createElement('i');
             s.className = 'xm-shoot';
             s.style.left = (40 + Math.random() * 55) + '%';
@@ -1448,7 +1449,7 @@
     const later = (min, max) => min + Math.random() * (max - min);
     const pick = list => list[Math.floor(Math.random() * list.length)];
     const ofKind = key => (scene ? [...scene.querySelectorAll(`[data-thing="${key}"]`)] : []);
-    const busy = () => !scene || frozen || document.hidden || !sceneSeen || reduceMotion;
+    const busy = () => !scene || frozen || covered || document.hidden || !sceneSeen || reduceMotion;
     // Added on top of what the sprite already does (its place, its size, its walk)
     const nudge = (node, frames, ms, easing) => {
         if (!node || !node.animate) return null;
@@ -1780,7 +1781,7 @@
     }, 250);
     goldPlan(game);
     function goldDrop() {
-        if (!play || frozen || goldNode || goldAt == null || document.hidden) return;
+        if (!play || frozen || covered || goldNode || goldAt == null || document.hidden) return;
         const now = performance.now();
         const left = goldAt + goldWindow * 1000 - now;
         if (now < goldAt || left < 2500) return;
@@ -2018,7 +2019,7 @@
         });
     }
     setInterval(() => {
-        if (!play || frozen || giftNode || giftComing || giftAt == null || document.hidden) return;
+        if (!play || frozen || covered || giftNode || giftComing || giftAt == null || document.hidden) return;
         const late = performance.now() - giftAt;
         if (late < 0 || late > giftWindow * 1000 - 4000) return;
         const x = later(0.25, 0.72);
@@ -2291,7 +2292,7 @@
     // down to the next game, and tells the bonus running (mouse over it) ----
     (function honey() {
         if (!HG.honey || typeof HTMLDialogElement !== 'function') return;
-        let state = null, rush = null, ends = 0, again = 0;
+        let state = null, rush = null, ends = 0, again = 0, resting = [];
         // The bear asks for honey as soon as a game is ready, then now and then; back from a game, it tells what it thinks of it
         let asked = 0, wasReady = null, word = '';
         const talk = () => {
@@ -2334,6 +2335,17 @@
             bear: { rows: SPRITES.bear, dizzy: SPRITES.bear.map((row, y) => (y === 6 ? '...bbBBbbbbBBbb...' : row)), colors: PAL },
             ping: (freq, volume) => Sound.ping(freq, volume),
             calm: () => lite || reduceMotion,
+            // Played over the village, which stops moving until the window closes
+            stage: () => el('xmPlay'),
+            cover: on => {
+                covered = on;
+                // Everything that moves without end in the page: the village, the snow behind it, the shop
+                if (on) resting = document.getAnimations ? document.getAnimations().filter(a => a.playState === 'running' && a.effect && a.effect.getTiming().iterations === Infinity) : [];
+                resting.forEach(a => { if (on) a.pause(); else if (a.playState === 'paused') a.play(); });
+                if (!on) resting = [];
+                el('xmPlay').classList.toggle('is-honey', on);
+                if (!on) render();
+            },
             duration,
             start: () => queue(() => post('/sablier-enneige/honey', {})).then(data => { apply(data); return data; }),
             end: score => queue(() => (pending ? sendClicks().then(({ data }) => apply(data)) : Promise.resolve()).then(() => post('/sablier-enneige/honey', { score })))
@@ -3229,6 +3241,7 @@
             duo_snowball: ['..WWWWW..', '.WWWWWWW.', 'WWWWWWWWw', 'WWWWWWWWw', 'WWWWWWWww', 'WWWWWWWww', 'WWWWWWwww', '.WWWwwww.', '..wwwww..'],
             duo_factory: GIFT,
             duo_forest: ['....Y....', '....C....', '...CCC...', '..CCGCC..', '...GGG...', '..GGPGG..', '.GGPPPGG.', '..PPLPP..', '.PPLLLPP.', 'PPLLLLLPP', '....B....'],
+            honey_pot: POT,
             rare_deer: RARE_DEER,
             santa: SANTA_HEAD,
             kiss: LIPS,
@@ -3280,7 +3293,7 @@
             return art.get(id);
         }
         const tierName = tier => (tier ? TIERS[tier].name : '');
-        const nameOf = key => (key === 'flake' ? T('Flocon', 'Snowflake') : key === 'rare_deer' ? T('Renne doré (cadeau rare)', 'Golden reindeer (rare gift)') : key === 'santa' ? T('Père Noël (25 décembre 2026)', 'Santa Claus (25 December 2026)') : key === 'kiss' ? T('Bisou du Père Noël (25 décembre 2026)', 'Santa’s kiss (25 December 2026)') : VALUE[key] ? VALUE[key].name
+        const nameOf = key => (key === 'flake' ? T('Flocon', 'Snowflake') : key === 'honey_pot' ? T('Pot de miel (joue à La ruée vers le miel)', 'Honey pot (play The honey rush)') : key === 'rare_deer' ? T('Renne doré (cadeau rare)', 'Golden reindeer (rare gift)') : key === 'santa' ? T('Père Noël (25 décembre 2026)', 'Santa Claus (25 December 2026)') : key === 'kiss' ? T('Bisou du Père Noël (25 décembre 2026)', 'Santa’s kiss (25 December 2026)') : VALUE[key] ? VALUE[key].name
             : key.startsWith('duo_') ? ((game.duos || []).find(d => d.key === key) || {}).name || T('Duo secret', 'Secret duo') : key);
         const sharedText = T('🎁 a partagé un cadeau : 1 min de production pour tous les joueurs en ligne !', '🎁 shared a gift: 1 min of production for every player online!');
         function bodyHtml(body, shared) {
@@ -3407,7 +3420,7 @@
                         ? T('{name} · palier {tier} (niveau {n})', '{name} · {tier} tier (level {n})', { name: nameOf(e.key), tier: tierName(e.tier), n: tierLevels(e.key)[e.tier - 1] })
                         : nameOf(e.key);
                     // An upgrade still under its garlands keeps its name and its shape secret here too, like a duo or the rare one not found yet
-                    const secret = !e.open && (VALUE[e.key] ? !needMet(e.key) : e.key !== 'flake');
+                    const secret = !e.open && (VALUE[e.key] ? !needMet(e.key) : !['flake', 'honey_pot'].includes(e.key));
                     const title = e.open ? what : T('Verrouillé : {what}', 'Locked: {what}', { what: secret ? '???' : what });
                     return `<button type="button" class="xm-chat-pick${e.open ? '' : ' is-locked'}${e.tier ? ' t' + e.tier : ''}" data-code="${HG.esc(e.code)}" title="${HG.esc(title)}" aria-label="${HG.esc(title)}"${e.open ? '' : ' aria-disabled="true"'}>${secret ? '<b>?</b>' : emojiTag(e.key, e.tier, 20)}</button>`;
                 }).join('')}</div>`).join('') + '</div>';
@@ -3662,7 +3675,7 @@
     }
 
     // The figures move between two syncs
-    setInterval(() => { if (!frozen) render(); }, 200);
+    setInterval(() => { if (!frozen && !covered) render(); }, 200);
     drawScene();
     drawBear();
     tierCheck();

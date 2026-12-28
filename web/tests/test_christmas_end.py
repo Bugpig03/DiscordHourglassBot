@@ -356,6 +356,7 @@ class ChristmasEnd(unittest.TestCase):
         """The honey rush: once an hour with the bear, a whole game pays by its pot, the bonus counts the same page open
         or closed, and who was marked brings tar back."""
         from app.database import db
+        from app.events import chat
         from app.events import christmas as game
         from app.events.elves import mark, read, sign
 
@@ -372,6 +373,8 @@ class ChristmasEnd(unittest.TestCase):
         view, error = game.honey_end(MEMBER_ID, 900)  # at once: the smallest pot, whatever the page says
         self.assertIsNone(error)
         self.assertEqual((view["honey_won"]["score"], view["honey_won"]["percent"], view["honey"]["best"]), (0, 0.25, 0))
+        self.assertEqual((view["honey_won"]["emoji"], view["honey"]["emoji"]), (True, True))  # the pot of the chat, for good
+        self.assertEqual([chat.clean(":honey_pot:", chat.levels_of(user))[1] for user in (MEMBER_ID, ADMIN_ID)], [None, "locked"])
         self.assertGreater(view["bear_left"], 0)
         self.assertEqual(game.honey_end(MEMBER_ID, 900)[1], "none")  # only once
         for score, percent in ((0, 0.25), (70, 0.375), (350, 0.875), (700, 1.5), (9999, 1.5)):
