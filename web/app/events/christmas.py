@@ -110,7 +110,7 @@ HONEY_SECONDS = 1800
 # reached at HONEY_FULL, in a straight line
 HONEY_X, HONEY_FULL = (0.0025, 0.015), 700
 HONEY_MOST = 2000      # no game holds more
-LONGER = 1.2           # every temporary effect lasts this many times as long (the two hourglasses)
+LONGER = 1.25          # every temporary effect lasts this many times as long (the two hourglasses)
 BALL_EVERY = 120       # the ice ball: every two minutes of the clock, the production doubles for BALL_SECONDS (page open)
 BALL_SECONDS = 10
 BALL_BONUS = 1
@@ -140,8 +140,8 @@ DUOS = (
      "L’une passe, l’autre reste… lève les yeux le soir.", "One passes, the other stays… look up in the evening.",
      (("comet", 75), ("north_star", 100))),
     # The end of the game: both upgrades at their highest level. These ones stay out of the list until the member opened both upgrades (duos)
-    ("duo_time", "Le Temps suspendu", "Time stands still", "Tous les effets temporaires durent 20 % plus longtemps (flocon doré, Frénésie, ours…)",
-     "Every temporary effect lasts 20% longer (golden snowflake, Frenzy, bear…)",
+    ("duo_time", "Le Temps suspendu", "Time stands still", "Tous les effets temporaires durent 25 % plus longtemps (flocon doré, Frénésie, ours…)",
+     "Every temporary effect lasts 25% longer (golden snowflake, Frenzy, bear…)",
      "Un sablier, c’est bien. Deux, c’est du temps en plus.", "One hourglass is good. Two is extra time.",
      (("sky_hourglass", 15), ("cosmic_hourglass", 5))),
     ("duo_halo", "Les Auréoles", "The halos", "Toutes les 4 à 6 min, une amélioration au hasard reçoit une auréole : sa production double pendant 60 s (jeu ouvert)",

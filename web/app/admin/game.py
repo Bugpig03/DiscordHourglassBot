@@ -315,7 +315,7 @@ def _event_pages(levels: dict, lang: str) -> list[dict]:
                       [tr("Limite de clics", "Click limit", lang), tr("elle monte à {n} par seconde pendant l’effet", "it goes up to {n} a second during the effect", lang, n=game.BONUS_CLICKS_PER_SECOND)],
                       [tr("Multiplie aussi", "Also multiplies", lang), tr("les clics de l’ours et la boule de neige géante", "the clicks of the bear and the giant snowball", lang)],
                       [tr("Deux à la suite", "Two in a row", lang), tr("le temps repart de zéro, il ne s’additionne pas", "the time starts again, it does not add up", lang)],
-                      [tr("Duos", "Duos", lang), tr("La Forêt magique donne ×{x} au lieu de ×{y}, Le Temps suspendu le fait durer 20 % de plus", "The magic forest gives ×{x} instead of ×{y}, Time stands still makes it last 20% longer", lang, x=game.FOREST_BOOST, y=game.BOOST)],
+                      [tr("Duos", "Duos", lang), tr("La Forêt magique donne ×{x} au lieu de ×{y}, Le Temps suspendu le fait durer 25 % de plus", "The magic forest gives ×{x} instead of ×{y}, Time stands still makes it last 25% longer", lang, x=game.FOREST_BOOST, y=game.BOOST)],
                       closed]},
         "event_gift": {
             "what": tr("Le Père Noël passe en traîneau et lâche un cadeau : un clic l’ouvre.", "Santa flies by in his sleigh and drops a gift: a click opens it.", lang),
@@ -327,7 +327,7 @@ def _event_pages(levels: dict, lang: str) -> list[dict]:
                       [tr("Production comptée", "Production counted", lang), tr("celle de base, sans le flocon doré ni les autres effets temporaires ; au début du jeu, les clics s’ils sont plus forts", "the basic one, without the golden snowflake or the other temporary effects; early in the game, the clicks if they are stronger", lang)],
                       [tr("Frénésie", "Frenzy", lang), tr("ne multiplie pas les clics de l’ours ; la limite monte à {n} clics par seconde", "does not multiply the clicks of the bear; the limit goes up to {n} clicks a second", lang, n=game.BONUS_CLICKS_PER_SECOND)],
                       [tr("Cadeau partagé", "Shared gift", lang), tr("annoncé dans la discussion", "told in the chat", lang)],
-                      [tr("Duos", "Duos", lang), tr("La Bonne Étoile double le rythme, Le Temps suspendu allonge la Frénésie de 20 %", "The lucky star doubles the pace, Time stands still makes the Frenzy 20% longer", lang)],
+                      [tr("Duos", "Duos", lang), tr("La Bonne Étoile double le rythme, Le Temps suspendu allonge la Frénésie de 25 %", "The lucky star doubles the pace, Time stands still makes the Frenzy 25% longer", lang)],
                       closed],
             "table": {"title": tr("Contenu du cadeau", "What a gift holds", lang),
                       "head": [tr("Cadeau", "Gift", lang), tr("Chance", "Chance", lang), tr("Contenu", "Content", lang), tr("Rapporte ici", "Brings here", lang)],

@@ -8335,10 +8335,6 @@
   "Reparti pour {d} !",
   "Good for {d} more!"
  ],
- "p2454": [
-  "Tous les effets temporaires durent 20 % plus longtemps (flocon doré, Frénésie, ours…)",
-  "Every temporary effect lasts 20% longer (golden snowflake, Frenzy, bear…)"
- ],
  "p2455": [
   "Un sablier, c’est bien. Deux, c’est du temps en plus.",
   "One hourglass is good. Two is extra time."
@@ -9087,10 +9083,6 @@
   "le temps repart de zéro, il ne s’additionne pas",
   "the time starts again, it does not add up"
  ],
- "p2684": [
-  "La Forêt magique donne ×{x} au lieu de ×{y}, Le Temps suspendu le fait durer 20 % de plus",
-  "The magic forest gives ×{x} instead of ×{y}, Time stands still makes it last 20% longer"
- ],
  "p2685": [
   "Le Père Noël passe en traîneau et lâche un cadeau : un clic l’ouvre.",
   "Santa flies by in his sleigh and drops a gift: a click opens it."
@@ -9142,10 +9134,6 @@
  "p2697": [
   "annoncé dans la discussion",
   "told in the chat"
- ],
- "p2698": [
-  "La Bonne Étoile double le rythme, Le Temps suspendu allonge la Frénésie de 20 %",
-  "The lucky star doubles the pace, Time stands still makes the Frenzy 20% longer"
  ],
  "p2699": [
   "Contenu du cadeau",
@@ -11322,5 +11310,17 @@
  "p3307": [
   "Hors classement, joue depuis le {d}",
   "Not ranked, playing since {d}"
+ ],
+ "p3308": [
+  "La Forêt magique donne ×{x} au lieu de ×{y}, Le Temps suspendu le fait durer 25 % de plus",
+  "The magic forest gives ×{x} instead of ×{y}, Time stands still makes it last 25% longer"
+ ],
+ "p3309": [
+  "La Bonne Étoile double le rythme, Le Temps suspendu allonge la Frénésie de 25 %",
+  "The lucky star doubles the pace, Time stands still makes the Frenzy 25% longer"
+ ],
+ "p3310": [
+  "Tous les effets temporaires durent 25 % plus longtemps (flocon doré, Frénésie, ours…)",
+  "Every temporary effect lasts 25% longer (golden snowflake, Frenzy, bear…)"
  ]
 }

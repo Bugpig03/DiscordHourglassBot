@@ -172,13 +172,13 @@ class Christmas(unittest.TestCase):
         self.assertEqual(sync(MEMBER_ID, 0)["snowball"], 0)
         self.assertAlmostEqual(sync(MEMBER_ID, 3)["snowball"], rates(fight)[1] * 2)
         self.assertEqual(sync(MEMBER_ID, 3)["snowball"], 0)
-        # The two hourglasses: every temporary effect lasts 20 % longer, and gives exactly that much
+        # The two hourglasses: every temporary effect lasts 25 % longer, and gives exactly that much
         time = {"bear": 1, "sky_hourglass": 15, "cosmic_hourglass": 5}
         play(time, ", golden_at = (NOW() AT TIME ZONE 'UTC') - INTERVAL '2 seconds'")
-        self.assertAlmostEqual(golden(MEMBER_ID)[0]["boost_left"], 72, delta=1)
-        self.assertAlmostEqual(game.wake_bear(MEMBER_ID)[0]["bear_left"], 8 * 3600 * 1.2, delta=5)
+        self.assertAlmostEqual(golden(MEMBER_ID)[0]["boost_left"], 75, delta=1)
+        self.assertAlmostEqual(game.wake_bear(MEMBER_ID)[0]["bear_left"], 8 * 3600 * 1.25, delta=5)
         now = game.utc_now()
-        self.assertAlmostEqual(game.bonus_seconds({"upgrades": time, "boost_until": now, "click_until": None}, now - timedelta(seconds=500), now), 72)
+        self.assertAlmostEqual(game.bonus_seconds({"upgrades": time, "boost_until": now, "click_until": None}, now - timedelta(seconds=500), now), 75)
         # The halo: planned with the duo, then one upgrade makes twice as much, exactly while it shines; nothing without the duo
         guards = {"divine_elf": 5, "divine_snowman": 5, "snowman": 50, "elf": 50, "mittens": 9}
         play(guards)
@@ -204,11 +204,11 @@ class Christmas(unittest.TestCase):
         self.assertEqual(chosen, {"divine_elf", "divine_snowman", "snowman", "elf"})
         play({"snowman": 50, game.HALO_AT: clock - 5, game.HALO_KEY: "snowman"})
         self.assertEqual((state(MEMBER_ID)["halo"], state(MEMBER_ID)["halo_in"]), (None, None))
-        # The ice ball: 10 s every 2 min of the clock (12 with the two hourglasses), counted to the second
+        # The ice ball: 10 s every 2 min of the clock (12.5 with the two hourglasses), counted to the second
         ball, at = {"ice_queen": 5, "ice_king": 5}, datetime(2026, 12, 28, 12, 0, 0)
         for start, end_, seconds in ((0, 120, 10), (0, 5, 5), (8, 125, 7), (20, 110, 0), (0, 600, 50)):
             self.assertAlmostEqual(game.ball_seconds(ball, at + timedelta(seconds=start), at + timedelta(seconds=end_)), seconds)
-        self.assertAlmostEqual(game.ball_seconds({**ball, **time}, at, at + timedelta(seconds=120)), 12)
+        self.assertAlmostEqual(game.ball_seconds({**ball, **time}, at, at + timedelta(seconds=120)), 12.5)
         self.assertEqual((game.ball_left(ball, at + timedelta(seconds=4)), game.ball_left(ball, at + timedelta(seconds=11)), game.ball_left({}, at)), (6, 0, 0))
         # The magic forest: x4 instead of x2
         play({"fir_tree": 100, "aurora": 100}, ", golden_at = (NOW() AT TIME ZONE 'UTC') - INTERVAL '2 seconds'")
