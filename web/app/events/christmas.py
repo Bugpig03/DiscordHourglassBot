@@ -28,7 +28,7 @@ KEY = "sablier-enneige-2026"
 # Paris time: 21/12 00:00 to 31/12 23:59:59 (UTC+1 in winter). The environment variables are for local tests only.
 START = datetime(2026, 12, 20, 23, 0, 0)
 END = datetime(2026, 12, 31, 22, 59, 59)
-LETTERS = datetime(2026, 12, 29, 8, 0, 0)  # Santa's letters reach everybody (9:00 in Paris): nothing shows before, no village stands still
+LETTERS = datetime(2026, 12, 28, 8, 0, 0)  # Santa's letters reach everybody (9:00 in Paris): nothing shows before, no village stands still
 PARTICIPANT_MIN = 100  # snowflakes collected to earn the participant badge
 TOP = 5
 MAX_CLICKS_PER_SECOND = 10
