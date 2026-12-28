@@ -20,6 +20,7 @@ KEEP_SECONDS = 600     # the results are worked out again after this long (names
 MILESTONES = (1e3, 1e6, 1e9, 1e12, 1e15, 1e18)
 MILESTONES_SHOWN = 4   # the last ones reached
 ELVES_SHOWN = 5
+TOP_SHOWN = 5  # places on the podium page of the results
 CURVE_MIN = 6          # hours of snapshots needed to draw the curve
 # An hour is known by its last snapshot: the one of 21:00 closes the hour that started at 20:00
 _HOUR = "date_trunc('hour', at - INTERVAL '1 minute')"
@@ -113,7 +114,7 @@ def _badges(player: dict, together: float, lang: str) -> list[dict]:
     step = _steps(together)
     if step and not player["elf"]:
         names.append("together" + (str(step) if step > 1 else ""))
-    return [_badge(game.KEY, name, player["score"], lang) for name in names + ["elf" if player["elf"] else "participant"] + (["pact"] if player["pact"] else [])]
+    return [_badge(game.KEY, name, player["score"], lang) for name in names + ["elf" if player["elf"] else "participant"] + (["pact", "elf"] if player["pact"] else [])]
 
 
 def _card(p: dict) -> dict:
@@ -184,7 +185,7 @@ def results(at: datetime | None = None) -> dict | None:
     out = {
         "total": total, "steps": _steps(total), "goal": game.COMMUNITY_GOAL, "players": len(players),
         "clicks": sum(p["clicks"] for p in players), "play": sum(p["play"] for p in players),
-        "top": [_card(p) for p in fair if p["score"] >= game.PARTICIPANT_MIN][:game.TOP],
+        "top": [_card(p) for p in fair if p["score"] >= game.PARTICIPANT_MIN][:TOP_SHOWN],
         "records": records, "elves": _elves(players), "names": [p["name"] for p in players],
     }
     if final:

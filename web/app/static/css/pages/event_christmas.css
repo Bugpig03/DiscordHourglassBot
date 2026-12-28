@@ -814,6 +814,11 @@ html[data-theme="light"] .xm-mountains { opacity: 0.35; }
 html[data-theme="light"] .xm-tip dd.is-down { color: #a8322a; }
 .xm-tip .is-sum { padding-top: 5px; border-top: 1px solid rgba(255, 255, 255, 0.14); }
 .xm-tip dl.is-making { gap: 5px 0; }
+.xm-tip dl.is-making dt { display: flex; align-items: center; gap: 7px; }
+.xm-tip dl.is-making dt i { color: #9fe7ff; display: grid; place-items: center; flex: 0 0 18px; height: 18px; }
+.xm-tip dl.is-making dt svg { max-width: 18px; max-height: 18px; }
+html[data-theme="light"] .xm-tip dl.is-making dt i { color: #2f7fc4; }
+.xm-tip:has(.is-making) { width: 316px; max-width: calc(100vw - 16px); }
 .xm-tip dl.is-making dd { white-space: nowrap; }
 .xm-tip dd.is-up { color: #7fe0a8; white-space: pre-line; }
 .xm-tip p { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.1); color: #c9d6ee; }

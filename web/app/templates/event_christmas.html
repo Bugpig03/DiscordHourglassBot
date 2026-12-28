@@ -340,7 +340,7 @@
                     <span class="xm-badge-icon">{{ goal.badge.icon | safe }}</span>
                     <span class="xm-badge-text"><strong>{{ goal.badge.title }}</strong><small>{{ goal.badge.text }}</small></span>
                 </div>
-                {% for n, rarity, text in [(1, 'mythic', tr('1re place du classement', '1st place of the ranking')), (2, 'legend', tr('2e place', '2nd place')), (3, 'legend', tr('3e place', '3rd place')), (4, 'diamond', tr('4e place', '4th place')), (5, 'diamond', tr('5e place', '5th place'))] %}
+                {% for n, rarity, text in [(1, 'mythic', tr('1re place du classement', '1st place of the ranking')), (2, 'legend', tr('2e place', '2nd place')), (3, 'legend', tr('3e place', '3rd place')), (4, 'diamond', tr('4e place', '4th place')), (5, 'diamond', tr('5e place', '5th place')), (6, 'platinum', tr('6e place', '6th place')), (7, 'platinum', tr('7e place', '7th place')), (8, 'platinum', tr('8e place', '8th place')), (9, 'platinum', tr('9e place', '9th place')), (10, 'platinum', tr('10e place', '10th place'))] %}
                 {{ badge_card('top' ~ n, tr('Top {n} Neige {y}', 'Top {n} Snow {y}', n=n, y=season), rarity, text) }}
                 {% endfor %}
             </div>

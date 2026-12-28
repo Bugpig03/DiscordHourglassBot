@@ -234,6 +234,17 @@
     }
     // The mouse on a player (a tap on a phone): what their production is made of, in the shared tooltip
     const each = n => T('{n} /s', '{n} /s', { n: n >= 10 ? big(n) : fmt2.format(n) });
+    const POINTER = ['W......', 'WW.....', 'WWW....', 'WWWW...', 'WWWWW..', 'WWWWWW.', 'WWWWWWW', 'WWWW...', 'W..WW..', '...WW..'];
+    let makingIcons = null;
+    // The pictures in front of the lines, drawn once
+    const makingIcon = name => {
+        const svg = html => (html.match(/<svg[\s\S]*<\/svg>/) || [''])[0];
+        makingIcons = makingIcons || {
+            village: spriteFit(SPRITES.workshop, 18, 'workshop', 0), bear: spriteFit(SPRITES.bear, 18, 'bear', 0), honey: spriteFit(POT, 16, 'honey_pot', 0),
+            nice: svg(NICE_TAG), naughty: svg(ELF_TAG), all: svg(LIVE_TAG), click: spriteFit(SPRITES.mittens, 15, 'mittens', 0), hand: spriteFit(POINTER, 14, 'pointer', 0),
+        };
+        return `<i>${makingIcons[name]}</i>`;
+    };
     function makingHtml(id) {
         const m = lastRanking && lastRanking.making && lastRanking.making[id];
         const p = m && [lastRanking, lastRanking.producers || {}].flatMap(v => [...(v.top || []), ...(v.around || [])]).find(x => x.user_id === id);
@@ -241,13 +252,14 @@
         const percent = T('{n} %', '{n}%', { n: fmt.format(Math.abs(m.percent)) });
         const sign = m.percent < 0 ? '−' : '+';
         const elf = m.percent === -100 ? T('Village figé', 'Village standing still') : p.elf ? T('Méchant lutin', 'Naughty elf') : p.pact ? T('Lutin repenti', 'Reformed elf') : T('Gentil lutin', 'Nice elf');
-        const rows = [[T('Village', 'Village'), each(m.village)]];
-        if (m.bear) rows.push([T('Clics de l’ours', 'Clicks of the bear'), each(m.bear)]);
-        if (lastRanking.letters) rows.push([m.percent ? `${elf} (${sign}${percent})` : elf, m.percent ? sign + each(Math.abs(m.bonus)) : T('aucun bonus', 'no bonus'), m.percent > 0 ? 'is-up' : m.percent < 0 ? 'is-down' : '']);
-        if (m.honey) rows.push([T('Miel : {p} % par clic de l’ours', 'Honey: {p}% per bear click', { p: fmt2.format(m.honey.percent) }), '+' + each(m.honey.bonus), 'is-up']);
-        rows.push([T('Production', 'Production'), each(m.rate), 'is-sum'], [T('Un clic rapporte', 'One click makes'), m.click >= 10 ? big(m.click) : fmt2.format(m.click)]);
-        if (m.clicks !== null) rows.push([T('Clics à la main', 'Clicks by hand'), m.clicks ? '≈ ' + each(m.clicks) : T('aucun', 'none')]);
-        return `<h4>${HG.esc(p.name)}</h4><dl class="is-making">${rows.map(([a, b, kind = '']) => `<dt class="${kind === 'is-sum' ? kind : ''}">${HG.esc(a)}</dt><dd class="${kind}">${HG.esc(b)}</dd>`).join('')}</dl>`;
+        const rows = [['village', T('Village', 'Village'), each(m.village)]];
+        if (m.bear) rows.push(['bear', T('Clics de l’ours', 'Clicks of the bear'), each(m.bear)]);
+        if (lastRanking.letters) rows.push([p.elf || m.percent === -100 ? 'naughty' : 'nice', m.percent ? `${elf} (${sign}${percent})` : elf, m.percent ? sign + each(Math.abs(m.bonus)) : T('aucun bonus', 'no bonus'), m.percent > 0 ? 'is-up' : m.percent < 0 ? 'is-down' : '']);
+        if (m.honey) rows.push(['honey', T('Miel : {p} % par clic de l’ours', 'Honey: {p}% per bear click', { p: fmt2.format(m.honey.percent) }), '+' + each(m.honey.bonus), 'is-up']);
+        rows.push(['all', T('Production', 'Production'), each(m.rate), 'is-sum'], ['click', T('Un clic rapporte', 'One click makes'), m.click >= 10 ? big(m.click) : fmt2.format(m.click)]);
+        if (m.clicks !== null) rows.push(['hand', T('Clics à la main', 'Clicks by hand'), m.clicks ? '≈ ' + each(m.clicks) : T('aucun', 'none')]);
+        return `<h4>${HG.esc(p.name)}</h4><dl class="is-making">${rows.map(([icon, a, b, kind = '']) => `<dt class="${kind === 'is-sum' ? kind : ''}">${makingIcon(icon)}${HG.esc(a)}</dt><dd class="${kind}">${HG.esc(b)}</dd>`).join('')}</dl>`
+            + (m.owner ? `<p>${T('Créateur du jeu, exclu du top 3', 'Creator of the game, kept out of the top 3')}</p>` : '');
     }
     const rankRow = e => { const row = e.target.closest('.xm-rank[data-player]'); return row && !frozen && makingHtml(row.dataset.player) ? row : null; };
     rankingList?.addEventListener('pointerover', e => {

@@ -316,6 +316,7 @@ class ChristmasEnd(unittest.TestCase):
 
     def test_making(self):
         """What the rate of a player is made of, in the ranking: it adds up to the figure shown, whatever the letter changed."""
+        from app.config import Config
         from app.database import db
         from app.events.christmas import making, rates, standings, state
         from app.events.elves import mark, read, sign
@@ -323,6 +324,9 @@ class ChristmasEnd(unittest.TestCase):
         self._players()
         click, village = rates({"snowman": 30, "mittens": 12})
         both = {ADMIN_ID, MEMBER_ID}
+        # The maker of the game, off the podium: told in the tooltip, for them alone
+        with mock.patch.object(Config, "GAME_ADMIN_USER_ID", str(ADMIN_ID)):
+            self.assertEqual([making(both)[str(u)].get("owner") for u in (ADMIN_ID, MEMBER_ID)], [True, None])
 
         def check(user_id, percent):
             state(user_id)
@@ -697,9 +701,34 @@ class ChristmasEnd(unittest.TestCase):
             labels = {u: [b["tier_label"] for b in event_badges(u, "fr")] for u in ids}
             self.assertEqual(labels[1003], ["Top 1 Neige 2026", "Participant Neige 2026"])
             self.assertEqual(labels[ADMIN_ID], ["Top 4 Neige 2026", "Participant Neige 2026"])
-            self.assertEqual(labels[MEMBER_ID], ["Top 5 Neige 2026", "Participant Neige 2026", "Lutin repenti 2026"])
+            self.assertEqual(labels[MEMBER_ID], ["Top 5 Neige 2026", "Participant Neige 2026", "Lutin repenti 2026", "Lutin mécanique 2026"])
+            self.assertEqual(labels[9003], ["Top 6 Neige 2026", "Participant Neige 2026"])
             self.assertEqual([b["tier_label"] for b in recap.mine(MEMBER_ID, "fr")["badges"]], labels[MEMBER_ID])
             self.assertEqual(sign(MEMBER_ID), "closed")
+
+    def test_top_ten(self):
+        """A badge for each of the first ten, none for the eleventh; the page of the results keeps five of them. A marked
+        player who signed nothing has the mechanical elf, and no place."""
+        from app.database import db
+        from app.events import recap
+        from app.events.badges import event_badges
+        from app.events.christmas import award, state
+        from app.events.elves import mark
+
+        ids = [ADMIN_ID, *range(9101, 9112)]
+        for n, user_id in enumerate(ids):
+            state(user_id)
+            db.execute_sql("UPDATE event_players SET total = %s, flakes = 0 WHERE user_id = %s", (10.0 ** (14 - n), user_id))
+        mark(ADMIN_ID, 1)
+        with self._event(-24, -1):
+            self.assertEqual(len(recap.results()["top"]), 5)
+            self.assertTrue(award())
+            first = [event_badges(u, "fr")[0]["tier_label"] for u in ids]
+            self.assertEqual(first[0], "Lutin mécanique 2026")
+            self.assertEqual(first[1:11], [f"Top {n} Neige 2026" for n in range(1, 11)])
+            self.assertNotIn("Top", " ".join(b["tier_label"] for b in event_badges(ids[11], "fr")))
+            for u in ids[1:]:
+                self.assertEqual([b["tier_label"] for b in recap.mine(u, "fr")["badges"]], [b["tier_label"] for b in event_badges(u, "fr")])
 
     def test_podium_too_small(self):
         """Fewer than three players may be on it: nobody else gets its badges."""

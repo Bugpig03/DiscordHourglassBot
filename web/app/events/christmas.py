@@ -6,7 +6,7 @@ Members only (Discord login), from 21 to 31 December 2026 (Paris time). The serv
   clicks included (an auto-clicker gains almost nothing: the bear already does the same for everyone);
 - prices and effects are computed here; the page only shows a prediction between two syncs.
 The ranking is the total collected during the event (spending never costs places); ties go to who got there first.
-When the event is over, award() hands out the badges (event_badges) when the admin of the game asks for it: 100 snowflakes or more, then the top 5.
+When the event is over, award() hands out the badges (event_badges) when the admin of the game asks for it: 100 snowflakes or more, then the top 10.
 """
 
 import json
@@ -30,7 +30,7 @@ START = datetime(2026, 12, 20, 23, 0, 0)
 END = datetime(2026, 12, 31, 22, 59, 59)
 LETTERS = datetime(2026, 12, 28, 8, 0, 0)  # Santa's letters reach everybody (9:00 in Paris): nothing shows before, no village stands still
 PARTICIPANT_MIN = 100  # snowflakes collected to earn the participant badge
-TOP = 5
+TOP = 10  # places that earn their own badge
 MAX_CLICKS_PER_SECOND = 10
 BONUS_CLICKS_PER_SECOND = 20  # while a golden snowflake or a click multiplier runs
 PODIUM = 3  # places kept for who never cheated (and not the admin of the game)
@@ -1091,7 +1091,7 @@ _TAKEN = "(SELECT COALESCE(SUM(taken), 0) FROM event_marks WHERE event_key = %(k
 
 
 def on_podium(place: int, barred: bool) -> bool:
-    """A place of the top 5 that earns its badge (with too few players, the podium could hold who may not be there)."""
+    """A place of the top 10 that earns its badge (with too few players, the podium could hold who may not be there)."""
     return place <= TOP and not (barred and place <= PODIUM)
 
 
@@ -1205,7 +1205,8 @@ def making(user_ids: set[int]) -> dict[str, dict]:
         honey = honey_x if honey_until and honey_until > now else 0.0
         more = village * left * (1 + nice) * BEAR_CLICKS * honey
         rate = village * left * (1 + nice) + more + bear * left  # as _RANKED
-        out[str(user_id)] = {"village": village, "bear": bear, "percent": -cut if cut else round(nice * 100), "bonus": rate - village - bear - more, "rate": rate,
+        owner = {"owner": True} if user_id == int(Config.GAME_ADMIN_USER_ID or 0) else {}  # told in the tooltip: off the podium
+        out[str(user_id)] = {**owner, "village": village, "bear": bear, "percent": -cut if cut else round(nice * 100), "bonus": rate - village - bear - more, "rate": rate,
                              "honey": {"percent": round(honey * 100, 4), "bonus": more} if more else None,
                              "click": click * left, "clicks": None if bear else min(MAX_CLICKS_PER_SECOND, max(0, clicks - clicks_then) / (now - then).total_seconds()) * click * left if then else 0.0}
     return out
@@ -1252,13 +1253,14 @@ def award(again: bool = False) -> bool:
         if done and not again:
             return True
         db.execute_sql("DELETE FROM event_badges WHERE event_key = %s", (KEY,))
+        # Who cheated keeps the mechanical elf for good, with the pact (one badge more) or without it (instead of the participant one).
         # Final totals: what each village made until the end counts, even if the page was never opened again
         final = _params(end(), least=PARTICIPANT_MIN, top=TOP)
         db.execute_sql(_RANKED + "INSERT INTO event_badges (event_key, user_id, badge, total) "
                        "SELECT %(k)s, user_id, CASE WHEN elf THEN 'elf' ELSE 'participant' END, score FROM ranked WHERE score >= %(least)s "
                        "ON CONFLICT DO NOTHING", final)
         db.execute_sql(_RANKED + "INSERT INTO event_badges (event_key, user_id, badge, total) "
-                       "SELECT %(k)s, user_id, 'pact', score FROM ranked WHERE score >= %(least)s AND pact ON CONFLICT DO NOTHING", final)
+                       "SELECT %(k)s, user_id, badge, score FROM ranked, unnest(ARRAY['pact', 'elf']) AS badge WHERE score >= %(least)s AND pact ON CONFLICT DO NOTHING", final)
         top = db.execute_sql(_RANKED + "SELECT user_id, score, barred FROM ranked WHERE score >= %(least)s AND NOT elf "
                              "ORDER BY place LIMIT %(top)s", final).fetchall()
         for place, (user_id, total, barred) in enumerate(top, start=1):

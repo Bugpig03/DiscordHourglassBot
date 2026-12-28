@@ -14,18 +14,23 @@ from app.i18n import tr
 from app.profile.gamification import TIERS
 
 TIER_OF = {t[0]: t for t in TIERS}
-# Participant: platinum (icy teal); top 1: mythic, 2-3: legend, 4-5: diamond
+# Participant: platinum (icy teal); top 1: mythic, 2-3: legend, 4-5: diamond, 6-10: platinum
 RARITY = {"participant": ("platinum", 4), "top1": ("mythic", 7), "top2": ("legend", 6), "top3": ("legend", 6),
-          "top4": ("diamond", 5), "top5": ("diamond", 5), "together": ("legend", 6), "together2": ("mythic", 7), "together3": ("mythic", 7), "elf": ("bronze", 1), "pact": ("silver", 2)}
-ORDER = ["top1", "top2", "top3", "top4", "top5", "together3", "together2", "together", "participant", "pact", "elf"]
+          "top4": ("diamond", 5), "top5": ("diamond", 5), **{f"top{n}": ("platinum", 4) for n in range(6, 11)}, "together": ("legend", 6), "together2": ("mythic", 7), "together3": ("mythic", 7), "elf": ("bronze", 1), "pact": ("silver", 2)}
+ORDER = [*(f"top{n}" for n in range(1, 11)), "together3", "together2", "together", "participant", "pact", "elf"]
 
-# 3 x 5 digits drawn in the middle of the snowflake of the top 5 badges
+# 3 x 5 digits (10: 5 x 5) drawn in the middle of the snowflake of the top 10 badges
 DIGITS = {
     1: [".#.", "##.", ".#.", ".#.", "###"],
     2: ["##.", "..#", ".#.", "#..", "###"],
     3: ["##.", "..#", ".#.", "..#", "##."],
     4: ["#.#", "#.#", "###", "..#", "..#"],
     5: ["###", "#..", "##.", "..#", "##."],
+    6: [".##", "#..", "###", "#.#", "###"],
+    7: ["###", "..#", ".#.", ".#.", ".#."],
+    8: ["###", "#.#", "###", "#.#", "###"],
+    9: ["###", "#.#", "###", "..#", "##."],
+    10: ["#.###", "#.#.#", "#.#.#", "#.#.#", "#.###"],
 }
 
 # 7 x 7 star in the middle of the snowflake: second step of the shared goal
@@ -63,14 +68,15 @@ def elf_face(naughty: bool, size: int = 18) -> Markup:
 
 
 def badge_icon(place: int | None = None, size: int = 24, step: int = 1, cog: bool = False, pen: bool = False) -> Markup:
-    """The snowflake of the event badges, with the place (1 to 5) in its middle for the top 5, or a golden
+    """The snowflake of the event badges, with the place (1 to 10) in its middle for the top 10, or a golden
     star or crown (second and third step of the shared goal), or a cogwheel, or a quill (the pact)."""
     cells = set(FLAKE)
     extra = ""
     if place in DIGITS:
-        cells -= {(x, y) for x in range(4, 9) for y in range(3, 10)}
-        digit = "".join(f"M{5 + c} {4 + r}h1v1h-1z" for r, row in enumerate(DIGITS[place]) for c, ch in enumerate(row) if ch == "#")
-        extra = f'<path d="M4 3h5v7h-5z" fill="#0b0b13" fill-opacity="0.85"/><path d="{digit}" fill="#ffffff"/>'
+        left = 3 if place > 9 else 4  # two figures: a wider plate
+        cells -= {(x, y) for x in range(left, 13 - left) for y in range(3, 10)}
+        digit = "".join(f"M{left + 1 + c} {4 + r}h1v1h-1z" for r, row in enumerate(DIGITS[place]) for c, ch in enumerate(row) if ch == "#")
+        extra = f'<path d="M{left} 3h{13 - 2 * left}v7h-{13 - 2 * left}z" fill="#0b0b13" fill-opacity="0.85"/><path d="{digit}" fill="#ffffff"/>'
     if step > 1:
         cells -= {(x, y) for x in range(3, 10) for y in range(3, 10)}
         gold = "".join(f"M{3 + c} {3 + r}h1v1h-1z" for r, row in enumerate(CROWN if step == 3 else STAR) for c, ch in enumerate(row) if ch == "#")
@@ -176,7 +182,7 @@ def _badge(event_key: str, badge: str, total: float | None, lang: str, levels: d
 
 
 def event_badges(user_id: int, lang: str = "fr") -> list[dict]:
-    """The member's event badges, best first (top 5 places, then participation)."""
+    """The member's event badges, best first (top 10 places, then participation)."""
     rows = safe_rows("SELECT b.event_key, b.badge, b.total, p.upgrades FROM event_badges b "
                      "LEFT JOIN event_players p ON p.event_key = b.event_key AND p.user_id = b.user_id "
                      "WHERE b.user_id = %s", (int(user_id),))

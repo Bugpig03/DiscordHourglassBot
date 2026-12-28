@@ -131,7 +131,7 @@ def christmas():
         max_level=game.MAX_LEVEL,
         sprite=game.sprite_svg(12),
         letters_out=game.letters_out(),
-        badge_icons={"participant": badge_icon(None, 40), "nice": elf_face(False), "naughty": elf_face(True), "nice_big": elf_face(False, 36), "naughty_big": elf_face(True, 36), **{f"top{n}": badge_icon(n, 40) for n in range(1, 6)}},
+        badge_icons={"participant": badge_icon(None, 40), "nice": elf_face(False), "naughty": elf_face(True), "nice_big": elf_face(False, 36), "naughty_big": elf_face(True, 36), **{f"top{n}": badge_icon(n, 40) for n in range(1, game.TOP + 1)}},
         season=game.KEY.rsplit("-", 1)[-1],
         build=build(),
         preview=preview,
