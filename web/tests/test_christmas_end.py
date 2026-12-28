@@ -399,7 +399,7 @@ class ChristmasEnd(unittest.TestCase):
         self.assertEqual(told, {MEMBER_ID: {"games": 6, "day": 6, "stopped": 1, "full": 2, "average": 624.0, "best": game.HONEY_MOST}})
         self.assertIsNotNone(last)
 
-        # The best pots: each player once, the first to get there ahead, the admin of the game without a place, no naughty elf
+        # The best pots: each player once, the first to get there ahead, the admin of the game like the others, no naughty elf
         def pots(user_id=MEMBER_ID):
             return [(p["name"] and p["rank"], p["best"], p.get("me", False)) for p in game.honey_top(user_id)]
         self.assertEqual(pots(), [(1, game.HONEY_MOST, True)])
@@ -408,7 +408,7 @@ class ChristmasEnd(unittest.TestCase):
         self.assertEqual([p[0] for p in pots()], [*range(1, 11), 13])  # further down: their own line too
         self.assertEqual((len(pots(None)), pots()[-1]), (10, (13, game.HONEY_MOST, True)))
         self.owner = 9201
-        self.assertEqual([p[0] for p in pots()], [0, *range(1, 11), 12])
+        self.assertEqual(([p[0] for p in pots()], [p.get("owner") for p in game.honey_top(MEMBER_ID)][:2]), ([*range(1, 11), 13], [True, None]))
         self.owner = 0
         mark(9201, 1)
         self.assertEqual(pots()[0], (1, 2998, False))

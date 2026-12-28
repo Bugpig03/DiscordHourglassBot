@@ -315,7 +315,7 @@
         // The best pots of everybody, beside the rules and the result (under them on a phone)
         let best = null;
         const pots = () => `<h3>${esc(T('Top 10 des records', 'Top 10 best scores'))}</h3>` + (!best ? '<p>…</p>' : !best.length ? `<p>${esc(T('Aucun record pour l’instant : à toi de jouer !', 'No record yet: your turn to play!'))}</p>`
-            : `<ol>${best.map((p, i) => `<li class="${p.me ? 'is-me' : ''}${p.me && i && (p.rank || 11) > 10 && best[i - 1].rank === 10 ? ' is-apart' : ''}"><b>${p.owner ? '–' : p.rank}</b><img src="${esc(p.avatar || '/static/images/base_avatar_big.png')}" alt="" width="24" height="24" data-fallback="/static/images/base_avatar_big.png"><span>${esc(p.name)}</span>${p.owner ? o.snowman : ''}<strong>${fmt.format(p.best)}</strong></li>`).join('')}</ol>`);
+            : `<ol>${best.map(p => `<li class="${p.me ? 'is-me' : ''}${p.rank > 10 ? ' is-apart' : ''}"><b>${p.rank}</b><img src="${esc(p.avatar || '/static/images/base_avatar_big.png')}" alt="" width="24" height="24" data-fallback="/static/images/base_avatar_big.png"><span>${esc(p.name)}</span>${p.owner ? o.snowman : ''}<strong>${fmt.format(p.best)}</strong></li>`).join('')}</ol>`);
         const withTop = html => `<section class="xm-honey-main">${html}</section><aside class="xm-honey-top">${pots()}</aside>`;
         function askTop() {
             o.top().then(data => {
