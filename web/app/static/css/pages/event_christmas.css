@@ -1124,10 +1124,10 @@ html[data-theme="light"] .xm-chat-body { color: var(--ar-fg); }
 .xm-trail { position: absolute; width: 5px; height: 5px; margin: -2px 0 0 -2px; background: var(--c, #f5c542); animation: xm-trail 0.7s linear forwards; }
 @keyframes xm-trail { to { opacity: 0; scale: 0.2; translate: 0 14px; } }
 .xm-scene .xm-thing.is-inside { visibility: hidden; animation-play-state: paused; }
-/* The divine elf: seated at the back, behind the firs; its legs swing (two pictures in turn) */
+/* The divine elf: seated at the back, behind the firs; it breathes slowly */
 .xm-scene .xm-thing.l-throne { bottom: calc(var(--xm-ground, 260px) * 0.86); z-index: 5; transform: translateX(-50%) scale(var(--grow, 1)); }
-.xm-scene .a-legs .xm-px + .xm-px { position: absolute; left: 0; top: 0; opacity: 0; animation: xm-legs 1.8s step-end infinite; }
-@keyframes xm-legs { 50% { opacity: 1; } }
+.xm-scene .a-breath .xm-px { transform-origin: 50% 100%; animation: xm-breath 4s ease-in-out infinite; }
+@keyframes xm-breath { 50% { transform: scale(1.015, 0.97); } }
 @media (max-width: 760px) { .xm-scene .xm-thing.l-throne { transform: translateX(-50%) scale(calc(var(--grow, 1) * 0.72)); } }
 /* The Christmas bear, sitting on the hourglass (placed by event_christmas.js): taps it (two pictures in turn), or sleeps until it is woken up */
 .xm.has-bear .xm-hourglass { margin-top: 48px; }

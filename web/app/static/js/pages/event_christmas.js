@@ -788,7 +788,7 @@
         bear: ['........WW........', '......HHHHH.......', '.....HHHHHHHH.....', '....WWWWWWWWWW....', '...bbbbbbbbbbbb...', '..bBbbbbbbbbbbBb..', '...bbbKbbbbKbbb...',
             '...bbbbSSSSbbbb...', '...bbbbSKKSbbbb...', '....bbbbSSbbbb....', '....HHHHHHHHHH....', '...bbbbbbbbbHHb...', '..bbbbSSSSSSHHbb..', '..bbbSSSSSSSSbbb..',
             '..bbbSSSSSSSSbbb..', '..bbbSSSSSSSSbbb..', '...bbbSSSSSSbbb...', '..bbbbb....bbbbb..', '..BBBBB....BBBBB..'],
-        // Sitting on a heap of snow, with a halo; DIVINE_LEGS below: the same with its legs swinging
+        // Sitting on a heap of snow, with a halo
         divine_elf: ['.....YYYYYYYYY.....', '....Y.........Y....', '.....YYYYYYYYY.....', '.........Y.........', '........GGG........', '.......GGGGG.......', '......GGGGGGG......',
             '.....FFFFFFFFF.....', '..SS.SSSSSSSSS.SS..', '...SSSKKSSSKKSSS...', '.....SSSSSSSSS.....', '.....PSSKKKSSP.....', '......WWWWWWW......', '....GGGWWWWWGGG....',
             '...GGGGGWWWGGGGG...', '...GG.GGGWGGG.GG...', '...SS.YYYFYYY.SS...', '...WWGGGGGGGGGWW...', '.WWWWGGGWWWGGGWWWW.', 'WWWWWGGGWWWGGGWWWWW', 'WWWWWKKKWWWKKKWWWWW', 'wwwwKKKKwwwKKKKwwww'],
@@ -838,7 +838,6 @@
         sleigh: ['R', 'r'], north_star: ['Y', 'y'], comet: ['L', 'C'], sky_hourglass: ['Y', 'y'],
         santa_gloves: ['R', 'r'], cosmic_hourglass: ['Y', 'y'], winter_heart: ['Y', 'y'], divine_elf: ['G', 'g'],
         divine_snowman: ['R', 'r'], reindeer: ['G', 'g'], ice_queen: ['Y', 'y'], ice_king: ['Y', 'y'] };
-    const DIVINE_LEGS = [...SPRITES.divine_elf.slice(0, 18), '.WWWWGGGWWWGGGWWWW.', 'WWWWGGGWWWWWGGGWWWW', 'WWWKKKWWWWWWWKKKWWW', 'wwKKKKwwwwwwwKKKKww'];
     // Second picture of the others: the snowman waves, the reindeer gallops, the staff of the queen and the sword of the king shine
     const SECOND = {
         divine_snowman: SPRITES.divine_snowman.map((row, y) => ({ 12: 'B.....WWKKKKKWW.....B', 13: '.B...RRRRRRRRRRR...B.', 14: '..BBWWWWRRWWWWWWWBB..', 15: '....WWWWRrWKWWWWW....', 16: '...WWWWWRRWWWWWWWW...' }[y] || row)),
@@ -927,7 +926,7 @@
         santa_gloves: { step: 3, max: 4, layer: 'line', px: 3, anim: 'swing', x: 82 },
         cosmic_hourglass: { step: 1, max: 5, layer: 'sky', px: 4, anim: 'twinkle' },
         winter_heart: { step: 1, max: 5, layer: 'sky', px: 4, anim: 'twinkle' },
-        divine_elf: { step: 1, max: 1, layer: 'throne', px: 6, anim: 'legs', x: 17 },
+        divine_elf: { step: 1, max: 1, layer: 'throne', px: 6, anim: 'breath', x: 17 },
         divine_snowman: { step: 1, max: 1, layer: 'throne', px: 6, anim: 'two', x: 83 },
         reindeer: { step: 1, max: 5, layer: 'herd', px: 4, anim: 'two' },
         ice_queen: { step: 1, max: 1, layer: 'throne', px: 6, anim: 'two', x: 43 },
@@ -974,7 +973,6 @@
             thing.innerHTML = spriteImg(windows(thing.dataset.lit === '1'), spot.px, key, level, thing.dataset.lit);
         } else {
             thing.innerHTML = spriteImg(SPRITES[key], spot.px, key, level)
-                + (key === 'divine_elf' ? spriteImg(DIVINE_LEGS, spot.px, key, level, 'legs') : '')
                 + (SECOND[key] ? spriteImg(SECOND[key], spot.px, key, level, 'second') : '');
         }
         thing.dataset.tier = String(tier);
