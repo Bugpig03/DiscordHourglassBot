@@ -301,7 +301,7 @@
             <template id="xmNiceTag">{{ elf_tag(false) }}</template>
             <template id="xmLiveTag">{{ live_tag() }}</template>
             {% macro rank_line(p, me_id) %}
-                <li class="xm-rank{% if p.elf %} is-elf{% elif p.rank <= 5 %} is-top{% endif %}{% if me_id and p.user_id == me_id %} is-me{% endif %}">
+                <li class="xm-rank{% if p.elf %} is-elf{% elif p.rank <= 5 %} is-top{% endif %}{% if me_id and p.user_id == me_id %} is-me{% endif %}" data-player="{{ p.user_id }}">
                     <span class="xm-rank-place">{% if p.elf %}–{% else %}{{ p.rank }}{% endif %}</span>
                     <span class="xm-rank-av"><img src="{{ p.avatar or url_for('static', filename='images/base_avatar_big.png') }}" alt="" loading="lazy" width="32" height="32" data-fallback="{{ url_for('static', filename='images/base_avatar_big.png') }}"></span>
                     {% if p.profile %}<a class="xm-rank-name" href="{{ url_for('user_profile.profile', username=p.user_id) }}">{{ p.name }}</a>{% else %}<span class="xm-rank-name">{{ p.name }}</span>{% endif %}{{ elf_tag(p.elf) }}{{ note_tag(p) }}{% if p.online %}{{ live_tag() }}{% endif %}

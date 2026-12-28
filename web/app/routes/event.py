@@ -91,8 +91,9 @@ def _community() -> dict:
 
 
 def _ranking_payload(user_id: int | None, page: int = 1, final: bool | None = None, group: str = "all") -> dict:
-    return {**game.standings(user_id, RANK_PAGE, page, final, group), "letters": game.letters_out(), "community": _community(),
-            "producers": game.producers(user_id, RANK_PAGE, page, group), "per_page": RANK_PAGE}
+    ranking, producers = game.standings(user_id, RANK_PAGE, page, final, group), game.producers(user_id, RANK_PAGE, page, group)
+    shown = {int(p["user_id"]) for view in (ranking, producers) for p in view["top"] + view["around"]}
+    return {**ranking, "letters": game.letters_out(), "community": _community(), "producers": producers, "making": {} if final else game.making(shown), "per_page": RANK_PAGE}
 
 
 def _preview() -> bool:

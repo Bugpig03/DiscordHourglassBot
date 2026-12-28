@@ -2126,5 +2126,15 @@
  "p3166": "Köyün {h} saat boyunca %{p} daha fazla üretir, sayfa kapalıyken bile.",
  "p3167": "Kalan: {t}.",
  "p3168": "Sona erdi.",
- "p3170": "Uslu elf: +%{p}"
+ "p3170": "Uslu elf: +%{p}",
+ "p2485": "Üretim",
+ "p3084": "Yaramaz elf",
+ "p3181": "yok",
+ "p3200": "%{n}",
+ "p3201": "Köy durdu",
+ "p3202": "Tövbekâr elf",
+ "p3203": "Köy",
+ "p3204": "bonus yok",
+ "p3205": "Bir tık kazandırır",
+ "p3207": "Ayının tıkları"
 }

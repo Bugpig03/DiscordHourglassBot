@@ -314,6 +314,85 @@ class ChristmasEnd(unittest.TestCase):
         self.assertIsNotNone(again["last_script"])
         self.assertEqual(view()["marks"][str(ADMIN_ID)]["again"], 6)
 
+    def test_making(self):
+        """What the rate of a player is made of, in the ranking: it adds up to the figure shown, whatever the letter changed."""
+        from app.database import db
+        from app.events.christmas import making, rates, standings, state
+        from app.events.elves import mark, read, sign
+
+        self._players()
+        click, village = rates({"snowman": 30, "mittens": 12})
+        both = {ADMIN_ID, MEMBER_ID}
+
+        def check(user_id, percent):
+            state(user_id)
+            part = making(both)[str(user_id)]
+            rate = next(p for p in standings(None)["top"] if p["user_id"] == str(user_id))["rate"]
+            self.assertEqual(part["percent"], percent)
+            self.assertAlmostEqual(part["village"], village)
+            self.assertAlmostEqual(part["village"] + part["bear"] + part["bonus"], part["rate"])
+            self.assertAlmostEqual(part["rate"], rate, places=4)
+            return part
+        check(MEMBER_ID, 0)
+        self.assertTrue(read(MEMBER_ID))
+        check(MEMBER_ID, 20)
+        self.assertTrue(mark(ADMIN_ID, 2))
+        check(ADMIN_ID, -100)
+        self.assertIsNone(sign(ADMIN_ID))
+        db.execute_sql("UPDATE event_players SET bear_until = %s, upgrades = (upgrades::jsonb || '{\"bear\": 1}')::json WHERE user_id = %s", (self.now + timedelta(hours=1), ADMIN_ID))
+        part = check(ADMIN_ID, -25)
+        self.assertAlmostEqual(part["bear"], 10 * click)
+        self.assertAlmostEqual(part["click"], click * 0.75)
+        db.execute_sql("INSERT INTO event_snapshots (event_key, user_id, at, score, flakes, per_second, clicks, upgrades) SELECT event_key, user_id, %s, 0, 0, 0, clicks - 720, upgrades "
+                       "FROM event_players WHERE user_id = %s", (self.now - timedelta(minutes=12), ADMIN_ID))
+        self.assertIsNone(making(both)[str(ADMIN_ID)]["clicks"])  # the bear takes them all
+        db.execute_sql("UPDATE event_players SET bear_until = NULL")
+        self.assertAlmostEqual(making(both)[str(ADMIN_ID)]["clicks"] / (click * 0.75), 1, places=1)
+        self.assertIn(str(ADMIN_ID), self.app.test_client().get("/sablier-enneige/ranking").get_json()["making"])
+        with self._event(-24, -1):
+            self.assertEqual(making(both), {})
+
+    def test_malus(self):
+        """The admin sets the production cut of one player: in the letter before the pact, at once after it."""
+        from app.admin.automation import compute_automation
+        from app.database import db
+        from app.events.christmas import KEY, rates, state
+        from app.events.elves import mark, read, set_malus, sign, view
+
+        self._players()
+        base = rates({"snowman": 30, "mittens": 12})[1]
+        self.assertFalse(set_malus(ADMIN_ID, 10))  # not marked
+        for how, times in (("script", 3), ("hand", 1)):
+            db.execute_sql("INSERT INTO event_catches (event_key, user_id, at, kind, how, server_ms) SELECT %s, %s, %s, 'golden', %s, 900 FROM generate_series(1, %s)",
+                           (KEY, ADMIN_ID, self.now - timedelta(hours=1), how, times))
+        db.execute_sql("INSERT INTO event_habits (event_key, user_id, since, made_golden, made_gifts) VALUES (%s, %s, %s, 300, 100) "
+                       "ON CONFLICT (event_key, user_id) DO UPDATE SET made_golden = 300, made_gifts = 100", (KEY, ADMIN_ID, self.now - timedelta(hours=2)))
+        self.assertTrue(mark(ADMIN_ID, 2))
+        with self.app.test_request_context():
+            self.assertAlmostEqual(next(p for p in compute_automation("fr")["players"] if p["id"] == str(ADMIN_ID))["script_gain"], 300)
+        client = self.app.test_client()
+        login(client, ADMIN_ID)
+        with mock.patch("app.config.Config.GAME_ADMIN_USER_ID", str(ADMIN_ID)):
+            client.get("/sablier-enneige")
+            with client.session_transaction() as session:
+                form = {"player": str(ADMIN_ID), "csrf_token": session["csrf_token"]}
+            for wrong in ("96", "-5", "", "x", "100"):
+                self.assertFalse(client.post("/admin/game/malus", data={**form, "malus": wrong}).get_json()["ok"])
+            answer = client.post("/admin/game/malus", data={**form, "malus": "40"}).get_json()
+        self.assertEqual((answer["ok"], answer["elves"]["marks"][str(ADMIN_ID)]["malus"]), (True, 40))
+        self.assertEqual((state(ADMIN_ID)["mark"]["malus"], state(ADMIN_ID)["per_second"]), (40, 0))  # still frozen
+        self.assertTrue(read(ADMIN_ID))
+        self.assertAlmostEqual(state(ADMIN_ID)["per_second"], base)
+        self.assertIsNone(sign(ADMIN_ID))
+        self.assertAlmostEqual(state(ADMIN_ID)["per_second"], base * 0.6)
+        self.assertTrue(set_malus(ADMIN_ID, 0))
+        self.assertAlmostEqual(state(ADMIN_ID)["per_second"], base)
+        self.assertTrue(set_malus(ADMIN_ID, 70))
+        self.assertAlmostEqual(state(ADMIN_ID)["per_second"], base * 0.3)
+        self.assertEqual(view()["marks"][str(ADMIN_ID)]["malus"], 70)
+        login(client, MEMBER_ID)
+        self.assertNotEqual(client.post("/admin/game/malus", data={**form, "malus": "0"}).status_code, 200)
+
     def test_nice_letter(self):
         """The others: congratulations, +20 % for a day from the opening, page closed too, the same in the ranking."""
         from app.database import db

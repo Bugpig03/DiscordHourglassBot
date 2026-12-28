@@ -105,7 +105,7 @@
     const [ELF_TAG, NICE_TAG, PACT_TAG] = ['xmElfTag', 'xmNiceTag', 'xmPactTag'].map(id => document.getElementById(id)?.innerHTML.trim() || '');
     // All the players, the nice elves only or the naughty ones only (ranked apart)
     let rankGroup = 'all';
-    const rankLine = (p, meId, byRate) => `<li class="xm-rank${p.elf ? ' is-elf' : p.rank <= 5 ? ' is-top' : ''}${meId && p.user_id === meId ? ' is-me' : ''}">
+    const rankLine = (p, meId, byRate) => `<li class="xm-rank${p.elf ? ' is-elf' : p.rank <= 5 ? ' is-top' : ''}${meId && p.user_id === meId ? ' is-me' : ''}" data-player="${HG.esc(p.user_id)}">
             <span class="xm-rank-place">${p.elf && rankGroup === 'all' ? '–' : p.rank}</span>
             <span class="xm-rank-av"><img src="${HG.esc(p.avatar || '/static/images/base_avatar_big.png')}" alt="" loading="lazy" width="32" height="32" data-fallback="/static/images/base_avatar_big.png"></span>
             ${p.profile === false ? `<span class="xm-rank-name">${HG.esc(p.name)}</span>` : `<a class="xm-rank-name" href="/profile/${HG.esc(p.user_id)}">${HG.esc(p.name)}</a>`}${p.elf ? ELF_TAG : NICE_TAG}${p.pact ? PACT_TAG : ''}${p.online ? LIVE_TAG : ''}
@@ -213,6 +213,7 @@
         html += around.map(p => rankLine(p, meId, byRate)).join('');
         showPager(data);
         rankingList.innerHTML = html || `<li class="xm-rank-empty">${HG.esc(T('Personne ne produit encore de flocons.', 'Nobody produces snowflakes yet.'))}</li>`;
+        tipFollow();
         overtakes(data);
         if (frozen && document.getElementById('xmPlace')) document.getElementById('xmPlace').textContent = data.place ? fmt.format(data.place) : '–';
         rankingCount.textContent = T('{n} joueurs', '{n} players', { n: fmt.format(data.players) })
@@ -227,6 +228,44 @@
         }
         rankingList.querySelectorAll('.xm-rank-rate').forEach(el => { el.textContent = '+' + big(parseFloat(el.dataset.rate)) + '/s'; });
         rankingTick();
+    }
+    // The mouse on a player (a tap on a phone): what their production is made of, in the shared tooltip
+    const each = n => T('{n} /s', '{n} /s', { n: n >= 10 ? big(n) : fmt2.format(n) });
+    function makingHtml(id) {
+        const m = lastRanking && lastRanking.making && lastRanking.making[id];
+        const p = m && [lastRanking, lastRanking.producers || {}].flatMap(v => [...(v.top || []), ...(v.around || [])]).find(x => x.user_id === id);
+        if (!p) return '';
+        const percent = T('{n} %', '{n}%', { n: fmt.format(Math.abs(m.percent)) });
+        const sign = m.percent < 0 ? '−' : '+';
+        const elf = m.percent === -100 ? T('Village figé', 'Village standing still') : p.elf ? T('Méchant lutin', 'Naughty elf') : p.pact ? T('Lutin repenti', 'Reformed elf') : T('Gentil lutin', 'Nice elf');
+        const rows = [[T('Village', 'Village'), each(m.village)]];
+        if (m.bear) rows.push([T('Clics de l’ours', 'Clicks of the bear'), each(m.bear)]);
+        if (lastRanking.letters) rows.push([m.percent ? `${elf} (${sign}${percent})` : elf, m.percent ? sign + each(Math.abs(m.bonus)) : T('aucun bonus', 'no bonus'), m.percent > 0 ? 'is-up' : m.percent < 0 ? 'is-down' : '']);
+        rows.push([T('Production', 'Production'), each(m.rate), 'is-sum'], [T('Un clic rapporte', 'One click makes'), m.click >= 10 ? big(m.click) : fmt2.format(m.click)]);
+        if (m.clicks !== null) rows.push([T('Clics à la main', 'Clicks by hand'), m.clicks ? '≈ ' + each(m.clicks) : T('aucun', 'none')]);
+        return `<h4>${HG.esc(p.name)}</h4><dl class="is-making">${rows.map(([a, b, kind = '']) => `<dt class="${kind === 'is-sum' ? kind : ''}">${HG.esc(a)}</dt><dd class="${kind}">${HG.esc(b)}</dd>`).join('')}</dl>`;
+    }
+    const rankRow = e => { const row = e.target.closest('.xm-rank[data-player]'); return row && !frozen && makingHtml(row.dataset.player) ? row : null; };
+    rankingList?.addEventListener('pointerover', e => {
+        if (e.pointerType !== 'mouse') return;
+        const row = rankRow(e);
+        if (row && row !== tipItem) tipShow(row);
+    });
+    rankingList?.addEventListener('pointerout', e => { if (e.pointerType === 'mouse' && tipItem?.dataset.player && !tipItem.contains(e.relatedTarget)) tipHide(); });
+    rankingList?.addEventListener('focusin', e => { const row = e.target.matches(':focus-visible') && rankRow(e); if (row) tipShow(row); });
+    rankingList?.addEventListener('focusout', () => { if (tipItem?.dataset.player) tipHide(); });
+    rankingList?.addEventListener('click', e => {
+        if (e.pointerType === 'mouse' || e.target.closest('a')) return;  // the name opens the profile
+        const row = rankRow(e), open = row && tipItem === row;
+        if (tipItem) tipHide();
+        if (row && !open) tipShow(row);
+        e.stopPropagation();
+    });
+    // The list was drawn again: the tooltip follows its player, or closes
+    function tipFollow() {
+        if (!tipItem?.dataset.player) return;
+        const row = rankingList.querySelector(`.xm-rank[data-player="${tipItem.dataset.player}"]`);
+        if (row && !frozen && makingHtml(row.dataset.player)) tipShow(row); else tipHide();
     }
     // Shared goal: every player's snowflakes together, counted live between two refreshes
     const goalBox = document.getElementById('xmGoal');
@@ -562,8 +601,8 @@
             else { tipShow(info); info.classList.add('is-open'); }
         });
     });
-    document.addEventListener('click', () => { if (tipItem?.dataset.info) tipHide(); });
-    window.addEventListener('scroll', () => { if (tipItem?.dataset.info) tipHide(); }, { passive: true });
+    document.addEventListener('click', () => { if (tipItem?.dataset.info || tipItem?.dataset.player) tipHide(); });
+    window.addEventListener('scroll', () => { if (tipItem?.dataset.info || tipItem?.dataset.player) tipHide(); }, { passive: true });
     if (!stateNode || !button) return;
     let game = JSON.parse(stateNode.textContent);
     let pending = 0;        // clicks not sent yet
@@ -2917,6 +2956,7 @@
     const wholePercent = new Intl.NumberFormat(HG.locale, { style: 'percent', maximumFractionDigits: 0 });
     function tipHtml(item) {
         if (item.dataset.info) return `<p class="is-info">${HG.esc(item.dataset.info)}</p>`;
+        if (item.dataset.player) return makingHtml(item.dataset.player);
         const key = item.dataset.key, u = VALUE[key];
         if (!u) return '';
         if (u.kind === 'helper') {
@@ -2996,7 +3036,7 @@
         const box = tipItem.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
         let left = box.left - w - 10;
         if (left < 8) left = Math.min(window.innerWidth - w - 8, box.right + 10);
-        if (left + w > window.innerWidth - 8) left = Math.max(8, box.left);
+        if (left + w > window.innerWidth - 8 || (tipItem.dataset.player && left < box.right)) left = Math.max(8, box.left);
         let top = Math.min(Math.max(8, box.top + box.height / 2 - h / 2), window.innerHeight - h - 8);
         if (left === box.left) top = box.bottom + 8 + h > window.innerHeight ? box.top - h - 8 : box.bottom + 8;
         tip.style.left = left + 'px';

@@ -93,6 +93,22 @@
                 change(p, f => `${big(f.rate)} /s`), change(p, f => (f.place ? HG.fmt(f.place) : T('à part', 'apart')))]]));
     }
 
+    // What the pact costs each marked player, beside what the script brought them; the production cut is set here
+    function drawCost() {
+        if ($('watchCost').contains(document.activeElement) && document.activeElement.matches('input')) return;  // being typed
+        const rows = data.players.filter(p => markOf(p) && markOf(p).level && markOf(p).state !== 'old');
+        $('watchCostBox').hidden = !rows.length;
+        const place = f => (f && f.place ? HG.fmt(f.place) : T('à part', 'apart'));
+        grid('watchCost', [T('Joueur', 'Player'), T('État', 'State'), T('Malus de production', 'Production cut'), T('Rapporté par le script', 'Brought by the script'), T('Pris par le Père Noël', 'Taken by Santa'), T('Pris / rapporté', 'Taken / brought'), T('Place avant → maintenant', 'Place before → now'), T('Le malus lui coûte', 'The cut costs them')],
+            rows.map(p => {
+                const m = markOf(p), before = phase(p, 'before'), now = phase(p, 'pact') || phase(p, 'letter');
+                const signed = m.state === 'signed', cost = signed ? p.rate * m.malus / (100 - m.malus) * 3600 : 0;
+                return [p, [elfPill(p), `<span class="adm-malus">−<input type="number" min="0" max="95" step="1" value="${m.malus}" data-was="${m.malus}" aria-label="${HG.esc(T('Malus de production de {name}, en %', 'Production cut of {name}, in %', { name: p.name }))}"${data.elves.over ? ' disabled' : ''}> %<button type="button" class="adm-btn"${data.elves.over ? ' disabled' : ''}>${T('Appliquer', 'Apply')}</button></span>`,
+                    p.script_gain ? `≈ ${big(p.script_gain)}` : before && before.scripted_buys ? T('{n} achats seulement', '{n} purchases only', { n: HG.fmt(before.scripted_buys) }) : '—', m.signed ? `${big(m.taken)} (−${m.take} %)` : T('pas signé (−{n} %)', 'not signed (−{n}%)', { n: m.take }),
+                    m.signed && p.script_gain ? `× ${HG.fmt(m.taken / p.script_gain, 1)}` : '—', `${place(before)} → ${place(now)}`, signed ? `${big(cost)} /h` : '—']];
+            }));
+    }
+
     // Who signed: did they start again? The worst first
     const signedPact = p => markOf(p) && markOf(p).signed && p.pact;
     const againPill = level => (level === 'script' ? `<span class="adm-pill ko">${T('A retriché', 'Cheated again')}</span>` : pill(level));
@@ -202,7 +218,7 @@
         if (!chosen && data.players.length) chosen = [...data.players].sort((a, b) => ORDER.indexOf(a.level) - ORDER.indexOf(b.level) || a.rank - b.rank)[0].id;
         drawStats();
         drawElves();
-        drawImpact(); drawPacts();
+        drawImpact(); drawCost(); drawPacts();
         drawPlayers();
         drawPlayer();
     }
@@ -231,12 +247,23 @@
                     : T('Marquer {name} : « {level} » ? Tout le monde le verra : direction le classement des méchants lutins, et le village s’arrête jusqu’à ce que la lettre soit lue.', 'Mark {name}: “{level}”? Everybody will see it: they join the naughty elves, and their village stops until the letter is read.', { name, level: LEVEL_NAMES[level] });
             if (confirm(ask)) post(button, '/admin/game/elf', { player: p.id, level });
         });
+        // Before the click on the row, which opens the figures of the player
+        $('watchCost').addEventListener('click', e => {
+            const cell = e.target.closest('.adm-malus');
+            if (!cell) return;
+            e.stopImmediatePropagation();
+            const button = e.target.closest('button'), input = cell.querySelector('input'), p = data.players.find(x => x.id === cell.closest('tr').dataset.player);
+            if (!button || !p || !input.reportValidity() || input.value === '' || input.value === input.dataset.was) return;
+            const values = { name: p.name, a: input.dataset.was, b: input.value };
+            if (confirm(markOf(p).state === 'signed' ? T('Passer le malus de {name} de −{a} % à −{b} % ? Ça compte tout de suite.', 'Change the cut of {name} from −{a}% to −{b}%? It counts at once.', values)
+                : T('Passer le malus de {name} de −{a} % à −{b} % ? Il comptera avec un pacte signé.', 'Change the cut of {name} from −{a}% to −{b}%? It will count with a signed pact.', values))) post(button, '/admin/game/malus', { player: p.id, malus: input.value });
+        });
         $('watchBadges').addEventListener('click', e => {
             const n = data.elves.marked.length;
             if (confirm(T('Distribuer les badges à tous les joueurs ? Joueurs marqués : {n}.', 'Hand out the badges to every player? Marked players: {n}.', { n }))) post(e.currentTarget, '/admin/game/badges', {});
         });
     });
-    document.addEventListener('DOMContentLoaded', () => ['watchPlayers', 'watchSources', 'watchImpact', 'watchPacts'].forEach(id => $(id).addEventListener('click', e => {
+    document.addEventListener('DOMContentLoaded', () => ['watchPlayers', 'watchSources', 'watchImpact', 'watchPacts', 'watchCost'].forEach(id => $(id).addEventListener('click', e => {
         const row = e.target.closest('[data-player]');
         if (!row) return;
         chosen = row.dataset.player;

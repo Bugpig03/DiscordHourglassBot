@@ -256,6 +256,16 @@ def _since_pact(signed: dict, now: dict, rows: list[tuple], buys: list[tuple], l
     }
 
 
+def _script_gain(steps: dict, sums: dict, rows: list[tuple]) -> float | None:
+    """What the catches by a script brought before the letter, at the average value of a catch of this player: an estimate,
+    and a low one (nothing before the figures began, nor what the snowflakes bought then made, nor the purchases by a script).
+    The catches that only gave coal are left out. None: nothing caught."""
+    marked, signed, broken = (steps[s]["at"] if s in steps else None for s in ("marked", "signed", "broken"))
+    paid = [r for r in rows if r[2] != "missed" and (not marked or r[0] < marked or (signed and r[0] > signed and not (broken and r[0] > broken)))]
+    scripted = sum(1 for r in paid if r[2] == "script" and (not marked or r[0] < marked))
+    return (sums["made_golden"] + sums["made_gifts"]) * scripted / len(paid) if paid else None
+
+
 def compute_automation(lang: str) -> dict:
     now = utc_now()
     habits = {int(user_id): (since, dict(zip(SUMS, map(float, sums)))) for user_id, since, *sums in
@@ -277,6 +287,7 @@ def compute_automation(lang: str) -> dict:
             "bought": sum(p["levels"].values()), "level": _level(signs, measured), "signs": signs, "since": _iso(since), "play": sums["play"],
             "scripted": sum(1 for r in rows + buys if r[2] == "script"),
             "phases": _phases(letters[user_id], current, rows, buys, since) if user_id in letters else [],
+            "script_gain": _script_gain(letters.get(user_id, {}), sums, rows),
             "pact": _since_pact(letters[user_id]["signed"], current, rows, buys, lang) if "signed" in letters.get(user_id, ()) else None,
             "golden": golden, "gift": gift, "streak": streak, "clicking": clicking.get(user_id),
             "buy": {**timed, "count": len(buys)}, "buying": buying.get(user_id), "refused": sums["refused"],

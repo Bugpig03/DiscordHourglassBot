@@ -15,6 +15,7 @@ from app.events import christmas as game
 
 # Catches and purchases made by a script, from which a player marked before the pact gets the level 2, then 3
 OLD_LEVELS = (100, 300)
+MALUS_MAX = 95
 
 
 def states() -> dict[int, str]:
@@ -38,7 +39,7 @@ def _scripted(user_id: int, since=None) -> int:
 
 
 def _row(user_id: int):
-    return db.execute_sql("SELECT level, signed_at, broken_at, taken, taken_flakes, read_at, frozen_at, frozen FROM event_marks WHERE event_key = %s AND user_id = %s",
+    return db.execute_sql("SELECT level, signed_at, broken_at, taken, taken_flakes, read_at, frozen_at, frozen, malus FROM event_marks WHERE event_key = %s AND user_id = %s",
                           (game.KEY, user_id)).fetchone()
 
 
@@ -102,7 +103,7 @@ def mark(user_id: int, level: int) -> bool:
                 played["nice_until"] = min(played["nice_until"], utc_now())
             game._save(user_id, played)
         db.execute_sql("INSERT INTO event_marks (event_key, user_id, level, seen, frozen_at) VALUES (%s, %s, %s, %s, %s) "
-                       "ON CONFLICT (event_key, user_id) DO UPDATE SET level = EXCLUDED.level, seen = EXCLUDED.seen, "
+                       "ON CONFLICT (event_key, user_id) DO UPDATE SET level = EXCLUDED.level, seen = EXCLUDED.seen, malus = NULL, "
                        "frozen_at = COALESCE(event_marks.frozen_at, EXCLUDED.frozen_at)",
                        (game.KEY, user_id, level, _scripted(user_id), utc_now() if new else None))
     return True
@@ -148,7 +149,7 @@ def read(user_id: int) -> bool:
 
 def _start_again(user_id: int, played: dict, row) -> None:
     if row[1]:
-        played["upgrades"][game.PACT] = game.PACTS[row[0]][1]
+        played["upgrades"][game.PACT] = game.terms(row[0], row[8])[1]
     else:
         played["upgrades"].pop(game.PACT, None)
     now = utc_now()
@@ -169,7 +170,7 @@ def sign(user_id: int) -> str | None:
             _note(user_id, "read")
             _start_again(user_id, played, row)
         _note(user_id, "signed")
-        take, malus = game.PACTS[row[0]]
+        take, malus = game.terms(row[0], row[8])
         total, flakes = played["total"] * take / 100, played["flakes"] * take / 100
         played["total"] -= total
         played["flakes"] -= flakes
@@ -178,6 +179,25 @@ def sign(user_id: int) -> str | None:
         db.execute_sql("UPDATE event_marks SET signed_at = %s, taken = %s, taken_flakes = %s WHERE event_key = %s AND user_id = %s",
                        (utc_now(), total, flakes, game.KEY, user_id))
     return None
+
+
+def set_malus(user_id: int, malus: int) -> bool:
+    """Another production cut for this player (percent), from now on: at once when they signed, else in what the letter offers."""
+    if not 0 <= malus <= MALUS_MAX or game.status() != "open":
+        return False
+    with db.atomic():
+        played = _open_game(user_id)  # what was made until now keeps the cut it was made with
+        row = _row(user_id) if played else None
+        if not row or not row[0]:
+            return False
+        if game.terms(row[0], row[8])[1] == malus:
+            return True
+        _note(user_id, "malus")
+        if row[1] and played["upgrades"].get(game.PACT) != game.FROZEN:
+            played["upgrades"][game.PACT] = malus
+            game._save(user_id, played)
+        db.execute_sql("UPDATE event_marks SET malus = %s WHERE event_key = %s AND user_id = %s", (malus, game.KEY, user_id))
+    return True
 
 
 def deny(user_id: int) -> bool:
@@ -221,11 +241,12 @@ def view() -> dict:
     signed = {user_id for user_id, state in states().items() if state == "signed"}
     stale = given and bool(has["participant"] & marks or has["elf"] - marks or has["pact"] - signed or (signed & has["participant"]) - has["pact"])
     details = {}
-    for user_id, level, planned, seen, at, taken, broken, denied, opened in safe_rows(
-            "SELECT user_id, level, planned, seen, signed_at, taken, broken_at, denied_at, read_at FROM event_marks WHERE event_key = %s", (game.KEY,)):
+    for user_id, level, planned, seen, at, taken, broken, denied, opened, malus in safe_rows(
+            "SELECT user_id, level, planned, seen, signed_at, taken, broken_at, denied_at, read_at, malus FROM event_marks WHERE event_key = %s", (game.KEY,)):
         iso = {name: moment.isoformat() + "Z" if moment else None for name, moment in (("signed", at), ("broken", broken), ("denied", denied), ("read", opened))}
         # again: caught or bought by a script since they signed
         details[str(user_id)] = {"state": game.mark_state(level, at, broken), "level": level or planned, "seen": seen, "taken": float(taken), **iso,
+                                 **(dict(zip(("take", "malus"), game.terms(level, malus))) if level else {}),
                                  "again": _scripted(int(user_id), at) if at else 0}
     return {"marked": sorted(map(str, marks)), "marks": details, "pacts": [{"level": n, "take": p[0], "malus": p[1]} for n, p in game.PACTS.items()],
             "over": game.settled(), "handed": given, "letters": game.letters_at().isoformat() + "Z", "out": game.letters_out(), "stale": stale, "end": game.end().isoformat() + "Z"}

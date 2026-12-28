@@ -452,12 +452,18 @@ def mark_state(level: int | None, signed, broken) -> str:
     return "broken" if broken else "signed" if signed else "naughty" if level else "old"
 
 
+def terms(level: int, malus: int | None) -> tuple[int, int]:
+    """(share taken, production cut) of a pact, in percent: those of the level, unless the admin set another cut for this player."""
+    take, usual = PACTS[level]
+    return take, usual if malus is None else malus
+
+
 def _mark(user_id: int) -> dict | None:
     """The mark of the player, as the page tells them. None: no mark, or an old one, which nobody is told about."""
-    row = db.execute_sql("SELECT level, signed_at, broken_at, denied_at, seen, read_at FROM event_marks WHERE event_key = %s AND user_id = %s", (KEY, user_id)).fetchone()
+    row = db.execute_sql("SELECT level, signed_at, broken_at, denied_at, seen, read_at, malus FROM event_marks WHERE event_key = %s AND user_id = %s", (KEY, user_id)).fetchone()
     if not row or not row[0]:
         return None
-    take, malus = PACTS[row[0]]
+    take, malus = terms(row[0], row[6])
     return {"state": mark_state(*row[:3]), "level": row[0], "take": take, "malus": malus, "denied": bool(row[3]), "seen": row[4], "read": bool(row[5])}
 
 
@@ -1071,6 +1077,32 @@ def producers(user_id: int | None = None, limit: int = 10, page: int = 1, group:
               "rate": float(r[4]), "online": bool(r[6]), "profile": bool(r[7]), "pos": int(r[11]), **_tags(*r[9:11])} for r in rows]
     return {"top": [line for line in lines if skip < line["pos"] <= skip + limit],
             "around": [line for line in lines if not skip < line["pos"] <= skip + limit], "count": int(rows[0][8]) if rows else 0}
+
+
+def making(user_ids: set[int]) -> dict[str, dict]:
+    """What the rate of these players is made of, for the ranking (live event only): village and bear before what the letter
+    from Santa changes, percent and bonus: that change (nice elves: more, pact: less, letter not read yet: -100), rate: the
+    sum, the figure of the ranking. click: one click; clicks: what their own clicks made a second over the last 10 to 20
+    minutes, without the short bonuses (None with the bear awake: it takes the whole click limit)."""
+    now = utc_now()
+    if status(now) != "open" or not user_ids:
+        return {}
+    out = {}
+    for user_id, held, nice_until, bear_until, clicks, clicks_then, then in safe_rows(
+            "SELECT p.user_id, p.upgrades, p.nice_until, p.bear_until, p.clicks, s.clicks, s.at FROM event_players p "
+            "LEFT JOIN LATERAL (SELECT clicks, at FROM event_snapshots WHERE event_key = p.event_key AND user_id = p.user_id "
+            "AND at BETWEEN %s AND %s ORDER BY at DESC LIMIT 1) s ON TRUE WHERE p.event_key = %s AND p.user_id = ANY(%s)",
+            (now - timedelta(minutes=2 * SNAPSHOT_MINUTES + 5), now - timedelta(minutes=SNAPSHOT_MINUTES), KEY, list(user_ids))):
+        levels = held if isinstance(held, dict) else json.loads(held or "{}")
+        cut = levels.pop(PACT, 0)
+        click, village = rates(levels)
+        bear = bear_rate(levels) if bear_until and bear_until > now else 0.0
+        left = 1 - cut / 100
+        nice = NICE_BONUS if nice_until and nice_until > now else 0.0
+        rate = village * (left + nice * left) + bear * left  # as _RANKED
+        out[str(user_id)] = {"village": village, "bear": bear, "percent": -cut if cut else round(nice * 100), "bonus": rate - village - bear, "rate": rate,
+                             "click": click * left, "clicks": None if bear else min(MAX_CLICKS_PER_SECOND, max(0, clicks - clicks_then) / (now - then).total_seconds()) * click * left if then else 0.0}
+    return out
 
 
 def community() -> dict:

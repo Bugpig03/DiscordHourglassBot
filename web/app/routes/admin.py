@@ -95,6 +95,19 @@ def admin_game_elf():
     return jsonify({"ok": ok, "elves": elves.view()})
 
 
+@admin_bp.route("/admin/game/malus", methods=["POST"])
+@admin_required
+@game_admin_required
+def admin_game_malus():
+    """Set the production cut of a marked player (percent)."""
+    from app.events import elves
+
+    _admin_csrf()
+    player, malus = request.form.get("player", ""), request.form.get("malus", "")
+    ok = player.isdigit() and len(player) <= 19 and malus.isascii() and malus.isdigit() and len(malus) <= 2 and elves.set_malus(int(player), int(malus))
+    return jsonify({"ok": ok, "elves": elves.view()})
+
+
 @admin_bp.route("/admin/game/badges", methods=["POST"])
 @admin_required
 @game_admin_required

@@ -2126,5 +2126,15 @@
  "p3166": "Dein Dorf produziert {h} Std. lang {p} % mehr, auch bei geschlossener Seite.",
  "p3167": "Noch {t}",
  "p3168": "Es ist vorbei.",
- "p3170": "Braver Wichtel: +{p} %"
+ "p3170": "Braver Wichtel: +{p} %",
+ "p2485": "Produktion",
+ "p3084": "Ungezogener Wichtel",
+ "p3181": "keine",
+ "p3200": "{n} %",
+ "p3201": "Dorf steht still",
+ "p3202": "Reumütiger Wichtel",
+ "p3203": "Dorf",
+ "p3204": "kein Bonus",
+ "p3205": "Ein Klick bringt",
+ "p3207": "Klicks des Bären"
 }

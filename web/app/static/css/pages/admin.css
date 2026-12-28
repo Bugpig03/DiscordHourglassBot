@@ -180,6 +180,9 @@ code { font-family: var(--mono); font-size: 0.86em; color: var(--accent-hi); }
 .adm-elf-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .adm-btn:disabled { opacity: 0.5; cursor: default; }
 .adm-elf { margin-left: 6px; }
+.adm-malus { display: inline-flex; align-items: center; gap: 4px; }
+.adm-malus input { width: 58px; padding: 5px 6px; border: 1px solid rgba(255, 255, 255, 0.16); background: transparent; color: inherit; font: inherit; text-align: right; }
+.adm-malus .adm-btn { margin-left: 6px; padding: 5px 10px; }
 .adm-marks { margin: 0 0 12px; }
 .adm-marks small { color: inherit; opacity: 0.85; }
 .adm-again { color: var(--ko); }

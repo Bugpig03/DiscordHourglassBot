@@ -10914,5 +10914,93 @@
  "p3184": [
   "Aucun script vu.",
   "No script seen."
+ ],
+ "p3185": [
+  "Sanctions : est-ce assez ?",
+  "Penalties: is it enough?"
+ ],
+ "p3186": [
+  "« Rapporté par le script » est une estimation basse : flocons dorés et cadeaux pris par un script avant la lettre, sans compter ce que ces flocons ont permis d’acheter. Change le malus puis « Appliquer » : il compte tout de suite, et le joueur le voit dans sa lettre.",
+  "“Brought by the script” is a low estimate: golden snowflakes and gifts caught by a script before the letter, without what those snowflakes then bought. Change the cut, then “Apply”: it counts at once, and the player sees it in their letter."
+ ],
+ "p3187": [
+  "État",
+  "State"
+ ],
+ "p3188": [
+  "Rapporté par le script",
+  "Brought by the script"
+ ],
+ "p3189": [
+  "Pris par le Père Noël",
+  "Taken by Santa"
+ ],
+ "p3190": [
+  "Pris / rapporté",
+  "Taken / brought"
+ ],
+ "p3191": [
+  "Place avant → maintenant",
+  "Place before → now"
+ ],
+ "p3192": [
+  "Le malus lui coûte",
+  "The cut costs them"
+ ],
+ "p3193": [
+  "Malus de production",
+  "Production cut"
+ ],
+ "p3194": [
+  "pas signé (−{n} %)",
+  "not signed (−{n}%)"
+ ],
+ "p3195": [
+  "Malus de production de {name}, en %",
+  "Production cut of {name}, in %"
+ ],
+ "p3196": [
+  "Appliquer",
+  "Apply"
+ ],
+ "p3197": [
+  "Passer le malus de {name} de −{a} % à −{b} % ? Ça compte tout de suite.",
+  "Change the cut of {name} from −{a}% to −{b}%? It counts at once."
+ ],
+ "p3198": [
+  "Passer le malus de {name} de −{a} % à −{b} % ? Il comptera avec un pacte signé.",
+  "Change the cut of {name} from −{a}% to −{b}%? It will count with a signed pact."
+ ],
+ "p3199": [
+  "{n} achats seulement",
+  "{n} purchases only"
+ ],
+ "p3200": [
+  "{n} %",
+  "{n}%"
+ ],
+ "p3201": [
+  "Village figé",
+  "Village standing still"
+ ],
+ "p3202": [
+  "Lutin repenti",
+  "Reformed elf"
+ ],
+ "p3203": [
+  "Village",
+  "Village"
+ ],
+ "p3204": [
+  "aucun bonus",
+  "no bonus"
+ ],
+ "p3205": [
+  "Un clic rapporte",
+  "One click makes"
+ ],
+ "p3207": [
+  "Clics de l’ours",
+  "Clicks of the bear"
  ]
 }

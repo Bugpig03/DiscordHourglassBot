@@ -2126,5 +2126,15 @@
  "p3166": "Twoja wioska produkuje o {p}% więcej przez {h} godz., nawet przy zamkniętej stronie.",
  "p3167": "Zostało {t}.",
  "p3168": "To już koniec.",
- "p3170": "Grzeczny elf: +{p}%"
+ "p3170": "Grzeczny elf: +{p}%",
+ "p2485": "Produkcja",
+ "p3084": "Niegrzeczny elf",
+ "p3181": "brak",
+ "p3200": "{n}%",
+ "p3201": "Wioska stoi",
+ "p3202": "Skruszony elf",
+ "p3203": "Wioska",
+ "p3204": "brak bonusu",
+ "p3205": "Jedno kliknięcie daje",
+ "p3207": "Kliknięcia misia"
 }

@@ -2126,5 +2126,15 @@
  "p3166": "Il tuo villaggio produce il {p}% in più per {h} h, anche a pagina chiusa.",
  "p3167": "Ancora {t}.",
  "p3168": "È finito.",
- "p3170": "Elfo buono: +{p}%"
+ "p3170": "Elfo buono: +{p}%",
+ "p2485": "Produzione",
+ "p3084": "Elfo birichino",
+ "p3181": "nessuno",
+ "p3200": "{n}%",
+ "p3201": "Villaggio fermo",
+ "p3202": "Elfo pentito",
+ "p3203": "Villaggio",
+ "p3204": "nessun bonus",
+ "p3205": "Un clic rende",
+ "p3207": "Clic dell’orso"
 }
