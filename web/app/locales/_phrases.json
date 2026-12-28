@@ -10539,10 +10539,6 @@
   "A signé un pacte avec le Père Noël : dans le classement, mais pas sur le podium",
   "Signed a pact with Santa: in the ranking, but not on the podium"
  ],
- "p3078": [
-  "repenti",
-  "reformed"
- ],
  "p3081": [
   "Petit lutin farceur",
   "Little prankster elf"
@@ -11238,5 +11234,65 @@
  "p3283": [
   "Émoji pot de miel débloqué dans la discussion !",
   "Honey pot emoji unlocked in the chat!"
+ ],
+ "p3284": [
+  "Les parties du mini-jeu de l’ours, joueur par joueur. Clique sur un titre pour trier.",
+  "The games of the bear’s mini-game, player by player. Click a heading to sort."
+ ],
+ "p3285": [
+  "Parties",
+  "Games"
+ ],
+ "p3286": [
+  "Sur 24 h",
+  "In 24 h"
+ ],
+ "p3287": [
+  "Score moyen",
+  "Average score"
+ ],
+ "p3288": [
+  "Bonus max",
+  "Best bonus"
+ ],
+ "p3289": [
+  "Arrêtées",
+  "Stopped"
+ ],
+ "p3290": [
+  "Dernière partie",
+  "Last game"
+ ],
+ "p3291": [
+  "{n} % des parties finies",
+  "{n}% of the finished games"
+ ],
+ "p3292": [
+  "Comptées une par une depuis la version 3.84.0. Avant, chaque joueur compte pour une seule partie, avec son record.",
+  "Counted one by one since version 3.84.0. Before it, each player counts for a single game, with their best score."
+ ],
+ "p3293": [
+  "sur {n} qui ont l’ours",
+  "of {n} who have the bear"
+ ],
+ "p3294": [
+  "parties finies seulement",
+  "finished games only"
+ ],
+ "p3295": [
+  "Pas encore de partie",
+  "No game yet"
+ ],
+ "p3296": [
+  "Ruée vers le miel",
+  "Honey rush"
+ ],
+ "p3297": [
+  "record {n}, {t}",
+  "best {n}, {t}"
+ ],
+ "p3298": [
+  "jamais joué",
+  "never played"
  ]
 }

@@ -1,5 +1,28 @@
 # Hourglass - WEB APP - CHANGELOG
 
+## Version 3.84.0 - L'Ours de Noël et la Ruée vers le Miel - 28/12/2026
+Regroupe toutes les nouveautés des versions 3.64.1 à 3.84.0 du Sablier enneigé, le jeu de Noël.
+- **Ajout** : l'Ours de Noël clique pour toi 10 fois par seconde pendant 8 h, même page fermée. Quand il dort, il faut revenir le réveiller.
+- **Ajout** : La ruée vers le miel, un mini-jeu de 30 secondes, toutes les heures. Plus tu attrapes de miel, plus les clics de l'ours rapportent pendant 30 min ; y jouer débloque un émoji pot de miel.
+- **Ajout** : le Père Noël a écrit une lettre à chaque joueur. Les gentils lutins gagnent +20 % de production pendant 24 h ; les méchants ont reçu une autre lettre…
+- **Ajout** : le classement sépare les gentils et les méchants lutins, avec un filtre.
+- **Ajout** : au survol d'un joueur du classement (ou en le touchant sur téléphone), le détail de sa production.
+- **Ajout** : de nouvelles améliorations de fin de partie, de nouveaux duos secrets et d'autres surprises à trouver.
+- **Ajout** : de nouvelles étapes pour l'objectif commun.
+- **Ajout** : le 25 décembre, un grand sapin et cinq cadeaux, avec des bonus pour la journée et des émojis exclusifs.
+- **Ajout** : le village et le ciel s'attrapent, se déplacent et se lancent ; la neige s'écarte sous la souris et l'ours se caresse.
+- **Ajout** : le mode patate, moins d'effets pour les petits PC et téléphones.
+- **Ajout** : un bouton « Nouveautés » dans le jeu, et le jour des messages dans la discussion.
+- **Modification** : la limite passe à 10 clics par seconde, ours compris, et 20 pendant un bonus. Tes clics par seconde remplacent le combo.
+- **Modification** : les cadeaux du Père Noël s'ouvrent en grand dans le village, avec une vraie voix et des chances revues.
+- **Modification** : les dernières améliorations ont de nouveaux prix et une production fixe au lieu d'un %. Le Sablier céleste s'arrête au niveau 15, et le prix de la Comète de Noël monte moins vite après le niveau 25.
+- **Modification** : la boutique affiche le total, le prochain gain et le niveau maximum de chaque amélioration, avec des duos et des infobulles plus clairs.
+- **Modification** : un seul badge « Tous ensemble », celui du palier le plus haut atteint.
+- **Modification** : le jeu est mieux adapté aux téléphones.
+- **Correctif** : la boutique ne bouge plus entre ×1, ×10 et Max, et on peut enchaîner les achats sans bouger la souris.
+- **Correctif** : le jeu se charge bien quand le classement est trié par production, et les scores ne sont plus coupés sur téléphone.
+- **Correctif** : les émojis de la discussion ne dévoilent plus les améliorations cachées.
+
 ## Version 3.64.0 - Les Cadeaux du Père Noël - 22/12/2026
 - **Ajout** : le Père Noël lâche des cadeaux dans Le sablier enneigé. Quand tu entends « Ho ho ho ! », clique vite dessus : il reste environ une minute au sol. Un nouveau cadeau arrive toutes les 15 à 30 minutes.
 - **Ajout** : dans les cadeaux : de 1 à 10 minutes de production, une Frénésie (clics ×5 pendant 60 s), un cadeau partagé avec tous les joueurs en ligne, ou un émoji de chat très rare.

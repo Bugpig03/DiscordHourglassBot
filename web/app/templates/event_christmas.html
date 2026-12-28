@@ -302,9 +302,8 @@
                 {% else %}<span>{{ tr('Total récolté', 'Total collected') }}</span>{% endif %}
             </div>
             {% macro live_tag() %}<span class="xm-rank-live" title="{{ tr('En ligne sur le jeu', 'Playing right now') }}">{{ pixel_icon('snowflake', 10) }}<span>{{ tr('en jeu', 'playing') }}</span></span>{% endmacro %}
-            {% macro elf_tag(naughty) %}<span class="xm-rank-elf" role="img" {% if naughty %}title="{{ tr('Méchant lutin : un script a joué à sa place', 'Naughty elf: a script played in their place') }}" aria-label="{{ tr('Méchant lutin : un script a joué à sa place', 'Naughty elf: a script played in their place') }}">{{ badge_icons.naughty }}{% else %}title="{{ tr('Gentil lutin', 'Nice elf') }}" aria-label="{{ tr('Gentil lutin', 'Nice elf') }}">{{ badge_icons.nice }}{% endif %}</span>{% endmacro %}
-            {% macro note_tag(p) %}{% if p.pact %}<span class="xm-rank-note" title="{{ tr('A signé un pacte avec le Père Noël : dans le classement, mais pas sur le podium', 'Signed a pact with Santa: in the ranking, but not on the podium') }}">{{ tr('repenti', 'reformed') }}</span>{% endif %}{% endmacro %}
-            <template id="xmPactTag">{{ note_tag({'pact': True}) }}</template>
+            {% macro elf_tag(naughty, pact=false) %}{% set repented = tr('Lutin repenti', 'Reformed elf') ~ ' · ' ~ tr('A signé un pacte avec le Père Noël : dans le classement, mais pas sur le podium', 'Signed a pact with Santa: in the ranking, but not on the podium') %}<span class="xm-rank-elf" role="img" {% if naughty %}title="{{ tr('Méchant lutin : un script a joué à sa place', 'Naughty elf: a script played in their place') }}" aria-label="{{ tr('Méchant lutin : un script a joué à sa place', 'Naughty elf: a script played in their place') }}">{{ badge_icons.naughty }}{% elif pact %}title="{{ repented }}" aria-label="{{ repented }}">{{ badge_icons.nice }}{% else %}title="{{ tr('Gentil lutin', 'Nice elf') }}" aria-label="{{ tr('Gentil lutin', 'Nice elf') }}">{{ badge_icons.nice }}{% endif %}</span>{% endmacro %}
+            <template id="xmPactTag">{{ elf_tag(false, true) }}</template>
             <template id="xmElfTag">{{ elf_tag(true) }}</template>
             <template id="xmNiceTag">{{ elf_tag(false) }}</template>
             <template id="xmLiveTag">{{ live_tag() }}</template>
@@ -312,7 +311,7 @@
                 <li class="xm-rank{% if p.elf %} is-elf{% elif p.rank <= 5 %} is-top{% endif %}{% if me_id and p.user_id == me_id %} is-me{% endif %}" data-player="{{ p.user_id }}">
                     <span class="xm-rank-place">{% if p.elf %}–{% else %}{{ p.rank }}{% endif %}</span>
                     <span class="xm-rank-av"><img src="{{ p.avatar or url_for('static', filename='images/base_avatar_big.png') }}" alt="" loading="lazy" width="32" height="32" data-fallback="{{ url_for('static', filename='images/base_avatar_big.png') }}"></span>
-                    {% if p.profile %}<a class="xm-rank-name" href="{{ url_for('user_profile.profile', username=p.user_id) }}">{{ p.name }}</a>{% else %}<span class="xm-rank-name">{{ p.name }}</span>{% endif %}{{ elf_tag(p.elf) }}{{ note_tag(p) }}{% if p.online %}{{ live_tag() }}{% endif %}
+                    {% if p.profile %}<a class="xm-rank-name" href="{{ url_for('user_profile.profile', username=p.user_id) }}">{{ p.name }}</a>{% else %}<span class="xm-rank-name">{{ p.name }}</span>{% endif %}{{ elf_tag(p.elf, p.pact) }}{% if p.online %}{{ live_tag() }}{% endif %}
                     <span class="xm-rank-score"><span class="xm-rank-total" data-total="{{ p.total }}" data-rate="{{ p.rate }}">{{ p.total | round | int | num }}</span>{% if p.rate %}<small class="xm-rank-rate" data-rate="{{ p.rate }}"></small>{% endif %}</span>
                 </li>
             {% endmacro %}

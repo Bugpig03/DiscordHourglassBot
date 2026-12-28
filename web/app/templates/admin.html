@@ -363,6 +363,11 @@
                 {{ card(tr('Tous les joueurs', 'All the players'), tr('Clique sur un titre pour trier, sur un joueur pour voir sa fiche.', 'Click a heading to sort, a player to see their details.')) }}
                 <div class="adm-grid-scroll"><table class="adm-grid" id="gamePlayers"><thead></thead><tbody></tbody></table></div>
             </section>
+            <section class="an-card">
+                {{ card(tr('La ruée vers le miel', 'The honey rush'), tr('Les parties du mini-jeu de l’ours, joueur par joueur. Clique sur un titre pour trier.', 'The games of the bear’s mini-game, player by player. Click a heading to sort.')) }}
+                <div class="adm-stats" id="gameHoneyStats"></div>
+                <div class="adm-grid-scroll"><table class="adm-grid" id="gameHoney"><thead></thead><tbody></tbody></table></div>
+            </section>
             <section class="an-card" id="gamePlayer" hidden>
                 <div class="an-card-head"><div><h2 class="an-card-title" id="gamePlayerName"></h2><p class="an-card-desc" id="gamePlayerDesc"></p></div>
                     <div class="adm-pick">

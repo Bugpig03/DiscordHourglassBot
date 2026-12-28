@@ -3,6 +3,29 @@
 English version of the changelog, posted with the French one in the patch notes of the official Discord server.
 Older versions only exist in French (CHANGELOG.md).
 
+## Version 3.84.0 - The Christmas Bear and the Honey Rush - 28/12/2026
+Everything new in The Snowy Hourglass, the Christmas game, from version 3.64.1 to 3.84.0.
+- **Added**: the Christmas bear clicks for you 10 times a second for 8 h, even with the page closed. When it falls asleep, come back and wake it up.
+- **Added**: The honey rush, a 30-second mini-game, every hour. The more honey you catch, the more the bear's clicks make for 30 min; playing it unlocks a honey pot emoji.
+- **Added**: Santa wrote a letter to every player. Nice elves get +20% production for 24 h; the naughty ones received another letter…
+- **Added**: the ranking tells the nice elves from the naughty ones, with a filter.
+- **Added**: hover a player in the ranking (or tap them on a phone) to see what their production is made of.
+- **Added**: new end-game upgrades, new secret duos and other surprises to find.
+- **Added**: new steps for the shared goal.
+- **Added**: on December 25, a big Christmas tree and five gifts, with bonuses for the day and exclusive emoji.
+- **Added**: grab, move and throw things in the village and the sky; the snow parts under the mouse and the bear can be petted.
+- **Added**: potato mode, fewer effects for small PCs and phones.
+- **Added**: a "News" button in the game, and the day of the messages in the chat.
+- **Changed**: the limit is now 10 clicks per second, the bear's included, and 20 during a bonus. Your clicks per second replace the combo.
+- **Changed**: Santa's gifts open wide inside the village, with a real voice and new odds.
+- **Changed**: the last upgrades have new prices and a fixed production instead of a %. The Celestial hourglass stops at level 15, and the price of the Christmas comet rises more slowly after level 25.
+- **Changed**: the shop shows the total, the next gain and the highest level of every upgrade, with clearer duos and tooltips.
+- **Changed**: a single "All together" badge, for the highest step reached.
+- **Changed**: the game fits phones better.
+- **Fixed**: the shop no longer moves between ×1, ×10 and Max, and you can buy several times in a row without moving the mouse.
+- **Fixed**: the game loads properly when the ranking is sorted by production, and scores are no longer cut off on phones.
+- **Fixed**: chat emoji no longer give away the hidden upgrades.
+
 ## Version 3.64.0 - Santa's Gifts - 22/12/2026
 - **Added**: Santa drops gifts in The Snowy Hourglass. When you hear "Ho ho ho!", click the gift quickly: it stays on the ground for about a minute. A new gift comes every 15 to 30 minutes.
 - **Added**: inside the gifts: 1 to 10 minutes of production, a Frenzy (clicks ×5 for 60 s), a gift shared with every player online, or a very rare chat emoji.

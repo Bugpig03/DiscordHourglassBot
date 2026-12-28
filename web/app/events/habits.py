@@ -1,6 +1,6 @@
-"""How the players of the Christmas game play (migrations 0009 and 0011): where their snowflakes come from, how they click,
-how they catch the golden snowflakes and the gifts, and how they buy. Only read by the "Automation" section of the admin page
-(app/admin/automation.py): nothing here changes a game, and a failure never stops one."""
+"""How the players of the Christmas game play (migrations 0009, 0011 and 0016): where their snowflakes come from, how they click,
+how they catch the golden snowflakes and the gifts, and how they buy. Only read by the admin page
+(app/admin/automation.py, and app/admin/game.py for the honey rush): nothing here changes a game, and a failure never stops one."""
 
 import logging
 import math
@@ -50,6 +50,11 @@ def missed(game: dict, kind: str) -> None:
     game.setdefault("catches", []).append((kind, "missed", None, None))
 
 
+def honey(game: dict, score: int, whole: bool) -> None:
+    """A game of honey rush brought back."""
+    game.setdefault("honeys", []).append((score, whole))
+
+
 def hand(game: dict, told) -> None:
     """A group of clicks as the page describes it: {n, fake, keys, still, gaps, sum, sq} (pauses in ms)."""
     if not isinstance(told, dict):
@@ -71,7 +76,8 @@ def hand(game: dict, told) -> None:
 def save(event_key: str, user_id: int, game: dict, now: datetime) -> None:
     """Write what was remembered, in the transaction of the game but in its own savepoint."""
     notes, catches, buys = game.pop("notes", None), game.pop("catches", None), game.pop("buys", None)
-    if not notes and not catches and not buys:
+    honeys = game.pop("honeys", None)
+    if not notes and not catches and not buys and not honeys:
         return
     try:
         with db.atomic():
@@ -87,5 +93,7 @@ def save(event_key: str, user_id: int, game: dict, now: datetime) -> None:
             for buy in buys or ():
                 db.execute_sql("INSERT INTO event_buys (event_key, user_id, at, upgrade, levels, how, page_ms) VALUES (%s, %s, %s, %s, %s, %s, %s)",
                                (event_key, user_id, now, *buy))
+            for pot in honeys or ():
+                db.execute_sql("INSERT INTO event_honey (event_key, user_id, at, score, whole) VALUES (%s, %s, %s, %s, %s)", (event_key, user_id, now, *pot))
     except Exception:
         log.exception("Habits of the event player not written")

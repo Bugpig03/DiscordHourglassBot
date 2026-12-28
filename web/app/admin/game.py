@@ -105,6 +105,7 @@ def _players(now: datetime, live: bool) -> list[dict]:
         "(SELECT COUNT(*) FROM event_chat c WHERE c.event_key = %(k)s AND c.user_id = k.user_id AND c.deleted_at IS NULL AND c.body <> %(shared)s) "
         "FROM ranked k JOIN event_players p ON p.event_key = %(k)s AND p.user_id = k.user_id " + game.JOIN_NAMES + " ORDER BY k.place",
         game._params(now, shared=chat.SHARED))
+    honey = _honey(now)
     hour, day = _scores_at(now - timedelta(hours=1)), _scores_at(now - timedelta(days=1))
     out = []
     for (user_id, name, avatar, profile, score, rate, place, elf, seen, flakes, clicks, play, joined, upgrades, messages) in rows:
@@ -116,13 +117,24 @@ def _players(now: datetime, live: bool) -> list[dict]:
             # None before the first snapshot; a player who was not there yet made everything since
             "hour": score - hour.get(user_id, 0.0) if hour else None, "day": score - day.get(user_id, 0.0) if day else None,
             **_setup(levels), "pact": levels.get(game.PACT, 0),
-            "clicks": int(clicks), "play": float(play), "messages": int(messages),
+            "clicks": int(clicks), "play": float(play), "messages": int(messages), "honey": honey.get(user_id),
             "seen": _iso(seen), "joined": _iso(joined),
             "online": bool(live and seen >= now - timedelta(seconds=game.ONLINE_SECONDS)),
             "levels": {u[0]: int(levels[u[0]]) for u in game.UPGRADES if int(levels.get(u[0], 0) or 0) > 0},
             "duos": [d[0] for d in game.DUOS if d[0] in game.duos_found(levels)],
         })
     return out
+
+
+def _honey(now: datetime) -> dict[int, dict]:
+    """Games of honey rush by player: how many, over the last day, stopped before the end, with the best bonus, average pot of
+    the whole ones, best pot, last one."""
+    return {int(row[0]): {"games": int(row[1]), "day": int(row[2]), "stopped": int(row[3]), "full": int(row[4]),
+                          "average": float(row[5]) if row[5] is not None else None, "best": int(row[6]), "last": _iso(row[7])}
+            for row in safe_rows(
+                "SELECT user_id, COUNT(*), COUNT(*) FILTER (WHERE at >= %s), COUNT(*) FILTER (WHERE NOT whole), COUNT(*) FILTER (WHERE score >= %s), "
+                "AVG(score) FILTER (WHERE whole), MAX(score), MAX(at) FROM event_honey WHERE event_key = %s GROUP BY user_id",
+                (now - timedelta(days=1), game.HONEY_FULL, game.KEY))}
 
 
 def _setup(levels: dict) -> dict:

@@ -929,6 +929,7 @@ def honey_end(user_id: int, score: int) -> tuple[dict, str | None]:
                 tar = naughty(game)
                 x = 0.0 if tar else honey_worth(score)
                 won = {"score": score, "percent": round(x * 100, 4), "tar": tar, "whole": whole, "record": whole and score > game["honey_best"]}
+                habits.honey(game, score, whole)
                 won["emoji"] = not game["upgrades"].get(HONEY_EMOJI)  # just won
                 game["upgrades"][HONEY_EMOJI] = 1
                 game["honey_best"] = max(game["honey_best"], score)

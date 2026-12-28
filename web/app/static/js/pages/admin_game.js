@@ -9,7 +9,7 @@
     const $ = id => document.getElementById(id);
     let game = null, timer = null, busy = false, drawn = false;
     let race = 'total', chosen = null;
-    const sort = { key: 'rank', down: false };
+    const sort = { key: 'rank', down: false }, honeySort = { key: 'games', down: true };
 
     // Same units as the game: milliard, billion (10^12), billiard (10^15) in French
     const FR_UNITS = [[1e18, 'trillion', 'trillions'], [1e15, 'billiard', 'billiards'], [1e12, 'billion', 'billions'], [1e9, 'Md'], [1e6, 'M'], [1e3, 'k']];
@@ -133,6 +133,40 @@
             || `<tr><td class="is-name" colspan="${COLUMNS.length}">${T('Pas encore de joueur', 'No player yet')}</td></tr>`;
     }
 
+    // ---- Honey rush: one line per player who played it ----
+    const agoText = iso => T('il y a {t}', '{t} ago', { t: span(since(iso)) });
+    const HONEY = [
+        ['name', T('Joueur', 'Player'), p => COLUMNS[1][2](p)],
+        ['games', T('Parties', 'Games'), p => HG.fmt(p.honey.games)],
+        ['day', T('Sur 24 h', 'In 24 h'), p => HG.fmt(p.honey.day)],
+        ['best', T('Record', 'Best'), p => HG.fmt(p.honey.best)],
+        ['average', T('Score moyen', 'Average score'), p => (p.honey.average === null ? '—' : HG.fmt(p.honey.average))],
+        ['full', T('Bonus max', 'Best bonus'), p => HG.fmt(p.honey.full)],
+        ['stopped', T('Arrêtées', 'Stopped'), p => HG.fmt(p.honey.stopped)],
+        ['last', T('Dernière partie', 'Last game'), p => `<span title="${HG.esc(moment(p.honey.last))}">${agoText(p.honey.last)}</span>`],
+    ];
+    function drawHoney() {
+        const played = game.players.filter(p => p.honey), sum = key => played.reduce((n, p) => n + p.honey[key], 0);
+        const bears = game.players.filter(p => p.levels.bear).length, games = sum('games'), whole = games - sum('stopped');
+        const top = [...played].sort((a, b) => b.honey.best - a.honey.best)[0], share = n => T('{n} % des parties finies', '{n}% of the finished games', { n: HG.fmt(whole ? n / whole * 100 : 0) });
+        renderStats($('gameHoneyStats'), [
+            [T('Parties', 'Games'), HG.fmt(games), T('{n} sur 24 h', '{n} in 24 h', { n: HG.fmt(sum('day')) }), '',
+                T('Comptées une par une depuis la version 3.84.0. Avant, chaque joueur compte pour une seule partie, avec son record.', 'Counted one by one since version 3.84.0. Before it, each player counts for a single game, with their best score.')],
+            [T('Joueurs', 'Players'), HG.fmt(played.length), T('sur {n} qui ont l’ours', 'of {n} who have the bear', { n: HG.fmt(bears) })],
+            [T('Record', 'Best'), top ? HG.fmt(top.honey.best) : '—', top ? top.name : ''],
+            [T('Score moyen', 'Average score'), whole ? HG.fmt(played.reduce((n, p) => n + (p.honey.average || 0) * (p.honey.games - p.honey.stopped), 0) / whole) : '—', T('parties finies seulement', 'finished games only')],
+            [T('Bonus max', 'Best bonus'), HG.fmt(sum('full')), share(sum('full'))],
+        ]);
+        $('gameHoney').tHead.innerHTML = `<tr>${HONEY.map(([key, label]) => `<th scope="col"${key === 'name' ? ' class="is-name"' : ''}${honeySort.key === key ? ` aria-sort="${honeySort.down ? 'descending' : 'ascending'}"` : ''}><button type="button" data-sort="${key}">${label}</button></th>`).join('')}</tr>`;
+        const value = p => (honeySort.key === 'name' ? p.name : p.honey[honeySort.key] === null ? -1 : p.honey[honeySort.key]);
+        const rows = played.sort((a, b) => {
+            const x = value(a), y = value(b), order = typeof x === 'string' ? x.localeCompare(y, HG.locale) : x - y;
+            return (honeySort.down ? -order : order) || b.honey.best - a.honey.best;
+        });
+        $('gameHoney').tBodies[0].innerHTML = rows.map(p => `<tr data-player="${HG.esc(p.id)}">${HONEY.map(([key, , cell]) => `<td${key === 'name' ? ' class="is-name"' : ''}>${cell(p)}</td>`).join('')}</tr>`).join('')
+            || `<tr><td class="is-name" colspan="${HONEY.length}">${T('Pas encore de partie', 'No game yet')}</td></tr>`;
+    }
+
     function drawPlayer() {
         const p = game.players.find(x => x.id === chosen);
         $('gamePlayer').hidden = !p;
@@ -158,6 +192,7 @@
             [T('Gain sur 24 h', 'Gain in 24 h'), big(p.day), ''],
             [T('Messages du chat', 'Chat messages'), HG.fmt(p.messages), ''],
             [T('Appareil', 'Device'), deviceText(p), p.potato === null ? '' : p.potato ? T('mode patate activé', 'potato mode on') : T('mode patate coupé', 'potato mode off')],
+            [T('Ruée vers le miel', 'Honey rush'), p.honey ? HG.fmt(p.honey.games) : '—', p.honey ? T('record {n}, {t}', 'best {n}, {t}', { n: HG.fmt(p.honey.best), t: agoText(p.honey.last) }) : T('jamais joué', 'never played')],
         ]);
         curves('gamePlayerChart', [{ name: p.name, color: ACCENT, values: p.series.rate }], perSecond);
         const labels = [T('Amélioration', 'Upgrade'), T('Niveau', 'Level'), T('Dépensé', 'Spent'), T('Part', 'Share'), T('Prochain niveau', 'Next level'), T('Rentabilisé en', 'Pays for itself in')];
@@ -205,6 +240,7 @@
         hourBars('gamePlayersChart', T('joueurs', 'players'), game.timeline.clickers);
         drawRace();
         drawPlayers();
+        drawHoney();
         drawPlayer();
         drawUpgrades();
         drawn = true;
@@ -259,6 +295,18 @@
                 sort.key = key;
                 drawPlayers();
                 $('gamePlayers').querySelector(`[data-sort="${key}"]`).focus();
+            } else if (row) {
+                choose(row.dataset.player, true);
+            }
+        });
+        $('gameHoney').addEventListener('click', e => {
+            const by = e.target.closest('[data-sort]'), row = e.target.closest('[data-player]');
+            if (by) {
+                const key = by.dataset.sort;
+                honeySort.down = honeySort.key === key ? !honeySort.down : key !== 'name';
+                honeySort.key = key;
+                drawHoney();
+                $('gameHoney').querySelector(`[data-sort="${key}"]`).focus();
             } else if (row) {
                 choose(row.dataset.player, true);
             }

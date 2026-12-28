@@ -29,7 +29,7 @@ class ChristmasEnd(unittest.TestCase):
         patch = mock.patch.object(christmas, "_params", lambda *a, **k: {**real(*a, **k), "owner": self.owner})
         patch.start()
         self.addCleanup(patch.stop)
-        for table in ("event_players", "event_badges", "event_marks", "event_mark_log", "event_habits", "event_catches", "event_buys", "event_chat", "event_snapshots"):
+        for table in ("event_players", "event_badges", "event_marks", "event_mark_log", "event_habits", "event_catches", "event_buys", "event_honey", "event_chat", "event_snapshots"):
             db.execute_sql("DELETE FROM " + table)
         recap._results = None
 
@@ -355,6 +355,7 @@ class ChristmasEnd(unittest.TestCase):
     def test_honey(self):
         """The honey rush: once an hour with the bear, a whole game pays by its pot, the bonus counts the same page open
         or closed, and who was marked brings tar back."""
+        from app.admin.game import _honey
         from app.database import db
         from app.events import chat
         from app.events import christmas as game
@@ -388,6 +389,11 @@ class ChristmasEnd(unittest.TestCase):
         game.honey_start(MEMBER_ID)
         ago(MEMBER_ID, 1000)
         self.assertEqual(game.honey_end(MEMBER_ID, 100)[1], "none")
+        # What the admin page tells of it: the game stopped at once, the five whole ones, not the lost one
+        told = _honey(self.now + timedelta(minutes=1))
+        last = told[MEMBER_ID].pop("last")
+        self.assertEqual(told, {MEMBER_ID: {"games": 6, "day": 6, "stopped": 1, "full": 2, "average": 624.0, "best": game.HONEY_MOST}})
+        self.assertIsNotNone(last)
 
         # Two hours away, ten minutes of honey in them: the ranking, then the game itself, count the same
         village = game.rates({"snowman": 30, "mittens": 12})[1]
