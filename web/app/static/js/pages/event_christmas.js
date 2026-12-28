@@ -102,13 +102,13 @@
         if (m < 60) return T('{m} min', '{m} min', { m: Math.max(1, m) });
         return T('{h} h {m}', '{h}h {m}', { h: fmt.format(Math.floor(m / 60)), m: String(m % 60).padStart(2, '0') });
     };
-    const [ELF_TAG, NICE_TAG, PACT_TAG, OWNER_TAG] = ['xmElfTag', 'xmNiceTag', 'xmPactTag', 'xmOwnerTag'].map(id => document.getElementById(id)?.innerHTML.trim() || '');
+    const [ELF_TAG, NICE_TAG, PACT_TAG] = ['xmElfTag', 'xmNiceTag', 'xmPactTag'].map(id => document.getElementById(id)?.innerHTML.trim() || '');
     // All the players, the nice elves only or the naughty ones only (ranked apart)
     let rankGroup = 'all';
     const rankLine = (p, meId, byRate) => `<li class="xm-rank${p.elf ? ' is-elf' : p.rank <= 5 ? ' is-top' : ''}${meId && p.user_id === meId ? ' is-me' : ''}">
             <span class="xm-rank-place">${p.elf && rankGroup === 'all' ? '–' : p.rank}</span>
             <span class="xm-rank-av"><img src="${HG.esc(p.avatar || '/static/images/base_avatar_big.png')}" alt="" loading="lazy" width="32" height="32" data-fallback="/static/images/base_avatar_big.png"></span>
-            ${p.profile === false ? `<span class="xm-rank-name">${HG.esc(p.name)}</span>` : `<a class="xm-rank-name" href="/profile/${HG.esc(p.user_id)}">${HG.esc(p.name)}</a>`}${p.elf ? ELF_TAG : NICE_TAG}${p.pact ? PACT_TAG : p.owner ? OWNER_TAG : ''}${p.online ? LIVE_TAG : ''}
+            ${p.profile === false ? `<span class="xm-rank-name">${HG.esc(p.name)}</span>` : `<a class="xm-rank-name" href="/profile/${HG.esc(p.user_id)}">${HG.esc(p.name)}</a>`}${p.elf ? ELF_TAG : NICE_TAG}${p.pact ? PACT_TAG : ''}${p.online ? LIVE_TAG : ''}
             <span class="xm-rank-score">${byRate
         ? `<b class="xm-rank-prod" title="${HG.esc(fmt.format(Math.floor(p.rate)))} /s">+${big(p.rate)}/s</b><small class="xm-rank-total" data-total="${p.total}" data-rate="${p.rate}"></small>`
         : `<span class="xm-rank-total" data-total="${p.total}" data-rate="${p.rate}"></span>${p.rate ? `<small class="xm-rank-rate" data-rate="${p.rate}"></small>` : ''}`}</span></li>`;

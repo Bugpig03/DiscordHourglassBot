@@ -524,7 +524,7 @@ class ChristmasEnd(unittest.TestCase):
         self.assertIsNone(sign(MEMBER_ID))
         wanted = [1003, 9001, 9002, ADMIN_ID, MEMBER_ID, 9003]
         self.assertEqual([int(p["user_id"]) for p in standings(None)["top"]], wanted)
-        self.assertEqual([(p.get("owner"), p.get("pact")) for p in standings(None)["top"]][3:5], [(True, None), (None, True)])
+        self.assertEqual([("owner" in p, p.get("pact")) for p in standings(None)["top"]][3:5], [(False, None), (False, True)])
         with self._event(-24, -1):
             self.assertEqual([int(p["id"]) for p in recap.results()["top"]], wanted[:5])
             self.assertTrue(award())

@@ -1237,7 +1237,7 @@ html[data-theme="light"] .xm-chat-body { color: var(--ar-fg); }
 .xm-rank-naughty { margin: 0 0 10px; color: var(--ar-muted); font-size: 0.82rem; line-height: 1.45; }
 .xm-rank-elf { flex-shrink: 0; line-height: 0; }
 [data-early] ~ * .xm-rank-elf { display: none; }
-@media (max-width: 520px) { .xm-rank-note.is-owner { display: none; } .xm-rank-note + .xm-rank-live { gap: 0; font-size: 0; } .xm-rank-name { min-width: 48px; } .xm-rank-score { white-space: nowrap; } }
+@media (max-width: 520px) { .xm-rank-note + .xm-rank-live { gap: 0; font-size: 0; } .xm-rank-name { min-width: 48px; } .xm-rank-score { white-space: nowrap; } }
 .xm-rank-elf + .xm-rank-score { margin-left: auto; }
 @media (max-width: 520px) { .xm-rank-groups button { flex-direction: column; gap: 2px; padding: 6px 4px; font-size: 0.74rem; text-align: center; } }
 .xm-rank-note { flex-shrink: 0; margin-right: auto; color: var(--muted, #9fb0d4); font-size: 0.68rem; white-space: nowrap; }

@@ -1003,9 +1003,9 @@ NEAR = 2  # players shown just above and below the member, outside the top
 ONLINE_SECONDS = 75
 
 
-def _tags(elf: bool, pact: bool, owner: bool) -> dict:
+def _tags(elf: bool, pact: bool) -> dict:
     """What sets a line of the ranking apart (only what is true)."""
-    return {key: True for key, on in (("elf", elf), ("pact", pact and not elf), ("owner", owner)) if on}
+    return {key: True for key, on in (("elf", elf), ("pact", pact and not elf)) if on}
 
 
 GROUPS = ("all", "nice", "naughty")
@@ -1019,7 +1019,7 @@ def standings(user_id: int | None = None, limit: int = 10, page: int = 1, final:
     refreshes. online: the player has the game open right now; online_count: how many players do. The play time stays
     private: only the member's own game gives it (_view). page: the lines (page - 1) x limit + 1 to page x limit in
     top; the near players only come with the first page. elf: marked (final: as once the event is over): rank is then
-    their place among the marked players, never one of the ranking. pact, owner: in the ranking, off the podium.
+    their place among the marked players, never one of the ranking. pact: in the ranking, off the podium.
     group: nice, naughty, or all: the nice ones in the order of their places, the naughty ones among them where their
     snowflakes would put them. pos: the line in this list; count: its lines, counts: those of each group."""
     page = max(1, int(page or 1))
@@ -1027,7 +1027,7 @@ def standings(user_id: int | None = None, limit: int = 10, page: int = 1, final:
         _RANKED + ", shown AS (SELECT g.*, ROW_NUMBER() OVER (ORDER BY floor DESC, elf, place) AS pos "
         "FROM (SELECT ranked.*, MIN(score) OVER (PARTITION BY elf ORDER BY place) AS floor FROM ranked WHERE " + _IN_GROUP + ") g) "
         "SELECT k.user_id, " + NAME + ", k.score, k.per_second, CASE WHEN k.elf THEN k.own ELSE k.place END, n.players, "
-        "k.last_tick >= %(seen)s, n.online, " + HAS_PROFILE + ", n.mine, k.elf, k.pact, k.owner, k.pos, n.naughty "
+        "k.last_tick >= %(seen)s, n.online, " + HAS_PROFILE + ", n.mine, k.elf, k.pact, k.pos, n.naughty "
         "FROM (SELECT COUNT(*) AS players, COUNT(*) FILTER (WHERE elf) AS naughty, (SELECT place FROM ranked WHERE user_id = %(u)s AND NOT elf) AS mine, "
         "(SELECT pos FROM shown WHERE user_id = %(u)s) AS line, "
         "COUNT(*) FILTER (WHERE last_tick >= %(seen)s) AS online FROM ranked) n "
@@ -1039,8 +1039,8 @@ def standings(user_id: int | None = None, limit: int = 10, page: int = 1, final:
     live = status() == "open"
     skip = (page - 1) * limit
     lines = [{"rank": int(r[5]), "user_id": str(r[0]), "name": r[1] or str(r[0]), "avatar": r[2], "total": float(r[3]),
-              "rate": float(r[4]) if live else 0.0, "online": bool(live and r[7]), "profile": bool(r[9]), "pos": int(r[14]), **_tags(*r[11:14])} for r in rows if r[0] is not None]
-    players, naughty = (int(rows[0][6]), int(rows[0][15])) if rows else (0, 0)
+              "rate": float(r[4]) if live else 0.0, "online": bool(live and r[7]), "profile": bool(r[9]), "pos": int(r[13]), **_tags(*r[11:13])} for r in rows if r[0] is not None]
+    players, naughty = (int(rows[0][6]), int(rows[0][14])) if rows else (0, 0)
     counts = {"all": players, "nice": players - naughty, "naughty": naughty}
     me = next((line for line in lines if user_id and line["user_id"] == str(user_id)), None)
     mine = rows[0][10] if rows else None  # the member's place, even when their line is on another page
@@ -1058,7 +1058,7 @@ def producers(user_id: int | None = None, limit: int = 10, page: int = 1, group:
     if status() != "open":
         return {"top": [], "around": [], "count": 0}
     rows = safe_rows(
-        _RANKED + "SELECT k.user_id, " + NAME + ", k.score, k.per_second, k.rank, k.last_tick >= %(seen)s, " + HAS_PROFILE + ", k.producing, k.elf, k.pact, k.owner, k.by_rate "
+        _RANKED + "SELECT k.user_id, " + NAME + ", k.score, k.per_second, k.rank, k.last_tick >= %(seen)s, " + HAS_PROFILE + ", k.producing, k.elf, k.pact, k.by_rate "
         "FROM (SELECT ranked.*, ROW_NUMBER() OVER (ORDER BY per_second DESC, score DESC, user_id ASC) AS by_rate, "
         "ROW_NUMBER() OVER (PARTITION BY elf ORDER BY per_second DESC, score DESC, user_id ASC) AS rank, "
         "COUNT(*) OVER () AS producing "
@@ -1068,7 +1068,7 @@ def producers(user_id: int | None = None, limit: int = 10, page: int = 1, group:
                 skip=(page - 1) * limit, first=page == 1))
     skip = (page - 1) * limit
     lines = [{"rank": int(r[5]), "user_id": str(r[0]), "name": r[1] or str(r[0]), "avatar": r[2], "total": float(r[3]),
-              "rate": float(r[4]), "online": bool(r[6]), "profile": bool(r[7]), "pos": int(r[12]), **_tags(*r[9:12])} for r in rows]
+              "rate": float(r[4]), "online": bool(r[6]), "profile": bool(r[7]), "pos": int(r[11]), **_tags(*r[9:11])} for r in rows]
     return {"top": [line for line in lines if skip < line["pos"] <= skip + limit],
             "around": [line for line in lines if not skip < line["pos"] <= skip + limit], "count": int(rows[0][8]) if rows else 0}
 

@@ -295,9 +295,8 @@
             </div>
             {% macro live_tag() %}<span class="xm-rank-live" title="{{ tr('En ligne sur le jeu', 'Playing right now') }}">{{ pixel_icon('snowflake', 10) }}<span>{{ tr('en jeu', 'playing') }}</span></span>{% endmacro %}
             {% macro elf_tag(naughty) %}<span class="xm-rank-elf" role="img" {% if naughty %}title="{{ tr('Méchant lutin : un script a joué à sa place', 'Naughty elf: a script played in their place') }}" aria-label="{{ tr('Méchant lutin : un script a joué à sa place', 'Naughty elf: a script played in their place') }}">{{ badge_icons.naughty }}{% else %}title="{{ tr('Gentil lutin', 'Nice elf') }}" aria-label="{{ tr('Gentil lutin', 'Nice elf') }}">{{ badge_icons.nice }}{% endif %}</span>{% endmacro %}
-            {% macro note_tag(p) %}{% if p.pact %}<span class="xm-rank-note" title="{{ tr('A signé un pacte avec le Père Noël : dans le classement, mais pas sur le podium', 'Signed a pact with Santa: in the ranking, but not on the podium') }}">{{ tr('repenti', 'reformed') }}</span>{% elif p.owner %}<span class="xm-rank-note is-owner" title="{{ tr('A créé le jeu : dans le classement, mais pas sur le podium', 'Made the game: in the ranking, but not on the podium') }}">{{ tr('création du jeu', 'made the game') }}</span>{% endif %}{% endmacro %}
+            {% macro note_tag(p) %}{% if p.pact %}<span class="xm-rank-note" title="{{ tr('A signé un pacte avec le Père Noël : dans le classement, mais pas sur le podium', 'Signed a pact with Santa: in the ranking, but not on the podium') }}">{{ tr('repenti', 'reformed') }}</span>{% endif %}{% endmacro %}
             <template id="xmPactTag">{{ note_tag({'pact': True}) }}</template>
-            <template id="xmOwnerTag">{{ note_tag({'owner': True}) }}</template>
             <template id="xmElfTag">{{ elf_tag(true) }}</template>
             <template id="xmNiceTag">{{ elf_tag(false) }}</template>
             <template id="xmLiveTag">{{ live_tag() }}</template>
