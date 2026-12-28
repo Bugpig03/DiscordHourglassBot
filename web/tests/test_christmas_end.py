@@ -276,12 +276,12 @@ class ChristmasEnd(unittest.TestCase):
             self.assertTrue(mark(MEMBER_ID, 0))  # changed their mind
             client = self.app.test_client()
             login(client, MEMBER_ID)
-            self.assertIn(b'data-news="3.68"', client.get("/sablier-enneige").data)
+            self.assertNotIn("Mode anti-méchants lutins".encode(), client.get("/sablier-enneige").data)
         self.assertEqual((tell_old(), tell_old()), (1, 0))
         view_ = state(ADMIN_ID)
         self.assertEqual((view_["mark"]["state"], view_["mark"]["level"], view_["mark"]["read"], view_["per_second"]), ("naughty", 3, False, 0))
         self.assertEqual(state(MEMBER_ID)["mark"]["state"], "nice")
-        self.assertIn(b'data-news="3.80"', client.get("/sablier-enneige").data)
+        self.assertIn("Mode anti-méchants lutins".encode(), client.get("/sablier-enneige").data)
         self.assertEqual([r[0] for r in db.execute_sql("SELECT step FROM event_mark_log").fetchall()], ["marked"])
 
     def test_started_again(self):
@@ -351,6 +351,84 @@ class ChristmasEnd(unittest.TestCase):
         self.assertIn(str(ADMIN_ID), self.app.test_client().get("/sablier-enneige/ranking").get_json()["making"])
         with self._event(-24, -1):
             self.assertEqual(making(both), {})
+
+    def test_honey(self):
+        """The honey rush: once an hour with the bear, a whole game pays by its pot, the bonus counts the same page open
+        or closed, and who was marked brings tar back."""
+        from app.database import db
+        from app.events import christmas as game
+        from app.events.elves import mark, read, sign
+
+        self._players()
+
+        def ago(user_id, seconds):
+            db.execute_sql("UPDATE event_players SET honey_at = honey_at - make_interval(secs => %s) WHERE user_id = %s", (seconds, user_id))
+        self.assertEqual(game.honey_start(MEMBER_ID)[1], "none")  # no bear
+        self.assertIsNone(game.state(MEMBER_ID)["honey"])
+        db.execute_sql("UPDATE event_players SET upgrades = (upgrades::jsonb || '{\"bear\": 1}')::json")
+        self.assertEqual(game.honey_end(MEMBER_ID, 900)[1], "none")  # not started
+        self.assertIsNone(game.honey_start(MEMBER_ID)[1])
+        self.assertEqual(game.honey_start(MEMBER_ID)[1], "early")
+        view, error = game.honey_end(MEMBER_ID, 900)  # at once: the smallest pot, whatever the page says
+        self.assertIsNone(error)
+        self.assertEqual((view["honey_won"]["score"], view["honey_won"]["percent"], view["honey"]["best"]), (0, 0.25, 0))
+        self.assertGreater(view["bear_left"], 0)
+        self.assertEqual(game.honey_end(MEMBER_ID, 900)[1], "none")  # only once
+        for score, percent in ((0, 0.25), (70, 0.375), (350, 0.875), (700, 1.5), (9999, 1.5)):
+            ago(MEMBER_ID, 3600)
+            self.assertIsNone(game.honey_start(MEMBER_ID)[1])
+            ago(MEMBER_ID, 46)
+            self.assertEqual(game.honey_end(MEMBER_ID, score)[0]["honey_won"]["percent"], percent)
+        self.assertEqual(game.state(MEMBER_ID)["honey"]["best"], game.HONEY_MOST)
+        # Lost: finished far too late
+        ago(MEMBER_ID, 3600)
+        game.honey_start(MEMBER_ID)
+        ago(MEMBER_ID, 1000)
+        self.assertEqual(game.honey_end(MEMBER_ID, 100)[1], "none")
+
+        # Two hours away, ten minutes of honey in them: the ranking, then the game itself, count the same
+        village = game.rates({"snowman": 30, "mittens": 12})[1]
+        db.execute_sql("UPDATE event_players SET total = 0, flakes = 0, bear_until = NULL, honey_x = 0.015, last_tick = %s, honey_until = %s WHERE user_id = %s",
+                       (self.now - timedelta(hours=2), self.now - timedelta(minutes=110), MEMBER_ID))
+        db.execute_sql("UPDATE event_players SET per_second = %s WHERE user_id = %s", (village, MEMBER_ID))
+        listed = next(p for p in game.standings(None)["top"] if p["user_id"] == str(MEMBER_ID))
+        self.assertAlmostEqual(listed["total"] / (village * (7200 + 0.15 * 600)), 1, places=2)
+        self.assertAlmostEqual(game.state(MEMBER_ID)["total"] / listed["total"], 1, places=2)
+        # Right now: the same figure in the game, the ranking and its detail
+        db.execute_sql("UPDATE event_players SET honey_until = %s WHERE user_id = %s", (self.now + timedelta(minutes=20), MEMBER_ID))
+        read(MEMBER_ID)
+        view = game.state(MEMBER_ID)
+        rate = view["per_second"] + view["bear"]  # the bear sleeps in this test: its clicks are told, not counted
+        clicks = game.bear_rate({"mittens": 12, "snowman": 30, "bear": 1})
+        self.assertAlmostEqual((rate - clicks) / (village * 1.2 * 1.15), 1, places=6)  # 10 clicks a second, 1.5 % each, of the production with its bonus
+        db.execute_sql("UPDATE event_players SET bear_until = %s WHERE user_id = %s", (self.now + timedelta(hours=1), MEMBER_ID))
+        self.assertAlmostEqual(game.state(MEMBER_ID)["per_second"] / rate, 1, places=6)
+        # Away with the congratulations and the honey at once: the game and the ranking still agree
+        db.execute_sql("UPDATE event_players SET total = 0, flakes = 0, bear_until = NULL, last_tick = %s, honey_until = %s, nice_until = %s WHERE user_id = %s",
+                       (self.now - timedelta(hours=2), self.now - timedelta(minutes=60), self.now - timedelta(minutes=90), MEMBER_ID))
+        listed = next(p for p in game.standings(None)["top"] if p["user_id"] == str(MEMBER_ID))
+        self.assertAlmostEqual(listed["total"] / (village * (7200 + 0.2 * 1800 + 0.15 * (3600 + 0.2 * 1800))), 1, places=2)
+        self.assertAlmostEqual(game.state(MEMBER_ID)["total"] / listed["total"], 1, places=2)
+        db.execute_sql("UPDATE event_players SET bear_until = %s, honey_until = %s, nice_until = %s WHERE user_id = %s",
+                       (self.now + timedelta(hours=1), self.now + timedelta(minutes=20), self.now + timedelta(hours=1), MEMBER_ID))
+        part = game.making({MEMBER_ID})[str(MEMBER_ID)]
+        self.assertAlmostEqual(part["rate"] / rate, 1, places=6)
+        self.assertAlmostEqual((part["village"] + part["bear"] + part["bonus"] + part["honey"]["bonus"]) / rate, 1, places=6)
+        self.assertAlmostEqual(next(p for p in game.standings(None)["top"] if p["user_id"] == str(MEMBER_ID))["rate"] / rate, 1, places=6)
+
+        # Marked: tar until the pact is signed, then honey again
+        self.assertTrue(mark(ADMIN_ID, 1))
+        read(ADMIN_ID)
+        for signed, percent in ((False, 0), (True, 1.5)):
+            if signed:
+                self.assertIsNone(sign(ADMIN_ID))
+            ago(ADMIN_ID, 3600)
+            self.assertIsNone(game.honey_start(ADMIN_ID)[1])
+            ago(ADMIN_ID, 46)
+            won = game.honey_end(ADMIN_ID, 800)[0]["honey_won"]
+            self.assertEqual((won["percent"], won["tar"]), (percent, not signed))
+        with self._event(-24, -1):
+            self.assertEqual(game.honey_start(MEMBER_ID)[1], "closed")
 
     def test_malus(self):
         """The admin sets the production cut of one player: in the letter before the pact, at once after it."""

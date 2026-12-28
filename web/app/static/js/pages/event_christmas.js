@@ -17,11 +17,13 @@
         const go = () => (gameBusy() ? setTimeout(go, 300) : location.reload());
         go();
     }
+    let honeyPlaying = () => false;  // never reloaded in the middle of the small game
+    let tipItem = null;  // what the shared tooltip tells about; up here: the ranking is drawn, and asks, before the tooltip is made
     function seeBuild(r) {
         const b = r && r.headers ? r.headers.get('X-Build') : null;
         if (newBuild || !b || !root.dataset.build || b === root.dataset.build) return r;
         newBuild = true;
-        if (document.hidden) { reloadNow(); return r; }
+        if (document.hidden && !honeyPlaying()) { reloadNow(); return r; }
         const bar = document.createElement('div');
         bar.className = 'xm-update';
         bar.setAttribute('role', 'status');
@@ -31,7 +33,7 @@
         document.body.appendChild(bar);
         return r;
     }
-    document.addEventListener('visibilitychange', () => { if (newBuild && document.hidden) reloadNow(); });
+    document.addEventListener('visibilitychange', () => { if (newBuild && document.hidden && !honeyPlaying()) reloadNow(); });
     const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     // Potato mode: the member's choice, for slow devices. Same game, far fewer effects (rules at the end of the CSS)
     let lite = false;
@@ -241,6 +243,7 @@
         const rows = [[T('Village', 'Village'), each(m.village)]];
         if (m.bear) rows.push([T('Clics de l’ours', 'Clicks of the bear'), each(m.bear)]);
         if (lastRanking.letters) rows.push([m.percent ? `${elf} (${sign}${percent})` : elf, m.percent ? sign + each(Math.abs(m.bonus)) : T('aucun bonus', 'no bonus'), m.percent > 0 ? 'is-up' : m.percent < 0 ? 'is-down' : '']);
+        if (m.honey) rows.push([T('Miel : {p} % par clic de l’ours', 'Honey: {p}% per bear click', { p: fmt2.format(m.honey.percent) }), '+' + each(m.honey.bonus), 'is-up']);
         rows.push([T('Production', 'Production'), each(m.rate), 'is-sum'], [T('Un clic rapporte', 'One click makes'), m.click >= 10 ? big(m.click) : fmt2.format(m.click)]);
         if (m.clicks !== null) rows.push([T('Clics à la main', 'Clicks by hand'), m.clicks ? '≈ ' + each(m.clicks) : T('aucun', 'none')]);
         return `<h4>${HG.esc(p.name)}</h4><dl class="is-making">${rows.map(([a, b, kind = '']) => `<dt class="${kind === 'is-sum' ? kind : ''}">${HG.esc(a)}</dt><dd class="${kind}">${HG.esc(b)}</dd>`).join('')}</dl>`;
@@ -588,7 +591,6 @@
     tip.setAttribute('role', 'tooltip');
     tip.dataset.cutSkip = '';  // rewritten often: corners.js leaves it alone
     document.body.appendChild(tip);
-    let tipItem = null;
     // The explanations: a "?" next to a title, its text in the same tooltip (a tap opens / closes it on a phone)
     document.querySelectorAll('[data-info]').forEach(info => {
         info.addEventListener('mouseenter', () => tipShow(info));
@@ -606,6 +608,7 @@
     if (!stateNode || !button) return;
     let game = JSON.parse(stateNode.textContent);
     let pending = 0;        // clicks not sent yet
+    let honeyPlan = () => {};   // the honey rush (after the bear)
     let letterPlan = () => {};  // the letter from Santa (end of the file)
     let predicted = 0;      // snowflakes added here since the last answer of the server
     let lastSync = performance.now();
@@ -1225,6 +1228,7 @@
         treePlan(data);
         letterPlan(data);
         drawBear();
+        honeyPlan(data);
         drawDuos();
         if (data.snowball) giantBall(data.snowball);
         if (data.away) showAway(data.away);
@@ -2165,6 +2169,8 @@
     // ---- 10 ter. The Christmas bear: sitting on the hourglass, taps it for the member, wearing their best gloves, until it falls
     // asleep; a click wakes it up for 8 hours. Mouse over it: what it makes a second ----
     let ballAt = Infinity;  // when the bear can throw the next giant snowball (duo)
+    let honeyPot = null, honeyHtml = () => '', bearFed = () => false;
+    const POT = ['.WWWWWWWW.', '.wYYYYYYw.', '..YbbbbY..', '.bYbbbbbb.', 'bbbbbbbbbb', 'bbLLLLLLbb', 'bbbbbbbbbb', '.BBBBBBBB.'];
     let bearNode = null, bearEnd = 0, bearLook = '', bearAsked = false;
     const BEAR_SLEEP = SPRITES.bear.map((row, y) => (y === 6 ? '...bbBBbbbbBBbb...' : row));
     // The paws are drawn over the body: [x, y, rows], in a frame 3 pixels wider on the left
@@ -2198,14 +2204,17 @@
         if (!bearNode) return;
         bearNode.style.left = button.offsetLeft + button.offsetWidth / 2 + 'px';
         bearNode.style.top = button.offsetTop + hgEl.offsetTop + hgEl.offsetHeight * 0.11 + 'px';
+        // On phones the figures take the whole width: the pot goes under them
+        const figures = button.parentNode.querySelector('.xm-figures');
+        if (honeyPot) honeyPot.style.top = innerWidth < 700 ? figures.offsetTop + figures.offsetHeight + 8 + 'px' : '';
     }
     let bearWords = null;
-    function bearSays(text) {
+    function bearSays(text, ms = 1800) {
         bearWords = text;
         bearNode.classList.add('is-talking');
         bearClock();
         clearTimeout(bearSays.t);
-        bearSays.t = setTimeout(() => { bearWords = null; bearNode.classList.remove('is-talking'); bearClock(); }, 1800);
+        bearSays.t = setTimeout(() => { bearWords = null; bearNode.classList.remove('is-talking'); bearClock(); }, ms);
     }
     function bearClock() {
         if (!bearNode) return;
@@ -2277,6 +2286,92 @@
         bearNode.appendChild(pop);
         setTimeout(() => pop.remove(), 1600);
     }, 1000);
+
+    // ---- 10 quater. The honey rush, once an hour (js/pages/event_honey.js): the pot at the top left of the village opens it, counts
+    // down to the next game, and tells the bonus running (mouse over it) ----
+    (function honey() {
+        if (!HG.honey || typeof HTMLDialogElement !== 'function') return;
+        let state = null, rush = null, ends = 0, again = 0;
+        // The bear asks for honey as soon as a game is ready, then now and then; back from a game, it tells what it thinks of it
+        let asked = 0, wasReady = null, word = '';
+        const talk = () => {
+            if (!bearNode || bearWords || bonusOn() || document.querySelector('dialog[open]')) return;
+            const now = performance.now(), ready = state.until <= now, fresh = ready && wasReady === false;
+            wasReady = ready;
+            if (word) { bearSays(word, 3500); word = ''; asked = now + 45000; return; }
+            if (!ready || (!fresh && now < asked)) return;
+            asked = now + 45000;
+            bearSays(!bearAwake() ? T('Zzz… miel… zzz…', 'Zzz… honey… zzz…') : fresh ? T('La ruche est pleine !', 'The hive is full!')
+                : pick([T('J’aimerais du miel…', 'I would love some honey…'), T('Un petit pot de miel ?', 'A little pot of honey?'), T('J’ai un creux…', 'I am a bit hungry…'),
+                    T('Ça sent le miel !', 'I smell honey!'), T('On va voir la ruche ?', 'Shall we go to the hive?')]), 3500);
+        };
+        const thanks = won => (won.tar ? T('Beurk, du goudron !', 'Yuck, tar!') : won.score >= state.full ? T('Quel festin !', 'What a feast!')
+            : won.score >= state.full * 0.4 ? T('Miam, merci !', 'Yum, thank you!') : T('C’est tout ?', 'Is that all?'));
+        const show = () => {
+            if (!honeyPot || !state) return;
+            const wait = (state.until - performance.now()) / 1000, left = (ends - performance.now()) / 1000;
+            honeyPot.classList.toggle('is-ready', wait <= 0);
+            setText(honeyPot.querySelector('span'), wait > 0 ? duration(wait) : T('Du miel !', 'Honey!'));
+            honeyPot.classList.toggle('is-on', left > 0);
+            setText(honeyPot.querySelector('b'), left > 0 ? T('+{p} %', '+{p}%', { p: fmt2.format(state.percent) }) : '');
+        };
+        const left = () => Math.max(0, ends - performance.now()) / 1000;
+        const running = () => (left() ? T('Bonus en cours : {p} % par clic de l’ours, encore {t}', 'Bonus running: {p}% per bear click, {t} left', { p: fmt2.format(state.percent), t: duration(left()) }) : '');
+        honeyHtml = () => {
+            const wait = (state.until - performance.now()) / 1000;
+            const rows = left() ? [[T('Bonus en cours', 'Bonus running'), T('{p} % par clic de l’ours', '{p}% per bear click', { p: fmt2.format(state.percent) }), 'is-up'],
+                [T('Il rapporte', 'It makes'), '+' + T('{n} /s', '{n} /s', { n: amount(state.makes) }), 'is-up'], [T('Encore', 'Time left'), duration(left())]]
+                : [[T('Bonus en cours', 'Bonus running'), T('aucun', 'none')]];
+            rows.push([T('Prochaine partie', 'Next game'), wait > 0 ? duration(wait) : T('maintenant !', 'now!'), wait > 0 ? '' : 'is-up']);
+            if (state.best) rows.push([T('Ton record', 'Your best'), fmt.format(state.best)]);
+            return `<h4>${HG.esc(T('La ruée vers le miel', 'The honey rush'))}</h4><dl class="is-making">${rows.map(([a, b, kind = '']) => `<dt>${HG.esc(a)}</dt><dd class="${kind}">${HG.esc(b)}</dd>`).join('')}</dl>`
+                + `<p>${HG.esc(T('Un mini-jeu toutes les heures. Clique pour les règles et jouer.', 'A small game every hour. Click for the rules and to play.'))}</p>`;
+        };
+        const game_ = () => ({
+            running,
+            honey: () => state,
+            tar: () => !!game.mark && !['nice', 'signed'].includes(game.mark.state),
+            bear: { rows: SPRITES.bear, dizzy: SPRITES.bear.map((row, y) => (y === 6 ? '...bbBBbbbbBBbb...' : row)), colors: PAL },
+            ping: (freq, volume) => Sound.ping(freq, volume),
+            calm: () => lite || reduceMotion,
+            duration,
+            start: () => queue(() => post('/sablier-enneige/honey', {})).then(data => { apply(data); return data; }),
+            end: score => queue(() => (pending ? sendClicks().then(({ data }) => apply(data)) : Promise.resolve()).then(() => post('/sablier-enneige/honey', { score })))
+                .then(data => { apply(data); if (data.honey_won) word = thanks(data.honey_won); loadRanking(); return data; }),
+            // The page goes in the middle of a game: the smallest bonus is kept
+            leave: () => fetch('/sablier-enneige/honey', { method: 'POST', credentials: 'same-origin', keepalive: true,
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': root.dataset.csrf }, body: JSON.stringify({ score: 0 }) }).catch(() => {}),
+        });
+        honeyPlaying = () => !!rush && rush.playing();
+        bearFed = () => left() > 0;
+        honeyPlan = data => {
+            if (!data.honey) return;
+            state = { ...data.honey, until: performance.now() + data.honey.in * 1000 };
+            ends = performance.now() + data.honey.left * 1000;
+            clearTimeout(again);
+            // The bonus stops: the figures of the server at once
+            if (data.honey.left > 0) again = setTimeout(() => { word = T('Plus de miel…', 'No more honey…'); show(); sync(true); }, data.honey.left * 1000 + 300);
+            if (!honeyPot) {
+                honeyPot = document.createElement('button');
+                honeyPot.type = 'button';
+                honeyPot.className = 'xm-honey-pot';
+                honeyPot.dataset.honey = '';
+                honeyPot.setAttribute('aria-label', T('La ruée vers le miel', 'The honey rush'));
+                honeyPot.innerHTML = sprite(POT, 4, 'honey', 0) + '<b></b><span></span>';
+                honeyPot.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') tipShow(honeyPot); });
+                honeyPot.addEventListener('pointerleave', () => { if (tipItem === honeyPot) tipHide(); });
+                honeyPot.addEventListener('focus', () => { if (honeyPot.matches(':focus-visible')) tipShow(honeyPot); });
+                honeyPot.addEventListener('blur', () => { if (tipItem === honeyPot) tipHide(); });
+                honeyPot.addEventListener('click', e => { e.stopPropagation(); if (tipItem) tipHide(); if (frozen) return; rush = rush || HG.honey(game_()); rush.open(); });
+                button.parentNode.appendChild(honeyPot);
+                bearPlace();
+            }
+            show();
+        };
+        setInterval(() => { if (!document.hidden && !frozen && state) { show(); talk(); } }, 1000);
+        asked = performance.now() + 6000;  // time to look at the village first
+        honeyPlan(game);
+    })();
 
     // ---- 11. Secret duos: the server only gives what the member found ----
     const duoBox = el('xmDuosList');
@@ -2914,7 +3009,7 @@
             rub = 0;
             purrAt = now;
             bearHearts();
-            bearSays(bearAwake() ? pick([T('Hihi, ça chatouille !', 'Hee hee, that tickles!'), T('Encore des papouilles !', 'More cuddles!')]) : T('Mmh… encore cinq minutes…', 'Mmh… five more minutes…'));
+            bearSays(bearAwake() ? pick([...(bearFed() ? [T('Miam, encore du miel !', 'Yum, more honey!'), T('J’ai les pattes qui collent !', 'My paws are sticky!')] : []), T('Hihi, ça chatouille !', 'Hee hee, that tickles!'), T('Encore des papouilles !', 'More cuddles!')]) : T('Mmh… encore cinq minutes…', 'Mmh… five more minutes…'));
         }, { passive: true });
     }
 
@@ -2957,6 +3052,7 @@
     function tipHtml(item) {
         if (item.dataset.info) return `<p class="is-info">${HG.esc(item.dataset.info)}</p>`;
         if (item.dataset.player) return makingHtml(item.dataset.player);
+        if (item === honeyPot) return honeyHtml();
         const key = item.dataset.key, u = VALUE[key];
         if (!u) return '';
         if (u.kind === 'helper') {
@@ -3698,7 +3794,7 @@
         const updates = [...box.querySelectorAll('section')].reverse();
         const day = new Intl.DateTimeFormat(HG.locale, { day: 'numeric', month: 'long', timeZone: 'UTC' });
         box.querySelectorAll('time').forEach(t => { t.textContent = day.format(new Date(t.dateTime)); });
-        box.querySelectorAll('[data-sprite]').forEach(i => { i.innerHTML = spriteFit(SPRITES[i.dataset.sprite], 34, i.dataset.sprite, 0); });
+        box.querySelectorAll('[data-sprite]').forEach(i => { i.innerHTML = spriteFit(i.dataset.sprite === 'honey_pot' ? POT : SPRITES[i.dataset.sprite], 34, i.dataset.sprite, 0); });
         const pager = box.querySelector('.xm-news-pager'), arrows = pager.querySelectorAll('button');
         let page = 0;
         const turn = to => {

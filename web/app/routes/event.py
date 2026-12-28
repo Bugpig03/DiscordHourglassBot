@@ -21,7 +21,7 @@ from app.security import valid_csrf
 event_bp = Blueprint("event", __name__)
 
 # Files of the game page: their change means a new version of the game (local run, without an image version)
-_GAME_FILES = ("static/js/pages/event_christmas.js", "static/css/pages/event_christmas.css", "templates/event_christmas.html",
+_GAME_FILES = ("static/js/pages/event_christmas.js", "static/js/pages/event_honey.js", "static/css/pages/event_christmas.css", "templates/event_christmas.html",
                "static/js/story.js", "static/css/pages/event_end.css", "templates/event_slides.html")
 
 
@@ -263,6 +263,19 @@ def christmas_bear():
     if refused:
         return refused
     view, error = game.wake_bear(_member())
+    view["error"] = error
+    return jsonify(_play(view)), (200 if not error else 409)
+
+
+@event_bp.route("/sablier-enneige/honey", methods=["POST"])
+def christmas_honey():
+    """The honey rush, once an hour: {} starts a game, {"score": n} ends it."""
+    refused = _guard()
+    if refused:
+        return refused
+    body = request.get_json(silent=True) or {}
+    score = body.get("score")
+    view, error = game.honey_start(_member()) if score is None else game.honey_end(_member(), int(score) if isinstance(score, (int, float)) and abs(score) < 1e9 else 0)
     view["error"] = error
     return jsonify(_play(view)), (200 if not error else 409)
 

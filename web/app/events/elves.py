@@ -101,6 +101,7 @@ def mark(user_id: int, level: int) -> bool:
             played["upgrades"][game.PACT] = game.FROZEN
             if played["nice_until"]:  # no more bonus either
                 played["nice_until"] = min(played["nice_until"], utc_now())
+            played["honey_x"] = 0.0
             game._save(user_id, played)
         db.execute_sql("INSERT INTO event_marks (event_key, user_id, level, seen, frozen_at) VALUES (%s, %s, %s, %s, %s) "
                        "ON CONFLICT (event_key, user_id) DO UPDATE SET level = EXCLUDED.level, seen = EXCLUDED.seen, malus = NULL, "

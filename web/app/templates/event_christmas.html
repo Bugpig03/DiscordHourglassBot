@@ -215,7 +215,15 @@
         </article>
     </dialog>
     {% endif %}
-    <dialog class="xm-news" id="xmNews" data-news="{{ '3.80' if letters_out else '3.68' }}">
+    <dialog class="xm-news" id="xmNews" data-news="3.82">
+        <section>
+        <span class="xm-tag">{{ pixel_icon('snowflake', 12) }}{{ tr('Mise à jour', 'Update') }}</span><time datetime="2026-12-28"></time>
+        <h2 class="xm-news-title">{{ tr('L’ours a faim !', 'The bear is hungry!') }}</h2>
+        <ul>
+            <li><i data-sprite="honey_pot"></i><span><b>{{ tr('La ruée vers le miel', 'The honey rush') }}</b>{{ tr('Un mini-jeu de 30 secondes, toutes les heures : attrape le miel, évite les abeilles. Clique sur le pot en haut à gauche du village.', 'A 30-second game, every hour: catch the honey, avoid the bees. Click the pot at the top left of the village.') }}</span></li>
+            <li><i data-sprite="bear"></i><span><b>{{ tr('Un ours bien nourri', 'A well-fed bear') }}</b>{{ tr('Pendant 30 min, chacun de ses clics rapporte en plus jusqu’à 1,5 % de ta production par seconde. Il te faut l’Ours de Noël.', 'For 30 min, each of its clicks also makes up to 1.5% of your production per second. You need the Christmas bear.') }}</span></li>
+        </ul>
+        </section>
         {% if letters_out %}
         <section>
         <span class="xm-tag">{{ pixel_icon('snowflake', 12) }}{{ tr('Mise à jour', 'Update') }}</span><time datetime="2026-12-28"></time>
@@ -370,5 +378,6 @@
     {% endif %}
 </div>
 <script src="{{ url_for('static', filename='js/story.js', v=asset_version('js/story.js')) }}" defer></script>
-<script src="{{ url_for('static', filename='js/pages/event_christmas.js', v=asset_version('js/pages/event_christmas.js')) }}" defer></script>
+{% if status == 'open' and playing %}<script src="{{ url_for('static', filename='js/pages/event_honey.js', v=asset_version('js/pages/event_honey.js')) }}" defer></script>
+{% endif %}<script src="{{ url_for('static', filename='js/pages/event_christmas.js', v=asset_version('js/pages/event_christmas.js')) }}" defer></script>
 {% endblock %}

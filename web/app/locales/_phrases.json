@@ -11002,5 +11002,229 @@
  "p3207": [
   "Clics de l’ours",
   "Clicks of the bear"
+ ],
+ "p3209": [
+  "Du miel !",
+  "Honey!"
+ ],
+ "p3212": [
+  "La ruée vers le miel",
+  "The honey rush"
+ ],
+ "p3213": [
+  "Pluie de goudron !",
+  "It rains tar!"
+ ],
+ "p3214": [
+  "Pluie de miel !",
+  "It rains honey!"
+ ],
+ "p3218": [
+  "Aïe !",
+  "Ouch!"
+ ],
+ "p3227": [
+  "Ton record : {n}",
+  "Your best: {n}"
+ ],
+ "p3228": [
+  "Prochaine partie dans {t}",
+  "Next game in {t}"
+ ],
+ "p3229": [
+  "Jouer",
+  "Play"
+ ],
+ "p3230": [
+  "Pas de réponse du serveur.",
+  "No answer from the server."
+ ],
+ "p3231": [
+  "Réessayer",
+  "Try again"
+ ],
+ "p3232": [
+  "Si tu arrêtes maintenant, tu gardes seulement le plus petit bonus.",
+  "If you stop now, you only keep the smallest bonus."
+ ],
+ "p3233": [
+  "Continuer",
+  "Resume"
+ ],
+ "p3234": [
+  "Arrêter",
+  "Stop"
+ ],
+ "p3235": [
+  "Cette partie a duré trop longtemps : elle ne compte pas.",
+  "This game took too long: it does not count."
+ ],
+ "p3236": [
+  "Du goudron…",
+  "Tar…"
+ ],
+ "p3237": [
+  "Pot royal !",
+  "Royal pot!"
+ ],
+ "p3238": [
+  "Miel ramené !",
+  "Honey brought back!"
+ ],
+ "p3239": [
+  "Nouveau record !",
+  "New best!"
+ ],
+ "p3240": [
+  "Pas de miel pour les méchants lutins. Le Père Noël attend toujours ta signature.",
+  "No honey for the naughty elves. Santa is still waiting for your signature."
+ ],
+ "p3242": [
+  "Miel : {p} % par clic de l’ours",
+  "Honey: {p}% per bear click"
+ ],
+ "p3244": [
+  "À gagner : pendant {t}, chaque clic de l’ours rapporte jusqu’à {p} % de ta production par seconde",
+  "To win: for {t}, each click of the bear makes up to {p}% of your production per second"
+ ],
+ "p3245": [
+  "Chaque clic de l’ours rapporte {p} % de ta production par seconde pendant {t}, même page fermée",
+  "Each click of the bear makes {p}% of your production per second for {t}, even with the page closed"
+ ],
+ "p3246": [
+  "Frénésie !",
+  "Frenzy!"
+ ],
+ "p3247": [
+  "Esquivé ! +{n}",
+  "Dodged! +{n}"
+ ],
+ "p3248": [
+  "Suis la ruche et attrape le miel : souris, doigt ou flèches.",
+  "Follow the hive and catch the honey: mouse, finger or arrows."
+ ],
+ "p3249": [
+  "Enchaîne sans te faire piquer : chaque goutte vaut jusqu’à ×4.",
+  "Keep going without a sting: each drop is worth up to ×4."
+ ],
+ "p3251": [
+  "Une abeille plonge sur la marque rouge. Piqué, tu repars à ×1. Frôlée, elle te donne un bonus.",
+  "A bee dives on the red mark. Stung, you are back to ×1. Dodge it closely for a bonus."
+ ],
+ "p3252": [
+  "+{p} %",
+  "+{p}%"
+ ],
+ "p3253": [
+  "Bonus en cours : {p} % par clic de l’ours, encore {t}",
+  "Bonus running: {p}% per bear click, {t} left"
+ ],
+ "p3254": [
+  "Bonus en cours",
+  "Bonus running"
+ ],
+ "p3255": [
+  "{p} % par clic de l’ours",
+  "{p}% per bear click"
+ ],
+ "p3256": [
+  "Il rapporte",
+  "It makes"
+ ],
+ "p3257": [
+  "Encore",
+  "Time left"
+ ],
+ "p3258": [
+  "Prochaine partie",
+  "Next game"
+ ],
+ "p3259": [
+  "maintenant !",
+  "now!"
+ ],
+ "p3260": [
+  "Ton record",
+  "Your best"
+ ],
+ "p3261": [
+  "Un mini-jeu toutes les heures. Clique pour les règles et jouer.",
+  "A small game every hour. Click for the rules and to play."
+ ],
+ "p3262": [
+  "3 gouttes dorées : frénésie ! Le miel tout proche vient à toi et compte double.",
+  "3 golden drops: frenzy! The honey close by comes to you and counts double."
+ ],
+ "p3263": [
+  "L’ours a faim !",
+  "The bear is hungry!"
+ ],
+ "p3264": [
+  "Un mini-jeu de 30 secondes, toutes les heures : attrape le miel, évite les abeilles. Clique sur le pot en haut à gauche du village.",
+  "A 30-second game, every hour: catch the honey, avoid the bees. Click the pot at the top left of the village."
+ ],
+ "p3265": [
+  "Un ours bien nourri",
+  "A well-fed bear"
+ ],
+ "p3266": [
+  "Pendant 30 min, chacun de ses clics rapporte en plus jusqu’à 1,5 % de ta production par seconde. Il te faut l’Ours de Noël.",
+  "For 30 min, each of its clicks also makes up to 1.5% of your production per second. You need the Christmas bear."
+ ],
+ "p3267": [
+  "Zzz… miel… zzz…",
+  "Zzz… honey… zzz…"
+ ],
+ "p3268": [
+  "La ruche est pleine !",
+  "The hive is full!"
+ ],
+ "p3269": [
+  "J’aimerais du miel…",
+  "I would love some honey…"
+ ],
+ "p3270": [
+  "Un petit pot de miel ?",
+  "A little pot of honey?"
+ ],
+ "p3271": [
+  "J’ai un creux…",
+  "I am a bit hungry…"
+ ],
+ "p3272": [
+  "Ça sent le miel !",
+  "I smell honey!"
+ ],
+ "p3273": [
+  "On va voir la ruche ?",
+  "Shall we go to the hive?"
+ ],
+ "p3274": [
+  "Beurk, du goudron !",
+  "Yuck, tar!"
+ ],
+ "p3275": [
+  "Quel festin !",
+  "What a feast!"
+ ],
+ "p3276": [
+  "Miam, merci !",
+  "Yum, thank you!"
+ ],
+ "p3277": [
+  "C’est tout ?",
+  "Is that all?"
+ ],
+ "p3278": [
+  "Plus de miel…",
+  "No more honey…"
+ ],
+ "p3279": [
+  "Miam, encore du miel !",
+  "Yum, more honey!"
+ ],
+ "p3280": [
+  "J’ai les pattes qui collent !",
+  "My paws are sticky!"
  ]
 }
