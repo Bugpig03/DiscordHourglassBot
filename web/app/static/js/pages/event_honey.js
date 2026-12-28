@@ -122,7 +122,7 @@
 
     /* o: { honey(): the state given by the server, tar(): marked by Santa, bear: {rows, colors}, ping(freq, volume), calm(): few
        effects, start(), end(score), leave(): promises of the game or the last chance when the page goes, duration(seconds),
-       running(): the bonus running, in words, stage(): what the window covers, cover(on): stop what is under it meanwhile } */
+       running(): the bonus running, in words, top(): promise of the best pots, snowman: picture of the maker of the game, stage(): what the window covers, cover(on): stop what is under it meanwhile } */
     HG.honey = function (o) {
         const esc = HG.esc, fmt = new Intl.NumberFormat(HG.locale || document.documentElement.lang || 'fr');
         const percent = new Intl.NumberFormat(HG.locale || document.documentElement.lang || 'fr', { maximumFractionDigits: 2 });
@@ -312,7 +312,19 @@
         // ---- The screens over the stage ----
         const button = (act, text, second) => `<button type="button" data-act="${act}" class="${second ? 'is-second' : ''}">${esc(text)}</button>`;
         const icon = name => { const c = bake(ART[name], 3, COLORS); return `<img src="${c.toDataURL()}" width="${c.width}" height="${c.height}" alt="">`; };
-        function screen(html) { over.classList.remove('is-light'); box.classList.toggle('is-playing', !html); over.innerHTML = html; over.hidden = !html; const b = over.querySelector('button:not(:disabled)'); if (b) b.focus({ preventScroll: true }); }
+        // The best pots of everybody, beside the rules and the result (under them on a phone)
+        let best = null;
+        const pots = () => `<h3>${esc(T('Top 10 des records', 'Top 10 best scores'))}</h3>` + (!best ? '<p>…</p>' : !best.length ? `<p>${esc(T('Aucun record pour l’instant : à toi de jouer !', 'No record yet: your turn to play!'))}</p>`
+            : `<ol>${best.map((p, i) => `<li class="${p.me ? 'is-me' : ''}${p.me && i && (p.rank || 11) > 10 && best[i - 1].rank === 10 ? ' is-apart' : ''}"><b>${p.owner ? '–' : p.rank}</b><img src="${esc(p.avatar || '/static/images/base_avatar_big.png')}" alt="" width="24" height="24" data-fallback="/static/images/base_avatar_big.png"><span>${esc(p.name)}</span>${p.owner ? o.snowman : ''}<strong>${fmt.format(p.best)}</strong></li>`).join('')}</ol>`);
+        const withTop = html => `<section class="xm-honey-main">${html}</section><aside class="xm-honey-top">${pots()}</aside>`;
+        function askTop() {
+            o.top().then(data => {
+                best = data.top || [];
+                const node = find('.xm-honey-top');
+                if (node) node.innerHTML = pots();
+            }).catch(() => {});  // the list of before stays
+        }
+        function screen(html) { over.classList.remove('is-light'); over.classList.toggle('has-top', html.includes('xm-honey-top')); box.classList.toggle('is-playing', !html); over.innerHTML = html; over.hidden = !html; const b = over.querySelector('button:not(:disabled)'); if (b) b.focus({ preventScroll: true }); }
         function wait() {
             const h = o.honey();
             return h ? Math.max(0, h.until - performance.now()) / 1000 : 0;
@@ -320,7 +332,7 @@
         function home() {
             phase = 'home';
             const h = o.honey(), soon = wait();
-            screen(`<h2>${esc(T('La ruée vers le miel', 'The honey rush'))}</h2>
+            screen(withTop(`<h2>${esc(T('La ruée vers le miel', 'The honey rush'))}</h2>
                 <ul><li><span>${icon('drop')}</span>${esc(T('Suis la ruche et attrape le miel : souris, doigt ou flèches.', 'Follow the hive and catch the honey: mouse, finger or arrows.'))}</li>
                 <li><span>${icon('pot')}</span>${esc(T('Enchaîne sans te faire piquer : chaque goutte vaut jusqu’à ×4.', 'Keep going without a sting: each drop is worth up to ×4.'))}</li>
                 <li><span>${icon('gold')}</span>${esc(T('3 gouttes dorées : frénésie ! Le miel tout proche vient à toi et compte double.', '3 golden drops: frenzy! The honey close by comes to you and counts double.'))}</li>
@@ -329,7 +341,8 @@
                 ${h.emoji ? '' : `<p>${esc(T('Ta première partie débloque aussi l’émoji pot de miel de la discussion', 'Your first game also unlocks the honey pot emoji of the chat'))}</p>`}
                 ${o.running() ? `<p class="xm-honey-record">${esc(o.running())}</p>` : ''}
                 ${h.best ? `<p>${esc(T('Ton record : {n}', 'Your best: {n}', { n: fmt.format(h.best) }))}</p>` : ''}
-                <div>${soon ? `<button type="button" disabled>${esc(T('Prochaine partie dans {t}', 'Next game in {t}', { t: o.duration(soon) }))}</button>` : button('play', T('Jouer', 'Play'))}${button('close', T('Fermer', 'Close'), true)}</div>`);
+                <div>${soon ? `<button type="button" disabled>${esc(T('Prochaine partie dans {t}', 'Next game in {t}', { t: o.duration(soon) }))}</button>` : button('play', T('Jouer', 'Play'))}${button('close', T('Fermer', 'Close'), true)}</div>`));
+            askTop();
         }
         const failed = again => screen(`<p>${esc(T('Pas de réponse du serveur.', 'No answer from the server.'))}</p><div>${button(again, T('Réessayer', 'Try again'))}${button('close', T('Fermer', 'Close'), true)}</div>`);
         function begin() {
@@ -371,12 +384,13 @@
                 if (!won) { screen(`<p>${esc(T('Cette partie a duré trop longtemps : elle ne compte pas.', 'This game took too long: it does not count.'))}</p><div>${button('close', T('Fermer', 'Close'))}</div>`); return; }
                 const full = won.score >= data.honey.full;
                 (won.tar ? [196, 165, 131] : full ? [523, 659, 784, 1047, 1319] : [523, 659, 784]).forEach((f, i) => setTimeout(() => o.ping(f, 0.14), i * 110));
-                screen(`<h2>${esc(won.tar ? T('Du goudron…', 'Tar…') : full ? T('Pot royal !', 'Royal pot!') : T('Miel ramené !', 'Honey brought back!'))}</h2>
+                screen(withTop(`<h2>${esc(won.tar ? T('Du goudron…', 'Tar…') : full ? T('Pot royal !', 'Royal pot!') : T('Miel ramené !', 'Honey brought back!'))}</h2>
                     ${won.whole ? `<strong class="xm-honey-count">${fmt.format(won.score)}</strong>` : ''}${won.record ? `<p class="xm-honey-record">${esc(T('Nouveau record !', 'New best!'))}</p>` : ''}
                     <p class="xm-honey-gain">${esc(won.tar ? T('Pas de miel pour les méchants lutins. Le Père Noël attend toujours ta signature.', 'No honey for the naughty elves. Santa is still waiting for your signature.')
                         : T('Chaque clic de l’ours rapporte {p} % de ta production par seconde pendant {t}, même page fermée', 'Each click of the bear makes {p}% of your production per second for {t}, even with the page closed', { p: percent.format(won.percent), t: o.duration(data.honey.left) }))}</p>
                     ${won.emoji ? `<p class="xm-honey-record">${esc(T('Émoji pot de miel débloqué dans la discussion !', 'Honey pot emoji unlocked in the chat!'))}</p>` : ''}
-                    <div>${button('close', T('Fermer', 'Close'))}</div>`);
+                    <div>${button('close', T('Fermer', 'Close'))}</div>`));
+                askTop();
             }).catch(() => { phase = 'done'; failed('again'); });
         }
         over.addEventListener('click', e => {

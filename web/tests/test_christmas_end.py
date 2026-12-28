@@ -399,6 +399,26 @@ class ChristmasEnd(unittest.TestCase):
         self.assertEqual(told, {MEMBER_ID: {"games": 6, "day": 6, "stopped": 1, "full": 2, "average": 624.0, "best": game.HONEY_MOST}})
         self.assertIsNotNone(last)
 
+        # The best pots: each player once, the first to get there ahead, the admin of the game without a place, no naughty elf
+        def pots(user_id=MEMBER_ID):
+            return [(p["name"] and p["rank"], p["best"], p.get("me", False)) for p in game.honey_top(user_id)]
+        self.assertEqual(pots(), [(1, game.HONEY_MOST, True)])
+        db.execute_sql("INSERT INTO event_players (event_key, user_id, flakes, total, clicks, upgrades, last_tick, click_budget_at, total_at, per_second, honey_best) "
+                       "SELECT event_key, 9200 + n, 0, 0, 0, '{}', last_tick, click_budget_at, total_at, 0, 3000 - n FROM event_players, generate_series(1, 12) n WHERE user_id = %s", (MEMBER_ID,))
+        self.assertEqual([p[0] for p in pots()], [*range(1, 11), 13])  # further down: their own line too
+        self.assertEqual((len(pots(None)), pots()[-1]), (10, (13, game.HONEY_MOST, True)))
+        self.owner = 9201
+        self.assertEqual([p[0] for p in pots()], [0, *range(1, 11), 12])
+        self.owner = 0
+        mark(9201, 1)
+        self.assertEqual(pots()[0], (1, 2998, False))
+        client = self.app.test_client()
+        self.assertEqual(client.get("/sablier-enneige/honey").status_code, 401)
+        login(client, MEMBER_ID)
+        self.assertEqual(len(client.get("/sablier-enneige/honey").get_json()["top"]), 11)
+        db.execute_sql("DELETE FROM event_players WHERE user_id > 9200 AND user_id < 9300")
+        db.execute_sql("DELETE FROM event_marks")
+
         # Two hours away, ten minutes of honey in them: the ranking, then the game itself, count the same
         village = game.rates({"snowman": 30, "mittens": 12})[1]
         db.execute_sql("UPDATE event_players SET total = 0, flakes = 0, bear_until = NULL, honey_x = 0.015, last_tick = %s, honey_until = %s WHERE user_id = %s",

@@ -941,6 +941,25 @@ def honey_end(user_id: int, score: int) -> tuple[dict, str | None]:
     return {**_view(game, now), "honey_won": won}, (None if won else "none")
 
 
+HONEY_TOP = 10  # best pots shown in the window of the honey rush
+
+
+def honey_top(user_id: int | None) -> list[dict]:
+    """The best pot of each player, the biggest first (then who got it first): the first HONEY_TOP, and the member's line when
+    further down. Naughty elves are left out; the admin of the game is shown where their pot puts them, without a place (rank 0)."""
+    rows = safe_rows(
+        "WITH k AS (SELECT p.user_id, p.honey_best AS best, p.user_id = %(owner)s AS owner, "
+        "(SELECT MIN(h.at) FROM event_honey h WHERE h.event_key = p.event_key AND h.user_id = p.user_id AND h.score >= p.honey_best) AS since "
+        "FROM event_players p LEFT JOIN event_marks m ON m.event_key = p.event_key AND m.user_id = p.user_id "
+        "WHERE p.event_key = %(k)s AND p.honey_best > 0 AND (m.level IS NULL OR (m.signed_at IS NOT NULL AND m.broken_at IS NULL))), "
+        "r AS (SELECT k.*, COUNT(*) FILTER (WHERE NOT owner) OVER (ORDER BY best DESC, since NULLS LAST, user_id) AS place FROM k) "
+        "SELECT k.user_id, " + NAME + ", k.best, k.owner, k.place FROM r k " + JOIN_NAMES + " "
+        "WHERE k.place + k.owner::int <= %(limit)s OR k.user_id = %(u)s ORDER BY k.best DESC, k.since NULLS LAST, k.user_id",
+        _params(limit=HONEY_TOP, u=user_id or 0))
+    return [{"rank": 0 if owner else int(place), "name": name or str(uid), "avatar": avatar, "best": int(best),
+             **({"owner": True} if owner else {}), **({"me": True} if uid == user_id else {})} for uid, name, avatar, best, owner, place in rows]
+
+
 def golden(user_id: int, told: dict | None = None) -> tuple[dict, str | None]:
     """Catch the golden snowflake: everything x2 (x4 with the magic forest) for a minute. (game, None) or (game, error: closed / early)."""
     now = utc_now()

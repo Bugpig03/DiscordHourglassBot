@@ -11322,5 +11322,13 @@
  "p3310": [
   "Tous les effets temporaires durent 25 % plus longtemps (flocon doré, Frénésie, ours…)",
   "Every temporary effect lasts 25% longer (golden snowflake, Frenzy, bear…)"
+ ],
+ "p3311": [
+  "Top 10 des records",
+  "Top 10 best scores"
+ ],
+ "p3312": [
+  "Aucun record pour l’instant : à toi de jouer !",
+  "No record yet: your turn to play!"
  ]
 }

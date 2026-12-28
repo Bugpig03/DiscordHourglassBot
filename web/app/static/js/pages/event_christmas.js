@@ -2357,6 +2357,8 @@
                 if (!on) render();
             },
             duration,
+            snowman: OWNER_TAG,
+            top: () => fetch('/sablier-enneige/honey', { credentials: 'same-origin' }).then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json(); }),
             start: () => queue(() => post('/sablier-enneige/honey', {})).then(data => { apply(data); return data; }),
             end: score => queue(() => (pending ? sendClicks().then(({ data }) => apply(data)) : Promise.resolve()).then(() => post('/sablier-enneige/honey', { score })))
                 .then(data => { apply(data); if (data.honey_won) word = thanks(data.honey_won); loadRanking(); return data; }),

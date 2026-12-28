@@ -280,6 +280,15 @@ def christmas_honey():
     return jsonify(_play(view)), (200 if not error else 409)
 
 
+@event_bp.route("/sablier-enneige/honey", methods=["GET"])
+def christmas_honey_top():
+    """The best pots of the honey rush."""
+    user_id = _member()
+    if not user_id:
+        return jsonify({"error": "login"}), 401
+    return jsonify({"top": game.honey_top(user_id)})
+
+
 @event_bp.route("/sablier-enneige/pact", methods=["POST"])
 def christmas_pact():
     """The answer to the letter from Santa: read (closed: the village starts again), sign the pact, or say that they did not cheat."""
