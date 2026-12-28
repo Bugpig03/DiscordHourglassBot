@@ -55,16 +55,36 @@ def _flake_cells() -> set[tuple[int, int]]:
 FLAKE = _flake_cells()
 
 
-_FACE = {"g": "#2fae62", "d": "#1f7a45", "r": "#e5483a", "e": "#8f2a22", "s": "#f2c39b", "k": "#1b1b24", "w": "#f4f8ff", "p": "#ff9fb0"}
+_FACE = {"g": "#2fae62", "d": "#1f7a45", "r": "#e5483a", "e": "#8f2a22", "s": "#f2c39b", "k": "#1b1b24", "w": "#f4f8ff", "p": "#ff9fb0", "y": "#f5c542", "b": "#4a90e2"}
 NICE = ["......ww.", ".....gww.", "...ggggg.", "..gggggg.", ".wwwwwww.", "sskssskss", ".psssssp.", ".sskkkss.", "..sssss.."]
 NAUGHTY = [".r.....r.", ".rr...rr.", ".rrrrrrr.", ".eeeeeee.", ".kssssks.", "ssksskkss", ".sksssks.", ".sskkkss.", "..ksssk.."]
+REFORMED = ["..yyyyy..", "r.......r", "rrbbbbbrr", ".bbbbbbb.", ".wwwwwww.", "sskssskss", ".psssssp.", ".sskkkss.", "..sssss.."]
+
+
+# The snowman of the village (its sprite in event_christmas.js)
+_SNOW = {"K": "#1b1b24", "R": "#e5483a", "r": "#a8322a", "W": "#f4f8ff", "w": "#c9dcf2", "O": "#f97316"}
+SNOWMAN = ["...KKKKK...", "...KKKKK...", "..RRRRRRR..", "...WWWWW...", "..WWKWKWW..", "..WWWOOWW..", "..WWWWWWW..",
+           ".RRRRRRRRr.", "..WWWrWWW..", ".WWWWKWWWW.", "WWWWWWWWWWW", "WWWWWKWWWWW", ".WWWWWWWWW.", "..wwwwwww.."]
+
+
+def _pixels(rows: list[str], colors: dict[str, str], size: int) -> Markup:
+    rects = "".join(f'<rect x="{x}" y="{y}" width="1" height="1" fill="{colors[c]}"/>' for y, row in enumerate(rows) for x, c in enumerate(row) if c != ".")
+    return Markup(f'<svg width="{size}" height="{size}" viewBox="0 0 {len(rows[0])} {len(rows)}" shape-rendering="crispEdges" aria-hidden="true">{rects}</svg>')
 
 
 def elf_face(naughty: bool, size: int = 18) -> Markup:
     """The small face beside the name of a player: a nice elf, or a naughty one with its horns."""
-    rects = "".join(f'<rect x="{x}" y="{y}" width="1" height="1" fill="{_FACE[c]}"/>'
-                    for y, row in enumerate(NAUGHTY if naughty else NICE) for x, c in enumerate(row) if c != ".")
-    return Markup(f'<svg width="{size}" height="{size}" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true">{rects}</svg>')
+    return _pixels(NAUGHTY if naughty else NICE, _FACE, size)
+
+
+def reformed_face(size: int = 18) -> Markup:
+    """Who signed the pact: still the horns, now with a halo, a blue hat and a smile."""
+    return _pixels(REFORMED, _FACE, size)
+
+
+def snowman(size: int = 20) -> Markup:
+    """In place of the elf of the admin of the game, who made it: out of the places."""
+    return _pixels(SNOWMAN, _SNOW, size)
 
 
 def badge_icon(place: int | None = None, size: int = 24, step: int = 1, cog: bool = False, pen: bool = False) -> Markup:

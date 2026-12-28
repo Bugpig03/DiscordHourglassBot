@@ -11315,8 +11315,12 @@
   "10e place",
   "10th place"
  ],
- "p3305": [
-  "Créateur du jeu, exclu du top 3",
-  "Creator of the game, kept out of the top 3"
+ "p3306": [
+  "Créateur du jeu, hors classement",
+  "Creator of the game, not ranked"
+ ],
+ "p3307": [
+  "Hors classement, joue depuis le {d}",
+  "Not ranked, playing since {d}"
  ]
 }

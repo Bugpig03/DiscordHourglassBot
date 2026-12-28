@@ -141,7 +141,7 @@
     function draw() {
         if (!find(chosen)) chosen = wiki.items[0].key;
         $('wikiPlayer').innerHTML = `<option value="">${T('Personne (village vide)', 'Nobody (empty village)')}</option>`
-            + wiki.players.map(p => `<option value="${HG.esc(p.id)}">${p.rank}. ${HG.esc(p.name)}</option>`).join('');
+            + wiki.players.map(p => `<option value="${HG.esc(p.id)}">${p.owner ? '–' : p.rank + '.'} ${HG.esc(p.name)}</option>`).join('');
         $('wikiPlayer').value = wiki.player;
         search();
         drawList();

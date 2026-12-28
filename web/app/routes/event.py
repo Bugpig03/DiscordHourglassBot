@@ -14,7 +14,7 @@ from app.events import christmas as game
 from app.events import elves
 from app.events import recap
 from app.events import stats
-from app.events.badges import badge_icon, elf_face
+from app.events.badges import badge_icon, elf_face, reformed_face, snowman
 from app.i18n import current_lang, tr
 from app.security import valid_csrf
 
@@ -131,7 +131,7 @@ def christmas():
         max_level=game.MAX_LEVEL,
         sprite=game.sprite_svg(12),
         letters_out=game.letters_out(),
-        badge_icons={"participant": badge_icon(None, 40), "nice": elf_face(False), "naughty": elf_face(True), "nice_big": elf_face(False, 36), "naughty_big": elf_face(True, 36), **{f"top{n}": badge_icon(n, 40) for n in range(1, game.TOP + 1)}},
+        badge_icons={"participant": badge_icon(None, 40), "nice": elf_face(False), "naughty": elf_face(True), "reformed": reformed_face(), "owner": snowman(), "nice_big": elf_face(False, 36), "naughty_big": elf_face(True, 36), **{f"top{n}": badge_icon(n, 40) for n in range(1, game.TOP + 1)}},
         season=game.KEY.rsplit("-", 1)[-1],
         build=build(),
         preview=preview,

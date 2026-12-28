@@ -61,6 +61,7 @@
         messages: T('Messages', 'Messages'),
         players: T('Joueurs qui ont cliqué', 'Players who clicked'),
     };
+    const number = p => (p.place == null ? '–' : '#' + p.place);
     const show = (def, v) => (v == null ? '–' : def.format ? def.format(v) : def.low ? HG.fmt(v) : short(v));
 
     /* ---------------------------------------------------------------- Settings, kept in the address */
@@ -138,7 +139,7 @@
 
     // Everything the snapshots do not say themselves: spent, levels, places, share
     function complete(d) {
-        const n = d.times.length, players = d.score.length, elf = (d.players || data.players).map(p => (p.elf ? 1 : 0));
+        const n = d.times.length, players = d.score.length, elf = (d.players || data.players).map(p => (p.elf ? 1 : 0)), owner = (d.players || data.players).map(p => p.owner);
         d.spent = d.score.map((line, p) => line.map((v, i) => (v == null ? null : Math.max(0, v - d.flakes[p][i]))));
         d.place = d.score.map(() => Array(n).fill(null));
         d.share = d.score.map(() => Array(n).fill(null));
@@ -147,7 +148,8 @@
             let all = 0;
             for (let p = 0; p < players; p++) if (d.score[p][i] != null) { order.push(p); all += d.score[p][i]; }
             order.sort((a, b) => elf[a] - elf[b] || d.score[b][i] - d.score[a][i]);  // the mechanical elves after the others
-            order.forEach((p, k) => { d.place[p][i] = k + 1; d.share[p][i] = all ? d.score[p][i] / all : 0; });
+            order.filter(p => !owner[p]).forEach((p, k) => { d.place[p][i] = k + 1; });  // the admin of the game has no place
+            order.forEach(p => { d.share[p][i] = all ? d.score[p][i] / all : 0; });
         }
         if (d.buys) {
             const held = d.score.map(() => ({})), changes = d.score.map(() => ({}));
@@ -299,7 +301,7 @@
         const list = chosen(), text = $('playersSearch').value.trim().toLowerCase();
         $('playersCount').textContent = list.length;
         $('playersList').innerHTML = data.players.map((p, i) => (text && !p.name.toLowerCase().includes(text) ? '' :
-            `<label><input type="checkbox" value="${p.id}"${list.includes(i) ? ' checked' : ''}><img src="${HG.esc(p.avatar || NO_AVATAR)}" data-fallback="${NO_AVATAR}" alt="" loading="lazy"><span>${HG.esc(p.name)}</span><small>#${p.place}</small></label>`)).join('');
+            `<label><input type="checkbox" value="${p.id}"${list.includes(i) ? ' checked' : ''}><img src="${HG.esc(p.avatar || NO_AVATAR)}" data-fallback="${NO_AVATAR}" alt="" loading="lazy"><span>${HG.esc(p.name)}</span><small>${number(p)}</small></label>`)).join('');
     }
     function toggle(id, on) {
         const ids = chosen().map(i => data.players[i].id).filter(x => x !== id);
@@ -310,7 +312,7 @@
     /* ---------------------------------------------------------------- Compare */
     const finalPlayers = key => {
         const def = FINAL[key];
-        return data.players.slice().sort((a, b) => (def.low ? def.get(a) - def.get(b) : def.get(b) - def.get(a)));
+        return data.players.filter(p => def.get(p) != null).sort((a, b) => (def.low ? def.get(a) - def.get(b) : def.get(b) - def.get(a)));
     };
     const barColor = p => (p.id === CFG.me ? '#d9a043' : '#717cf8');
     function renderCompare() {
@@ -337,10 +339,10 @@
             return HG.valueAxis({ name: def2.name, nameLocation: 'middle', nameTextStyle: { color: C.muted }, type: logged ? 'log' : 'value', inverse: !!def2.low,
                 min: logged ? 10 ** Math.floor(Math.log10(Math.min(...lows))) : def2.low ? 1 : 0, axisLabel: { color: C.muted, hideOverlap: true, formatter: v => show(def2, v) } });
         };
-        const spots = data.players.filter(p => !logs || ((X.low || X.get(p) > 0) && (Y.low || Y.get(p) > 0)));
+        const spots = data.players.filter(p => [X, Y, S].every(m => m.get(p) != null) && (!logs || ((X.low || X.get(p) > 0) && (Y.low || Y.get(p) > 0))));
         charts.scatter = HG.draw('scatterChart', {
             grid: HG.grid({ left: 34, right: 24, top: 24, bottom: 30 }),
-            tooltip: HG.tooltip({ trigger: 'item', formatter: p => { const who = spots[p.dataIndex]; return HG.tipHtml(`#${who.place} ${who.name}`, [...new Set([X, Y, S])].map(m => ({ color: p.color, name: m.name, value: show(m, m.get(who)), big: false }))); } }),
+            tooltip: HG.tooltip({ trigger: 'item', formatter: p => { const who = spots[p.dataIndex]; return HG.tipHtml(`${number(who)} ${who.name}`, [...new Set([X, Y, S])].map(m => ({ color: p.color, name: m.name, value: show(m, m.get(who)), big: false }))); } }),
             xAxis: { ...side(X), nameGap: 30, splitLine: { show: false } }, yAxis: { ...side(Y), nameGap: 96 },
             series: [{
                 type: 'scatter', data: spots.map(p => ({ value: [X.get(p), Y.get(p)], itemStyle: { color: HG.rgba(barColor(p), 0.75), borderColor: C.panel, borderWidth: 2 } })),
@@ -463,7 +465,8 @@
         const list = rows.slice();
         if (column) {
             const way = (column.low || column.text ? 1 : -1) * (back ? -1 : 1);
-            list.sort((a, b) => way * (column.text ? column.get(a).localeCompare(column.get(b), HG.locale) : (column.get(a) === column.get(b) ? 0 : column.get(a) < column.get(b) ? -1 : 1)));
+            const get = r => (column.low ? column.get(r) ?? Infinity : column.get(r));  // no place: after the others
+            list.sort((a, b) => way * (column.text ? column.get(a).localeCompare(column.get(b), HG.locale) : (get(a) === get(b) ? 0 : get(a) < get(b) ? -1 : 1)));
         }
         const rises = c => (c.low || c.text) !== !!back;
         node.innerHTML = `<thead><tr>${columns.map(c => `<th scope="col"${c === column ? ` aria-sort="${rises(c) ? 'ascending' : 'descending'}"` : ''}><button type="button" data-sort="${c.key}"${c.head ? ` data-tip="${HG.esc(c.name)}" aria-label="${HG.esc(c.name)}"` : ''}>${c.head || HG.esc(c.name)}</button></th>`).join('')}</tr></thead>`
@@ -604,7 +607,7 @@
         data.players.forEach((p, i) => { p.joined = Math.min(p.joined, data.times[Math.max(0, data.score[i].findIndex(v => v != null))]); });
         data.players.forEach((p, i) => { p.bestHour = Math.max(0, ...made(data, data.clicks[i]).map(([, v]) => v || 0)); });
         const fill = (id, pairs) => { $(id).innerHTML = pairs.map(([value, text]) => `<option value="${value}">${HG.esc(text)}</option>`).join(''); };
-        const people = data.players.map(p => [p.id, `#${p.place} ${p.name}`]), figures = Object.entries(FINAL).filter(([, def]) => !def.table).map(([key, def]) => [key, def.name]);
+        const people = data.players.map(p => [p.id, `${number(p)} ${p.name}`]), figures = Object.entries(FINAL).filter(([, def]) => !def.table).map(([key, def]) => [key, def.name]);
         fill('st-c-metric', Object.entries(CURVES).map(([key, def]) => [key, def.name]));
         ['st-b-metric', 'st-s-x', 'st-s-y', 'st-s-size'].forEach(id => fill(id, figures));
         fill('st-h-metric', Object.entries(HEATS));

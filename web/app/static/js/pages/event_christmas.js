@@ -105,20 +105,20 @@
         if (m < 60) return T('{m} min', '{m} min', { m: Math.max(1, m) });
         return T('{h} h {m}', '{h}h {m}', { h: fmt.format(Math.floor(m / 60)), m: String(m % 60).padStart(2, '0') });
     };
-    const [ELF_TAG, NICE_TAG, PACT_TAG] = ['xmElfTag', 'xmNiceTag', 'xmPactTag'].map(id => document.getElementById(id)?.innerHTML.trim() || '');
+    const [ELF_TAG, NICE_TAG, PACT_TAG, OWNER_TAG] = ['xmElfTag', 'xmNiceTag', 'xmPactTag', 'xmOwnerTag'].map(id => document.getElementById(id)?.innerHTML.trim() || '');
     // All the players, the nice elves only or the naughty ones only (ranked apart)
     let rankGroup = 'all';
-    const rankLine = (p, meId, byRate) => `<li class="xm-rank${p.elf ? ' is-elf' : p.rank <= 5 ? ' is-top' : ''}${meId && p.user_id === meId ? ' is-me' : ''}" data-player="${HG.esc(p.user_id)}">
-            <span class="xm-rank-place">${p.elf && rankGroup === 'all' ? '–' : p.rank}</span>
+    const rankLine = (p, meId, byRate) => `<li class="xm-rank${p.elf ? ' is-elf' : !p.owner && p.rank <= 5 ? ' is-top' : ''}${meId && p.user_id === meId ? ' is-me' : ''}" data-player="${HG.esc(p.user_id)}">
+            <span class="xm-rank-place">${p.owner || (p.elf && rankGroup === 'all') ? '–' : p.rank}</span>
             <span class="xm-rank-av"><img src="${HG.esc(p.avatar || '/static/images/base_avatar_big.png')}" alt="" loading="lazy" width="32" height="32" data-fallback="/static/images/base_avatar_big.png"></span>
-            ${p.profile === false ? `<span class="xm-rank-name">${HG.esc(p.name)}</span>` : `<a class="xm-rank-name" href="/profile/${HG.esc(p.user_id)}">${HG.esc(p.name)}</a>`}${p.elf ? ELF_TAG : p.pact ? PACT_TAG : NICE_TAG}${p.online ? LIVE_TAG : ''}
+            ${p.profile === false ? `<span class="xm-rank-name">${HG.esc(p.name)}</span>` : `<a class="xm-rank-name" href="/profile/${HG.esc(p.user_id)}">${HG.esc(p.name)}</a>`}${p.owner ? OWNER_TAG : p.elf ? ELF_TAG : p.pact ? PACT_TAG : NICE_TAG}${p.online ? LIVE_TAG : ''}
             <span class="xm-rank-score">${byRate
         ? `<b class="xm-rank-prod" title="${HG.esc(fmt.format(Math.floor(p.rate)))} /s">+${big(p.rate)}/s</b><small class="xm-rank-total" data-total="${p.total}" data-rate="${p.rate}"></small>`
         : `<span class="xm-rank-total" data-total="${p.total}" data-rate="${p.rate}"></span>${p.rate ? `<small class="xm-rank-rate" data-rate="${p.rate}"></small>` : ''}`}</span></li>`;
     // Overtaken, or overtaking someone: a short message naming the player who really changed side (it was below
     // and is now above, or the other way round), between two refreshes of the ranking
     const rankingData = (() => { try { return JSON.parse(document.getElementById('xmRankingData').textContent); } catch (e) { return null; } })();
-    const ranksOf = data => Object.fromEntries([...(data.top || []), ...(data.around || [])].filter(p => !p.elf).map(p => [p.user_id, p]));
+    const ranksOf = data => Object.fromEntries([...(data.top || []), ...(data.around || [])].filter(p => !p.elf && !p.owner).map(p => [p.user_id, p]));
     let before = rankingData ? { place: rankingData.place, ranks: ranksOf(rankingData) } : null;
     function overtakes(data) {
         const place = data.place, now = ranksOf(data);
@@ -241,7 +241,7 @@
         const svg = html => (html.match(/<svg[\s\S]*<\/svg>/) || [''])[0];
         makingIcons = makingIcons || {
             village: spriteFit(SPRITES.workshop, 18, 'workshop', 0), bear: spriteFit(SPRITES.bear, 18, 'bear', 0), honey: spriteFit(POT, 16, 'honey_pot', 0),
-            nice: svg(NICE_TAG), naughty: svg(ELF_TAG), all: svg(LIVE_TAG), click: spriteFit(SPRITES.mittens, 15, 'mittens', 0), hand: spriteFit(POINTER, 14, 'pointer', 0),
+            nice: svg(NICE_TAG), naughty: svg(ELF_TAG), reformed: svg(PACT_TAG), all: svg(LIVE_TAG), click: spriteFit(SPRITES.mittens, 15, 'mittens', 0), hand: spriteFit(POINTER, 14, 'pointer', 0),
         };
         return `<i>${makingIcons[name]}</i>`;
     };
@@ -254,12 +254,12 @@
         const elf = m.percent === -100 ? T('Village figé', 'Village standing still') : p.elf ? T('Méchant lutin', 'Naughty elf') : p.pact ? T('Lutin repenti', 'Reformed elf') : T('Gentil lutin', 'Nice elf');
         const rows = [['village', T('Village', 'Village'), each(m.village)]];
         if (m.bear) rows.push(['bear', T('Clics de l’ours', 'Clicks of the bear'), each(m.bear)]);
-        if (lastRanking.letters) rows.push([p.elf || m.percent === -100 ? 'naughty' : 'nice', m.percent ? `${elf} (${sign}${percent})` : elf, m.percent ? sign + each(Math.abs(m.bonus)) : T('aucun bonus', 'no bonus'), m.percent > 0 ? 'is-up' : m.percent < 0 ? 'is-down' : '']);
+        if (lastRanking.letters) rows.push([p.elf || m.percent === -100 ? 'naughty' : p.pact ? 'reformed' : 'nice', m.percent ? `${elf} (${sign}${percent})` : elf, m.percent ? sign + each(Math.abs(m.bonus)) : T('aucun bonus', 'no bonus'), m.percent > 0 ? 'is-up' : m.percent < 0 ? 'is-down' : '']);
         if (m.honey) rows.push(['honey', T('Miel : {p} % par clic de l’ours', 'Honey: {p}% per bear click', { p: fmt2.format(m.honey.percent) }), '+' + each(m.honey.bonus), 'is-up']);
         rows.push(['all', T('Production', 'Production'), each(m.rate), 'is-sum'], ['click', T('Un clic rapporte', 'One click makes'), m.click >= 10 ? big(m.click) : fmt2.format(m.click)]);
         if (m.clicks !== null) rows.push(['hand', T('Clics à la main', 'Clicks by hand'), m.clicks ? '≈ ' + each(m.clicks) : T('aucun', 'none')]);
         return `<h4>${HG.esc(p.name)}</h4><dl class="is-making">${rows.map(([icon, a, b, kind = '']) => `<dt class="${kind === 'is-sum' ? kind : ''}">${makingIcon(icon)}${HG.esc(a)}</dt><dd class="${kind}">${HG.esc(b)}</dd>`).join('')}</dl>`
-            + (m.owner ? `<p>${T('Créateur du jeu, exclu du top 3', 'Creator of the game, kept out of the top 3')}</p>` : '');
+            + (m.owner ? `<p>${T('Créateur du jeu, hors classement', 'Creator of the game, not ranked')}</p>` : '');
     }
     const rankRow = e => { const row = e.target.closest('.xm-rank[data-player]'); return row && !frozen && makingHtml(row.dataset.player) ? row : null; };
     rankingList?.addEventListener('pointerover', e => {

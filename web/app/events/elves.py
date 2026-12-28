@@ -53,7 +53,7 @@ def _open_game(user_id: int) -> dict | None:
 def _note(user_id: int, step: str) -> None:
     """Their figures right now, before this step changes them."""
     db.execute_sql(game._RANKED + "INSERT INTO event_mark_log (event_key, user_id, at, step, total, per_second, place, play, clicks) "
-                   "SELECT %(k)s, p.user_id, %(now)s, %(step)s, COALESCE(k.score, 0), COALESCE(k.per_second, 0), CASE WHEN NOT k.elf THEN k.place END, "
+                   "SELECT %(k)s, p.user_id, %(now)s, %(step)s, COALESCE(k.score, 0), COALESCE(k.per_second, 0), CASE WHEN NOT k.elf AND NOT k.owner THEN k.place END, "
                    "COALESCE(h.play, 0), COALESCE(h.clicks, 0) FROM event_players p LEFT JOIN ranked k ON k.user_id = p.user_id "
                    "LEFT JOIN event_habits h ON h.event_key = p.event_key AND h.user_id = p.user_id WHERE p.event_key = %(k)s AND p.user_id = %(u)s",
                    {**game._params(u=user_id, step=step), "now": utc_now()})

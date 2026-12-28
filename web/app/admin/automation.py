@@ -280,7 +280,7 @@ def compute_automation(lang: str) -> dict:
         timed = _timed(buys)
         signs = _signs(sums, rows, golden, gift, streak, lang, buys, buying.get(user_id))
         measured = golden["caught"] >= ENOUGH["golden"] or timed["caught"] >= ENOUGH["buy"]
-        current = {"at": now, "total": p["total"], "rate": p["rate"], "place": None if p["elf"] else p["rank"], "play": sums["play"], "clicks": sums["clicks"]}
+        current = {"at": now, "total": p["total"], "rate": p["rate"], "place": None if p["elf"] or p["owner"] else p["rank"], "play": sums["play"], "clicks": sums["clicks"]}
         made = {s: sums[f"made_{s}"] for s in SOURCES}
         players.append({
             **{k: p[k] for k in ("id", "name", "avatar", "rank", "total", "rate", "online", "duos")},

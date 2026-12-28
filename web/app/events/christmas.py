@@ -33,7 +33,7 @@ PARTICIPANT_MIN = 100  # snowflakes collected to earn the participant badge
 TOP = 10  # places that earn their own badge
 MAX_CLICKS_PER_SECOND = 10
 BONUS_CLICKS_PER_SECOND = 20  # while a golden snowflake or a click multiplier runs
-PODIUM = 3  # places kept for who never cheated (and not the admin of the game)
+PODIUM = 3  # places kept for who never cheated
 # The pact with Santa of the players marked by the admin (app/events/elves.py), by level: % of the snowflakes he takes,
 # % off everything the village makes until the end
 PACTS = {1: (30, 15), 2: (50, 25), 3: (75, 40)}
@@ -766,7 +766,7 @@ def frozen(user_id: int, now: datetime | None = None) -> dict | None:
     nothing moves any more, so the badges, the ranking and the recap always agree. None: never played.
     now: an earlier moment (preview of the end)."""
     at = min(now or utc_now(), end())
-    row = db.execute_sql(_RANKED + "SELECT k.score, k.per_second, k.place, k.players, p.total, k.elf FROM event_players p "
+    row = db.execute_sql(_RANKED + "SELECT k.score, k.per_second, k.place, k.players, p.total, k.elf, k.owner FROM event_players p "
                          "LEFT JOIN ranked k ON k.user_id = p.user_id WHERE p.event_key = %(k)s AND p.user_id = %(u)s",
                          _params(at, u=user_id, final=True)).fetchone()
     if row is None:
@@ -777,7 +777,7 @@ def frozen(user_id: int, now: datetime | None = None) -> dict | None:
     game["total"] = score
     per_click = rates(game["upgrades"])[0]
     return {**_view(game, at), "status": "closed", "per_click": per_click, "per_second": float(row[1] or 0),
-            "place": int(row[2]) if row[2] and not row[5] else None, "players": int(row[3] or 0), "elf": bool(row[5]),
+            "place": int(row[2]) if row[2] and not row[5] and not row[6] else None, "players": int(row[3] or 0), "elf": bool(row[5]), "owner": bool(row[6]),
             # No bonus, gift or snowball any more
             **dict.fromkeys(("golden_in", "gift_in", "snowball_in", "ball_in", "halo", "halo_in", "tree", "away")),
             **dict.fromkeys(("boost_left", "clicks_left", "stars_left", "ball_left", "halo_left", "click_room"), 0)}
@@ -1080,19 +1080,20 @@ _RANKED = ("WITH r AS (SELECT p.user_id, " + _LIVE + " + " + _BEAR + " AS score,
            "COALESCE((m.level IS NOT NULL OR %(final)s) AND (m.signed_at IS NULL OR m.broken_at IS NOT NULL) AND m.user_id IS NOT NULL, FALSE) AS elf, "
            "COALESCE(m.signed_at IS NOT NULL AND m.broken_at IS NULL, FALSE) AS pact, p.user_id = %(owner)s AS owner FROM event_players p "
            "LEFT JOIN event_marks m ON m.event_key = p.event_key AND m.user_id = p.user_id WHERE p.event_key = %(k)s), "
-           "fair AS (SELECT r.*, pact OR owner AS barred, ROW_NUMBER() OVER (PARTITION BY elf, pact OR owner ORDER BY score DESC, total_at ASC, user_id ASC) AS clean "
+           "fair AS (SELECT r.*, ROW_NUMBER() OVER (PARTITION BY elf, owner, pact ORDER BY score DESC, total_at ASC, user_id ASC) AS clean "
            "FROM r WHERE score > 0), "
-           # The podium is kept for who never cheated, and not for the admin of the game; from the next place on, only the score counts
-           "ranked AS (SELECT fair.*, ROW_NUMBER() OVER (ORDER BY elf, barred OR clean > " + str(PODIUM) + ", score DESC, total_at ASC, user_id ASC) AS place, "
+           # The podium is kept for who never cheated; from the next place on, only the score counts. The admin of the game made
+           # it (they know every bonus in advance): out of the places, numbered after the others so that nobody loses one
+           "ranked AS (SELECT fair.*, ROW_NUMBER() OVER (ORDER BY elf, owner, pact OR clean > " + str(PODIUM) + ", score DESC, total_at ASC, user_id ASC) AS place, "
            "ROW_NUMBER() OVER (PARTITION BY elf ORDER BY score DESC, total_at ASC, user_id ASC) AS own, "
            "COUNT(*) OVER () AS players FROM fair) ")
 # What Santa took with the pacts: still counted in the shared goal
 _TAKEN = "(SELECT COALESCE(SUM(taken), 0) FROM event_marks WHERE event_key = %(k)s)"
 
 
-def on_podium(place: int, barred: bool) -> bool:
+def on_podium(place: int, pact: bool) -> bool:
     """A place of the top 10 that earns its badge (with too few players, the podium could hold who may not be there)."""
-    return place <= TOP and not (barred and place <= PODIUM)
+    return place <= TOP and not (pact and place <= PODIUM)
 
 
 def taken() -> float:
@@ -1112,9 +1113,9 @@ NEAR = 2  # players shown just above and below the member, outside the top
 ONLINE_SECONDS = 75
 
 
-def _tags(elf: bool, pact: bool) -> dict:
+def _tags(elf: bool, pact: bool, owner: bool) -> dict:
     """What sets a line of the ranking apart (only what is true)."""
-    return {key: True for key, on in (("elf", elf), ("pact", pact and not elf)) if on}
+    return {key: True for key, on in (("elf", elf), ("pact", pact and not elf), ("owner", owner and not elf)) if on}
 
 
 GROUPS = ("all", "nice", "naughty")
@@ -1129,15 +1130,16 @@ def standings(user_id: int | None = None, limit: int = 10, page: int = 1, final:
     private: only the member's own game gives it (_view). page: the lines (page - 1) x limit + 1 to page x limit in
     top; the near players only come with the first page. elf: marked (final: as once the event is over): rank is then
     their place among the marked players, never one of the ranking. pact: in the ranking, off the podium.
+    owner: the admin of the game, shown where their snowflakes put them, without a place (rank 0).
     group: nice, naughty, or all: the nice ones in the order of their places, the naughty ones among them where their
     snowflakes would put them. pos: the line in this list; count: its lines, counts: those of each group."""
     page = max(1, int(page or 1))
     rows = safe_rows(
-        _RANKED + ", shown AS (SELECT g.*, ROW_NUMBER() OVER (ORDER BY floor DESC, elf, place) AS pos "
-        "FROM (SELECT ranked.*, MIN(score) OVER (PARTITION BY elf ORDER BY place) AS floor FROM ranked WHERE " + _IN_GROUP + ") g) "
-        "SELECT k.user_id, " + NAME + ", k.score, k.per_second, CASE WHEN k.elf THEN k.own ELSE k.place END, n.players, "
-        "k.last_tick >= %(seen)s, n.online, " + HAS_PROFILE + ", n.mine, k.elf, k.pact, k.pos, n.naughty "
-        "FROM (SELECT COUNT(*) AS players, COUNT(*) FILTER (WHERE elf) AS naughty, (SELECT place FROM ranked WHERE user_id = %(u)s AND NOT elf) AS mine, "
+        _RANKED + ", shown AS (SELECT g.*, ROW_NUMBER() OVER (ORDER BY floor DESC, elf, owner, place) AS pos "
+        "FROM (SELECT ranked.*, MIN(score) OVER (PARTITION BY elf, owner ORDER BY place) AS floor FROM ranked WHERE " + _IN_GROUP + ") g) "
+        "SELECT k.user_id, " + NAME + ", k.score, k.per_second, CASE WHEN k.elf THEN k.own WHEN k.owner THEN 0 ELSE k.place END, n.players, "
+        "k.last_tick >= %(seen)s, n.online, " + HAS_PROFILE + ", n.mine, k.elf, k.pact, k.owner, k.pos, n.naughty "
+        "FROM (SELECT COUNT(*) AS players, COUNT(*) FILTER (WHERE elf) AS naughty, (SELECT place FROM ranked WHERE user_id = %(u)s AND NOT elf AND NOT owner) AS mine, "
         "(SELECT pos FROM shown WHERE user_id = %(u)s) AS line, "
         "COUNT(*) FILTER (WHERE last_tick >= %(seen)s) AS online FROM ranked) n "
         "LEFT JOIN shown k ON k.pos BETWEEN %(skip)s + 1 AND %(skip)s + %(limit)s "
@@ -1148,8 +1150,8 @@ def standings(user_id: int | None = None, limit: int = 10, page: int = 1, final:
     live = status() == "open"
     skip = (page - 1) * limit
     lines = [{"rank": int(r[5]), "user_id": str(r[0]), "name": r[1] or str(r[0]), "avatar": r[2], "total": float(r[3]),
-              "rate": float(r[4]) if live else 0.0, "online": bool(live and r[7]), "profile": bool(r[9]), "pos": int(r[13]), **_tags(*r[11:13])} for r in rows if r[0] is not None]
-    players, naughty = (int(rows[0][6]), int(rows[0][14])) if rows else (0, 0)
+              "rate": float(r[4]) if live else 0.0, "online": bool(live and r[7]), "profile": bool(r[9]), "pos": int(r[14]), **_tags(*r[11:14])} for r in rows if r[0] is not None]
+    players, naughty = (int(rows[0][6]), int(rows[0][15])) if rows else (0, 0)
     counts = {"all": players, "nice": players - naughty, "naughty": naughty}
     me = next((line for line in lines if user_id and line["user_id"] == str(user_id)), None)
     mine = rows[0][10] if rows else None  # the member's place, even when their line is on another page
@@ -1167,9 +1169,9 @@ def producers(user_id: int | None = None, limit: int = 10, page: int = 1, group:
     if status() != "open":
         return {"top": [], "around": [], "count": 0}
     rows = safe_rows(
-        _RANKED + "SELECT k.user_id, " + NAME + ", k.score, k.per_second, k.rank, k.last_tick >= %(seen)s, " + HAS_PROFILE + ", k.producing, k.elf, k.pact, k.by_rate "
+        _RANKED + "SELECT k.user_id, " + NAME + ", k.score, k.per_second, CASE WHEN k.owner AND NOT k.elf THEN 0 ELSE k.rank END, k.last_tick >= %(seen)s, " + HAS_PROFILE + ", k.producing, k.elf, k.pact, k.owner, k.by_rate "
         "FROM (SELECT ranked.*, ROW_NUMBER() OVER (ORDER BY per_second DESC, score DESC, user_id ASC) AS by_rate, "
-        "ROW_NUMBER() OVER (PARTITION BY elf ORDER BY per_second DESC, score DESC, user_id ASC) AS rank, "
+        "ROW_NUMBER() OVER (PARTITION BY elf, owner ORDER BY per_second DESC, score DESC, user_id ASC) AS rank, "
         "COUNT(*) OVER () AS producing "
         "FROM ranked WHERE per_second > 0 AND " + _IN_GROUP + ") k " + JOIN_NAMES + " "
         "WHERE k.by_rate BETWEEN %(skip)s + 1 AND %(skip)s + %(limit)s OR (%(first)s AND k.user_id = %(u)s) ORDER BY k.by_rate",
@@ -1177,7 +1179,7 @@ def producers(user_id: int | None = None, limit: int = 10, page: int = 1, group:
                 skip=(page - 1) * limit, first=page == 1))
     skip = (page - 1) * limit
     lines = [{"rank": int(r[5]), "user_id": str(r[0]), "name": r[1] or str(r[0]), "avatar": r[2], "total": float(r[3]),
-              "rate": float(r[4]), "online": bool(r[6]), "profile": bool(r[7]), "pos": int(r[11]), **_tags(*r[9:11])} for r in rows]
+              "rate": float(r[4]), "online": bool(r[6]), "profile": bool(r[7]), "pos": int(r[12]), **_tags(*r[9:12])} for r in rows]
     return {"top": [line for line in lines if skip < line["pos"] <= skip + limit],
             "around": [line for line in lines if not skip < line["pos"] <= skip + limit], "count": int(rows[0][8]) if rows else 0}
 
@@ -1205,7 +1207,7 @@ def making(user_ids: set[int]) -> dict[str, dict]:
         honey = honey_x if honey_until and honey_until > now else 0.0
         more = village * left * (1 + nice) * BEAR_CLICKS * honey
         rate = village * left * (1 + nice) + more + bear * left  # as _RANKED
-        owner = {"owner": True} if user_id == int(Config.GAME_ADMIN_USER_ID or 0) else {}  # told in the tooltip: off the podium
+        owner = {"owner": True} if user_id == int(Config.GAME_ADMIN_USER_ID or 0) else {}  # told in the tooltip: out of the places
         out[str(user_id)] = {**owner, "village": village, "bear": bear, "percent": -cut if cut else round(nice * 100), "bonus": rate - village - bear - more, "rate": rate,
                              "honey": {"percent": round(honey * 100, 4), "bonus": more} if more else None,
                              "click": click * left, "clicks": None if bear else min(MAX_CLICKS_PER_SECOND, max(0, clicks - clicks_then) / (now - then).total_seconds()) * click * left if then else 0.0}
@@ -1261,10 +1263,10 @@ def award(again: bool = False) -> bool:
                        "ON CONFLICT DO NOTHING", final)
         db.execute_sql(_RANKED + "INSERT INTO event_badges (event_key, user_id, badge, total) "
                        "SELECT %(k)s, user_id, badge, score FROM ranked, unnest(ARRAY['pact', 'elf']) AS badge WHERE score >= %(least)s AND pact ON CONFLICT DO NOTHING", final)
-        top = db.execute_sql(_RANKED + "SELECT user_id, score, barred FROM ranked WHERE score >= %(least)s AND NOT elf "
+        top = db.execute_sql(_RANKED + "SELECT user_id, score, pact FROM ranked WHERE score >= %(least)s AND NOT elf AND NOT owner "
                              "ORDER BY place LIMIT %(top)s", final).fetchall()
-        for place, (user_id, total, barred) in enumerate(top, start=1):
-            if not on_podium(place, barred):
+        for place, (user_id, total, pact) in enumerate(top, start=1):
+            if not on_podium(place, pact):
                 continue
             db.execute_sql("INSERT INTO event_badges (event_key, user_id, badge, rank, total) VALUES (%s, %s, %s, %s, %s) "
                            "ON CONFLICT DO NOTHING", (KEY, user_id, f"top{place}", place, total))

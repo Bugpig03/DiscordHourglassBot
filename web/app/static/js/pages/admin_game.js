@@ -106,7 +106,7 @@
     }
 
     const COLUMNS = [
-        ['rank', '#', p => p.rank],
+        ['rank', '#', p => (p.owner ? '–' : p.rank)],
         ['name', T('Joueur', 'Player'), p => `<button type="button" class="adm-user">${p.avatar ? `<img src="${HG.esc(p.avatar)}" alt="">` : ''}${p.online ? `<i class="adm-live" title="${T('en jeu', 'playing')}"></i>` : ''}<span class="adm-cut">${HG.esc(p.name)}</span></button>`],
         ['total', T('Total', 'Total'), p => big(p.total)],
         ['rate', T('Production', 'Production'), p => perSecond(p.rate)],
@@ -174,13 +174,13 @@
         const pick = $('gamePlayerPick');
         // Left alone while it is open: a new list would close it
         if (document.activeElement !== pick || pick.value !== p.id) {
-            pick.innerHTML = game.players.map(x => `<option value="${HG.esc(x.id)}">${x.rank}. ${HG.esc(x.name)}</option>`).join('');
+            pick.innerHTML = game.players.map(x => `<option value="${HG.esc(x.id)}">${x.owner ? '–' : x.rank + '.'} ${HG.esc(x.name)}</option>`).join('');
             pick.value = p.id;
         }
         $('gamePlayerPrev').disabled = p === game.players[0];
         $('gamePlayerNext').disabled = p === game.players[game.players.length - 1];
         $('gamePlayerName').innerHTML = p.url ? `<a class="adm-link" href="${HG.esc(p.url)}">${HG.esc(p.name)}</a>` : HG.esc(p.name);
-        $('gamePlayerDesc').textContent = T('{r}e au classement, joue depuis le {d}', 'Rank {r}, playing since {d}', { r: p.rank, d: moment(p.joined) }).replace(/^1e /, '1er ');
+        $('gamePlayerDesc').textContent = p.owner ? T('Hors classement, joue depuis le {d}', 'Not ranked, playing since {d}', { d: moment(p.joined) }) : T('{r}e au classement, joue depuis le {d}', 'Rank {r}, playing since {d}', { r: p.rank, d: moment(p.joined) }).replace(/^1e /, '1er ');
         const first = game.players[0];
         renderStats($('gamePlayerStats'), [
             [T('Total', 'Total'), big(p.total), p === first ? T('en tête', 'in the lead') : T('{n} % du premier', '{n}% of the leader', { n: HG.fmt(p.total / first.total * 100) })],

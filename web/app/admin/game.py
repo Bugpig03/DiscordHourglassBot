@@ -100,7 +100,7 @@ def _scores_at(at: datetime) -> dict[int, float]:
 def _players(now: datetime, live: bool) -> list[dict]:
     """Every ranked player, the first one first. levels goes with the name: only upgrades that still exist."""
     rows = safe_rows(
-        game._RANKED + "SELECT k.user_id, " + game.NAME + ", " + game.HAS_PROFILE + ", k.score, k.per_second, k.place, k.elf, k.last_tick, "
+        game._RANKED + "SELECT k.user_id, " + game.NAME + ", " + game.HAS_PROFILE + ", k.score, k.per_second, k.place, k.elf, k.owner, k.last_tick, "
         "p.flakes + k.score - p.total, p.clicks, p.play_seconds, p.created_at, p.upgrades, "
         "(SELECT COUNT(*) FROM event_chat c WHERE c.event_key = %(k)s AND c.user_id = k.user_id AND c.deleted_at IS NULL AND c.body <> %(shared)s) "
         "FROM ranked k JOIN event_players p ON p.event_key = %(k)s AND p.user_id = k.user_id " + game.JOIN_NAMES + " ORDER BY k.place",
@@ -108,12 +108,12 @@ def _players(now: datetime, live: bool) -> list[dict]:
     honey = _honey(now)
     hour, day = _scores_at(now - timedelta(hours=1)), _scores_at(now - timedelta(days=1))
     out = []
-    for (user_id, name, avatar, profile, score, rate, place, elf, seen, flakes, clicks, play, joined, upgrades, messages) in rows:
+    for (user_id, name, avatar, profile, score, rate, place, elf, owner, seen, flakes, clicks, play, joined, upgrades, messages) in rows:
         user_id, score, levels = int(user_id), float(score), _levels(upgrades)
         out.append({
             "id": str(user_id), "name": name or str(user_id), "avatar": avatar,
             "url": url_for("user_profile.profile", username=user_id) if profile else None,
-            "rank": int(place), "elf": bool(elf), "total": score, "rate": float(rate) if live else 0.0, "flakes": max(0.0, float(flakes)),
+            "rank": int(place), "elf": bool(elf), "owner": bool(owner and not elf), "total": score, "rate": float(rate) if live else 0.0, "flakes": max(0.0, float(flakes)),
             # None before the first snapshot; a player who was not there yet made everything since
             "hour": score - hour.get(user_id, 0.0) if hour else None, "day": score - day.get(user_id, 0.0) if day else None,
             **_setup(levels), "pact": levels.get(game.PACT, 0),
@@ -433,5 +433,5 @@ def compute_wiki(lang: str, player_id: str) -> dict:
                        for p in sorted(players, key=lambda p: (-p["levels"].get(key, 0), p["rank"])) if key in p["levels"]],
             "levels": _level_rows(u, levels), "notes": _upgrade_notes(key, lang),
         })
-    return {"player": chosen["id"] if chosen else "", "players": [{"id": p["id"], "name": p["name"], "rank": p["rank"]} for p in players],
+    return {"player": chosen["id"] if chosen else "", "players": [{"id": p["id"], "name": p["name"], "rank": p["rank"], "owner": p["owner"]} for p in players],
             "items": items, "pages": _duo_pages(players, levels, name, lang) + _event_pages(levels, lang)}

@@ -302,7 +302,7 @@
         <div class="wr-poster xs-tile" data-tone="ice">
             <p class="wr-kicker">{{ pixel_icon('snowflake', 13) }} {{ tr('Le sablier enneigé', 'The snowy hourglass') }}</p>
             <p class="wr-big is-mid"><b>{{ event_slides.flakes(event.score, event.score_text) }}</b></p>
-            <p class="wr-lead">{{ tr('flocons', 'snowflakes') }} · {% if event.elf %}#{{ event.elf | num }} {{ tr('des méchants lutins', 'of the naughty elves') }}{% else %}#{{ event.place | num }} {{ tr('sur {n} joueurs', 'out of {n} players', n=event.players | num) }}{% endif %}</p>
+            <p class="wr-lead">{{ tr('flocons', 'snowflakes') }} · {% if event.elf %}#{{ event.elf | num }} {{ tr('des méchants lutins', 'of the naughty elves') }}{% elif event.owner %}{{ tr('Créateur du jeu, hors classement', 'Creator of the game, not ranked') }}{% else %}#{{ event.place | num }} {{ tr('sur {n} joueurs', 'out of {n} players', n=event.players | num) }}{% endif %}</p>
             {% if event.badges %}<p class="xs-tile-badges">{% for b in event.badges %}<span style="--badge:{{ b.color }}" title="{{ b.tier_label }}">{{ b.icon | safe }}</span>{% endfor %}</p>{% endif %}
         </div>
         {% endif %}

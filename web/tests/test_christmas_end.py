@@ -23,7 +23,7 @@ class ChristmasEnd(unittest.TestCase):
         self.now = utc_now()
         self.env = self._event(-24, 1)
         self.env.start()
-        # The admin of the game is off the podium: here, only where a test says so
+        # The admin of the game has no place: here, only where a test says so
         real = christmas._params
         self.owner = 0
         patch = mock.patch.object(christmas, "_params", lambda *a, **k: {**real(*a, **k), "owner": self.owner})
@@ -324,7 +324,7 @@ class ChristmasEnd(unittest.TestCase):
         self._players()
         click, village = rates({"snowman": 30, "mittens": 12})
         both = {ADMIN_ID, MEMBER_ID}
-        # The maker of the game, off the podium: told in the tooltip, for them alone
+        # The maker of the game, out of the places: told in the tooltip, for them alone
         with mock.patch.object(Config, "GAME_ADMIN_USER_ID", str(ADMIN_ID)):
             self.assertEqual([making(both)[str(u)].get("owner") for u in (ADMIN_ID, MEMBER_ID)], [True, None])
 
@@ -678,11 +678,11 @@ class ChristmasEnd(unittest.TestCase):
         self.assertEqual(len(client.get("/sablier-enneige/ranking?group=x").get_json()["top"]), 5)
 
     def test_podium(self):
-        """Who signed the pact and the admin of the game are ranked, off the podium; the next ones take it."""
+        """Who signed the pact is ranked, off the podium, and the next ones take it; the admin of the game takes no place at all."""
         from app.database import db
         from app.events import recap
         from app.events.badges import event_badges
-        from app.events.christmas import award, standings, state
+        from app.events.christmas import award, frozen, producers, standings, state
         from app.events.elves import mark, sign
 
         ids = [ADMIN_ID, MEMBER_ID, 1003, 9001, 9002, 9003]
@@ -692,18 +692,27 @@ class ChristmasEnd(unittest.TestCase):
         self.owner = ADMIN_ID
         mark(MEMBER_ID, 1)
         self.assertIsNone(sign(MEMBER_ID))
-        wanted = [1003, 9001, 9002, ADMIN_ID, MEMBER_ID, 9003]
-        self.assertEqual([int(p["user_id"]) for p in standings(None)["top"]], wanted)
-        self.assertEqual([("owner" in p, p.get("pact")) for p in standings(None)["top"]][3:5], [(False, None), (False, True)])
+        wanted = [1003, 9001, 9002, MEMBER_ID, 9003]
+        for group in ("all", "nice"):  # still shown where their snowflakes put them
+            view = standings(ADMIN_ID, group=group)
+            self.assertEqual([(int(p["user_id"]), p["rank"]) for p in view["top"]], [(ADMIN_ID, 0), *((u, n) for n, u in enumerate(wanted, start=1))])
+            self.assertEqual([(p.get("owner"), p.get("pact")) for p in view["top"]][::4], [(True, None), (None, True)])
+            self.assertIsNone(view["place"])
+        self.assertEqual(standings(9003)["place"], 5)
+        db.execute_sql("UPDATE event_players SET per_second = 5 WHERE user_id <> %s", (MEMBER_ID,))
+        self.assertEqual([(int(p["user_id"]), p["rank"]) for p in producers(None)["top"]][:2], [(ADMIN_ID, 0), (1003, 1)])
+        db.execute_sql("UPDATE event_players SET per_second = 0")
         with self._event(-24, -1):
-            self.assertEqual([int(p["id"]) for p in recap.results()["top"]], wanted[:5])
+            self.assertEqual([int(p["id"]) for p in recap.results()["top"]], wanted)
+            self.assertEqual((frozen(ADMIN_ID)["place"], frozen(ADMIN_ID)["owner"], recap.mine(ADMIN_ID, "fr")["place"]), (None, True, None))
             self.assertTrue(award())
             labels = {u: [b["tier_label"] for b in event_badges(u, "fr")] for u in ids}
             self.assertEqual(labels[1003], ["Top 1 Neige 2026", "Participant Neige 2026"])
-            self.assertEqual(labels[ADMIN_ID], ["Top 4 Neige 2026", "Participant Neige 2026"])
-            self.assertEqual(labels[MEMBER_ID], ["Top 5 Neige 2026", "Participant Neige 2026", "Lutin repenti 2026", "Lutin mécanique 2026"])
-            self.assertEqual(labels[9003], ["Top 6 Neige 2026", "Participant Neige 2026"])
-            self.assertEqual([b["tier_label"] for b in recap.mine(MEMBER_ID, "fr")["badges"]], labels[MEMBER_ID])
+            self.assertEqual(labels[ADMIN_ID], ["Participant Neige 2026"])
+            self.assertEqual(labels[MEMBER_ID], ["Top 4 Neige 2026", "Participant Neige 2026", "Lutin repenti 2026", "Lutin mécanique 2026"])
+            self.assertEqual(labels[9003], ["Top 5 Neige 2026", "Participant Neige 2026"])
+            for u in (ADMIN_ID, MEMBER_ID):
+                self.assertEqual([b["tier_label"] for b in recap.mine(u, "fr")["badges"]], labels[u])
             self.assertEqual(sign(MEMBER_ID), "closed")
 
     def test_top_ten(self):

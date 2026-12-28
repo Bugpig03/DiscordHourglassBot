@@ -59,6 +59,7 @@
     <p class="wr-in wr-lead" style="--i:2">{{ tr('flocons', 'snowflakes') }}</p>
     <div class="wr-in xs-places" style="--i:4">
         {% if r.elf %}<div class="xs-place"><b>#{{ r.elf | num }}</b><span>{{ tr('des méchants lutins', 'of the naughty elves') }}</span></div>
+        {% elif r.owner %}<div class="xs-place">{{ r.owner }}<span>{{ tr('Créateur du jeu, hors classement', 'Creator of the game, not ranked') }}</span></div>
         {% else %}<div class="xs-place"><b>#{{ r.place | num }}</b><span>{{ tr('sur {n} joueurs', 'out of {n} players', n=r.players | num) }}</span></div>{% endif %}
         {% set part = r.part * 100 %}
         <div class="xs-place"><b>{% if part < 0.01 %}&lt;&nbsp;{% endif %}<i data-count="{{ [part, 0.01] | max }}" data-dec="{{ 2 if part < 0.1 else 0 if (part | round(1)) == (part | round) else 1 }}">0</i>&nbsp;%</b><span>{{ tr('de l’objectif commun', 'of the shared goal') }}</span></div>
