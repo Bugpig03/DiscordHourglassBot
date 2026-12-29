@@ -7759,10 +7759,6 @@
   "La Forêt magique",
   "The magic forest"
  ],
- "p2240": [
-  "Le flocon doré donne ×4 au lieu de ×2",
-  "The golden snowflake gives ×4 instead of ×2"
- ],
  "p2241": [
   "Quand la lumière du ciel touche les branches…",
   "When the light of the sky touches the branches…"
@@ -8915,10 +8911,6 @@
   "un cadeau toutes les {t} après un cadeau ouvert",
   "a gift every {t} after an opened one"
  ],
- "p2649": [
-  "s’ajoute au flocon doré : ×2 devient ×2,2",
-  "adds up with the golden snowflake: ×2 becomes ×2.2"
- ],
  "p2650": [
   "Allonge",
   "Makes longer"
@@ -8942,10 +8934,6 @@
  "p2655": [
   "au même moment pour tous les joueurs qui ont le duo",
   "at the same time for every player with the duo"
- ],
- "p2656": [
-  "s’ajoute au flocon doré : ×2 devient ×3",
-  "adds up with the golden snowflake: ×2 becomes ×3"
  ],
  "p2657": [
   "Coût des deux",
@@ -9094,10 +9082,6 @@
  "p2694": [
   "Production comptée",
   "Production counted"
- ],
- "p2695": [
-  "celle de base, sans le flocon doré ni les autres effets temporaires ; au début du jeu, les clics s’ils sont plus forts",
-  "the basic one, without the golden snowflake or the other temporary effects; early in the game, the clicks if they are stronger"
  ],
  "p2696": [
   "ne multiplie pas les clics de l’ours ; la limite monte à {n} clics par seconde",
@@ -11327,10 +11311,6 @@
   "les clics à la main et les cadeaux",
   "the clicks by hand and the gifts"
  ],
- "p3320": [
-  "il s’applique après tous les autres ; les feux de la luge s’y ajoutent : +27 % et +20 % font +47 %",
-  "it applies after all the others; the fireworks of the sled add up with it: +27% and +20% make +47%"
- ],
  "p3321": [
   "il compte pareil",
   "it counts the same"
@@ -11338,10 +11318,6 @@
  "p3322": [
   "Un mini-jeu : un lutin en luge ramasse des feux d’artifice, que le village tire ensuite un par un.",
   "A small game: an elf on a sled picks up fireworks, which the village then fires one by one."
- ],
- "p3323": [
-  "de production tant qu’il reste des feux, ours et miel compris",
-  "of production while some are left, bear and honey included"
  ],
  "p3324": [
   "Un feu tiré toutes les",
@@ -11663,10 +11639,6 @@
   "la moyenne de la propreté de tous les trésors du joueur, lettre du Père Noël comprise",
   "the mean cleanliness of all the treasures of the player, letter from Santa included"
  ],
- "p3429": [
-  "il s’ajoute au Nouvel An et aux feux de la luge : +27 %, +5 % et +20 % font +52 %",
-  "it adds up with the New Year and the fireworks of the sled: +27%, +5% and +20% make +52%"
- ],
  "p3430": [
   "Première fois",
   "First time"
@@ -11686,10 +11658,6 @@
  "p3435": [
   "Ils rapportent",
   "They make"
- ],
- "p3436": [
-  "Toute ta collection dans un coffre. Garde-la propre : jusqu’à +5 % de production !",
-  "Your whole collection in a chest. Keep it clean: up to +5% production!"
  ],
  "p3437": [
   "Se salit",
@@ -11746,10 +11714,6 @@
  "p3450": [
   "jusqu’ici",
   "so far"
- ],
- "p3451": [
-  "il s’ajoute au Nouvel An, aux trésors et aux feux de la luge",
-  "it adds up with the New Year, the treasures and the fireworks of the sled"
  ],
  "p3452": [
   "le colis arrive après {n} min de jeu, contre les comptes créés pour l’occasion",
@@ -11838,5 +11802,57 @@
  "p3474": [
   "Colis",
   "Parcel"
+ ],
+ "p3475": [
+  "Heure des étoiles (+{p} %)",
+  "Star time (+{p}%)"
+ ],
+ "p3476": [
+  "il s’ajoute aux trésors et aux grelots ; les feux de la luge s’appliquent ensuite sur le tout",
+  "it adds up with the treasures and the bells; the fireworks of the sled then count on all of it"
+ ],
+ "p3477": [
+  "il s’ajoute au Nouvel An et aux grelots ; les feux de la luge s’appliquent ensuite sur le tout",
+  "it adds up with the New Year and the bells; the fireworks of the sled then count on all of it"
+ ],
+ "p3478": [
+  "de production tant qu’il reste des feux, tous les autres bonus compris",
+  "of production while some are left, every other bonus included"
+ ],
+ "p3479": [
+  "il s’ajoute au Nouvel An et aux trésors ; les feux de la luge s’appliquent ensuite sur le tout",
+  "it adds up with the New Year and the treasures; the fireworks of the sled then count on all of it"
+ ],
+ "p3480": [
+  "Toute ta collection dans un coffre. Garde-la propre : jusqu’à +15 % de production !",
+  "Your whole collection in a chest. Keep it clean: up to +15% production!"
+ ],
+ "p3481": [
+  "celle du village avec le Nouvel An, les trésors et les grelots, sans le flocon doré ni les autres effets temporaires (non comptés dans les chiffres d’ici) ; au début du jeu, les clics s’ils sont plus forts",
+  "the one of the village with the New Year, the treasures and the bells, without the golden snowflake or the other temporary effects (left out of the figures here); early in the game, the clicks if they are stronger"
+ ],
+ "p3482": [
+  "s’ajoute au flocon doré : ×3 devient ×3,2",
+  "adds up with the golden snowflake: ×3 becomes ×3.2"
+ ],
+ "p3483": [
+  "s’ajoute au flocon doré : ×3 devient ×4",
+  "adds up with the golden snowflake: ×3 becomes ×4"
+ ],
+ "p3484": [
+  "Le flocon doré donne ×5 au lieu de ×3",
+  "The golden snowflake gives ×5 instead of ×3"
+ ],
+ "p3485": [
+  "Des bonus plus forts",
+  "Stronger bonuses"
+ ],
+ "p3491": [
+  "Équilibrage",
+  "Balancing"
+ ],
+ "p3492": [
+  "Le flocon doré, la luge, les trésors propres et les cadeaux du Père Noël rapportent plus.",
+  "The golden snowflake, the sled, clean treasures and Santa’s gifts bring more."
  ]
 }

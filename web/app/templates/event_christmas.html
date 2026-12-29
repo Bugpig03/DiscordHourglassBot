@@ -226,9 +226,16 @@
         </article>
     </dialog>
     {% endif %}
-    <dialog class="xm-news" id="xmNews" data-news="{{ '3.89' if bells_out else '3.88' if party else '3.82' }}">
+    <dialog class="xm-news" id="xmNews" data-news="{{ '3.90' if bells_out else '3.88' if party else '3.82' }}">
         <div class="xm-news-pages">
         {% if bells_out %}
+        <section>
+        <span class="xm-tag">{{ pixel_icon('snowflake', 12) }}{{ tr('Mise à jour', 'Update') }}</span><time datetime="2026-12-30"></time>
+        <h2 class="xm-news-title">{{ tr('Des bonus plus forts', 'Stronger bonuses') }}</h2>
+        <ul>
+            <li><i data-sprite="golden"></i><span><b>{{ tr('Équilibrage', 'Balancing') }}</b>{{ tr('Le flocon doré, la luge, les trésors propres et les cadeaux du Père Noël rapportent plus.', 'The golden snowflake, the sled, clean treasures and Santa’s gifts bring more.') }}</span></li>
+        </ul>
+        </section>
         <section>
         <span class="xm-tag">{{ pixel_icon('snowflake', 12) }}{{ tr('Mise à jour', 'Update') }}</span><time datetime="2026-12-29"></time>
         <h2 class="xm-news-title">{{ tr('Un colis du Père Noël ?', 'A parcel from Santa?') }}</h2>
@@ -244,7 +251,7 @@
         <ul>
             <li><i class="is-gold">{{ pixel_icon('star', 30) }}</i><span><b>{{ tr('Le bonus du Nouvel An', 'The New Year bonus') }}</b>{{ tr('Pour préparer la nouvelle année 2027, un bonus de +27 % est sur le village.', 'To get ready for the new year 2027, a +27% bonus is on the village.') }}</span></li>
             <li><i data-sprite="sled"></i><span><b>{{ tr('La luge du Nouvel An', 'The New Year sled') }}</b>{{ tr('Nouveau mini-jeu : aide les lutins à récupérer les feux d’artifice pour illuminer le village ! Une émote est à gagner.', 'New small game: help the elves get the fireworks back to light up the village! An emote is waiting for you.') }}</span></li>
-            <li><i data-sprite="chest"></i><span><b>{{ tr('Nouvelle zone : tes trésors', 'New place: your treasures') }}</b>{{ tr('Toute ta collection dans un coffre. Garde-la propre : jusqu’à +5 % de production !', 'Your whole collection in a chest. Keep it clean: up to +5% production!') }}</span></li>
+            <li><i data-sprite="chest"></i><span><b>{{ tr('Nouvelle zone : tes trésors', 'New place: your treasures') }}</b>{{ tr('Toute ta collection dans un coffre. Garde-la propre : jusqu’à +15 % de production !', 'Your whole collection in a chest. Keep it clean: up to +15% production!') }}</span></li>
             <li><i data-sprite="gear"></i><span><b>{{ tr('Nouvelle roue crantée', 'New settings menu') }}</b>{{ tr('Les sons et le mode patate se règlent au même endroit.', 'Sounds and potato mode, all in one place.') }}</span></li>
         </ul>
         </section>

@@ -247,7 +247,7 @@ def _duo_notes(key: str, lang: str) -> list[list[str]]:
     if key == "duo_star":
         return [[tr("Rythme", "Pace", lang), tr("un cadeau toutes les {t} après un cadeau ouvert", "a gift every {t} after an opened one", lang, t=_span(tuple(s / game.STAR_GIFTS for s in game.GIFT_EVERY), lang))]]
     if key == "duo_stardust":
-        return [[tr("Avec les bonus", "With the bonuses", lang), tr("s’ajoute au flocon doré : ×2 devient ×2,2", "adds up with the golden snowflake: ×2 becomes ×2.2", lang)], only_open]
+        return [[tr("Avec les bonus", "With the bonuses", lang), tr("s’ajoute au flocon doré : ×3 devient ×3,2", "adds up with the golden snowflake: ×3 becomes ×3.2", lang)], only_open]
     if key == "duo_time":
         return [[tr("Allonge", "Makes longer", lang), tr("flocon doré, Frénésie, ours, auréole et bal des glaces", "golden snowflake, Frenzy, bear, halo and ice ball", lang)]]
     if key == "duo_halo":
@@ -256,7 +256,7 @@ def _duo_notes(key: str, lang: str) -> list[list[str]]:
     if key == "duo_ball":
         return [[average, tr("+{n} % de production", "+{n}% production", lang, n=_decimal(100 * game.BALL_BONUS * game.BALL_SECONDS / game.BALL_EVERY, lang))],
                 [tr("Rythme", "Pace", lang), tr("au même moment pour tous les joueurs qui ont le duo", "at the same time for every player with the duo", lang)],
-                [tr("Avec les bonus", "With the bonuses", lang), tr("s’ajoute au flocon doré : ×2 devient ×3", "adds up with the golden snowflake: ×2 becomes ×3", lang)], only_open]
+                [tr("Avec les bonus", "With the bonuses", lang), tr("s’ajoute au flocon doré : ×3 devient ×4", "adds up with the golden snowflake: ×3 becomes ×4", lang)], only_open]
     return []
 
 
@@ -328,7 +328,7 @@ def _event_pages(levels: dict, lang: str) -> list[dict]:
                       [tr("Temps pour l’ouvrir", "Time to open it", lang), f"{game.GIFT_WINDOW} s", tr("passage du traîneau compris", "flight of the sleigh included", lang)],
                       [tr("Rapporte en moyenne", "Brings on average", lang), {"flakes": max(game.rates(levels)) * 60 * sum(c * v for c, k, v in game.GIFTS if k in ("minutes", "shared")) / 100}, tr("hors Frénésie et renne doré, {here}", "without Frenzy and golden reindeer, {here}", lang, here=here)]],
             "notes": [[tr("Premier cadeau", "First gift", lang), tr("{t} après la toute première visite", "{t} after the very first visit", lang, t=_span(game.GIFT_FIRST, lang))],
-                      [tr("Production comptée", "Production counted", lang), tr("celle de base, sans le flocon doré ni les autres effets temporaires ; au début du jeu, les clics s’ils sont plus forts", "the basic one, without the golden snowflake or the other temporary effects; early in the game, the clicks if they are stronger", lang)],
+                      [tr("Production comptée", "Production counted", lang), tr("celle du village avec le Nouvel An, les trésors et les grelots, sans le flocon doré ni les autres effets temporaires (non comptés dans les chiffres d’ici) ; au début du jeu, les clics s’ils sont plus forts", "the one of the village with the New Year, the treasures and the bells, without the golden snowflake or the other temporary effects (left out of the figures here); early in the game, the clicks if they are stronger", lang)],
                       [tr("Frénésie", "Frenzy", lang), tr("ne multiplie pas les clics de l’ours ; la limite monte à {n} clics par seconde", "does not multiply the clicks of the bear; the limit goes up to {n} clicks a second", lang, n=game.BONUS_CLICKS_PER_SECOND)],
                       [tr("Cadeau partagé", "Shared gift", lang), tr("annoncé dans la discussion", "told in the chat", lang)],
                       [tr("Duos", "Duos", lang), tr("La Bonne Étoile double le rythme, Le Temps suspendu allonge la Frénésie de 25 %", "The lucky star doubles the pace, Time stands still makes the Frenzy 25% longer", lang)],
@@ -358,7 +358,7 @@ def _event_pages(levels: dict, lang: str) -> list[dict]:
                       [tr("Rapporte", "Brings", lang), {"flakes": second * game.PARTY_BONUS}, tr("par seconde, sans l’ours ni les autres bonus, {here}", "a second, without the bear nor the other bonuses, {here}", lang, here=here)],
                       [tr("Quand", "When", lang), (game.party_at() + timedelta(hours=1)).strftime("%d/%m, %H:%M"), tr("heure de Paris, jusqu’à la fin de l’événement", "Paris time, until the end of the event", lang)]],
             "notes": [[tr("Ne compte pas", "Leaves out", lang), tr("les clics à la main et les cadeaux", "the clicks by hand and the gifts", lang)],
-                      [tr("Avec les bonus", "With the bonuses", lang), tr("il s’applique après tous les autres ; les feux de la luge s’y ajoutent : +27 % et +20 % font +47 %", "it applies after all the others; the fireworks of the sled add up with it: +27% and +20% make +47%", lang)],
+                      [tr("Avec les bonus", "With the bonuses", lang), tr("il s’ajoute aux trésors et aux grelots ; les feux de la luge s’appliquent ensuite sur le tout", "it adds up with the treasures and the bells; the fireworks of the sled then count on all of it", lang)],
                       [tr("Page fermée", "Page closed", lang), tr("il compte pareil", "it counts the same", lang)]]},
         "event_shine": {
             "what": tr("Les trésors du coffre se salissent ; plus ils sont propres, plus le village produit.", "The treasures of the chest get dirty; the cleaner they are, the more the village makes.", lang),
@@ -367,12 +367,12 @@ def _event_pages(levels: dict, lang: str) -> list[dict]:
                       [tr("Se salit", "Gets dirty", lang), f"{game.SHINE_CHANCE * 100:g} %", tr("de chance par heure de commencer, pour chaque trésor propre", "chance an hour to start, for each clean treasure", lang)],
                       [tr("Puis tout sale au bout de", "Then all dirty after", lang), f"{game.SHINE_DIRTY // 3600} h", tr("il ne rapporte plus rien", "it brings nothing any more", lang)]],
             "notes": [[tr("Calcul", "Reckoning", lang), tr("la moyenne de la propreté de tous les trésors du joueur, lettre du Père Noël comprise", "the mean cleanliness of all the treasures of the player, letter from Santa included", lang)],
-                      [tr("Avec les bonus", "With the bonuses", lang), tr("il s’ajoute au Nouvel An et aux feux de la luge : +27 %, +5 % et +20 % font +52 %", "it adds up with the New Year and the fireworks of the sled: +27%, +5% and +20% make +52%", lang)],
+                      [tr("Avec les bonus", "With the bonuses", lang), tr("il s’ajoute au Nouvel An et aux grelots ; les feux de la luge s’appliquent ensuite sur le tout", "it adds up with the New Year and the bells; the fireworks of the sled then count on all of it", lang)],
                       [tr("Première fois", "First time", lang), tr("les trésors déjà trouvés arrivent sales, les suivants arrivent propres", "the treasures already found come dirty, the next ones come clean", lang)],
                       [tr("Page fermée", "Page closed", lang), tr("il compte pareil, en baissant avec la saleté", "it counts the same, going down with the dirt", lang)]]},
         "event_sled": {
             "what": tr("Un mini-jeu : un lutin en luge ramasse des feux d’artifice, que le village tire ensuite un par un.", "A small game: an elf on a sled picks up fireworks, which the village then fires one by one.", lang),
-            "stats": [[tr("Effet", "Effect", lang), f"+{game.SLED_BONUS * 100:g} %", tr("de production tant qu’il reste des feux, ours et miel compris", "of production while some are left, bear and honey included", lang)],
+            "stats": [[tr("Effet", "Effect", lang), f"+{game.SLED_BONUS * 100:g} %", tr("de production tant qu’il reste des feux, tous les autres bonus compris", "of production while some are left, every other bonus included", lang)],
                       [tr("Un feu tiré toutes les", "One fired every", lang), f"{game.longer(levels, game.SLED_SHOT):g} s", here],
                       [tr("Au plus", "At most", lang), f"{game.longer(levels, game.SLED_FULL * game.SLED_SHOT) / 60:g} min", tr("dès {n} feux, {here}", "from {n} fireworks on, {here}", lang, n=game.SLED_FULL, here=here)],
                       [tr("Une partie toutes les", "A game every", lang), f"{game.SLED_EVERY // 60} min", tr("de {n} s", "of {n} s", lang, n=game.SLED_PLAY)]],
@@ -386,7 +386,7 @@ def _event_pages(levels: dict, lang: str) -> list[dict]:
             "stats": [[tr("Par grelot", "For each bell", lang), f"+{game.BELL_BONUS * 100:g} %", tr("de production pour tout le monde, ours et miel compris", "of production for everybody, bear and honey included", lang)],
                       [tr("Quand", "When", lang), (game.bell_at() + timedelta(hours=1)).strftime("%d/%m, %H:%M"), tr("heure de Paris, jusqu’à la fin de l’événement", "Paris time, until the end of the event", lang)],
                       [tr("Colis ouverts", "Parcels opened", lang), str(len(game.bells())), tr("jusqu’ici", "so far", lang)]],
-            "notes": [[tr("Avec les bonus", "With the bonuses", lang), tr("il s’ajoute au Nouvel An, aux trésors et aux feux de la luge", "it adds up with the New Year, the treasures and the fireworks of the sled", lang)],
+            "notes": [[tr("Avec les bonus", "With the bonuses", lang), tr("il s’ajoute au Nouvel An et aux trésors ; les feux de la luge s’appliquent ensuite sur le tout", "it adds up with the New Year and the treasures; the fireworks of the sled then count on all of it", lang)],
                       [tr("Condition", "Condition", lang), tr("le colis arrive après {n} min de jeu, contre les comptes créés pour l’occasion", "the parcel comes after {n} min of play, against accounts made for the occasion", lang, n=game.BELL_AFTER // 60)],
                       [tr("Page fermée", "Page closed", lang), tr("il compte pareil", "it counts the same", lang)]]},
         "event_goal": {

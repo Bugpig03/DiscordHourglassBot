@@ -1685,7 +1685,6 @@
  "p2237": "+3% produkcji",
  "p2238": "Rzemieślnik bez warsztatu, warsztat bez rzemieślnika…",
  "p2239": "Magiczny las",
- "p2240": "Złoty płatek daje ×4 zamiast ×2",
  "p2241": "Gdy światło nieba dotyka gałęzi…",
  "p2242": "Szczęśliwa gwiazda",
  "p2243": "Święty Mikołaj zrzuca prezenty dwa razy częściej",
@@ -2302,7 +2301,6 @@
  "p3419": "Następny skarb",
  "p3434": "Dźwięki i tryb ziemniaka w jednym miejscu.",
  "p3435": "Dają",
- "p3436": "Cała twoja kolekcja w jednej skrzyni. Dbaj o jej czystość: nawet +5% produkcji!",
  "p3440": "Skarby (+{p}%)",
  "p3442": "Seria przerwana!",
  "p3443": "Uderzenie w przeszkodę: zachowujesz fajerwerki, ale wracasz do ×1.",
@@ -2328,5 +2326,11 @@
  "p3471": "Boskie dzwoneczki: +{p}%",
  "p3472": "Boskie dzwoneczki (+{p}%)",
  "p3473": "Boski dzwoneczek (paczka od Świętego Mikołaja)",
- "p3474": "Paczka"
+ "p3474": "Paczka",
+ "p3475": "Godzina gwiazd (+{p}%)",
+ "p3480": "Cała twoja kolekcja w jednej skrzyni. Dbaj o jej czystość: nawet +15% produkcji!",
+ "p3484": "Złoty płatek daje ×5 zamiast ×3",
+ "p3485": "Silniejsze bonusy",
+ "p3491": "Balans gry",
+ "p3492": "Złoty płatek, sanki, czyste skarby i prezenty od Świętego Mikołaja dają więcej."
 }

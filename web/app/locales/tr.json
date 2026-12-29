@@ -1685,7 +1685,6 @@
  "p2237": "+%3 üretim",
  "p2238": "Atölyesiz bir usta, ustasız bir atölye…",
  "p2239": "Sihirli Orman",
- "p2240": "Altın kar tanesi ×2 yerine ×4 verir",
  "p2241": "Gökyüzünün ışığı dallara dokunduğunda…",
  "p2242": "Şanslı Yıldız",
  "p2243": "Noel Baba iki kat daha sık hediye bırakır",
@@ -2302,7 +2301,6 @@
  "p3419": "Sonraki hazine",
  "p3434": "Sesler ve patates modu tek bir yerde.",
  "p3435": "Kazandırdıkları",
- "p3436": "Tüm koleksiyonun bir sandıkta. Temiz tut: +%5’e kadar üretim!",
  "p3440": "Hazineler (+%{p})",
  "p3442": "Seri bozuldu!",
  "p3443": "Engele çarparsan havai fişeklerin sende kalır, ama ×1’e dönersin.",
@@ -2328,5 +2326,11 @@
  "p3471": "İlahi çıngıraklar: +%{p}",
  "p3472": "İlahi çıngıraklar (+%{p})",
  "p3473": "İlahi çıngırak (Noel Baba’nın paketi)",
- "p3474": "Paket"
+ "p3474": "Paket",
+ "p3475": "Yıldız saati (+%{p})",
+ "p3480": "Tüm koleksiyonun bir sandıkta. Temiz tut: +%15’e kadar üretim!",
+ "p3484": "Altın kar tanesi ×3 yerine ×5 verir",
+ "p3485": "Daha güçlü bonuslar",
+ "p3491": "Dengeleme",
+ "p3492": "Altın kar tanesi, kızak, temiz hazineler ve Noel Baba’nın hediyeleri artık daha çok kazandırıyor."
 }

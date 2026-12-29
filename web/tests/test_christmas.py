@@ -212,7 +212,7 @@ class Christmas(unittest.TestCase):
         self.assertEqual((game.ball_left(ball, at + timedelta(seconds=4)), game.ball_left(ball, at + timedelta(seconds=11)), game.ball_left({}, at)), (6, 0, 0))
         # The magic forest: x4 instead of x2
         play({"fir_tree": 100, "aurora": 100}, ", golden_at = (NOW() AT TIME ZONE 'UTC') - INTERVAL '2 seconds'")
-        self.assertEqual(golden(MEMBER_ID)[0]["boost_x"], 4)
+        self.assertEqual(golden(MEMBER_ID)[0]["boost_x"], 5)
 
     def test_evening_of_the_stars(self):
         """Stardust duo: +20 % from 20:00 to midnight in Paris, only for the time spent with the page open."""
@@ -431,14 +431,14 @@ class Christmas(unittest.TestCase):
             with mock.patch.object(game.random, "uniform", lambda low, high: high), mock.patch.object(game, "GIFTS", ((100, "clicks", 5),)):
                 self.assertEqual(game.open_gift(MEMBER_ID)[0]["gift_in"], game.GIFT_EVERY[1] / 1.5)
         with at(game.TREE_START + timedelta(seconds=100)):
-            self.assertAlmostEqual(game.state(MEMBER_ID)["total"], game.rates(levels)[1] * (100 + 90))
+            self.assertAlmostEqual(game.state(MEMBER_ID)["total"], game.rates(levels)[1] * (100 + 2 * 90))
         # Midnight: the bonuses stop, a boost already running keeps its time
         with at(game.TREE_END - timedelta(seconds=10)):
             game.state(MEMBER_ID)
             db.execute_sql("UPDATE event_players SET golden_at = %s, total = 0 WHERE user_id = %s", (game.TREE_END - timedelta(seconds=10), MEMBER_ID))
             game.golden(MEMBER_ID)
         with at(game.TREE_END + timedelta(seconds=90)):
-            self.assertAlmostEqual(game.state(MEMBER_ID)["total"], game.rates(levels)[1] * (100 + 90))
+            self.assertAlmostEqual(game.state(MEMBER_ID)["total"], game.rates(levels)[1] * (100 + 2 * 90))
             self.assertEqual([game.tree_x(chat.levels_of(MEMBER_ID), k) for k in game.TREE_GIFTS[:3]], [1, 1, 1])
             self.assertEqual(game.golden_seconds(chat.levels_of(MEMBER_ID), game.TREE_END), 60)
         # Gone, the emoji stays with who won it and cannot be written by the others
@@ -713,28 +713,28 @@ class Christmas(unittest.TestCase):
         view = state(MEMBER_ID)
         self.assertGreater(view["golden_in"], 50)  # the first one falls after a while
         self.assertEqual(golden(MEMBER_ID)[1], "early")  # not falling yet: nothing
-        # Falling now: caught, everything x2 for a minute (10 snowmen: 2/s become 4/s, a click 1 becomes 2)
+        # Falling now: caught, everything x3 for a minute (10 snowmen: 2/s become 6/s, a click 1 becomes 3)
         db.execute_sql("UPDATE event_players SET upgrades = '{\"snowman\": 10}', per_second = 2, "
                        "golden_at = (NOW() AT TIME ZONE 'UTC') - INTERVAL '2 seconds' WHERE user_id = %s", (MEMBER_ID,))
         game, error = golden(MEMBER_ID)
         self.assertIsNone(error)
         self.assertAlmostEqual(game["boost_left"], 60, delta=1)
         rate = 10 * 0.2 * 2 ** (10 / 25)  # 10 snowmen
-        self.assertAlmostEqual(game["per_second"], rate * 2)
-        self.assertAlmostEqual(game["per_click"], 2)
+        self.assertAlmostEqual(game["per_second"], rate * 3)
+        self.assertAlmostEqual(game["per_click"], 3)
         self.assertGreater(game["golden_in"], 230)  # the next one is 4 to 12 minutes away
         self.assertEqual(golden(MEMBER_ID)[1], "early")  # caught once only
         before = game["total"]
         db.execute_sql("UPDATE event_players SET click_budget_at = click_budget_at - INTERVAL '10 seconds' WHERE user_id = %s", (MEMBER_ID,))
-        self.assertAlmostEqual(sync(MEMBER_ID, 5)["total"] - before, 5 * 2, delta=1)  # clicks count twice
-        # The boost covered 20 of the last 100 seconds: 100 x 2 + 20 x 2 more
+        self.assertAlmostEqual(sync(MEMBER_ID, 5)["total"] - before, 5 * 3, delta=1)  # clicks count three times
+        # The boost covered 20 of the last 100 seconds: 100 x 2 + 20 x 4 more
         db.execute_sql("UPDATE event_players SET last_tick = last_tick - INTERVAL '100 seconds', "
                        "boost_until = (NOW() AT TIME ZONE 'UTC') - INTERVAL '80 seconds' WHERE user_id = %s", (MEMBER_ID,))
         before = state(MEMBER_ID)["total"]
         db.execute_sql("UPDATE event_players SET last_tick = last_tick - INTERVAL '100 seconds', "
                        "boost_until = (NOW() AT TIME ZONE 'UTC') - INTERVAL '80 seconds' WHERE user_id = %s", (MEMBER_ID,))
         after = state(MEMBER_ID)
-        self.assertAlmostEqual(after["total"] - before, 100 * rate + 20 * rate, delta=2)
+        self.assertAlmostEqual(after["total"] - before, 100 * rate + 20 * 2 * rate, delta=2)
         self.assertEqual(after["boost_left"], 0)
         # Missed (fell too long ago): a new one is planned, the old one can no longer be caught
         db.execute_sql("UPDATE event_players SET golden_at = (NOW() AT TIME ZONE 'UTC') - INTERVAL '%s seconds' "

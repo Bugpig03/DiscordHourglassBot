@@ -242,7 +242,7 @@
     const makingIcon = name => {
         const svg = html => (html.match(/<svg[\s\S]*<\/svg>/) || [''])[0];
         makingIcons = makingIcons || {
-            village: spriteFit(SPRITES.workshop, 18, 'workshop', 0), bear: spriteFit(SPRITES.bear, 18, 'bear', 0), honey: spriteFit(POT, 16, 'honey_pot', 0), rocket: spriteFit(ROCKET, 17, 'rocket', 0), star: spriteFit(STAR, 16, 'star', 0), chest: spriteFit(CHEST, 17, 'chest', 0), bell: bellRing ? spriteFit(bellRing.BELL, 17, 'divine_bell', 0) : '',
+            village: spriteFit(SPRITES.workshop, 18, 'workshop', 0), bear: spriteFit(SPRITES.bear, 18, 'bear', 0), honey: spriteFit(POT, 16, 'honey_pot', 0), rocket: spriteFit(ROCKET, 17, 'rocket', 0), star: spriteFit(STAR, 16, 'star', 0), stars: spriteFit(STARDUST, 17, 'duo_stardust', 0), chest: spriteFit(CHEST, 17, 'chest', 0), bell: bellRing ? spriteFit(bellRing.BELL, 17, 'divine_bell', 0) : '',
             nice: svg(NICE_TAG), naughty: svg(ELF_TAG), reformed: svg(PACT_TAG), all: svg(LIVE_TAG), click: spriteFit(SPRITES.mittens, 15, 'mittens', 0), hand: spriteFit(POINTER, 14, 'pointer', 0),
         };
         return `<i>${makingIcons[name]}</i>`;
@@ -257,17 +257,16 @@
         const rows = [['village', T('Village', 'Village'), each(m.village)]];
         if (m.bear) rows.push(['bear', T('Clics de l’ours', 'Clicks of the bear'), each(m.bear)]);
         if (lastRanking.letters) rows.push([p.elf || m.percent === -100 ? 'naughty' : p.pact ? 'reformed' : 'nice', m.percent ? `${elf} (${sign}${percent})` : elf, m.percent ? sign + each(Math.abs(m.bonus)) : T('aucun bonus', 'no bonus'), m.percent > 0 ? 'is-up' : m.percent < 0 ? 'is-down' : '']);
-        const part = n => '+' + each(m.party.bonus * n / (m.party.year + m.party.shine + m.party.sled + m.party.bells));
+        if (m.stars) rows.push(['stars', T('Heure des étoiles (+{p} %)', 'Star time (+{p}%)', { p: m.stars.percent }), '+' + each(m.stars.bonus), 'is-up']);
+        const part = n => '+' + each(m.party.bonus * n / (m.party.year + m.party.shine + m.party.bells));
         if (m.party) {
             if (m.party.year) rows.push(['star', T('Nouvel An (+{p} %)', 'New Year (+{p}%)', { p: m.party.year }), part(m.party.year), 'is-up']);
             if (m.party.shine) rows.push(['chest', T('Trésors (+{p} %)', 'Treasures (+{p}%)', { p: fmt1.format(m.party.shine) }), part(m.party.shine), 'is-up']);
             if (m.party.bells) rows.push(['bell', T('Grelots divins (+{p} %)', 'Divine bells (+{p}%)', { p: m.party.bells }), part(m.party.bells), 'is-up']);
         }
-        // The bonuses of the small games come last
+        // The bonuses of the small games come last: the honey with all it brings, then the fireworks, on everything before them
         if (m.honey) rows.push(['honey', T('Miel : {p} % par clic de l’ours', 'Honey: {p}% per bear click', { p: fmt2.format(m.honey.percent) }), '+' + each(m.honey.bonus), 'is-up']);
-        if (m.party) {
-            if (m.party.sled) rows.push(['rocket', T('Feux d’artifice (+{p} %)', 'Fireworks (+{p}%)', { p: m.party.sled }), part(m.party.sled), 'is-up']);
-        }
+        if (m.party && m.party.sled) rows.push(['rocket', T('Feux d’artifice (+{p} %)', 'Fireworks (+{p}%)', { p: m.party.sled }), '+' + each(m.party.fires), 'is-up']);
         rows.push(['all', T('Production', 'Production'), each(m.rate), 'is-sum'], ['click', T('Un clic rapporte', 'One click makes'), m.click >= 10 ? big(m.click) : fmt2.format(m.click)]);
         if (m.clicks !== null) rows.push(['hand', T('Clics à la main', 'Clicks by hand'), m.clicks ? '≈ ' + each(m.clicks) : T('aucun', 'none')]);
         return `<h4>${HG.esc(p.name)}</h4><dl class="is-making">${rows.map(([icon, a, b, kind = '']) => `<dt class="${kind === 'is-sum' ? kind : ''}">${makingIcon(icon)}${HG.esc(a.replace(/ (?=%)/g, '\u00a0'))}</dt><dd class="${kind}">${HG.esc(b)}</dd>`).join('')}</dl>`
@@ -1815,7 +1814,7 @@
     // ---- 9. The golden snowflake: the server says when it falls; catch it for a minute of production ----
     const ICE_FLAKE = ['....C....', '.C..C..C.', '..C.C.C..', '...CCC...', 'CCCCWCCCC', '...CCC...', '..C.C.C..', '.C..C..C.', '....C....'];
     const GOLD = ['....Y....', '.Y..Y..Y.', '..Y.Y.Y..', '...FFF...', 'YYYFWFYYY', '...FFF...', '..Y.Y.Y..', '.Y..Y..Y.', '....Y....'];
-    let goldAt = null, goldWindow = 15, goldNode = null, boostEnd = 0, boostX = 2, clickEnd = 0, clickX = 1, boostSynced = true, ballEnd = 0, haloEnd = 0;
+    let goldAt = null, goldWindow = 15, goldNode = null, boostEnd = 0, boostX = 3, clickEnd = 0, clickX = 1, boostSynced = true, ballEnd = 0, haloEnd = 0;
     function goldPlan(data) {
         if (data && data.golden_in != null) {
             goldAt = performance.now() + data.golden_in * 1000;
@@ -2242,6 +2241,7 @@
     let honeyPot = null, honeyHtml = () => '', bearFed = () => false, sledPot = null, sledHtml = () => '', chestPot = null, chestHtml = () => '', chestRefresh = () => {}, chestCount = () => {}, letterShow = null, bellRing = null;
     const POT = ['.WWWWWWWW.', '.wYYYYYYw.', '..YbbbbY..', '.bYbbbbbb.', 'bbbbbbbbbb', 'bbLLLLLLbb', 'bbbbbbbbbb', '.BBBBBBBB.'];
     const ROCKET = ['..R..', '.RRR.', '.WWW.', '.RRR.', '.WWW.', '.RRR.', 'rR.Rr', '..b..', '..b..', '..b..'];
+    const STARDUST = ['......Y..', '.....YFY.', '......Y..', '..C......', '.CWC...P.', '..C...PWP', '...Y...P.', '..YFY....', '...Y....C'];
     const STAR = ['....Y....', '....Y....', '...YFY...', 'YYYFFFYYY', '.YFFFFFY.', '..YFFFY..', '..YFYFY..', '.YY...YY.', '.Y.....Y.'];
     const CHEST = ['.BBBBBBBBBB.', 'BbbbbbbbbbbB', 'BbYbbbbbbYbB', 'BbYbbbbbbYbB', 'YYYYYyyYYYYY', 'BbYbbYYbbYbB', 'BbYbbYKbbYbB', 'BbYbbbbbbYbB', 'BBBBBBBBBBBB'];
     const GEAR = ['.....MMM.....', '.MM..MMM..MM.', '.MMMMMMMMMMM.', '..MMMMMMMMM..', '..mmm...mmm..', 'mmmm.....mmmm', 'mmmm.....mmmm', 'mmmm.....mmmm', '..mmm...mmm..', '..uuuuuuuuu..', '.uuuuuuuuuuu.', '.uu..uuu..uu.', '.....uuu.....'];
@@ -3424,7 +3424,7 @@
             rare_deer: RARE_DEER,
             santa: SANTA_HEAD,
             kiss: LIPS,
-            duo_stardust: ['......Y..', '.....YFY.', '......Y..', '..C......', '.CWC...P.', '..C...PWP', '...Y...P.', '..YFY....', '...Y....C'],
+            duo_stardust: STARDUST,
             duo_time: ['YYYY.....', '.WC......', '..W......', '.CWC.....', 'YYYYPPPPP', '.....FWF.', '......F..', '.....FWF.', '....PPPPP'],
             duo_halo: ['..YYYYY..', '.........', 'CCCCWWWWW', 'CCCCWWWWW', 'CCYCWWYWW', '.CCCWWWW.', '.CCCWWWW.', '..CCWWW..', '....W....'],
             duo_ball: ['C...W...C', 'CC..C..CC', 'C.C.C.C.C', 'C.CCWCC.C', 'CCCCCCCCC', 'CYCCPCCYC', 'CCCCCCCCC', '.........', '.W..W..W.'],
@@ -4112,7 +4112,7 @@
         const updates = [...box.querySelectorAll('section')].reverse();
         const day = new Intl.DateTimeFormat(HG.locale, { day: 'numeric', month: 'long', timeZone: 'UTC' });
         box.querySelectorAll('time').forEach(t => { t.textContent = day.format(new Date(t.dateTime)); });
-        box.querySelectorAll('[data-sprite]').forEach(i => { i.innerHTML = spriteFit({ honey_pot: POT, sled: SLED, rocket: ROCKET, chest: CHEST, gear: GEAR, parcel: bellRing && bellRing.PARCEL }[i.dataset.sprite] || SPRITES[i.dataset.sprite], 34, i.dataset.sprite, 0); });
+        box.querySelectorAll('[data-sprite]').forEach(i => { i.innerHTML = spriteFit({ honey_pot: POT, sled: SLED, golden: GOLD, rocket: ROCKET, chest: CHEST, gear: GEAR, parcel: bellRing && bellRing.PARCEL }[i.dataset.sprite] || SPRITES[i.dataset.sprite], 34, i.dataset.sprite, 0); });
         const pager = box.querySelector('.xm-news-pager'), arrows = pager.querySelectorAll('button');
         let page = 0;
         const turn = to => {

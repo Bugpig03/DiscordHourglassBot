@@ -1685,7 +1685,6 @@
  "p2237": "+3 % Produktion",
  "p2238": "Ein Handwerker ohne Werkbank, eine Werkbank ohne Handwerker…",
  "p2239": "Der magische Wald",
- "p2240": "Die goldene Schneeflocke gibt ×4 statt ×2",
  "p2241": "Wenn das Licht des Himmels die Zweige berührt…",
  "p2242": "Der Glücksstern",
  "p2243": "Der Weihnachtsmann wirft doppelt so oft Geschenke ab",
@@ -2302,7 +2301,6 @@
  "p3419": "Nächster Schatz",
  "p3434": "Töne und Kartoffelmodus an einem Ort.",
  "p3435": "Sie bringen",
- "p3436": "Deine ganze Sammlung in einer Truhe. Halte sie sauber: bis zu +5 % Produktion!",
  "p3440": "Schätze (+{p} %)",
  "p3442": "Serie verloren!",
  "p3443": "Hindernis berührt: Du behältst dein Feuerwerk, fängst aber wieder bei ×1 an.",
@@ -2328,5 +2326,11 @@
  "p3471": "Göttliche Glöckchen: +{p} %",
  "p3472": "Göttliche Glöckchen (+{p} %)",
  "p3473": "Göttliches Glöckchen (Paket vom Weihnachtsmann)",
- "p3474": "Paket"
+ "p3474": "Paket",
+ "p3475": "Sternenstunde (+{p} %)",
+ "p3480": "Deine ganze Sammlung in einer Truhe. Halte sie sauber: bis zu +15 % Produktion!",
+ "p3484": "Die goldene Schneeflocke gibt ×5 statt ×3",
+ "p3485": "Stärkere Boni",
+ "p3491": "Balancing",
+ "p3492": "Die goldene Schneeflocke, der Schlitten, saubere Schätze und die Geschenke vom Weihnachtsmann bringen mehr."
 }

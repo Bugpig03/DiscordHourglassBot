@@ -1685,7 +1685,6 @@
  "p2237": "+3% de produção",
  "p2238": "Um artesão sem oficina, uma oficina sem artesão…",
  "p2239": "A Floresta mágica",
- "p2240": "O floco dourado dá ×4 em vez de ×2",
  "p2241": "Quando a luz do céu toca os galhos…",
  "p2242": "A Boa Estrela",
  "p2243": "O Papai Noel solta presentes com o dobro da frequência",
@@ -2302,7 +2301,6 @@
  "p3419": "Próximo tesouro",
  "p3434": "Os sons e o modo batata, em um só lugar.",
  "p3435": "Rendem",
- "p3436": "Toda a sua coleção em um baú. Mantenha-a limpa: até +5% de produção!",
  "p3440": "Tesouros (+{p}%)",
  "p3442": "Sequência perdida!",
  "p3443": "Obstáculo atingido: você guarda seus fogos, mas volta a ×1.",
@@ -2328,5 +2326,11 @@
  "p3471": "Guizos divinos: +{p}%",
  "p3472": "Guizos divinos (+{p}%)",
  "p3473": "Guizo divino (encomenda do Papai Noel)",
- "p3474": "Encomenda"
+ "p3474": "Encomenda",
+ "p3475": "Hora das estrelas (+{p}%)",
+ "p3480": "Toda a sua coleção em um baú. Mantenha-a limpa: até +15% de produção!",
+ "p3484": "O floco dourado dá ×5 em vez de ×3",
+ "p3485": "Bônus mais fortes",
+ "p3491": "Balanceamento",
+ "p3492": "O floco dourado, o trenó, os tesouros limpos e os presentes do Papai Noel rendem mais."
 }

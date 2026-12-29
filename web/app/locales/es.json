@@ -1685,7 +1685,6 @@
  "p2237": "+3 % de producción",
  "p2238": "Un artesano sin taller, un taller sin artesano…",
  "p2239": "El Bosque mágico",
- "p2240": "El copo dorado da ×4 en lugar de ×2",
  "p2241": "Cuando la luz del cielo toca las ramas…",
  "p2242": "La Buena Estrella",
  "p2243": "Papá Noel suelta regalos el doble de veces",
@@ -2302,7 +2301,6 @@
  "p3419": "Tesoro siguiente",
  "p3434": "Los sonidos y el modo patata, en un mismo lugar.",
  "p3435": "Aportan",
- "p3436": "Toda tu colección en un cofre. Mantenla limpia: ¡hasta +5 % de producción!",
  "p3440": "Tesoros (+{p} %)",
  "p3442": "¡Racha perdida!",
  "p3443": "Obstáculo tocado: conservas tus fuegos, pero vuelves a ×1.",
@@ -2328,5 +2326,11 @@
  "p3471": "Cascabeles divinos: +{p} %",
  "p3472": "Cascabeles divinos (+{p} %)",
  "p3473": "Cascabel divino (paquete de Papá Noel)",
- "p3474": "Paquete"
+ "p3474": "Paquete",
+ "p3475": "Hora de las estrellas (+{p} %)",
+ "p3480": "Toda tu colección en un cofre. Mantenla limpia: ¡hasta +15 % de producción!",
+ "p3484": "El copo dorado da ×5 en lugar de ×3",
+ "p3485": "Bonus más fuertes",
+ "p3491": "Equilibrio",
+ "p3492": "El copo dorado, el trineo, los tesoros limpios y los regalos de Papá Noel dan más."
 }
