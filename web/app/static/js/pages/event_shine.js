@@ -31,15 +31,18 @@
             + '<div class="xm-polish-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div><p class="xm-polish-say" aria-live="polite"></p>';
         const stage = o.host.firstElementChild, art = stage.firstElementChild, canvas = stage.querySelector('canvas'), c = canvas.getContext('2d'), cloth = stage.lastElementChild;
         const bar = o.host.querySelector('.xm-polish-bar'), say = o.host.querySelector('.xm-polish-say');
-        const dirt = HG.shine.dirt(o.code), stains = [];
+        const dirt = HG.shine.dirt(o.code), spots = [];
         for (const [, x, y] of o.art.matchAll(/M(\d+) (\d+)h1v1h-1z/g)) {
             for (let k = 0; k < 4; k++) {
                 const sx = x * 2 + k % 2, sy = y * 2 + (k >> 1);
                 // Patches rather than dots
                 const at = 0.65 * chance(`${o.code}/${sx >> 2}/${sy >> 2}`) + 0.35 * chance(`${o.code}:${sx}:${sy}`);
-                if (at < dirt * 0.72) stains.push({ x: sx, y: sy, left: 1, color: STAINS[Math.floor(chance(`${sx}-${sy}-${o.code}`) * STAINS.length)] });
+                spots.push({ at, x: sx, y: sy, left: 1, color: STAINS[Math.floor(chance(`${sx}-${sy}-${o.code}`) * STAINS.length)] });
             }
         }
+        // Always something to rub on a dirty one, even a little: without a stain it would look spotless here and stay dirty
+        spots.sort((a, b) => a.at - b.at);
+        const few = Math.max(12, Math.round(spots.length * 0.04)), stains = dirt > 0 ? spots.filter((s, i) => i < few || s.at < dirt * 0.72) : [];
         const start = stains.length;
         let done = !start, last = null, rubbed = 0;
         const rest = () => stains.reduce((n, s) => n + s.left, 0) / (start || 1);

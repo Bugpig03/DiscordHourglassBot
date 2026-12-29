@@ -3630,9 +3630,9 @@
         function fillChest() {
             const { n, total } = counted(), all = treasures(), focus = chest.contains(document.activeElement) && document.activeElement.dataset.code;
             const mine = [...(hasLetter() ? ['letter'] : []), ...all.filter(e => e.open).map(e => e.code)];
-            const dust = code => { const d = HG.shine.dirt(code); return d > 0.04 ? `<i style="--d:${d.toFixed(2)}"></i>` : ''; };
+            const dust = code => { const d = HG.shine.dirt(code); return d > 0 ? `<i style="--d:${Math.max(0.05, d).toFixed(2)}"></i>` : ''; };
             // The spotless ones shine, the others are dull
-            const look = code => (HG.shine.dirt(code) > 0.04 ? ' is-dirty' : ' is-clean');
+            const look = code => (HG.shine.dirt(code) > 0 ? ' is-dirty' : ' is-clean');
             const cell = e => {
                 const { secret, title } = told(e);
                 return `<button type="button" class="xm-treasure${e.open ? look(e.code) : ' is-locked'}${e.tier ? ' t' + e.tier : ''}" data-code="${HG.esc(e.code)}" data-told="${HG.esc(title)}" title="${HG.esc(title)}" aria-label="${HG.esc(title)}">${secret ? '<b>?</b>' : emojiTag(e.key, e.tier, 28)}${e.open ? dust(e.code) : ''}</button>`;
