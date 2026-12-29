@@ -20,7 +20,8 @@
         ring.className = 'xm-bells';
         o.play.appendChild(ring);
         const clock = new Intl.DateTimeFormat(HG.locale, { weekday: 'long', hour: '2-digit', minute: '2-digit' });
-        const jingle = (notes, gap = 90, volume = 0.07) => notes.forEach((f, i) => setTimeout(() => o.sound.ping(f, volume, true), i * gap));
+        // The bells of the village are sounds of the game (switch "Clicks and purchases"); the parcel being opened is a gift
+        const jingle = (notes, gap = 90, volume = 0.07, gift = false) => notes.forEach((f, i) => setTimeout(() => o.sound.ping(f, volume, gift), i * gap));
 
         // ---- Around the village: clockwise from the top left, away from the bubbles of the small games ----
         function place() {
@@ -173,7 +174,7 @@
                 box.classList.add('is-landed');
                 ready = true;
                 carton.focus({ preventScroll: true });
-                shaking = setInterval(() => { if (!document.hidden) { shake(0.6); jingle([2093, 2637, 2349], 70, 0.03); } }, 2600);
+                shaking = setInterval(() => { if (!document.hidden) { shake(0.6); jingle([2093, 2637, 2349], 70, 0.03, true); } }, 2600);
             })();
             const reveal = async () => {
                 box.classList.add('is-open');
@@ -189,7 +190,7 @@
                 const ring = () => {
                     if (!box.open) return;
                     if (!document.hidden) {
-                        jingle([1568, 2349], 130, 0.05);
+                        jingle([1568, 2349], 130, 0.05, true);
                         if (!o.calm()) for (let i = 0; i < 2; i++) {
                             const wave = document.createElement('i');
                             wave.className = 'xm-parcel-wave';

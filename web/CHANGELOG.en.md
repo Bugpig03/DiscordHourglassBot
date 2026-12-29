@@ -3,6 +3,24 @@
 English version of the changelog, posted with the French one in the patch notes of the official Discord server.
 Older versions only exist in French (CHANGELOG.md).
 
+## Version 3.89.1 - New Year and the Parcel from Santa - 29/12/2026
+Everything new in The Snowy Hourglass, the Christmas game, from version 3.85.0 to 3.89.1.
+- **Added**: a parcel from Santa is waiting in your village (after 10 min of play). Every parcel opened, by any player, gives +10% production to all villages until the end.
+- **Added**: the bells found in the parcels hang around the village, in the order they were opened. Hover one to see whose it is.
+- **Added**: for the New Year, +27% production for every village until the end.
+- **Added**: The New Year sled, a 30-second mini-game, every 1 h 15. Bring back fireworks to earn +20% production for up to 30 min; playing it unlocks a firework emoji.
+- **Added**: a treasure chest with your emoji, your rare items and the letter from Santa. Keep them clean to earn up to +5% production.
+- **Added**: the top 10 records in The honey rush and The New Year sled.
+- **Added**: the "Top 6" to "Top 10 Snow 2026" badges.
+- **Added**: an icon for the reformed elves in the ranking.
+- **Added**: an Options menu for the sounds, the fireworks and potato mode.
+- **Changed**: the creator of the game is out of the ranking, with a snowman next to their name.
+- **Changed**: a secret duo makes temporary effects last 25% longer instead of 20%.
+- **Changed**: the production details shown when hovering the ranking have icons and a clearer order.
+- **Fixed**: every treasure can reach 100% clean again.
+- **Fixed**: the sound of the bells follows "Clicks and purchases" instead of "Gifts and golden snowflake".
+- **Fixed**: the arrows of the news no longer move from page to page, and the honey window is no longer cut off on small screens.
+
 ## Version 3.84.0 - The Christmas Bear and the Honey Rush - 28/12/2026
 Everything new in The Snowy Hourglass, the Christmas game, from version 3.64.1 to 3.84.0.
 - **Added**: the Christmas bear clicks for you 10 times a second for 8 h, even with the page closed. When it falls asleep, come back and wake it up.

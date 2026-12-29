@@ -1,5 +1,23 @@
 # Hourglass - WEB APP - CHANGELOG
 
+## Version 3.89.1 - Le Nouvel An et le Colis du Père Noël - 29/12/2026
+Regroupe toutes les nouveautés des versions 3.85.0 à 3.89.1 du Sablier enneigé, le jeu de Noël.
+- **Ajout** : un colis du Père Noël t'attend dans ton village (après 10 min de jeu). Chaque colis ouvert, par n'importe quel joueur, donne +10 % de production à tous les villages jusqu'à la fin.
+- **Ajout** : les grelots trouvés dans les colis s'accrochent autour du village, dans l'ordre d'ouverture. Passe la souris dessus pour voir à qui ils sont.
+- **Ajout** : pour le Nouvel An, +27 % de production pour tous les villages jusqu'à la fin.
+- **Ajout** : La luge du Nouvel An, un mini-jeu de 30 secondes, toutes les 1 h 15. Ramène des feux d'artifice pour gagner +20 % de production pendant 30 min au plus ; y jouer débloque un émoji feu d'artifice.
+- **Ajout** : un coffre aux trésors avec tes émojis, tes objets rares et la lettre du Père Noël. Garde-les propres pour gagner jusqu'à +5 % de production.
+- **Ajout** : le top 10 des records dans La ruée vers le miel et La luge du Nouvel An.
+- **Ajout** : les badges « Top 6 » à « Top 10 Neige 2026 ».
+- **Ajout** : une icône pour les lutins repentis dans le classement.
+- **Ajout** : un menu Options qui regroupe les sons, les feux d'artifice et le mode patate.
+- **Modification** : le créateur du jeu est hors classement, avec un bonhomme de neige à côté de son pseudo.
+- **Modification** : un duo secret allonge les effets temporaires de 25 % au lieu de 20 %.
+- **Modification** : le détail de la production, au survol du classement, a des icônes et un ordre plus clair.
+- **Correctif** : tous les trésors peuvent de nouveau atteindre 100 % de propreté.
+- **Correctif** : le son des grelots se règle avec « Clics et achats » au lieu de « Cadeaux et flocon doré ».
+- **Correctif** : les flèches des nouveautés ne bougent plus d'une page à l'autre, et la fenêtre du miel n'est plus coupée sur les petits écrans.
+
 ## Version 3.84.0 - L'Ours de Noël et la Ruée vers le Miel - 28/12/2026
 Regroupe toutes les nouveautés des versions 3.64.1 à 3.84.0 du Sablier enneigé, le jeu de Noël.
 - **Ajout** : l'Ours de Noël clique pour toi 10 fois par seconde pendant 8 h, même page fermée. Quand il dort, il faut revenir le réveiller.
