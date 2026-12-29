@@ -114,6 +114,7 @@
                     <i class="xm-stars" id="xmStars" hidden>{{ pixel_icon('star', 12) }}{{ tr('Heure des étoiles : +20 %', 'Star time: +20%') }}</i>
                     <i class="xm-stars is-nice" id="xmNice" hidden>{{ badge_icons.nice }}<span></span></i>
                     <i class="xm-stars is-party" id="xmParty" hidden>{{ pixel_icon('star', 12) }}<span>{{ tr('Nouvel An 2027 : +27 %', 'New Year 2027: +27%') }}</span></i>
+                    <i class="xm-stars is-bells" id="xmBells" hidden>{{ pixel_icon('bell', 12) }}<span></span></i>
                 </div>
                 <div class="xm-boost" id="xmBoost" hidden>{{ pixel_icon('snowflake', 12) }}<b></b></div>
                 <div class="xm-me">
@@ -225,8 +226,17 @@
         </article>
     </dialog>
     {% endif %}
-    <dialog class="xm-news" id="xmNews" data-news="{{ '3.88' if party else '3.82' }}">
+    <dialog class="xm-news" id="xmNews" data-news="{{ '3.89' if bells_out else '3.88' if party else '3.82' }}">
         <div class="xm-news-pages">
+        {% if bells_out %}
+        <section>
+        <span class="xm-tag">{{ pixel_icon('snowflake', 12) }}{{ tr('Mise à jour', 'Update') }}</span><time datetime="2026-12-29"></time>
+        <h2 class="xm-news-title">{{ tr('Un colis du Père Noël ?', 'A parcel from Santa?') }}</h2>
+        <ul>
+            <li><i data-sprite="parcel"></i><span><b>{{ tr('Il est à ton nom', 'It has your name on it') }}</b>{{ tr('Pas de lettre, pas d’explication. Quand on le secoue, ça tinte…', 'No letter, no explanation. When you shake it, something jingles…') }} {{ tr('On raconte que plus on est nombreux à l’ouvrir, plus il se passe quelque chose.', 'They say the more of us open it, the more something happens.') }}</span></li>
+        </ul>
+        </section>
+        {% endif %}
         {% if party %}
         <section>
         <span class="xm-tag">{{ pixel_icon('snowflake', 12) }}{{ tr('Mise à jour', 'Update') }}</span><time datetime="2026-12-29"></time>
@@ -405,6 +415,7 @@
 <script src="{{ url_for('static', filename='js/story.js', v=asset_version('js/story.js')) }}" defer></script>
 {% if status == 'open' and playing %}<script src="{{ url_for('static', filename='js/pages/event_honey.js', v=asset_version('js/pages/event_honey.js')) }}" defer></script>
 <script src="{{ url_for('static', filename='js/pages/event_sled.js', v=asset_version('js/pages/event_sled.js')) }}" defer></script>
+{% endif %}{% if playing %}<script src="{{ url_for('static', filename='js/pages/event_bell.js', v=asset_version('js/pages/event_bell.js')) }}" defer></script>
 <script src="{{ url_for('static', filename='js/pages/event_shine.js', v=asset_version('js/pages/event_shine.js')) }}" defer></script>
 {% endif %}<script src="{{ url_for('static', filename='js/pages/event_christmas.js', v=asset_version('js/pages/event_christmas.js')) }}" defer></script>
 {% endblock %}

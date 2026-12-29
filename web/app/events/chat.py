@@ -46,6 +46,8 @@ def emoji_of(levels: dict) -> list[dict]:
     # Shown to nobody before the sled is there
     out.append({"code": f":{game.SLED_EMOJI}:", "key": game.SLED_EMOJI, "tier": 0, "open": bool(levels.get(game.SLED_EMOJI)),
                 "hidden": not levels.get(game.SLED_EMOJI) and utc_now() < game.party_at()})
+    out.append({"code": f":{game.BELL_EMOJI}:", "key": game.BELL_EMOJI, "tier": 0, "open": bool(levels.get(game.BELL_EMOJI)),
+                "hidden": not levels.get(game.BELL_EMOJI) and not game.bells_out()})
     # Only won on 25 December: the list of who does not have it never shows it
     for key in game.TREE_EMOJI:
         out.append({"code": f":{key}:", "key": key, "tier": 0, "open": bool(levels.get(key)), "hidden": not levels.get(key)})

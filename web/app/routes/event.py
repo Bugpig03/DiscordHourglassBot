@@ -132,6 +132,7 @@ def christmas():
         sprite=game.sprite_svg(12),
         letters_out=game.letters_out(),
         party=game.party(),
+        bells_out=game.bells_out(),
         badge_icons={"participant": badge_icon(None, 40), "nice": elf_face(False), "naughty": elf_face(True), "reformed": reformed_face(), "owner": snowman(), "nice_big": elf_face(False, 36), "naughty_big": elf_face(True, 36), **{f"top{n}": badge_icon(n, 40) for n in range(1, game.TOP + 1)}},
         season=game.KEY.rsplit("-", 1)[-1],
         build=build(),
@@ -309,6 +310,26 @@ def christmas_sled_top():
     if not user_id:
         return jsonify({"error": "login"}), 401
     return jsonify({"top": game.sled_top(user_id)})
+
+
+@event_bp.route("/sablier-enneige/parcel", methods=["POST"])
+def christmas_parcel():
+    """The parcel from Santa is opened: its divine bell rings for everybody."""
+    refused = _guard()
+    if refused:
+        return refused
+    view, error = game.open_parcel(_member())
+    view["error"] = error
+    return jsonify(_play(view)), (200 if not error else 409)
+
+
+@event_bp.route("/sablier-enneige/bells", methods=["GET"])
+def christmas_bells():
+    """The divine bells around the village, in the order the parcels were opened."""
+    user_id = _member()
+    if not user_id:
+        return jsonify({"error": "login"}), 401
+    return jsonify({"bells": game.bells(user_id) if game.bells_out() else []})
 
 
 @event_bp.route("/sablier-enneige/clean", methods=["POST"])

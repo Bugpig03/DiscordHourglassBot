@@ -492,7 +492,7 @@ html[data-theme="light"] .xm-scene { background: linear-gradient(180deg, #5f86c2
 /* ================================================================ v3: the village is the background of the whole game */
 .xm-play { min-height: 700px; padding-bottom: 160px; background: #0a1533; }
 .xm-play > .xm-scene { position: absolute; inset: 0; width: auto; height: auto; clip-path: none; z-index: 0; }
-.xm-play > :not(.xm-scene):not(.xm-lights):not(.xm-golden):not(.xm-gift):not(.xm-tree):not(.xm-chest):not(.xm-bear):not(.xm-games):not(.xm-front) { position: relative; z-index: 5; }
+.xm-play > :not(.xm-scene):not(.xm-lights):not(.xm-golden):not(.xm-gift):not(.xm-tree):not(.xm-chest):not(.xm-bells):not(.xm-bear):not(.xm-games):not(.xm-front) { position: relative; z-index: 5; }
 .xm-play .xm-lights { z-index: 6; }
 .xm-play .xm-scene-ground { height: 136px; }
 .xm-play .xm-thing.l-back { bottom: 76px; }
@@ -1169,7 +1169,7 @@ html[data-theme="light"] .xm-chat-body { color: var(--ar-fg); }
 .xm-stars { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; clip-path: var(--slant); background: #4a3aa8; color: #ffe08a; font-style: normal; font-weight: 700; }
 .xm-stars[hidden] { display: none; }
 .xm-stars.is-nice { background: #1f6b46; color: #eafff2; }
-.xm-rates .xm-stars:is(.is-nice, .is-party) span { padding: 0; clip-path: none; background: none; color: inherit; }
+.xm-rates .xm-stars:is(.is-nice, .is-party, .is-bells) span { padding: 0; clip-path: none; background: none; color: inherit; }
 .xm-stars.is-nice svg { width: 16px; height: 16px; }
 .xm.is-stars .xm-play > .xm-scene { background: linear-gradient(180deg, #0b0a2e 0%, #2b1f63 55%, #5a3f8f 100%); }
 .xm-shoot.is-gold { height: 3px; background: linear-gradient(90deg, transparent, #ffe08a 70%, #fff); }
@@ -1566,3 +1566,59 @@ html[data-theme="light"] .xm-item.is-halo .xm-item-name { color: #7a5600; }
 @keyframes xm-twinkle { from { opacity: 1; } to { opacity: 0.35; } }
 .is-lite .xm-treasure.is-clean::before, .is-lite .xm-treasure.is-clean::after { animation: none; }
 @media (prefers-reduced-motion: reduce) { .xm-treasure.is-clean::before, .xm-treasure.is-clean::after { animation: none; } }
+
+/* ---- The divine bells: the parcel from Santa, and the bells around the village ---- */
+.xm-stars.is-bells { background: #7a5a12; color: #ffefbf; }
+.xm-bells { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+.xm-bells button { position: absolute; width: 26px; height: 28px; margin: -14px 0 0 -13px; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; }
+.xm-bells button::after { content: ""; position: absolute; inset: -7px; }  /* easier to touch */
+.xm-bells i { display: block; transform-origin: 50% 0; filter: drop-shadow(0 0 5px rgba(255, 210, 63, 0.75)); }
+.xm-bells .is-mine i { filter: drop-shadow(0 0 3px #9fe7ff) drop-shadow(0 0 8px #9fe7ff); }
+.xm-bells svg { display: block; margin: auto; }
+.xm-bells .is-coming { opacity: 0; }
+.xm-bells .is-new { animation: xm-chest-won 0.6s cubic-bezier(0.3, 1.8, 0.5, 1); }
+.xm-bells button:focus-visible { outline: 2px solid #fff; }
+.xm-bell-fly { position: fixed; z-index: 190; display: grid; place-items: center; pointer-events: none; filter: drop-shadow(0 0 12px rgba(255, 210, 63, 0.9)); }
+@media (max-width: 700px) { .xm-bells button { width: 20px; height: 22px; margin: -11px 0 0 -10px; } .xm-bells svg { width: 20px; height: auto; } }
+
+.xm-parcel .xm-chest-stage { height: 300px; }
+.xm-parcel .xm-chest-prize { top: 8px; width: 132px; height: 132px; margin-left: -66px; }
+.xm-parcel.is-won .xm-chest-prize { background: none; box-shadow: none; animation: xm-parcel-rise 1.3s cubic-bezier(0.2, 1.25, 0.4, 1); filter: drop-shadow(0 0 16px rgba(255, 210, 63, 0.9)); }
+.xm-parcel-box { position: absolute; left: 50%; bottom: 6px; width: 176px; height: 136px; margin-left: -88px; padding: 0; border: 0; background: none; cursor: pointer; transform-origin: 50% 100%; }
+.xm-parcel :is(.xm-parcel-box, .xm-chest-ok):focus-visible { outline: none; }  /* they take the focus by themselves */
+.xm-parcel-body { position: absolute; left: 0; bottom: 0; }
+.xm-parcel-flap { position: absolute; top: 0; z-index: 1; transition: transform 0.4s cubic-bezier(0.3, 1.6, 0.6, 1); }
+.xm-parcel-flap.is-left { left: 0; transform-origin: 0 100%; }
+.xm-parcel-flap.is-right { right: 0; transform-origin: 100% 100%; }
+.xm-parcel.is-open .xm-parcel-flap.is-left { transform: rotate(-128deg); }
+.xm-parcel.is-open .xm-parcel-flap.is-right { transform: rotate(128deg); }
+.xm-parcel-tape { position: absolute; left: 72px; z-index: 2; width: 32px; height: 24px; background: #ffd27a; opacity: 0.95; transition: transform 0.35s ease-out, opacity 0.35s; }
+.xm-parcel-tape:nth-of-type(2) { top: 0; }
+.xm-parcel-tape:nth-of-type(3) { top: 24px; }
+.xm-parcel-tape:nth-of-type(4) { top: 48px; }
+.xm-parcel[data-knocks="1"] .xm-parcel-tape:nth-of-type(4), .xm-parcel[data-knocks="2"] .xm-parcel-tape:nth-of-type(n + 3), .xm-parcel[data-knocks="3"] .xm-parcel-tape { transform: translate(40px, 50px) rotate(70deg); opacity: 0; }
+.xm-parcel-light { position: absolute; left: 8px; right: 8px; bottom: 100px; height: 190px; opacity: 0; clip-path: polygon(20% 100%, 80% 100%, 100% 0, 0 0); background: linear-gradient(0deg, rgba(255, 224, 138, 0.95), transparent); transition: opacity 0.4s; pointer-events: none; }
+.xm-parcel[data-knocks="1"] .xm-parcel-light { opacity: 0.22; }
+.xm-parcel[data-knocks="2"] .xm-parcel-light { opacity: 0.5; }
+.xm-parcel[data-knocks="3"] .xm-parcel-light { opacity: 0.85; transition-duration: 1.2s; }
+.xm-parcel.is-open .xm-parcel-light { opacity: 1; }
+.xm-parcel-drop { position: absolute; inset: 0; transform-origin: 50% 0; }
+.xm-parcel-chute { position: absolute; left: 50%; bottom: 142px; width: 176px; margin-left: -88px; transform-origin: 50% 100%; pointer-events: none; }
+.xm-parcel-santa { position: absolute; left: 0; z-index: 3; pointer-events: none; filter: drop-shadow(0 0 14px rgba(255, 224, 138, 0.45)); }
+.xm-parcel-flash { position: absolute; inset: 0; z-index: 4; opacity: 0; background: radial-gradient(circle at 50% 40%, #fff, #ffe9b0 45%, rgba(255, 210, 63, 0.4)); pointer-events: none; }
+.xm-parcel-wave { position: absolute; left: 50%; top: 74px; width: 130px; height: 130px; margin: -65px; border: 4px solid #ffe08a; border-radius: 50%; opacity: 0; pointer-events: none; }
+.xm-parcel.is-won .xm-chest-prize svg { transform-origin: 50% 0; animation: xm-parcel-ring 2s 1.1s ease-in-out infinite; }
+.xm-parcel-say { transition: opacity 0.3s; }
+.xm-parcel:not(.is-landed) .xm-parcel-say { opacity: 0; }
+.xm-parcel.is-won .xm-chest-text > * { animation: xm-parcel-line 0.5s 0.45s ease-out backwards; }
+.xm-parcel.is-won .xm-chest-text > strong { animation-delay: 0.7s; }
+.xm-parcel.is-won .xm-chest-text > p { animation-delay: 0.95s; }
+.xm-bell-dust { position: fixed; z-index: 189; width: 6px; height: 6px; pointer-events: none; }
+.xm-bells.is-ringing::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 70px 12px rgba(255, 210, 63, 0.75); opacity: 0; animation: xm-bells-glow 1.8s ease-out; }
+.xm-parcel.is-open .xm-parcel-box { pointer-events: none; }
+.xm-parcel-say { height: 0; margin: 14px 0 0; color: #dfe6f7; font-weight: 600; }
+.xm-parcel.is-open .xm-parcel-say { visibility: hidden; }
+@keyframes xm-parcel-rise { from { transform: translateY(170px) scale(0.2) rotate(-30deg); } }
+@keyframes xm-parcel-ring { 0%, 55%, 100% { transform: none; } 8% { transform: rotate(16deg); } 18% { transform: rotate(-14deg); } 28% { transform: rotate(9deg); } 40% { transform: rotate(-5deg); } }
+@keyframes xm-parcel-line { from { transform: translateY(16px); opacity: 0; } }
+@keyframes xm-bells-glow { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0; } }

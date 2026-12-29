@@ -204,6 +204,7 @@ def wiki_groups(lang: str) -> list[dict]:
             {"key": "event_party", "name": tr("Nouvel An 2027", "New Year 2027", lang), "icon": "star"},
             {"key": "event_shine", "name": tr("Trésors propres", "Clean treasures", lang), "icon": "sparkle"},
             {"key": "event_sled", "name": tr("La luge du Nouvel An", "The New Year sled", lang), "icon": "sleigh"},
+            {"key": "event_bells", "name": tr("Grelots divins", "Divine bells", lang), "icon": "bell"},
             {"key": "event_goal", "name": tr("Objectif commun", "Shared goal", lang), "icon": "target"}]},
         {"name": tr("Règles", "Rules", lang), "items": [
             {"key": "rule_clicks", "name": tr("Limite de clics", "Click limit", lang), "icon": "zap"},
@@ -380,6 +381,14 @@ def _event_pages(levels: dict, lang: str) -> list[dict]:
                       [tr("Partie arrêtée", "Game stopped", lang), tr("aucun feu, et l’attente court quand même", "no firework, and the wait runs all the same", lang)],
                       [tr("Triche", "Cheating", lang), tr("le serveur vérifie la durée et plafonne le score à {n}", "the server checks how long it lasted and caps the score at {n}", lang, n=game.SLED_MOST)],
                       [tr("Page fermée", "Page closed", lang), tr("les feux continuent", "the fireworks go on", lang)]]},
+        "event_bells": {
+            "what": tr("Un colis du Père Noël par joueur ; chaque colis ouvert fait produire plus à tous les villages.", "One parcel from Santa for each player; each parcel opened makes every village produce more.", lang),
+            "stats": [[tr("Par grelot", "For each bell", lang), f"+{game.BELL_BONUS * 100:g} %", tr("de production pour tout le monde, ours et miel compris", "of production for everybody, bear and honey included", lang)],
+                      [tr("Quand", "When", lang), (game.bell_at() + timedelta(hours=1)).strftime("%d/%m, %H:%M"), tr("heure de Paris, jusqu’à la fin de l’événement", "Paris time, until the end of the event", lang)],
+                      [tr("Colis ouverts", "Parcels opened", lang), str(len(game.bells())), tr("jusqu’ici", "so far", lang)]],
+            "notes": [[tr("Avec les bonus", "With the bonuses", lang), tr("il s’ajoute au Nouvel An, aux trésors et aux feux de la luge", "it adds up with the New Year, the treasures and the fireworks of the sled", lang)],
+                      [tr("Condition", "Condition", lang), tr("le colis arrive après {n} min de jeu, contre les comptes créés pour l’occasion", "the parcel comes after {n} min of play, against accounts made for the occasion", lang, n=game.BELL_AFTER // 60)],
+                      [tr("Page fermée", "Page closed", lang), tr("il compte pareil", "it counts the same", lang)]]},
         "event_goal": {
             "what": tr("Les flocons récoltés par tous les joueurs ensemble.", "The snowflakes collected by all the players together.", lang),
             "stats": [[tr("Récoltés", "Collected", lang), {"flakes": goal["total"]}, tr("tous les joueurs", "every player", lang)],

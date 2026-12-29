@@ -242,7 +242,7 @@
     const makingIcon = name => {
         const svg = html => (html.match(/<svg[\s\S]*<\/svg>/) || [''])[0];
         makingIcons = makingIcons || {
-            village: spriteFit(SPRITES.workshop, 18, 'workshop', 0), bear: spriteFit(SPRITES.bear, 18, 'bear', 0), honey: spriteFit(POT, 16, 'honey_pot', 0), rocket: spriteFit(ROCKET, 17, 'rocket', 0), star: spriteFit(STAR, 16, 'star', 0), chest: spriteFit(CHEST, 17, 'chest', 0),
+            village: spriteFit(SPRITES.workshop, 18, 'workshop', 0), bear: spriteFit(SPRITES.bear, 18, 'bear', 0), honey: spriteFit(POT, 16, 'honey_pot', 0), rocket: spriteFit(ROCKET, 17, 'rocket', 0), star: spriteFit(STAR, 16, 'star', 0), chest: spriteFit(CHEST, 17, 'chest', 0), bell: bellRing ? spriteFit(bellRing.BELL, 17, 'divine_bell', 0) : '',
             nice: svg(NICE_TAG), naughty: svg(ELF_TAG), reformed: svg(PACT_TAG), all: svg(LIVE_TAG), click: spriteFit(SPRITES.mittens, 15, 'mittens', 0), hand: spriteFit(POINTER, 14, 'pointer', 0),
         };
         return `<i>${makingIcons[name]}</i>`;
@@ -257,10 +257,11 @@
         const rows = [['village', T('Village', 'Village'), each(m.village)]];
         if (m.bear) rows.push(['bear', T('Clics de l’ours', 'Clicks of the bear'), each(m.bear)]);
         if (lastRanking.letters) rows.push([p.elf || m.percent === -100 ? 'naughty' : p.pact ? 'reformed' : 'nice', m.percent ? `${elf} (${sign}${percent})` : elf, m.percent ? sign + each(Math.abs(m.bonus)) : T('aucun bonus', 'no bonus'), m.percent > 0 ? 'is-up' : m.percent < 0 ? 'is-down' : '']);
-        const part = n => '+' + each(m.party.bonus * n / (m.party.year + m.party.shine + m.party.sled));
+        const part = n => '+' + each(m.party.bonus * n / (m.party.year + m.party.shine + m.party.sled + m.party.bells));
         if (m.party) {
             if (m.party.year) rows.push(['star', T('Nouvel An (+{p} %)', 'New Year (+{p}%)', { p: m.party.year }), part(m.party.year), 'is-up']);
             if (m.party.shine) rows.push(['chest', T('Trésors (+{p} %)', 'Treasures (+{p}%)', { p: fmt1.format(m.party.shine) }), part(m.party.shine), 'is-up']);
+            if (m.party.bells) rows.push(['bell', T('Grelots divins (+{p} %)', 'Divine bells (+{p}%)', { p: m.party.bells }), part(m.party.bells), 'is-up']);
         }
         // The bonuses of the small games come last
         if (m.honey) rows.push(['honey', T('Miel : {p} % par clic de l’ours', 'Honey: {p}% per bear click', { p: fmt2.format(m.honey.percent) }), '+' + each(m.honey.bonus), 'is-up']);
@@ -1297,6 +1298,7 @@
         drawBear();
         honeyPlan(data);
         sledPlan(data);
+        if (bellRing) bellRing.plan(data);
         drawDuos();
         if (data.snowball) giantBall(data.snowball);
         if (data.away) showAway(data.away);
@@ -2237,7 +2239,7 @@
     // ---- 10 ter. The Christmas bear: sitting on the hourglass, taps it for the member, wearing their best gloves, until it falls
     // asleep; a click wakes it up for 8 hours. Mouse over it: what it makes a second ----
     let ballAt = Infinity;  // when the bear can throw the next giant snowball (duo)
-    let honeyPot = null, honeyHtml = () => '', bearFed = () => false, sledPot = null, sledHtml = () => '', chestPot = null, chestHtml = () => '', chestRefresh = () => {}, chestCount = () => {}, letterShow = null;
+    let honeyPot = null, honeyHtml = () => '', bearFed = () => false, sledPot = null, sledHtml = () => '', chestPot = null, chestHtml = () => '', chestRefresh = () => {}, chestCount = () => {}, letterShow = null, bellRing = null;
     const POT = ['.WWWWWWWW.', '.wYYYYYYw.', '..YbbbbY..', '.bYbbbbbb.', 'bbbbbbbbbb', 'bbLLLLLLbb', 'bbbbbbbbbb', '.BBBBBBBB.'];
     const ROCKET = ['..R..', '.RRR.', '.WWW.', '.RRR.', '.WWW.', '.RRR.', 'rR.Rr', '..b..', '..b..', '..b..'];
     const STAR = ['....Y....', '....Y....', '...YFY...', 'YYYFFFYYY', '.YFFFFFY.', '..YFFFY..', '..YFYFY..', '.YY...YY.', '.Y.....Y.'];
@@ -2548,6 +2550,14 @@
         };
         sledPlan(game);
     })();
+
+    // ---- 10 sexies. The divine bells: the parcel of Santa, and the bells of everybody around the village (js/pages/event_bell.js) ----
+    if (HG.bells && typeof HTMLDialogElement === 'function') {
+        bellRing = HG.bells({ play, sprite, spriteFit, sound: Sound, reduce: reduceMotion, calm: () => lite, covered: () => covered,
+            post: (path, body) => queue(() => (pending ? sendClicks().then(({ data }) => apply(data)) : Promise.resolve()).then(() => post(path, body))), apply, toast: showToast,
+            tipShow: node => tipShow(node), tipHide: () => tipHide(), tipOf: () => tipItem, amount: n => amount(n), chest: () => chestRefresh(), santa: () => sprite(SANTA, 3, 'santa', 0) });
+        bellRing.plan(game);
+    }
 
     // ---- 11. Secret duos: the server only gives what the member found ----
     const duoBox = el('xmDuosList');
@@ -3230,6 +3240,7 @@
         if (item.dataset.player) return makingHtml(item.dataset.player);
         if (item === honeyPot) return honeyHtml();
         if (item === sledPot) return sledHtml();
+        if (item.dataset.bell) return bellRing.tip(item);
         if (item === chestPot) return chestHtml();
         const key = item.dataset.key, u = VALUE[key];
         if (!u) return '';
@@ -3409,6 +3420,7 @@
             duo_forest: ['....Y....', '....C....', '...CCC...', '..CCGCC..', '...GGG...', '..GGPGG..', '.GGPPPGG.', '..PPLPP..', '.PPLLLPP.', 'PPLLLLLPP', '....B....'],
             honey_pot: POT,
             firework: ROCKET,
+            divine_bell: bellRing ? bellRing.BELL : [],
             rare_deer: RARE_DEER,
             santa: SANTA_HEAD,
             kiss: LIPS,
@@ -3460,7 +3472,7 @@
             return art.get(id);
         }
         const tierName = tier => (tier ? TIERS[tier].name : '');
-        const nameOf = key => (key === 'flake' ? T('Flocon', 'Snowflake') : key === 'honey_pot' ? T('Pot de miel (joue à La ruée vers le miel)', 'Honey pot (play The honey rush)') : key === 'firework' ? T('Feu d’artifice (joue à La luge du Nouvel An)', 'Firework (play The New Year sled)') : key === 'rare_deer' ? T('Renne doré (cadeau rare)', 'Golden reindeer (rare gift)') : key === 'santa' ? T('Père Noël (25 décembre 2026)', 'Santa Claus (25 December 2026)') : key === 'kiss' ? T('Bisou du Père Noël (25 décembre 2026)', 'Santa’s kiss (25 December 2026)') : VALUE[key] ? VALUE[key].name
+        const nameOf = key => (key === 'flake' ? T('Flocon', 'Snowflake') : key === 'honey_pot' ? T('Pot de miel (joue à La ruée vers le miel)', 'Honey pot (play The honey rush)') : key === 'firework' ? T('Feu d’artifice (joue à La luge du Nouvel An)', 'Firework (play The New Year sled)') : key === 'divine_bell' ? T('Grelot divin (colis du Père Noël)', 'Divine bell (parcel from Santa)') : key === 'rare_deer' ? T('Renne doré (cadeau rare)', 'Golden reindeer (rare gift)') : key === 'santa' ? T('Père Noël (25 décembre 2026)', 'Santa Claus (25 December 2026)') : key === 'kiss' ? T('Bisou du Père Noël (25 décembre 2026)', 'Santa’s kiss (25 December 2026)') : VALUE[key] ? VALUE[key].name
             : key.startsWith('duo_') ? ((game.duos || []).find(d => d.key === key) || {}).name || T('Duo secret', 'Secret duo') : key);
         const sharedText = T('🎁 a partagé un cadeau : 1 min de production pour tous les joueurs en ligne !', '🎁 shared a gift: 1 min of production for every player online!');
         function bodyHtml(body, shared) {
@@ -3579,7 +3591,7 @@
             const what = e.tier
                 ? T('{name} · palier {tier} (niveau {n})', '{name} · {tier} tier (level {n})', { name: nameOf(e.key), tier: tierName(e.tier), n: tierLevels(e.key)[e.tier - 1] })
                 : nameOf(e.key);
-            const secret = !e.open && (VALUE[e.key] ? !needMet(e.key) : !['flake', 'honey_pot', 'firework'].includes(e.key));
+            const secret = !e.open && (VALUE[e.key] ? !needMet(e.key) : !['flake', 'honey_pot', 'firework', 'divine_bell'].includes(e.key));
             return { secret, title: e.open ? what : T('Verrouillé : {what}', 'Locked: {what}', { what: secret ? '???' : what }) };
         }
         function drawPicker() {
@@ -3602,7 +3614,7 @@
         chestRefresh = refresh;
         chestCount = () => drawChest();
         // ---- The treasures: all that the member found, in a chest at the top right of the village ----
-        const RARE = ['firework', 'honey_pot', 'rare_deer', 'santa', 'kiss'];
+        const RARE = ['divine_bell', 'firework', 'honey_pot', 'rare_deer', 'santa', 'kiss'];
         let chest = null;
         const hasLetter = () => !!(letterShow && game.mark && game.mark.state);
         const treasures = () => emoji.filter(e => !e.hidden);
@@ -4100,7 +4112,7 @@
         const updates = [...box.querySelectorAll('section')].reverse();
         const day = new Intl.DateTimeFormat(HG.locale, { day: 'numeric', month: 'long', timeZone: 'UTC' });
         box.querySelectorAll('time').forEach(t => { t.textContent = day.format(new Date(t.dateTime)); });
-        box.querySelectorAll('[data-sprite]').forEach(i => { i.innerHTML = spriteFit({ honey_pot: POT, sled: SLED, rocket: ROCKET, chest: CHEST, gear: GEAR }[i.dataset.sprite] || SPRITES[i.dataset.sprite], 34, i.dataset.sprite, 0); });
+        box.querySelectorAll('[data-sprite]').forEach(i => { i.innerHTML = spriteFit({ honey_pot: POT, sled: SLED, rocket: ROCKET, chest: CHEST, gear: GEAR, parcel: bellRing && bellRing.PARCEL }[i.dataset.sprite] || SPRITES[i.dataset.sprite], 34, i.dataset.sprite, 0); });
         const pager = box.querySelector('.xm-news-pager'), arrows = pager.querySelectorAll('button');
         let page = 0;
         const turn = to => {

@@ -11722,5 +11722,121 @@
  "p3444": [
   "Un mini-jeu toutes les 1 h 15. Clique pour les règles et jouer.",
   "A small game every 75 minutes. Click for the rules and to play."
+ ],
+ "p3445": [
+  "Grelots divins",
+  "Divine bells"
+ ],
+ "p3446": [
+  "Un colis du Père Noël par joueur ; chaque colis ouvert fait produire plus à tous les villages.",
+  "One parcel from Santa for each player; each parcel opened makes every village produce more."
+ ],
+ "p3447": [
+  "Par grelot",
+  "For each bell"
+ ],
+ "p3448": [
+  "de production pour tout le monde, ours et miel compris",
+  "of production for everybody, bear and honey included"
+ ],
+ "p3449": [
+  "Colis ouverts",
+  "Parcels opened"
+ ],
+ "p3450": [
+  "jusqu’ici",
+  "so far"
+ ],
+ "p3451": [
+  "il s’ajoute au Nouvel An, aux trésors et aux feux de la luge",
+  "it adds up with the New Year, the treasures and the fireworks of the sled"
+ ],
+ "p3452": [
+  "le colis arrive après {n} min de jeu, contre les comptes créés pour l’occasion",
+  "the parcel comes after {n} min of play, against accounts made for the occasion"
+ ],
+ "p3453": [
+  "Un colis du Père Noël ?",
+  "A parcel from Santa?"
+ ],
+ "p3454": [
+  "Il est à ton nom",
+  "It has your name on it"
+ ],
+ "p3455": [
+  "Pas de lettre, pas d’explication. Quand on le secoue, ça tinte…",
+  "No letter, no explanation. When you shake it, something jingles…"
+ ],
+ "p3457": [
+  "On raconte que plus on est nombreux à l’ouvrir, plus il se passe quelque chose.",
+  "They say the more of us open it, the more something happens."
+ ],
+ "p3458": [
+  "Grelot divin de {name}",
+  "Divine bell of {name}"
+ ],
+ "p3459": [
+  "{name} a ouvert son colis : +{p} % de production pour tout le monde !",
+  "{name} opened their parcel: +{p}% production for everybody!"
+ ],
+ "p3460": [
+  "{n} colis de plus ouverts : +{p} % de production pour tout le monde !",
+  "{n} more parcels opened: +{p}% production for everybody!"
+ ],
+ "p3461": [
+  "Colis ouvert",
+  "Parcel opened"
+ ],
+ "p3462": [
+  "n° {n}",
+  "no. {n}"
+ ],
+ "p3463": [
+  "Il te rapporte",
+  "It brings you"
+ ],
+ "p3464": [
+  "+{p} % de production pour tous les villages.",
+  "+{p}% production for every village."
+ ],
+ "p3465": [
+  "Ouvrir le colis",
+  "Open the parcel"
+ ],
+ "p3466": [
+  "Ça tinte à l’intérieur… Clique pour l’ouvrir !",
+  "Something jingles inside… Click to open it!"
+ ],
+ "p3467": [
+  "Le grelot divin",
+  "The divine bell"
+ ],
+ "p3468": [
+  "L’accrocher au village",
+  "Hang it in the village"
+ ],
+ "p3469": [
+  "+{p} % de production pour tous les villages",
+  "+{p}% production for every village"
+ ],
+ "p3470": [
+  "Il sonne pour tout le monde, jusqu’à la fin, et rejoint tes trésors. Plus il y a de colis ouverts, plus vous produisez ensemble.",
+  "It rings for everybody, until the end, and joins your treasures. The more parcels are opened, the more you all produce."
+ ],
+ "p3471": [
+  "Grelots divins : +{p} %",
+  "Divine bells: +{p}%"
+ ],
+ "p3472": [
+  "Grelots divins (+{p} %)",
+  "Divine bells (+{p}%)"
+ ],
+ "p3473": [
+  "Grelot divin (colis du Père Noël)",
+  "Divine bell (parcel from Santa)"
+ ],
+ "p3474": [
+  "Colis",
+  "Parcel"
  ]
 }

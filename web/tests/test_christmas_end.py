@@ -30,7 +30,7 @@ class ChristmasEnd(unittest.TestCase):
         patch = mock.patch.object(christmas, "_params", lambda *a, **k: {**real(*a, **k), "owner": self.owner})
         patch.start()
         self.addCleanup(patch.stop)
-        for table in ("event_players", "event_badges", "event_marks", "event_mark_log", "event_habits", "event_catches", "event_buys", "event_honey", "event_sled", "event_chat", "event_snapshots"):
+        for table in ("event_players", "event_badges", "event_marks", "event_mark_log", "event_habits", "event_catches", "event_buys", "event_honey", "event_sled", "event_bells", "event_chat", "event_snapshots"):
             db.execute_sql("DELETE FROM " + table)
         recap._results = None
 
@@ -624,6 +624,62 @@ class ChristmasEnd(unittest.TestCase):
                 self.assertAlmostEqual(view["total"] / listed, 1, places=4)
                 self.assertAlmostEqual(ranked()["rate"] / view["per_second"], 1, places=6)
                 self.assertAlmostEqual(view["shine"]["clean"], 100 * left, delta=1)
+
+    def test_bells(self):
+        """The parcels of Santa: one each, after some play. Each bell makes every village produce more from the moment it is
+        opened, the same in the game, the ranking and its detail, page closed too."""
+        from app.database import db
+        from app.events import chat, christmas as game
+        from app.events.christmas import KEY
+
+        self._players()
+        play = "UPDATE event_players SET play_seconds = %s WHERE user_id = %s"
+        db.execute_sql(play, (900, MEMBER_ID))
+        base = game.state(MEMBER_ID)["per_second"]
+        hidden = [e for e in chat.emoji_of({}) if e["key"] == game.BELL_EMOJI][0]
+        self.assertEqual((game.state(MEMBER_ID)["bells"], game.open_parcel(MEMBER_ID)[1], hidden["hidden"]), (None, "none", True))
+        client = self.app.test_client()
+        login(client, MEMBER_ID)
+        page = client.get("/sablier-enneige").get_data(as_text=True)
+        self.assertNotIn("Un colis du Père Noël", page)
+        self.assertEqual(client.get("/sablier-enneige/bells").get_json(), {"bells": []})
+        opened = mock.patch.dict(os.environ, {"EVENT_BELL_AT": (self.now - timedelta(hours=5)).isoformat()})
+        opened.start()
+        self.addCleanup(opened.stop)
+
+        self.assertIn("Un colis du Père Noël", client.get("/sablier-enneige").get_data(as_text=True))
+        self.assertEqual(client.post("/sablier-enneige/parcel", json={}).status_code, 400)  # no token
+        view = game.state(MEMBER_ID)
+        self.assertEqual((view["bells"]["count"], view["bells"]["mine"], view["bells"]["parcel"]), (0, False, True))
+        db.execute_sql(play, (100, ADMIN_ID))  # hardly played: later
+        self.assertEqual((game.state(ADMIN_ID)["bells"]["parcel"], game.open_parcel(ADMIN_ID)[1]), (False, "none"))
+        view, error = game.open_parcel(MEMBER_ID)
+        self.assertIsNone(error)
+        self.assertEqual((view["bells"]["percent"], view["bells"]["mine"], view["bells"]["parcel"]), (10, True, False))
+        self.assertAlmostEqual(view["per_second"] / base, 1.1, places=6)
+        self.assertAlmostEqual(view["bells"]["makes"] / (0.1 * base), 1, places=6)
+        self.assertEqual(game.open_parcel(MEMBER_ID)[1], "none")  # only one
+        self.assertTrue([e for e in chat.emoji_of(chat.levels_of(MEMBER_ID)) if e["key"] == game.BELL_EMOJI][0]["open"])
+        db.execute_sql(play, (900, ADMIN_ID))
+        self.assertIsNone(game.open_parcel(ADMIN_ID)[1])
+        self.assertAlmostEqual(game.state(MEMBER_ID)["per_second"] / base, 1.2, places=6)  # the bell of another counts as much
+        self.assertEqual([b["me"] for b in game.bells(MEMBER_ID)], [True, False])  # in the order they were opened
+
+        def ranked():
+            return next(p for p in game.standings(None)["top"] if p["user_id"] == str(MEMBER_ID))
+        part = game.making({MEMBER_ID})[str(MEMBER_ID)]
+        self.assertEqual(part["party"]["bells"], 20)
+        self.assertAlmostEqual(part["rate"] / game.state(MEMBER_ID)["per_second"], 1, places=6)
+        self.assertAlmostEqual(ranked()["rate"] / part["rate"], 1, places=6)
+        # Two hours away, a bell opened before, the other halfway: 1.5 on average. Then with the New Year for the last hour
+        for user_id, hours in ((MEMBER_ID, 3), (ADMIN_ID, 1)):
+            db.execute_sql("UPDATE event_bells SET at = %s WHERE event_key = %s AND user_id = %s", (self.now - timedelta(hours=hours), KEY, user_id))
+        for party, more in (("2099-01-01T00:00:00", 0), ((self.now - timedelta(hours=1)).isoformat(), 0.27 / 2)):
+            with mock.patch.dict(os.environ, {"EVENT_PARTY_AT": party}), mock.patch.object(game, "SHINE_BONUS", 0):
+                db.execute_sql("UPDATE event_players SET total = 0, last_tick = %s WHERE user_id = %s", (self.now - timedelta(hours=2), MEMBER_ID))
+                listed = ranked()["total"]
+                self.assertAlmostEqual(listed / (base * 7200 * (1.15 + more)), 1, places=2)
+                self.assertAlmostEqual(game.state(MEMBER_ID)["total"] / listed, 1, places=3)
 
     def test_malus(self):
         """The admin sets the production cut of one player: in the letter before the pact, at once after it."""
