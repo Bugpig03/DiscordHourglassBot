@@ -17,14 +17,15 @@
         const go = () => (gameBusy() ? setTimeout(go, 300) : location.reload());
         go();
     }
-    let covered = false;  // the small game is over the village, which rests meanwhile
-    let honeyPlaying = () => false;  // never reloaded in the middle of the small game
+    let covered = false;  // a small game is over the village, which rests meanwhile
+    const smallGames = {};  // their windows (honey, sled), once opened
+    const inGame = () => Object.values(smallGames).some(g => g.playing());  // never reloaded in the middle of one
     let tipItem = null;  // what the shared tooltip tells about; up here: the ranking is drawn, and asks, before the tooltip is made
     function seeBuild(r) {
         const b = r && r.headers ? r.headers.get('X-Build') : null;
         if (newBuild || !b || !root.dataset.build || b === root.dataset.build) return r;
         newBuild = true;
-        if (document.hidden && !honeyPlaying()) { reloadNow(); return r; }
+        if (document.hidden && !inGame()) { reloadNow(); return r; }
         const bar = document.createElement('div');
         bar.className = 'xm-update';
         bar.setAttribute('role', 'status');
@@ -34,7 +35,7 @@
         document.body.appendChild(bar);
         return r;
     }
-    document.addEventListener('visibilitychange', () => { if (newBuild && document.hidden && !honeyPlaying()) reloadNow(); });
+    document.addEventListener('visibilitychange', () => { if (newBuild && document.hidden && !inGame()) reloadNow(); });
     const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     // Potato mode: the member's choice, for slow devices. Same game, far fewer effects (rules at the end of the CSS)
     let lite = false;
@@ -45,6 +46,7 @@
     // Up to 9 999 in full, then 12,5 k / 1,2 M… (localized), so the figures stay short
     const fmtPercent = new Intl.NumberFormat(HG.locale, { style: 'percent', maximumFractionDigits: 2 });
     const fmt2 = new Intl.NumberFormat(HG.locale, { maximumFractionDigits: 2 });
+    const fmt1 = new Intl.NumberFormat(HG.locale, { maximumFractionDigits: 1 });
     const french = String(HG.locale || document.documentElement.lang || '').toLowerCase().startsWith('fr');
     const short = HG.shortNumber;  // js/story.js: the stories of the end write their figures the same way
     const big = n => (n >= 1e3 ? short(n) : fmt.format(Math.floor(n)));
@@ -240,7 +242,7 @@
     const makingIcon = name => {
         const svg = html => (html.match(/<svg[\s\S]*<\/svg>/) || [''])[0];
         makingIcons = makingIcons || {
-            village: spriteFit(SPRITES.workshop, 18, 'workshop', 0), bear: spriteFit(SPRITES.bear, 18, 'bear', 0), honey: spriteFit(POT, 16, 'honey_pot', 0),
+            village: spriteFit(SPRITES.workshop, 18, 'workshop', 0), bear: spriteFit(SPRITES.bear, 18, 'bear', 0), honey: spriteFit(POT, 16, 'honey_pot', 0), rocket: spriteFit(ROCKET, 17, 'rocket', 0), star: spriteFit(STAR, 16, 'star', 0), chest: spriteFit(CHEST, 17, 'chest', 0),
             nice: svg(NICE_TAG), naughty: svg(ELF_TAG), reformed: svg(PACT_TAG), all: svg(LIVE_TAG), click: spriteFit(SPRITES.mittens, 15, 'mittens', 0), hand: spriteFit(POINTER, 14, 'pointer', 0),
         };
         return `<i>${makingIcons[name]}</i>`;
@@ -255,10 +257,19 @@
         const rows = [['village', T('Village', 'Village'), each(m.village)]];
         if (m.bear) rows.push(['bear', T('Clics de l’ours', 'Clicks of the bear'), each(m.bear)]);
         if (lastRanking.letters) rows.push([p.elf || m.percent === -100 ? 'naughty' : p.pact ? 'reformed' : 'nice', m.percent ? `${elf} (${sign}${percent})` : elf, m.percent ? sign + each(Math.abs(m.bonus)) : T('aucun bonus', 'no bonus'), m.percent > 0 ? 'is-up' : m.percent < 0 ? 'is-down' : '']);
+        const part = n => '+' + each(m.party.bonus * n / (m.party.year + m.party.shine + m.party.sled));
+        if (m.party) {
+            if (m.party.year) rows.push(['star', T('Nouvel An (+{p} %)', 'New Year (+{p}%)', { p: m.party.year }), part(m.party.year), 'is-up']);
+            if (m.party.shine) rows.push(['chest', T('Trésors (+{p} %)', 'Treasures (+{p}%)', { p: fmt1.format(m.party.shine) }), part(m.party.shine), 'is-up']);
+        }
+        // The bonuses of the small games come last
         if (m.honey) rows.push(['honey', T('Miel : {p} % par clic de l’ours', 'Honey: {p}% per bear click', { p: fmt2.format(m.honey.percent) }), '+' + each(m.honey.bonus), 'is-up']);
+        if (m.party) {
+            if (m.party.sled) rows.push(['rocket', T('Feux d’artifice (+{p} %)', 'Fireworks (+{p}%)', { p: m.party.sled }), part(m.party.sled), 'is-up']);
+        }
         rows.push(['all', T('Production', 'Production'), each(m.rate), 'is-sum'], ['click', T('Un clic rapporte', 'One click makes'), m.click >= 10 ? big(m.click) : fmt2.format(m.click)]);
         if (m.clicks !== null) rows.push(['hand', T('Clics à la main', 'Clicks by hand'), m.clicks ? '≈ ' + each(m.clicks) : T('aucun', 'none')]);
-        return `<h4>${HG.esc(p.name)}</h4><dl class="is-making">${rows.map(([icon, a, b, kind = '']) => `<dt class="${kind === 'is-sum' ? kind : ''}">${makingIcon(icon)}${HG.esc(a)}</dt><dd class="${kind}">${HG.esc(b)}</dd>`).join('')}</dl>`
+        return `<h4>${HG.esc(p.name)}</h4><dl class="is-making">${rows.map(([icon, a, b, kind = '']) => `<dt class="${kind === 'is-sum' ? kind : ''}">${makingIcon(icon)}${HG.esc(a.replace(/ (?=%)/g, '\u00a0'))}</dt><dd class="${kind}">${HG.esc(b)}</dd>`).join('')}</dl>`
             + (m.owner ? `<p>${T('Créateur du jeu, hors classement', 'Creator of the game, not ranked')}</p>` : '');
     }
     const rankRow = e => { const row = e.target.closest('.xm-rank[data-player]'); return row && !frozen && makingHtml(row.dataset.player) ? row : null; };
@@ -392,7 +403,10 @@
         const STEPS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
         const hz = n => 440 * Math.pow(2, (STEPS[n[0]] + (parseInt(n.slice(-1), 10) - 4) * 12 - 9) / 12);
         const EIGHTH = 0.3;  // seconds: about 66 beats a minute, a lullaby
-        let ctx = null, room = null, music = null, sfx = null, timer = null, musicOn = false, sfxOn = true;
+        let ctx = null, room = null, music = null, sfx = null, timer = null, musicOn = false;
+        // Which sounds are played: on: those of the game, gift: those of the gifts and of the golden snowflake, fires
+        const play_ = { on: true, gift: true, fires: true };
+        const heard = kind => play_[kind || 'on'] && ctx && ctx.state === 'running';
         // One room (reverb) for everything; music and sounds each go in through their own volume
         function bus() {
             if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -403,7 +417,7 @@
             const reverb = ctx.createConvolver(), length = ctx.sampleRate * 2.6, ir = ctx.createBuffer(2, length, ctx.sampleRate);
             for (let c = 0; c < 2; c++) {
                 const data = ir.getChannelData(c);
-                for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 3);
+                for (let i = 0; i < length; i++) { const k = 1 - i / length; data[i] = (Math.random() * 2 - 1) * k * k * k; }
             }
             reverb.buffer = ir;
             const wet = ctx.createGain(), dry = ctx.createGain(), tone = ctx.createBiquadFilter();
@@ -463,9 +477,10 @@
         const SCALE = [523, 587, 659, 784, 880, 1047];  // C major pentatonic: in tune with the song
         return {
             get musicOn() { return musicOn; },
-            get sfxOn() { return sfxOn; },
             get ready() { return !!ctx && ctx.state === 'running'; },
             // Browsers only let a page play audio after a first click or key: called then
+            // Opening the sound of the computer takes a moment: done ahead, silent until the first click
+            ready() { try { bus(); } catch (e) {} },
             wake() { bus(); if (ctx.state !== 'running') ctx.resume(); readLaugh(); },
             startMusic() {
                 bus(); ctx.resume();
@@ -479,9 +494,9 @@
                 clearTimeout(timer);
                 if (music) { const m = music; m.gain.setTargetAtTime(0, ctx.currentTime, 0.15); setTimeout(() => m.disconnect(), 800); music = null; }
             },
-            setSfx(value) { sfxOn = value; },
+            wants: play_,
             hoho() {
-                if (!sfxOn || !ctx || ctx.state !== 'running' || !laugh) return;
+                if (!heard('gift') || !laugh) return;
                 const voice = ctx.createBufferSource(), g = ctx.createGain();
                 voice.buffer = laugh;
                 g.gain.value = 1;
@@ -490,7 +505,7 @@
             },
             // Wrapping paper: short bursts of filtered noise
             rustle() {
-                if (!sfxOn || !ctx || ctx.state !== 'running') return;
+                if (!heard('gift')) return;
                 if (!sfx) sfx = channel();
                 [0, 0.14, 0.26, 0.36, 0.45, 0.53].forEach((at, i) => {
                     const t = ctx.currentTime + at, length = 0.09, buffer = ctx.createBuffer(1, ctx.sampleRate * length, ctx.sampleRate);
@@ -506,7 +521,7 @@
             },
             // A big kiss: the lips part with a short pop
             smack() {
-                if (!sfxOn || !ctx || ctx.state !== 'running') return;
+                if (!heard('gift')) return;
                 if (!sfx) sfx = channel();
                 [[0, 260, 1500, 0.09], [0.1, 900, 300, 0.12]].forEach(([at, from, to, length]) => {
                     const t = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain();
@@ -520,7 +535,7 @@
             },
             // The lid pops off, then a small tune: longer for the rare gifts
             unwrap(rare) {
-                if (!sfxOn || !ctx || ctx.state !== 'running') return;
+                if (!heard('gift')) return;
                 if (!sfx) sfx = channel();
                 const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
                 o.frequency.setValueAtTime(180, t);
@@ -531,53 +546,94 @@
                 o.start(t); o.stop(t + 0.2);
                 (rare ? [523, 659, 784, 1047, 784, 1047, 1319, 1568] : [659, 784, 1047, 1319]).forEach((f, i) => celesta(f, t + 0.1 + i * 0.1, 0.16, sfx));
             },
-            ping(freq, volume) {
-                if (!sfxOn || !ctx || ctx.state !== 'running') return;
+            ping(freq, volume, gift) {
+                if (!heard(gift && 'gift')) return;
                 if (!sfx) sfx = channel();
                 const f = freq || SCALE[Math.floor(Math.random() * SCALE.length)];
                 celesta(f, ctx.currentTime, volume || 0.1, sfx);
             },
+            // A firework far away: a low, soft thud, then a few faint crackles. One every ten seconds for half an hour: barely there
+            boom() {
+                if (!heard('fires') || document.hidden) return;
+                const now = ctx.currentTime, loud = 0.25, rustle = (seconds, shape) => {
+                    const buffer = ctx.createBuffer(1, ctx.sampleRate * seconds, ctx.sampleRate), data = buffer.getChannelData(0), s = ctx.createBufferSource();
+                    for (let n = 0; n < data.length; n++) data[n] = (Math.random() * 2 - 1) * shape(n / data.length);
+                    s.buffer = buffer;
+                    return s;
+                };
+                const through = (s, type, frequency, volume, at) => {
+                    const f = ctx.createBiquadFilter(), g = ctx.createGain();
+                    f.type = type; f.frequency.value = frequency; g.gain.value = volume * loud;
+                    s.connect(f); f.connect(g); g.connect(ctx.destination);
+                    s.start(at);
+                    return f;
+                };
+                const thud = through(rustle(1.1, k => Math.min(1, k * 40) * (1 - k) ** 3.2), 'lowpass', 520, 0.55, now);
+                thud.frequency.setValueAtTime(520, now); thud.frequency.exponentialRampToValueAtTime(110, now + 0.9);
+                const o = ctx.createOscillator(), g = ctx.createGain();
+                o.frequency.setValueAtTime(125, now); o.frequency.exponentialRampToValueAtTime(55, now + 0.35);
+                g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.09 * loud, now + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.5);
+                o.connect(g); g.connect(ctx.destination);
+                o.start(now); o.stop(now + 0.55);
+                through(rustle(1, k => (Math.random() < 0.004 * (1 - k) ? 1 : 0)), 'bandpass', 2600, 0.12, now + 0.25);
+            },
         };
     })();
-    // Two switches: music and sounds. Both on by default (the choice is kept); the music starts at the first click
-    // or key on the page, since browsers block audio before
+    // The menu of the gear: music, sounds of the game, of the gifts, of the fireworks, potato mode. All the sounds are on by
+    // default (the choices are kept); the music starts at the first click or key on the page, since browsers block audio before
     const stored = key => { try { return localStorage.getItem(key); } catch (e) { return null; } };
     const keep = (key, value) => { try { localStorage.setItem(key, value ? '1' : '0'); } catch (e) {} };
     let musicWanted = stored('hgXmasMusic') !== '0';
-    Sound.setSfx(stored('hgXmasSfx') !== '0');
-    const musicButton = document.getElementById('xmMusic');
-    const sfxButton = document.getElementById('xmSfx');
-    function showSwitch(btn, on) {
-        if (!btn) return;
-        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-        btn.classList.toggle('is-on', on);
-        btn.querySelector('span').textContent = on ? btn.dataset.on : btn.dataset.off;
-    }
-    const showAll = () => { showSwitch(musicButton, musicWanted); showSwitch(sfxButton, Sound.sfxOn); };
-    musicButton?.addEventListener('click', () => {
-        musicWanted = !musicWanted;
-        keep('hgXmasMusic', musicWanted);
-        if (musicWanted) Sound.startMusic(); else Sound.stopMusic();
-        showAll();
-    });
-    sfxButton?.addEventListener('click', () => {
-        Sound.setSfx(!Sound.sfxOn);
-        keep('hgXmasSfx', Sound.sfxOn);
+    // Sounds cut before the three switches: all of them stay cut
+    const SOUNDS = { on: 'hgXmasSfx', gift: 'hgXmasGifts', fires: 'hgXmasFires' };
+    Object.entries(SOUNDS).forEach(([kind, key]) => { Sound.wants[kind] = (stored(key) ?? stored(SOUNDS.on)) !== '0'; });
+    const musicButton = document.getElementById('xmMusic'), liteButton = document.getElementById('xmLite'), allButton = document.getElementById('xmMute');
+    const soundButtons = [...document.querySelectorAll('[data-sound]')];
+    const silent = () => !musicWanted && !Object.values(Sound.wants).some(Boolean);
+    const showAll = () => {
+        [[musicButton, musicWanted], [liteButton, lite], ...soundButtons.map(b => [b, Sound.wants[b.dataset.sound]])].forEach(([btn, on]) => btn?.setAttribute('aria-checked', String(on)));
+        if (allButton) allButton.textContent = silent() ? T('Tout activer', 'Turn all on') : T('Tout couper', 'Mute all');
+    };
+    const setMusic = on => {
+        musicWanted = on;
+        keep('hgXmasMusic', on);
+        Sound.wake();
+        if (!on) Sound.stopMusic(); else if (!Sound.musicOn) Sound.startMusic();
+    };
+    const setSound = (kind, on) => { Sound.wants[kind] = on; Object.entries(SOUNDS).forEach(([k, key]) => keep(key, Sound.wants[k])); };
+    musicButton?.addEventListener('click', () => { setMusic(!musicWanted); showAll(); });
+    soundButtons.forEach(b => b.addEventListener('click', () => {
+        const kind = b.dataset.sound;
+        setSound(kind, !Sound.wants[kind]);
         Sound.wake();
         showAll();
-        Sound.ping(1047, 0.08);
+        // How it sounds, when it comes back
+        if (kind === 'fires') Sound.boom(); else Sound.ping(kind === 'gift' ? 1568 : 1047, 0.08, kind === 'gift');
+    }));
+    if (!silent()) setTimeout(() => (window.requestIdleCallback || setTimeout)(() => Sound.ready()), 2500);
+    allButton?.addEventListener('click', () => {
+        const on = silent();
+        setMusic(on);
+        Object.keys(SOUNDS).forEach(kind => setSound(kind, on));
+        showAll();
     });
-    const liteButton = document.getElementById('xmLite');
-    showSwitch(liteButton, lite);
     liteButton?.addEventListener('click', () => {
         lite = !lite;
         keep('hgXmasLite', lite);
         root.classList.toggle('is-lite', lite);
-        showSwitch(liteButton, lite);
+        showAll();
     });
+    (function options() {
+        const open = document.getElementById('xmOptions'), box = document.getElementById('xmOptionsBox');
+        if (!open || !box) return;
+        const show = on => { box.hidden = !on; open.setAttribute('aria-expanded', String(on)); open.classList.toggle('is-on', on); };
+        open.addEventListener('click', () => show(box.hidden));
+        document.addEventListener('pointerdown', e => { if (!box.hidden && !box.contains(e.target) && !open.contains(e.target)) show(false); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden) { show(false); open.focus(); } });
+    })();
     if (musicButton) {
         const firstTouch = e => {
-            if (e.target.closest && e.target.closest('#xmMusic')) return;  // that click sets the music itself
+            if (e.target.closest && e.target.closest('#xmMusic, #xmMute')) return;  // that click sets the music itself
             Sound.wake();
             if (musicWanted && !Sound.musicOn) Sound.startMusic();
             ['pointerdown', 'keydown'].forEach(t => document.removeEventListener(t, firstTouch, true));
@@ -621,7 +677,7 @@
     if (!stateNode || !button) return;
     let game = JSON.parse(stateNode.textContent);
     let pending = 0;        // clicks not sent yet
-    let honeyPlan = () => {};   // the honey rush (after the bear)
+    let honeyPlan = () => {}, sledPlan = () => {};   // the honey rush, the New Year sled (after the bear)
     let letterPlan = () => {};  // the letter from Santa (end of the file)
     let predicted = 0;      // snowflakes added here since the last answer of the server
     let lastSync = performance.now();
@@ -1240,6 +1296,7 @@
         letterPlan(data);
         drawBear();
         honeyPlan(data);
+        sledPlan(data);
         drawDuos();
         if (data.snowball) giantBall(data.snowball);
         if (data.away) showAway(data.away);
@@ -1804,8 +1861,8 @@
         goldNode.style.setProperty('--fall', (left - 800) + 'ms');
         goldNode.style.setProperty('--drop', Math.round(play.clientHeight * 0.72) + 'px');
         play.appendChild(goldNode);
-        Sound.ping(1568, 0.1);
-        setTimeout(() => Sound.ping(2093, 0.08), 150);
+        Sound.ping(1568, 0.1, true);
+        setTimeout(() => Sound.ping(2093, 0.08, true), 150);
         const node = goldNode, shown = performance.now();
         const gone = setTimeout(() => { if (goldNode === node) { node.remove(); goldNode = null; } }, left - 600);
         node.addEventListener('click', e => {
@@ -1820,7 +1877,7 @@
                         apply(data);
                         if (data.coal) { showToast(T('Du charbon ! Le Père Noël ne donne rien aux méchants lutins.', 'Coal! Santa gives nothing to naughty elves.'), '#b9c6e2', true, 5000); return; }
                         bigBurst();
-                        [0, 120, 240, 360].forEach((d, i) => setTimeout(() => Sound.ping([1047, 1319, 1568, 2093][i], 0.1), d));
+                        [0, 120, 240, 360].forEach((d, i) => setTimeout(() => Sound.ping([1047, 1319, 1568, 2093][i], 0.1, true), d));
                     } else if (data) {
                         apply(data);
                     }
@@ -1961,11 +2018,11 @@
         (async () => {
             await wait(series ? 450 : 800);
             box.classList.add('is-rolling');
-            Sound.ping(392, 0.14);
+            Sound.ping(392, 0.14, true);
             const delays = [...Array(12).fill(75), 100, 130, 170, 220, 290, 380];
             for (let i = 0; i < delays.length && !reduceMotion && !series; i++) {
                 show(PRIZES[i % PRIZES.length]);
-                Sound.ping(523 * Math.pow(2, (i % 12) / 12), 0.06);
+                Sound.ping(523 * Math.pow(2, (i % 12) / 12), 0.06, true);
                 await wait(delays[i]);
             }
             const g = await answer;
@@ -2180,8 +2237,16 @@
     // ---- 10 ter. The Christmas bear: sitting on the hourglass, taps it for the member, wearing their best gloves, until it falls
     // asleep; a click wakes it up for 8 hours. Mouse over it: what it makes a second ----
     let ballAt = Infinity;  // when the bear can throw the next giant snowball (duo)
-    let honeyPot = null, honeyHtml = () => '', bearFed = () => false;
+    let honeyPot = null, honeyHtml = () => '', bearFed = () => false, sledPot = null, sledHtml = () => '', chestPot = null, chestHtml = () => '', chestRefresh = () => {}, chestCount = () => {}, letterShow = null;
     const POT = ['.WWWWWWWW.', '.wYYYYYYw.', '..YbbbbY..', '.bYbbbbbb.', 'bbbbbbbbbb', 'bbLLLLLLbb', 'bbbbbbbbbb', '.BBBBBBBB.'];
+    const ROCKET = ['..R..', '.RRR.', '.WWW.', '.RRR.', '.WWW.', '.RRR.', 'rR.Rr', '..b..', '..b..', '..b..'];
+    const STAR = ['....Y....', '....Y....', '...YFY...', 'YYYFFFYYY', '.YFFFFFY.', '..YFFFY..', '..YFYFY..', '.YY...YY.', '.Y.....Y.'];
+    const CHEST = ['.BBBBBBBBBB.', 'BbbbbbbbbbbB', 'BbYbbbbbbYbB', 'BbYbbbbbbYbB', 'YYYYYyyYYYYY', 'BbYbbYYbbYbB', 'BbYbbYKbbYbB', 'BbYbbbbbbYbB', 'BBBBBBBBBBBB'];
+    const GEAR = ['.....MMM.....', '.MM..MMM..MM.', '.MMMMMMMMMMM.', '..MMMMMMMMM..', '..mmm...mmm..', 'mmmm.....mmmm', 'mmmm.....mmmm', 'mmmm.....mmmm', '..mmm...mmm..', '..uuuuuuuuu..', '.uuuuuuuuuuu.', '.uu..uuu..uu.', '.....uuu.....'];
+    const CLOTH = ['..LLLLLLL..', '.LCCCCCCCL.', 'LCWCCCCCCCL', 'LCCCCLCCCCL', 'LCCCLCCCWCL', '.LCCCCCCCL.', '..LLL.LLL..'];
+    const ENVELOPE = ['WWWWWWWWWWWW', 'WwWWWWWWWWwW', 'WWwWWWWWWwWW', 'WWWwWWWWwWWW', 'WWWWwRRwWWWW', 'WWWWWRRWWWWW', 'WWWWWWWWWWWW', 'WWWWWWWWWWWW', 'wwwwwwwwwwww'];
+    const SLED = ['.........YRR........', '........RRRRR.......', '.......RRRRRRR......', 'R.r....WWWWWWW......', 'W.W....SSSKSKS......', 'R.R.Y..SSSSSSS......', 'W.W.G...SRRSS.......', 'b.b.W..GGGGG........',
+        '.b..G.GGGGGGSS......', '.b..b.GGgGGG........', 'R...b.gGGGGGKK....RR', 'RRRRRRRRRRRRRRRRRRR.', '.RrrrrrrrrrrrrrrRR..', '..b...b....b...b....', '.YYYYYYYYYYYYYYYYYY.', '..................Y.'];
     let bearNode = null, bearEnd = 0, bearLook = '', bearAsked = false;
     const BEAR_SLEEP = SPRITES.bear.map((row, y) => (y === 6 ? '...bbBBbbbbBBbb...' : row));
     // The paws are drawn over the body: [x, y, rows], in a frame 3 pixels wider on the left
@@ -2215,10 +2280,84 @@
         if (!bearNode) return;
         bearNode.style.left = button.offsetLeft + button.offsetWidth / 2 + 'px';
         bearNode.style.top = button.offsetTop + hgEl.offsetTop + hgEl.offsetHeight * 0.11 + 'px';
-        // On phones the figures take the whole width: the pot goes under them
-        const figures = button.parentNode.querySelector('.xm-figures');
-        if (honeyPot) honeyPot.style.top = innerWidth < 700 ? figures.offsetTop + figures.offsetHeight + 8 + 'px' : '';
     }
+    // The buttons of the small games, one under the other at the top left of the village; when it is narrow the figures take the
+    // whole width: they go under them
+    const columns = {};  // left: the small games; right: the treasures
+    function gameButton(name, rows, label, openIt, side = 'left') {
+        const figures = button.parentNode.querySelector('.xm-figures');
+        const placeGames = () => {
+            const narrow = button.parentNode.clientWidth < 800, top = narrow ? figures.offsetTop + figures.offsetHeight + 8 + 'px' : '';
+            Object.values(columns).forEach(c => { c.style.top = top; });
+            // On a phone the chest goes up beside the last line of the figures when that one is short: away from the clock of the bear
+            const last = figures.querySelector('.xm-me').lastElementChild.getBoundingClientRect();
+            if (columns.right) columns.right.style.marginTop = innerWidth <= 520 && last.right + 6 < columns.right.getBoundingClientRect().left ? '-24px' : '';
+            figures.classList.toggle('is-between', !narrow);  // between the two columns, never behind
+        };
+        if (!columns[side]) {
+            columns[side] = document.createElement('div');
+            columns[side].className = `xm-games is-${side}`;
+            button.parentNode.appendChild(columns[side]);
+            const watch = new ResizeObserver(placeGames);
+            watch.observe(figures); watch.observe(button.parentNode);
+        }
+        const node = document.createElement('button');
+        node.type = 'button';
+        node.className = `xm-honey-pot is-${name}`;
+        node.setAttribute('aria-label', label);
+        node.innerHTML = sprite(rows, 40 / Math.max(...rows.map(r => r.length)), name, 0) + `<b></b><em class="is-left" hidden>${sprite(UP, 1, 'up', 0)}<i></i></em><em class="is-wait" hidden>${sprite(WATCH, 1, 'watch', 0)}<i></i></em><span></span>`;
+        node.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') tipShow(node); });
+        node.addEventListener('pointerleave', () => { if (tipItem === node) tipHide(); });
+        node.addEventListener('focus', () => { if (node.matches(':focus-visible')) tipShow(node); });
+        node.addEventListener('blur', () => { if (tipItem === node) tipHide(); });
+        node.addEventListener('click', e => { e.stopPropagation(); if (tipItem) tipHide(); if (!frozen || side === 'right') openIt(); });
+        if (name === 'honey') columns[side].prepend(node); else columns[side].append(node);
+        placeGames();
+        return node;
+    }
+    // What the button tells: the bonus running and what is left of it (arrow), then the wait before the next game (clock)
+    const UP = ['...F...', '..FFF..', '.FFFFF.', 'FFFFFFF', '..FFF..', '..FFF..', '..FFF..'], WATCH = ['..WWW..', '.W...W.', 'W..W..W', 'W..WW.W', 'W.....W', '.W...W.', '..WWW..'];
+    function gameTold(node, percent, left, wait, ready) {
+        const [forLeft, forWait] = node.querySelectorAll('em');
+        node.classList.toggle('is-ready', wait <= 0);
+        node.classList.toggle('is-on', left > 0);
+        setText(node.querySelector('b'), left > 0 ? T('+{p} %', '+{p}%', { p: percent }) : '');
+        forLeft.hidden = left <= 0;
+        if (left > 0) setText(forLeft.lastElementChild, duration(left));
+        forWait.hidden = wait <= 0;
+        if (wait > 0) setText(forWait.lastElementChild, duration(wait));
+        const call = node.querySelector('span');
+        call.hidden = wait > 0;
+        setText(call, ready);
+    }
+    // A small game covers the village, which stops moving until its window closes: all that moves without end in the page
+    // (the village, the snow behind it, the shop) rests
+    let resting = [];
+    function coverVillage(on) {
+        covered = on;
+        if (on) resting = document.getAnimations ? document.getAnimations().filter(a => a.playState === 'running' && a.effect && a.effect.getTiming().iterations === Infinity) : [];
+        resting.forEach(a => { if (on) a.pause(); else if (a.playState === 'paused') a.play(); });
+        if (!on) resting = [];
+        el('xmPlay').classList.toggle('is-honey', on);
+        if (!on) render();
+    }
+    // What the window of a small game asks for, whatever the game
+    const smallGame = (path, won) => ({
+        ping: (freq, volume) => Sound.ping(freq, volume),
+        boom: () => Sound.boom(),
+        calm: () => lite || reduceMotion,
+        stage: () => el('xmPlay'),
+        cover: coverVillage,
+        duration,
+        snowman: OWNER_TAG,
+        top: () => fetch(path, { credentials: 'same-origin' }).then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json(); }),
+        start: () => queue(() => post(path, {})).then(data => { apply(data); return data; }),
+        end: score => queue(() => (pending ? sendClicks().then(({ data }) => apply(data)) : Promise.resolve()).then(() => post(path, { score })))
+            .then(data => { apply(data); won(data); loadRanking(); return data; }),
+        // The page goes in the middle of a game: it ends there
+        leave: () => fetch(path, { method: 'POST', credentials: 'same-origin', keepalive: true,
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': root.dataset.csrf }, body: JSON.stringify({ score: 0 }) }).catch(() => {}),
+    });
     let bearWords = null;
     function bearSays(text, ms = 1800) {
         bearWords = text;
@@ -2302,7 +2441,7 @@
     // down to the next game, and tells the bonus running (mouse over it) ----
     (function honey() {
         if (!HG.honey || typeof HTMLDialogElement !== 'function') return;
-        let state = null, rush = null, ends = 0, again = 0, resting = [];
+        let state = null, ends = 0, again = 0;
         // The bear asks for honey as soon as a game is ready, then now and then; back from a game, it tells what it thinks of it
         let asked = 0, wasReady = null, word = '';
         const talk = () => {
@@ -2321,10 +2460,7 @@
         const show = () => {
             if (!honeyPot || !state) return;
             const wait = (state.until - performance.now()) / 1000, left = (ends - performance.now()) / 1000;
-            honeyPot.classList.toggle('is-ready', wait <= 0);
-            setText(honeyPot.querySelector('span'), wait > 0 ? duration(wait) : T('Du miel !', 'Honey!'));
-            honeyPot.classList.toggle('is-on', left > 0);
-            setText(honeyPot.querySelector('b'), left > 0 ? T('+{p} %', '+{p}%', { p: fmt2.format(state.percent) }) : '');
+            gameTold(honeyPot, fmt2.format(state.percent), left, wait, T('Du miel !', 'Honey!'));
         };
         const left = () => Math.max(0, ends - performance.now()) / 1000;
         const running = () => (left() ? T('Bonus en cours : {p} % par clic de l’ours, encore {t}', 'Bonus running: {p}% per bear click, {t} left', { p: fmt2.format(state.percent), t: duration(left()) }) : '');
@@ -2339,34 +2475,12 @@
                 + `<p>${HG.esc(T('Un mini-jeu toutes les heures. Clique pour les règles et jouer.', 'A small game every hour. Click for the rules and to play.'))}</p>`;
         };
         const game_ = () => ({
+            ...smallGame('/sablier-enneige/honey', data => { if (data.honey_won) { word = thanks(data.honey_won); if (data.honey_won.emoji) chestRefresh(); } }),
             running,
             honey: () => state,
             tar: () => !!game.mark && !['nice', 'signed'].includes(game.mark.state),
             bear: { rows: SPRITES.bear, dizzy: SPRITES.bear.map((row, y) => (y === 6 ? '...bbBBbbbbBBbb...' : row)), colors: PAL },
-            ping: (freq, volume) => Sound.ping(freq, volume),
-            calm: () => lite || reduceMotion,
-            // Played over the village, which stops moving until the window closes
-            stage: () => el('xmPlay'),
-            cover: on => {
-                covered = on;
-                // Everything that moves without end in the page: the village, the snow behind it, the shop
-                if (on) resting = document.getAnimations ? document.getAnimations().filter(a => a.playState === 'running' && a.effect && a.effect.getTiming().iterations === Infinity) : [];
-                resting.forEach(a => { if (on) a.pause(); else if (a.playState === 'paused') a.play(); });
-                if (!on) resting = [];
-                el('xmPlay').classList.toggle('is-honey', on);
-                if (!on) render();
-            },
-            duration,
-            snowman: OWNER_TAG,
-            top: () => fetch('/sablier-enneige/honey', { credentials: 'same-origin' }).then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json(); }),
-            start: () => queue(() => post('/sablier-enneige/honey', {})).then(data => { apply(data); return data; }),
-            end: score => queue(() => (pending ? sendClicks().then(({ data }) => apply(data)) : Promise.resolve()).then(() => post('/sablier-enneige/honey', { score })))
-                .then(data => { apply(data); if (data.honey_won) word = thanks(data.honey_won); loadRanking(); return data; }),
-            // The page goes in the middle of a game: the smallest bonus is kept
-            leave: () => fetch('/sablier-enneige/honey', { method: 'POST', credentials: 'same-origin', keepalive: true,
-                headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': root.dataset.csrf }, body: JSON.stringify({ score: 0 }) }).catch(() => {}),
         });
-        honeyPlaying = () => !!rush && rush.playing();
         bearFed = () => left() > 0;
         honeyPlan = data => {
             if (!data.honey) return;
@@ -2376,25 +2490,62 @@
             // The bonus stops: the figures of the server at once
             if (data.honey.left > 0) again = setTimeout(() => { word = T('Plus de miel…', 'No more honey…'); show(); sync(true); }, data.honey.left * 1000 + 300);
             if (!honeyPot) {
-                honeyPot = document.createElement('button');
-                honeyPot.type = 'button';
-                honeyPot.className = 'xm-honey-pot';
-                honeyPot.dataset.honey = '';
-                honeyPot.setAttribute('aria-label', T('La ruée vers le miel', 'The honey rush'));
-                honeyPot.innerHTML = sprite(POT, 4, 'honey', 0) + '<b></b><span></span>';
-                honeyPot.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') tipShow(honeyPot); });
-                honeyPot.addEventListener('pointerleave', () => { if (tipItem === honeyPot) tipHide(); });
-                honeyPot.addEventListener('focus', () => { if (honeyPot.matches(':focus-visible')) tipShow(honeyPot); });
-                honeyPot.addEventListener('blur', () => { if (tipItem === honeyPot) tipHide(); });
-                honeyPot.addEventListener('click', e => { e.stopPropagation(); if (tipItem) tipHide(); if (frozen) return; rush = rush || HG.honey(game_()); rush.open(); });
-                button.parentNode.appendChild(honeyPot);
-                bearPlace();
+                honeyPot = gameButton('honey', POT, T('La ruée vers le miel', 'The honey rush'), () => { smallGames.honey = smallGames.honey || HG.honey(game_()); smallGames.honey.open(); });
             }
             show();
         };
         setInterval(() => { if (!document.hidden && !frozen && state) { show(); talk(); } }, 1000);
         asked = performance.now() + 6000;  // time to look at the village first
         honeyPlan(game);
+    })();
+
+    // ---- 10 quinquies. The New Year: a bonus for every village, and the sled every 75 minutes (js/pages/event_sled.js), whose
+    // fireworks are fired one by one over the village ----
+    (function newYear() {
+        const chip = el('xmParty');
+        let state = null, ends = 0, again = 0, fires = null, known, stock = null;
+        const left = () => Math.max(0, ends - performance.now()) / 1000;
+        const show = () => {
+            gameTold(sledPot, state.percent, left(), (state.until - performance.now()) / 1000, T('En luge !', 'Sled!'));
+            // One firework less in the stock: it goes up, if somebody is there to see it
+            const now = Math.ceil(left() / state.shot - 0.01);
+            if (stock !== null && now < stock && !busy() && !lite) fires.shoot();
+            stock = now;
+        };
+        const running = () => (left() ? T('Bonus en cours : production +{p} %, encore {t}', 'Bonus running: production +{p}%, {t} left', { p: state.percent, t: duration(left()) }) : '');
+        sledHtml = () => {
+            const wait = (state.until - performance.now()) / 1000;
+            const rows = left() ? [[T('Bonus en cours', 'Bonus running'), T('production +{p} %', 'production +{p}%', { p: state.percent }), 'is-up'],
+                [T('Il rapporte', 'It makes'), '+' + T('{n} /s', '{n} /s', { n: amount(state.makes) }), 'is-up'], [T('Encore', 'Time left'), duration(left())]]
+                : [[T('Bonus en cours', 'Bonus running'), T('aucun', 'none')]];
+            rows.push([T('Prochaine partie', 'Next game'), wait > 0 ? duration(wait) : T('maintenant !', 'now!'), wait > 0 ? '' : 'is-up']);
+            if (state.best) rows.push([T('Ton record', 'Your best'), fmt.format(state.best)]);
+            return `<h4>${HG.esc(T('La luge du Nouvel An', 'The New Year sled'))}</h4><dl class="is-making">${rows.map(([a, b, kind = '']) => `<dt>${HG.esc(a)}</dt><dd class="${kind}">${HG.esc(b)}</dd>`).join('')}</dl>`
+                + `<p>${HG.esc(T('Un mini-jeu toutes les 1 h 15. Clique pour les règles et jouer.', 'A small game every 75 minutes. Click for the rules and to play.'))}</p>`;
+        };
+        sledPlan = data => {
+            if (chip) chip.hidden = !data.party;
+            if (data.party && known === null) showToast(T('Le Nouvel An approche : +{p} % de production pour tous les villages, jusqu’à la fin !', 'The New Year is coming: +{p}% production for every village, until the end!', { p: data.party }), '#f5c542', true, 7000);
+            known = data.party;
+            if (!data.sled || !HG.sled || typeof HTMLDialogElement !== 'function') return;
+            state = { ...data.sled, until: performance.now() + data.sled.in * 1000 };
+            ends = performance.now() + data.sled.left * 1000;
+            clearTimeout(again);
+            // The bonus stops: the figures of the server at once
+            if (data.sled.left > 0) again = setTimeout(() => { show(); sync(true); }, data.sled.left * 1000 + 300);
+            if (!sledPot) {
+                fires = HG.fireworks({ scene, hourglass: el('xmHg'), figures: button.parentNode.querySelector('.xm-figures'), boom: () => Sound.boom(), calm: () => busy() || lite });
+                const sled = () => smallGames.sled || (smallGames.sled = HG.sled({ ...smallGame('/sablier-enneige/sled', data => { if (data.sled_won && data.sled_won.emoji) chestRefresh(); }), sled: () => state, running }));
+                sledPot = gameButton('sled', SLED, T('La luge du Nouvel An', 'The New Year sled'), () => sled().open());
+                // Its pictures are made ahead, a few milliseconds at a time, so that it opens at once
+                const idle = window.requestIdleCallback ? fn => requestIdleCallback(fn, { timeout: 4000 }) : fn => setTimeout(fn, 120);
+                const ahead = () => { if (sled().warm()) idle(ahead); };
+                setTimeout(() => idle(ahead), 1500);
+                setInterval(() => { if (!document.hidden && !frozen) show(); }, 1000);
+            }
+            show();
+        };
+        sledPlan(game);
     })();
 
     // ---- 11. Secret duos: the server only gives what the member found ----
@@ -3077,6 +3228,8 @@
         if (item.dataset.info) return `<p class="is-info">${HG.esc(item.dataset.info)}</p>`;
         if (item.dataset.player) return makingHtml(item.dataset.player);
         if (item === honeyPot) return honeyHtml();
+        if (item === sledPot) return sledHtml();
+        if (item === chestPot) return chestHtml();
         const key = item.dataset.key, u = VALUE[key];
         if (!u) return '';
         if (u.kind === 'helper') {
@@ -3154,11 +3307,11 @@
     function tipPlace() {
         if (!tipItem) return;
         const box = tipItem.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
-        let left = box.left - w - 10;
+        let left = box.left - w - 10, below = false;
         if (left < 8) left = Math.min(window.innerWidth - w - 8, box.right + 10);
-        if (left + w > window.innerWidth - 8 || (tipItem.dataset.player && left < box.right)) left = Math.max(8, box.left);
+        if (left + w > window.innerWidth - 8 || (tipItem.dataset.player && left < box.right)) { left = Math.max(8, Math.min(box.left, window.innerWidth - w - 8)); below = true; }
         let top = Math.min(Math.max(8, box.top + box.height / 2 - h / 2), window.innerHeight - h - 8);
-        if (left === box.left) top = box.bottom + 8 + h > window.innerHeight ? box.top - h - 8 : box.bottom + 8;
+        if (below) top = box.bottom + 8 + h > window.innerHeight ? box.top - h - 8 : box.bottom + 8;
         tip.style.left = left + 'px';
         tip.style.top = top + 'px';
     }
@@ -3254,6 +3407,7 @@
             duo_factory: GIFT,
             duo_forest: ['....Y....', '....C....', '...CCC...', '..CCGCC..', '...GGG...', '..GGPGG..', '.GGPPPGG.', '..PPLPP..', '.PPLLLPP.', 'PPLLLLLPP', '....B....'],
             honey_pot: POT,
+            firework: ROCKET,
             rare_deer: RARE_DEER,
             santa: SANTA_HEAD,
             kiss: LIPS,
@@ -3305,7 +3459,7 @@
             return art.get(id);
         }
         const tierName = tier => (tier ? TIERS[tier].name : '');
-        const nameOf = key => (key === 'flake' ? T('Flocon', 'Snowflake') : key === 'honey_pot' ? T('Pot de miel (joue à La ruée vers le miel)', 'Honey pot (play The honey rush)') : key === 'rare_deer' ? T('Renne doré (cadeau rare)', 'Golden reindeer (rare gift)') : key === 'santa' ? T('Père Noël (25 décembre 2026)', 'Santa Claus (25 December 2026)') : key === 'kiss' ? T('Bisou du Père Noël (25 décembre 2026)', 'Santa’s kiss (25 December 2026)') : VALUE[key] ? VALUE[key].name
+        const nameOf = key => (key === 'flake' ? T('Flocon', 'Snowflake') : key === 'honey_pot' ? T('Pot de miel (joue à La ruée vers le miel)', 'Honey pot (play The honey rush)') : key === 'firework' ? T('Feu d’artifice (joue à La luge du Nouvel An)', 'Firework (play The New Year sled)') : key === 'rare_deer' ? T('Renne doré (cadeau rare)', 'Golden reindeer (rare gift)') : key === 'santa' ? T('Père Noël (25 décembre 2026)', 'Santa Claus (25 December 2026)') : key === 'kiss' ? T('Bisou du Père Noël (25 décembre 2026)', 'Santa’s kiss (25 December 2026)') : VALUE[key] ? VALUE[key].name
             : key.startsWith('duo_') ? ((game.duos || []).find(d => d.key === key) || {}).name || T('Duo secret', 'Secret duo') : key);
         const sharedText = T('🎁 a partagé un cadeau : 1 min de production pour tous les joueurs en ligne !', '🎁 shared a gift: 1 min of production for every player online!');
         function bodyHtml(body, shared) {
@@ -3413,9 +3567,19 @@
         toggle.addEventListener('click', () => setOpen(!isOpen()));
         el('xmChatClose').addEventListener('click', () => { setOpen(false); toggle.focus(); });
         try { if (localStorage.getItem('xmChatOpen') === '1') setOpen(true); } catch (e) { /* private mode */ }
-        function setEmoji(items) {
+        function setEmoji(items, dirt) {
+            if (dirt) HG.shine.fill(dirt);
             emoji = items || emoji;
             known = new Set(emoji.map(e => e.code));
+            drawChest();
+        }
+        // An upgrade still under its garlands keeps its name and its shape secret here too, like a duo or the rare one not found yet
+        function told(e) {
+            const what = e.tier
+                ? T('{name} · palier {tier} (niveau {n})', '{name} · {tier} tier (level {n})', { name: nameOf(e.key), tier: tierName(e.tier), n: tierLevels(e.key)[e.tier - 1] })
+                : nameOf(e.key);
+            const secret = !e.open && (VALUE[e.key] ? !needMet(e.key) : !['flake', 'honey_pot', 'firework'].includes(e.key));
+            return { secret, title: e.open ? what : T('Verrouillé : {what}', 'Locked: {what}', { what: secret ? '???' : what }) };
         }
         function drawPicker() {
             // Grouped by upgrade: the base sprite, then its tier variants (locked ones dimmed, with what unlocks them)
@@ -3428,20 +3592,135 @@
             const opened = list.filter(e => e.open).length;
             picker.innerHTML = `<p class="xm-chat-pick-head">${HG.esc(T('{n} / {total} émojis débloqués', '{n} / {total} emoji unlocked', { n: opened, total: list.length }))}</p>`
                 + '<div class="xm-chat-pick-grid">' + groups.map(g => `<div class="xm-chat-pick-group">${g.items.map(e => {
-                    const what = e.tier
-                        ? T('{name} · palier {tier} (niveau {n})', '{name} · {tier} tier (level {n})', { name: nameOf(e.key), tier: tierName(e.tier), n: tierLevels(e.key)[e.tier - 1] })
-                        : nameOf(e.key);
-                    // An upgrade still under its garlands keeps its name and its shape secret here too, like a duo or the rare one not found yet
-                    const secret = !e.open && (VALUE[e.key] ? !needMet(e.key) : !['flake', 'honey_pot'].includes(e.key));
-                    const title = e.open ? what : T('Verrouillé : {what}', 'Locked: {what}', { what: secret ? '???' : what });
+                    const { secret, title } = told(e);
                     return `<button type="button" class="xm-chat-pick${e.open ? '' : ' is-locked'}${e.tier ? ' t' + e.tier : ''}" data-code="${HG.esc(e.code)}" title="${HG.esc(title)}" aria-label="${HG.esc(title)}"${e.open ? '' : ' aria-disabled="true"'}>${secret ? '<b>?</b>' : emojiTag(e.key, e.tier, 20)}</button>`;
                 }).join('')}</div>`).join('') + '</div>';
+        }
+        const refresh = () => fetch('/sablier-enneige/chat/emoji', { credentials: 'same-origin' }).then(r => (r.ok ? r.json() : null))
+            .then(data => { if (data && data.emoji) { setEmoji(data.emoji, data.dirt); if (!picker.hidden) drawPicker(); } }).catch(() => {});
+        chestRefresh = refresh;
+        chestCount = () => drawChest();
+        // ---- The treasures: all that the member found, in a chest at the top right of the village ----
+        const RARE = ['firework', 'honey_pot', 'rare_deer', 'santa', 'kiss'];
+        let chest = null;
+        const hasLetter = () => !!(letterShow && game.mark && game.mark.state);
+        const treasures = () => emoji.filter(e => !e.hidden);
+        const counted = () => ({ n: treasures().filter(e => e.open).length + hasLetter(), total: treasures().length + hasLetter() });
+        chestHtml = () => {
+            const { n, total } = counted(), h = game.shine;
+            const rows = [[T('Trouvés', 'Found'), `${n} / ${total}`], ...(h ? [[T('Propreté', 'Cleanliness'), T('{n} %', '{n}%', { n: h.clean })], [T('Production', 'Production'), T('+{p} %', '+{p}%', { p: fmt2.format(h.percent) }), 'is-up'],
+                [T('Ils rapportent', 'They make'), '+' + T('{n} /s', '{n} /s', { n: amount(h.makes) }), 'is-up']] : [])];
+            return `<h4>${HG.esc(T('Tes trésors', 'Your treasures'))}</h4><dl class="is-making">${rows.map(([a, b, kind = '']) => `<dt>${HG.esc(a)}</dt><dd class="${kind}">${HG.esc(b)}</dd>`).join('')}</dl>`
+                + (h ? `<p>${HG.esc(T('Tous propres, ils rapportent +{p} % de production. Ils se salissent avec le temps : clique pour les nettoyer.', 'All clean, they bring +{p}% production. They get dirty with time: click to clean them.', { p: h.most }))}</p>` : '');
+        };
+        function drawChest() {
+            if (!treasures().length) return;
+            if (!chestPot) {
+                chestPot = gameButton('chest', CHEST, T('Tes trésors', 'Your treasures'), openChest, 'right');
+                setText(chestPot.querySelector('span'), T('Trésors', 'Treasures'));
+            }
+            const { n, total } = counted(), count = chestPot.querySelector('em');
+            setText(chestPot.querySelector('b'), game.shine ? T('+{p} %', '+{p}%', { p: fmt2.format(game.shine.percent) }) : '');
+            count.className = 'is-count';
+            count.hidden = false;
+            setText(count, `${n} / ${total}`);
+            if (chest && chest.open) fillChest();
+        }
+        function fillChest() {
+            const { n, total } = counted(), all = treasures(), focus = chest.contains(document.activeElement) && document.activeElement.dataset.code;
+            const mine = [...(hasLetter() ? ['letter'] : []), ...all.filter(e => e.open).map(e => e.code)];
+            const dust = code => { const d = HG.shine.dirt(code); return d > 0.04 ? `<i style="--d:${d.toFixed(2)}"></i>` : ''; };
+            // The spotless ones shine, the others are dull
+            const look = code => (HG.shine.dirt(code) > 0.04 ? ' is-dirty' : ' is-clean');
+            const cell = e => {
+                const { secret, title } = told(e);
+                return `<button type="button" class="xm-treasure${e.open ? look(e.code) : ' is-locked'}${e.tier ? ' t' + e.tier : ''}" data-code="${HG.esc(e.code)}" data-told="${HG.esc(title)}" title="${HG.esc(title)}" aria-label="${HG.esc(title)}">${secret ? '<b>?</b>' : emojiTag(e.key, e.tier, 28)}${e.open ? dust(e.code) : ''}</button>`;
+            };
+            const letter = hasLetter() ? `<button type="button" class="xm-treasure${look('letter')}" data-code="letter" title="${HG.esc(T('Lettre du Père Noël', 'Letter from Santa'))}" aria-label="${HG.esc(T('Lettre du Père Noël', 'Letter from Santa'))}">${spriteFit(ENVELOPE, 30, 'letter', 0)}${dust('letter')}</button>` : '';
+            const isRare = e => RARE.includes(e.key), isDuo = e => e.key.startsWith('duo_');
+            const part = (name, items, before = '') => `<section><h3>${HG.esc(name)}<small>${items.filter(e => e.open).length + (before ? 1 : 0)} / ${items.length + (before ? 1 : 0)}</small></h3><div>${before}${items.map(cell).join('')}</div></section>`;
+            const shine = Math.round(100 - 100 * mine.reduce((sum, code) => sum + HG.shine.dirt(code), 0) / (mine.length || 1));
+            chest.querySelector('.xm-treasures-count').innerHTML = `${n} / ${total}<small>${HG.esc(T('Propreté : {n} %', 'Cleanliness: {n}%', { n: shine }))}</small>${game.shine ? `<em>${HG.esc(T('Production +{p} %', 'Production +{p}%', { p: fmt2.format(game.shine.percent) }))}</em>` : ''}`;
+            chest.querySelector('.xm-treasures-list').innerHTML = part(T('Objets rares', 'Rare things'), RARE.flatMap(key => all.filter(e => e.key === key)), letter)
+                + part(T('Duos', 'Duos'), all.filter(isDuo)) + part(T('Améliorations', 'Upgrades'), all.filter(e => !isRare(e) && !isDuo(e)));
+            if (focus) chest.querySelector(`[data-code="${focus}"]`)?.focus({ preventScroll: true });
+        }
+        // One treasure, big, to rub it clean (js/pages/event_shine.js); back to the chest with the button or Escape
+        let polishing = false, opened = '';
+        const mineInOrder = () => [...chest.querySelectorAll('.xm-treasure:not(.is-locked)')].map(cell => cell.dataset.code);
+        const ARROW = '<svg width="20" height="28" viewBox="0 0 5 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M3 0h1v1H3zM2 1h2v1H2zM1 2h2v1H1zM0 3h2v1H0zM1 4h2v1H1zM2 5h2v1H2zM3 6h1v1H3z"/></svg>';
+        function polish(code) {
+            const e = emoji.find(x => x.code === code), letter = code === 'letter', codes = mineInOrder(), at = codes.indexOf(code);
+            const rows = letter ? ENVELOPE : rowsOf(e.key);
+            polishing = true;
+            opened = code;
+            chest.classList.add('is-polishing');
+            chest.querySelector('footer button').textContent = T('Retour au coffre', 'Back to the chest');
+            chest.querySelector('footer p').textContent = (letter ? T('Lettre du Père Noël', 'Letter from Santa') : told(e).title) + ` · ${at + 1} / ${codes.length}`;
+            const host = chest.querySelector('.xm-polish');
+            HG.polish({ host, art: spriteFit(rows, 32, letter ? code : e.key, letter || !e.tier ? 0 : tierLevels(e.key)[e.tier - 1]), cloth: sprite(CLOTH, 5, 'cloth', 0), code,
+                ping: (freq, volume) => Sound.ping(freq, volume), calm: () => lite || reduceMotion,
+                changed: left => { fillChest(); queue(() => post('/sablier-enneige/clean', { code, left })).then(data => { apply(data); drawChest(); }).catch(() => {}); } });
+            // From one treasure to the next without going back
+            host.insertAdjacentHTML('beforeend', [-1, 1].map(step => `<button type="button" class="xm-polish-turn" data-turn="${step}" aria-label="${HG.esc(step < 0 ? T('Trésor précédent', 'Previous treasure') : T('Trésor suivant', 'Next treasure'))}">${ARROW}</button>`).join(''));
+            if (letter) {
+                host.insertAdjacentHTML('beforeend', `<button type="button" class="xm-polish-read">${HG.esc(T('Lire la lettre', 'Read the letter'))}</button>`);
+                host.lastElementChild.addEventListener('click', () => { chest.close(); letterShow(); });
+            }
+            host.querySelector('canvas').focus({ preventScroll: true });
+        }
+        const turn = step => { const codes = mineInOrder(); polish(codes[(codes.indexOf(opened) + step + codes.length) % codes.length]); };
+        function stopPolish() {
+            polishing = false;
+            chest.classList.remove('is-polishing');
+            chest.querySelector('.xm-polish').innerHTML = '';
+            chest.querySelector('footer button').textContent = T('Fermer', 'Close');
+            chest.querySelector('footer p').textContent = T('Touche un trésor pour le voir en grand et le nettoyer.', 'Touch a treasure to see it big and clean it.');
+        }
+        function openChest() {
+            if (!chest) {
+                chest = document.createElement('dialog');
+                chest.className = 'xm-treasures';
+                chest.setAttribute('aria-label', T('Tes trésors', 'Your treasures'));
+                chest.dataset.cutSkip = '';
+                chest.innerHTML = `<header>${spriteFit(CHEST, 44, 'chest', 0)}<h2>${HG.esc(T('Tes trésors', 'Your treasures'))}</h2><b class="xm-treasures-count"></b></header><div class="xm-treasures-list"></div><div class="xm-polish"></div>`
+                    + `<footer><p aria-live="polite"></p><button type="button">${HG.esc(T('Fermer', 'Close'))}</button></footer>`;
+                root.appendChild(chest);
+                const line = chest.querySelector('footer p');
+                const tell = e => { const t = e.target.closest('.xm-treasure'); if (t) line.textContent = t.dataset.told || T('Lettre du Père Noël', 'Letter from Santa'); };
+                chest.addEventListener('pointerover', tell);
+                chest.addEventListener('focusin', tell);
+                chest.addEventListener('click', e => {
+                    if (e.target === chest) { if (!polishing) chest.close(); return; }
+                    if (e.target.closest('footer button')) { if (polishing) back(); else chest.close(); return; }
+                    const arrow = e.target.closest('[data-turn]'), cell = e.target.closest('.xm-treasure');
+                    if (arrow) {
+                        turn(Number(arrow.dataset.turn));
+                        chest.querySelector(`[data-turn="${arrow.dataset.turn}"]`).focus({ preventScroll: true });
+                        return;
+                    }
+                    if (!cell) return;
+                    tell(e);
+                    if (!cell.classList.contains('is-locked')) polish(cell.dataset.code);
+                });
+                const back = () => { stopPolish(); fillChest(); chest.querySelector(`[data-code="${opened}"]`)?.focus({ preventScroll: true }); };
+                chest.addEventListener('keydown', e => {
+                    if (polishing && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); turn(e.key === 'ArrowRight' ? 1 : -1); }
+                });
+                chest.addEventListener('cancel', e => { if (polishing) { e.preventDefault(); back(); } });
+                chest.addEventListener('close', () => { if (polishing) stopPolish(); });
+            }
+            chest.querySelector('footer p').textContent = T('Touche un trésor pour le voir en grand et le nettoyer.', 'Touch a treasure to see it big and clean it.');
+            fillChest();
+            chest.showModal();
+            chest.querySelector('.xm-treasures-list').scrollTop = 0;
+            refresh();
         }
         function load() {
             fetch('/sablier-enneige/chat', { credentials: 'same-origin' }).then(r => (r.ok ? r.json() : null)).then(data => {
                 if (!data) return;
                 admin = !!data.admin;
-                setEmoji(data.emoji);
+                setEmoji(data.emoji, data.dirt);
                 add(data, true);
                 list.scrollTop = list.scrollHeight;
             }).catch(() => {});
@@ -3485,8 +3764,7 @@
             if (!open) return;
             drawPicker();
             // Upgrades bought since: the emoji they unlocked
-            fetch('/sablier-enneige/chat/emoji', { credentials: 'same-origin' }).then(r => (r.ok ? r.json() : null))
-                .then(data => { if (data && data.emoji) { setEmoji(data.emoji); if (!picker.hidden) drawPicker(); } }).catch(() => {});
+            refresh();
         });
         picker.addEventListener('click', event => {
             const pick = event.target.closest('.xm-chat-pick');
@@ -3713,8 +3991,8 @@
     // ---- The letter from Santa. Nice elves: congratulations, and a bonus that starts when it opens. Players marked by the admin of the game: it opens by itself when it comes, and until it is closed the village makes nothing. Then
     // once per visit until it is signed; its button in the header opens it again ----
     (function letter() {
-        const box = el('xmLetter'), open = el('xmLetterOpen');
-        if (!box || !open || typeof box.showModal !== 'function') return;
+        const box = el('xmLetter');
+        if (!box || typeof box.showModal !== 'function') return;
         const part = name => box.querySelector(`[data-letter-${name}]`);
         const note = part('note'), signIt = part('sign'), denyIt = part('deny');
         let known, sure = false;
@@ -3764,7 +4042,8 @@
             const state = data.mark ? data.mark.state : null;
             niceEnd = state === 'nice' && data.mark.left > 0 ? performance.now() + data.mark.left * 1000 : 0;
             drawNice();
-            open.hidden = !state;
+            letterShow = state ? show : null;
+            chestCount();
             if (box.open) { if (state) fill(); else box.close(); }
             if (state === known) return;
             const first = known === undefined;
@@ -3807,7 +4086,6 @@
         part('close').addEventListener('click', () => box.close());
         box.addEventListener('close', tellRead);
         box.addEventListener('click', e => { if (e.target === box) box.close(); });
-        open.addEventListener('click', show);
         if (!frozen) letterPlan(game);
     })();
 
@@ -3819,17 +4097,17 @@
         const updates = [...box.querySelectorAll('section')].reverse();
         const day = new Intl.DateTimeFormat(HG.locale, { day: 'numeric', month: 'long', timeZone: 'UTC' });
         box.querySelectorAll('time').forEach(t => { t.textContent = day.format(new Date(t.dateTime)); });
-        box.querySelectorAll('[data-sprite]').forEach(i => { i.innerHTML = spriteFit(i.dataset.sprite === 'honey_pot' ? POT : SPRITES[i.dataset.sprite], 34, i.dataset.sprite, 0); });
+        box.querySelectorAll('[data-sprite]').forEach(i => { i.innerHTML = spriteFit({ honey_pot: POT, sled: SLED, rocket: ROCKET, chest: CHEST, gear: GEAR }[i.dataset.sprite] || SPRITES[i.dataset.sprite], 34, i.dataset.sprite, 0); });
         const pager = box.querySelector('.xm-news-pager'), arrows = pager.querySelectorAll('button');
         let page = 0;
         const turn = to => {
             page = Math.max(0, Math.min(updates.length - 1, to));
-            updates.forEach((u, i) => { u.hidden = i !== page; });
+            updates.forEach((u, i) => { u.classList.toggle('is-off', i !== page); });
             box.setAttribute('aria-label', updates[page].querySelector('h2').textContent);
             pager.querySelector('span').textContent = `${page + 1} / ${updates.length}`;
             arrows[0].disabled = page === 0;
             arrows[1].disabled = page === updates.length - 1;
-            box.scrollTop = 0;
+            updates[page].scrollTop = 0;
         };
         pager.hidden = updates.length < 2;
         arrows.forEach(b => b.addEventListener('click', () => {
@@ -3842,7 +4120,7 @@
         const show = () => {
             turn(updates.length - 1);
             box.showModal();
-            box.scrollTop = 0;
+            updates[page].scrollTop = 0;
         };
         const done = () => { try { localStorage.setItem('hgXmasNews', box.dataset.news); } catch (e) { /* storage full */ } };
         box.querySelector('.xm-news-ok').addEventListener('click', () => box.close());

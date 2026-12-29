@@ -7303,14 +7303,6 @@
   "{n} flocons récoltés !",
   "{n} snowflakes collected!"
  ],
- "p2095": [
-  "Musique : activée",
-  "Music: on"
- ],
- "p2096": [
-  "Musique : coupée",
-  "Music: off"
- ],
  "p2097": [
   "Max",
   "Max"
@@ -7394,14 +7386,6 @@
  "p2122": [
   "Le sablier enneigé, l’événement de Noël d’Hourglass : clique sur le sablier, achète des améliorations et décroche un badge exclusif. Du 21 au 31 décembre.",
   "The snowy hourglass, the Christmas event of Hourglass: click the hourglass, buy upgrades and earn an exclusive badge. From 21 to 31 December."
- ],
- "p2123": [
-  "Sons : activés",
-  "Sounds: on"
- ],
- "p2124": [
-  "Sons : coupés",
-  "Sounds: off"
  ],
  "p2125": [
   "Quantité à acheter",
@@ -7902,18 +7886,6 @@
  "p2289": [
   "Flocons : +{n}",
   "Snowflakes: +{n}"
- ],
- "p2290": [
-  "Pour les petits PC et téléphones : le jeu reste le même, avec beaucoup moins d’effets et d’animations",
-  "For slow computers and phones: the same game, with far fewer effects and animations"
- ],
- "p2291": [
-  "Mode patate : activé",
-  "Potato mode: on"
- ],
- "p2292": [
-  "Mode patate : coupé",
-  "Potato mode: off"
  ],
  "p2293": [
   "Hé, pose-moi !",
@@ -9901,7 +9873,7 @@
  ],
  "p2906": [
   "Calcul",
-  "Calculation"
+  "Reckoning"
  ],
  "p2907": [
   "Précision",
@@ -11330,5 +11302,425 @@
  "p3312": [
   "Aucun record pour l’instant : à toi de jouer !",
   "No record yet: your turn to play!"
+ ],
+ "p3313": [
+  "Nouvel An 2027",
+  "New Year 2027"
+ ],
+ "p3314": [
+  "La luge du Nouvel An",
+  "The New Year sled"
+ ],
+ "p3315": [
+  "Pour fêter 2027, tous les villages produisent plus.",
+  "To celebrate 2027, every village produces more."
+ ],
+ "p3316": [
+  "de production, ours et miel compris",
+  "of production, bear and honey included"
+ ],
+ "p3318": [
+  "heure de Paris, jusqu’à la fin de l’événement",
+  "Paris time, until the end of the event"
+ ],
+ "p3319": [
+  "les clics à la main et les cadeaux",
+  "the clicks by hand and the gifts"
+ ],
+ "p3320": [
+  "il s’applique après tous les autres ; les feux de la luge s’y ajoutent : +27 % et +20 % font +47 %",
+  "it applies after all the others; the fireworks of the sled add up with it: +27% and +20% make +47%"
+ ],
+ "p3321": [
+  "il compte pareil",
+  "it counts the same"
+ ],
+ "p3322": [
+  "Un mini-jeu : un lutin en luge ramasse des feux d’artifice, que le village tire ensuite un par un.",
+  "A small game: an elf on a sled picks up fireworks, which the village then fires one by one."
+ ],
+ "p3323": [
+  "de production tant qu’il reste des feux, ours et miel compris",
+  "of production while some are left, bear and honey included"
+ ],
+ "p3324": [
+  "Un feu tiré toutes les",
+  "One fired every"
+ ],
+ "p3325": [
+  "Au plus",
+  "At most"
+ ],
+ "p3326": [
+  "dès {n} feux, {here}",
+  "from {n} fireworks on, {here}"
+ ],
+ "p3327": [
+  "Une partie toutes les",
+  "A game every"
+ ],
+ "p3328": [
+  "de {n} s",
+  "of {n} s"
+ ],
+ "p3329": [
+  "Multiplicateur",
+  "Multiplier"
+ ],
+ "p3330": [
+  "+1 tous les 8 obstacles passés de suite, jusqu’à ×4 ; un feu doré vaut 3",
+  "+1 every 8 obstacles passed in a row, up to ×4; a golden firework is worth 3"
+ ],
+ "p3331": [
+  "Obstacle touché",
+  "Obstacle hit"
+ ],
+ "p3333": [
+  "Partie arrêtée",
+  "Game stopped"
+ ],
+ "p3334": [
+  "aucun feu, et l’attente court quand même",
+  "no firework, and the wait runs all the same"
+ ],
+ "p3335": [
+  "Triche",
+  "Cheating"
+ ],
+ "p3337": [
+  "les feux continuent",
+  "the fireworks go on"
+ ],
+ "p3338": [
+  "Les parties du mini-jeu de la luge, joueur par joueur. Clique sur un titre pour trier.",
+  "The games of the sled, player by player. Click a heading to sort."
+ ],
+ "p3339": [
+  "Nouvel An 2027 : +27 %",
+  "New Year 2027: +27%"
+ ],
+ "p3340": [
+  "Préparation du Nouvel An",
+  "Getting ready for the New Year"
+ ],
+ "p3346": [
+  "Luge du Nouvel An",
+  "New Year sled"
+ ],
+ "p3347": [
+  "Nouvel An (+{p} %)",
+  "New Year (+{p}%)"
+ ],
+ "p3348": [
+  "Feux d’artifice (+{p} %)",
+  "Fireworks (+{p}%)"
+ ],
+ "p3349": [
+  "En luge !",
+  "Sled!"
+ ],
+ "p3350": [
+  "Bonus en cours : production +{p} %, encore {t}",
+  "Bonus running: production +{p}%, {t} left"
+ ],
+ "p3351": [
+  "production +{p} %",
+  "production +{p}%"
+ ],
+ "p3354": [
+  "Le Nouvel An approche : +{p} % de production pour tous les villages, jusqu’à la fin !",
+  "The New Year is coming: +{p}% production for every village, until the end!"
+ ],
+ "p3355": [
+  "Série ! ×{n}",
+  "Streak! ×{n}"
+ ],
+ "p3357": [
+  "+{p} % pendant {t}",
+  "+{p}% for {t}"
+ ],
+ "p3358": [
+  "Saute les obstacles et les ravins, ramasse les feux d’artifice : clic, doigt ou barre espace.",
+  "Jump over the obstacles and the gaps, pick up the fireworks: click, finger or space bar."
+ ],
+ "p3359": [
+  "Appuie longtemps pour sauter plus haut et attraper les feux dorés, qui en valent 3.",
+  "Hold to jump higher and catch the golden fireworks, worth 3 each."
+ ],
+ "p3360": [
+  "Un oiseau ? Passe dessous, sans sauter.",
+  "A bird? Go under it, without jumping."
+ ],
+ "p3361": [
+  "8 obstacles passés de suite : tes feux comptent ×2, puis ×3, jusqu’à ×4.",
+  "8 obstacles passed in a row: your fireworks count ×2, then ×3, up to ×4."
+ ],
+ "p3364": [
+  "Si tu arrêtes maintenant, tu ne ramènes aucun feu.",
+  "If you stop now, you bring no firework back."
+ ],
+ "p3365": [
+  "Des feux mouillés…",
+  "Wet fireworks…"
+ ],
+ "p3366": [
+  "Descente parfaite !",
+  "Perfect run!"
+ ],
+ "p3367": [
+  "Feux ramenés !",
+  "Fireworks brought back!"
+ ],
+ "p3368": [
+  "Partie terminée",
+  "Game over"
+ ],
+ "p3369": [
+  "Pas de feux pour les méchants lutins. Le Père Noël attend toujours ta signature.",
+  "No fireworks for the naughty elves. Santa is still waiting for your signature."
+ ],
+ "p3370": [
+  "Ton village produit {p} % de plus pendant {t}, même page fermée",
+  "Your village produces {p}% more for {t}, even with the page closed"
+ ],
+ "p3371": [
+  "Aucun feu ramené cette fois",
+  "No firework brought back this time"
+ ],
+ "p3372": [
+  "Obstacles touchés : {n}. Meilleure série : {m}",
+  "Obstacles hit: {n}. Best streak: {m}"
+ ],
+ "p3373": [
+  "par seconde, sans l’ours ni les autres bonus, {here}",
+  "a second, without the bear nor the other bonuses, {here}"
+ ],
+ "p3374": [
+  "le serveur vérifie la durée et plafonne le score à {n}",
+  "the server checks how long it lasted and caps the score at {n}"
+ ],
+ "p3375": [
+  "Options",
+  "Options"
+ ],
+ "p3376": [
+  "Musique",
+  "Music"
+ ],
+ "p3378": [
+  "Cadeaux et flocon doré",
+  "Gifts and golden snowflake"
+ ],
+ "p3380": [
+  "Moins d’effets, pour les petits PC et téléphones",
+  "Fewer effects, for slow computers and phones"
+ ],
+ "p3381": [
+  "Le bonus du Nouvel An",
+  "The New Year bonus"
+ ],
+ "p3382": [
+  "Pour préparer la nouvelle année 2027, un bonus de +27 % est sur le village.",
+  "To get ready for the new year 2027, a +27% bonus is on the village."
+ ],
+ "p3383": [
+  "Nouveau mini-jeu : aide les lutins à récupérer les feux d’artifice pour illuminer le village ! Une émote est à gagner.",
+  "New small game: help the elves get the fireworks back to light up the village! An emote is waiting for you."
+ ],
+ "p3384": [
+  "Nouvelle zone : tes trésors",
+  "New place: your treasures"
+ ],
+ "p3386": [
+  "Nouvelle roue crantée",
+  "New settings menu"
+ ],
+ "p3388": [
+  "Feu d’artifice (joue à La luge du Nouvel An)",
+  "Firework (play The New Year sled)"
+ ],
+ "p3389": [
+  "Tes trésors",
+  "Your treasures"
+ ],
+ "p3391": [
+  "Trésors",
+  "Treasures"
+ ],
+ "p3392": [
+  "Objets rares",
+  "Rare things"
+ ],
+ "p3395": [
+  "À gagner : ton village tire un de tes feux toutes les {s} s. Tant qu’il en reste, il produit {p} % de plus, même page fermée : {n} feux font {t}, le maximum.",
+  "To win: your village fires one of your fireworks every {s} s. While some are left it produces {p}% more, even with the page closed: {n} fireworks make {t}, the most."
+ ],
+ "p3396": [
+  "Ta première partie débloque aussi l’émote feu d’artifice",
+  "Your first game also unlocks the firework emote"
+ ],
+ "p3397": [
+  "Émote feu d’artifice débloquée !",
+  "Firework emote unlocked!"
+ ],
+ "p3399": [
+  "Propreté : {n} %",
+  "Cleanliness: {n}%"
+ ],
+ "p3400": [
+  "Retour au coffre",
+  "Back to the chest"
+ ],
+ "p3401": [
+  "Lire la lettre",
+  "Read the letter"
+ ],
+ "p3402": [
+  "Touche un trésor pour le voir en grand et le nettoyer.",
+  "Touch a treasure to see it big and clean it."
+ ],
+ "p3403": [
+  "Comme neuf !",
+  "Good as new!"
+ ],
+ "p3404": [
+  "Frotter pour nettoyer",
+  "Rub to clean"
+ ],
+ "p3405": [
+  "Il brille ! Il se salira avec le temps.",
+  "It shines! It will get dirty with time."
+ ],
+ "p3406": [
+  "Frotte pour le nettoyer",
+  "Rub it to clean it"
+ ],
+ "p3407": [
+  "Sons",
+  "Sounds"
+ ],
+ "p3408": [
+  "Tout couper",
+  "Mute all"
+ ],
+ "p3409": [
+  "Clics et achats",
+  "Clicks and purchases"
+ ],
+ "p3410": [
+  "Feux d’artifice",
+  "Fireworks"
+ ],
+ "p3413": [
+  "Tout activer",
+  "Turn all on"
+ ],
+ "p3414": [
+  "Trouvés",
+  "Found"
+ ],
+ "p3415": [
+  "Propreté",
+  "Cleanliness"
+ ],
+ "p3416": [
+  "Tous propres, ils rapportent +{p} % de production. Ils se salissent avec le temps : clique pour les nettoyer.",
+  "All clean, they bring +{p}% production. They get dirty with time: click to clean them."
+ ],
+ "p3417": [
+  "Production +{p} %",
+  "Production +{p}%"
+ ],
+ "p3418": [
+  "Trésor précédent",
+  "Previous treasure"
+ ],
+ "p3419": [
+  "Trésor suivant",
+  "Next treasure"
+ ],
+ "p3420": [
+  "Trésors propres",
+  "Clean treasures"
+ ],
+ "p3421": [
+  "Les trésors du coffre se salissent ; plus ils sont propres, plus le village produit.",
+  "The treasures of the chest get dirty; the cleaner they are, the more the village makes."
+ ],
+ "p3422": [
+  "de production, tous les trésors propres",
+  "of production, every treasure clean"
+ ],
+ "p3423": [
+  "Rapporte au plus",
+  "Brings at most"
+ ],
+ "p3427": [
+  "il ne rapporte plus rien",
+  "it brings nothing any more"
+ ],
+ "p3428": [
+  "la moyenne de la propreté de tous les trésors du joueur, lettre du Père Noël comprise",
+  "the mean cleanliness of all the treasures of the player, letter from Santa included"
+ ],
+ "p3429": [
+  "il s’ajoute au Nouvel An et aux feux de la luge : +27 %, +5 % et +20 % font +52 %",
+  "it adds up with the New Year and the fireworks of the sled: +27%, +5% and +20% make +52%"
+ ],
+ "p3430": [
+  "Première fois",
+  "First time"
+ ],
+ "p3431": [
+  "les trésors déjà trouvés arrivent sales, les suivants arrivent propres",
+  "the treasures already found come dirty, the next ones come clean"
+ ],
+ "p3432": [
+  "il compte pareil, en baissant avec la saleté",
+  "it counts the same, going down with the dirt"
+ ],
+ "p3434": [
+  "Les sons et le mode patate se règlent au même endroit.",
+  "Sounds and potato mode, all in one place."
+ ],
+ "p3435": [
+  "Ils rapportent",
+  "They make"
+ ],
+ "p3436": [
+  "Toute ta collection dans un coffre. Garde-la propre : jusqu’à +5 % de production !",
+  "Your whole collection in a chest. Keep it clean: up to +5% production!"
+ ],
+ "p3437": [
+  "Se salit",
+  "Gets dirty"
+ ],
+ "p3438": [
+  "de chance par heure de commencer, pour chaque trésor propre",
+  "chance an hour to start, for each clean treasure"
+ ],
+ "p3439": [
+  "Puis tout sale au bout de",
+  "Then all dirty after"
+ ],
+ "p3440": [
+  "Trésors (+{p} %)",
+  "Treasures (+{p}%)"
+ ],
+ "p3441": [
+  "retour à ×1, les feux ramassés sont gardés",
+  "back to ×1, the fireworks picked up are kept"
+ ],
+ "p3442": [
+  "Série perdue !",
+  "Streak lost!"
+ ],
+ "p3443": [
+  "Obstacle touché : tu gardes tes feux, mais tu repars à ×1.",
+  "Obstacle hit: you keep your fireworks, but go back to ×1."
+ ],
+ "p3444": [
+  "Un mini-jeu toutes les 1 h 15. Clique pour les règles et jouer.",
+  "A small game every 75 minutes. Click for the rules and to play."
  ]
 }

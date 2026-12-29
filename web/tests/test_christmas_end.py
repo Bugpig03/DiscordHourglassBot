@@ -1,6 +1,7 @@
 """End of the Christmas event: the game frozen as it was, the recap and the results, the chat open a few days more, the
 part of the Wrapped."""
 
+import json
 import os
 import unittest
 from datetime import timedelta
@@ -29,7 +30,7 @@ class ChristmasEnd(unittest.TestCase):
         patch = mock.patch.object(christmas, "_params", lambda *a, **k: {**real(*a, **k), "owner": self.owner})
         patch.start()
         self.addCleanup(patch.stop)
-        for table in ("event_players", "event_badges", "event_marks", "event_mark_log", "event_habits", "event_catches", "event_buys", "event_honey", "event_chat", "event_snapshots"):
+        for table in ("event_players", "event_badges", "event_marks", "event_mark_log", "event_habits", "event_catches", "event_buys", "event_honey", "event_sled", "event_chat", "event_snapshots"):
             db.execute_sql("DELETE FROM " + table)
         recap._results = None
 
@@ -359,7 +360,7 @@ class ChristmasEnd(unittest.TestCase):
     def test_honey(self):
         """The honey rush: once an hour with the bear, a whole game pays by its pot, the bonus counts the same page open
         or closed, and who was marked brings tar back."""
-        from app.admin.game import _honey
+        from app.admin.game import _games
         from app.database import db
         from app.events import chat
         from app.events import christmas as game
@@ -394,7 +395,7 @@ class ChristmasEnd(unittest.TestCase):
         ago(MEMBER_ID, 1000)
         self.assertEqual(game.honey_end(MEMBER_ID, 100)[1], "none")
         # What the admin page tells of it: the game stopped at once, the five whole ones, not the lost one
-        told = _honey(self.now + timedelta(minutes=1))
+        told = _games("honey", self.now + timedelta(minutes=1), game.HONEY_FULL)
         last = told[MEMBER_ID].pop("last")
         self.assertEqual(told, {MEMBER_ID: {"games": 6, "day": 6, "stopped": 1, "full": 2, "average": 624.0, "best": game.HONEY_MOST}})
         self.assertIsNotNone(last)
@@ -462,6 +463,167 @@ class ChristmasEnd(unittest.TestCase):
             self.assertEqual((won["percent"], won["tar"]), (percent, not signed))
         with self._event(-24, -1):
             self.assertEqual(game.honey_start(MEMBER_ID)[1], "closed")
+
+    def test_sled(self):
+        """The New Year: nothing before it opens, then a bonus for every village and the sled every 75 minutes. All the
+        village makes counts more while the fireworks last, the same in the game, the ranking and its detail."""
+        from app.admin.game import _games
+        from app.database import db
+        from app.events import chat, christmas as game
+        from app.events.elves import mark, read, sign
+
+        self._players()
+        still = mock.patch.object(game, "SHINE_BONUS", 0)  # the clean treasures have their own test
+        still.start()
+        self.addCleanup(still.stop)
+        base = game.state(MEMBER_ID)["per_second"]
+        self.assertEqual((game.state(MEMBER_ID)["party"], game.state(MEMBER_ID)["sled"], game.sled_start(MEMBER_ID)[1]), (None, None, "closed"))
+        opened = mock.patch.dict(os.environ, {"EVENT_PARTY_AT": (self.now - timedelta(minutes=80)).isoformat()})
+        opened.start()
+        self.addCleanup(opened.stop)
+
+        def ago(user_id, seconds):
+            db.execute_sql("UPDATE event_players SET sled_at = sled_at - make_interval(secs => %s) WHERE user_id = %s", (seconds, user_id))
+
+        def play(user_id, score, lasted=31):
+            ago(user_id, 4500)
+            self.assertIsNone(game.sled_start(user_id)[1])
+            ago(user_id, lasted)
+            return game.sled_end(user_id, score)
+
+        view = game.state(MEMBER_ID)
+        self.assertEqual((view["party"], view["sled"]["in"], view["sled"]["left"]), (27, 0, 0))
+        self.assertAlmostEqual(view["per_second"] / base, 1.27, places=6)
+        self.assertEqual(game.sled_end(MEMBER_ID, 90)[1], "none")  # not started
+        self.assertIsNone(game.sled_start(MEMBER_ID)[1])
+        self.assertEqual(game.sled_start(MEMBER_ID)[1], "early")
+        view, error = game.sled_end(MEMBER_ID, 90)  # at once: nothing, whatever the page says
+        self.assertIsNone(error)
+        self.assertEqual((view["sled_won"]["score"], view["sled_won"]["whole"], view["sled"]["left"], view["sled"]["best"]), (0, False, 0, 0))
+        self.assertEqual(game.sled_end(MEMBER_ID, 90)[1], "none")  # only once
+        for score, kept, fired in ((54, 54, 54), (190, 190, 180), (9999, 300, 180), (-5, 0, 0)):
+            db.execute_sql("UPDATE event_players SET sled_until = NULL")
+            view, error = play(MEMBER_ID, score)
+            self.assertEqual((error, view["sled_won"]["score"], view["sled_won"]["fired"]), (None, kept, fired))
+            self.assertAlmostEqual(view["sled"]["left"], fired * 10, delta=1)
+        self.assertEqual(view["sled"]["best"], game.SLED_MOST)
+        self.assertTrue(view["sled"]["emoji"])  # one game is enough: the firework of the chat
+        firework = [e for e in chat.emoji_of(chat.levels_of(MEMBER_ID)) if e["key"] == game.SLED_EMOJI][0]
+        self.assertEqual((firework["open"], firework["hidden"]), (True, False))
+        self.assertIn(":firework:", chat.ALL)
+        self.assertEqual(play(MEMBER_ID, 100, 1000)[1], "none")  # finished far too late: lost
+        told = _games("sled", self.now + timedelta(minutes=1), game.SLED_FULL)[MEMBER_ID]
+        self.assertEqual((told["games"], told["stopped"], told["full"], told["best"]), (5, 1, 2, 300))
+        self.assertEqual([(p["rank"], p["best"]) for p in game.sled_top(MEMBER_ID)], [(1, 300)])
+        client = self.app.test_client()
+        self.assertEqual(client.get("/sablier-enneige/sled").status_code, 401)
+        login(client, MEMBER_ID)
+        self.assertEqual(len(client.get("/sablier-enneige/sled").get_json()["top"]), 1)
+
+        # Two hours away: 80 minutes of the New Year, 30 of fireworks, with the honey, the congratulations, the bear and its snowballs
+        levels = {"snowman": 100, "mittens": 100, "bear": 1}
+        click, village = game.rates(levels)
+        bear, two = 10 * click + village * 2 / 30, self.now - timedelta(hours=2)
+        db.execute_sql("UPDATE event_players SET total = 0, flakes = 0, upgrades = %s, per_second = %s, bear_rate = %s, last_tick = %s, honey_x = 0.015, honey_until = %s, "
+                       "nice_until = %s, bear_until = %s, sled_until = %s, boost_until = NULL, snowball_at = NULL WHERE user_id = %s",
+                       (json.dumps(levels), village, 10 * click, two, two + timedelta(minutes=20), two + timedelta(minutes=60), two + timedelta(minutes=90), two + timedelta(minutes=30), MEMBER_ID))
+
+        def made(first, last):  # minutes, one by one
+            return sum(60 * (village * (1 + 0.2 * (m < 60)) * (1 + 0.15 * (m < 20)) + bear * (m < 90)) for m in range(first, last))
+        due = made(0, 120) + 0.27 * made(40, 120) + 0.2 * made(0, 30)
+        listed = next(p for p in game.standings(None)["top"] if p["user_id"] == str(MEMBER_ID))
+        self.assertAlmostEqual(listed["total"] / due, 1, places=2)
+        self.assertAlmostEqual(game.state(MEMBER_ID)["total"] / listed["total"], 1, places=2)
+
+        # Right now, everything at once: one figure in the game, the ranking and its detail
+        db.execute_sql("UPDATE event_players SET honey_until = %(t)s, nice_until = %(t)s, bear_until = %(t)s, sled_until = %(t)s WHERE user_id = %(u)s",
+                       {"t": self.now + timedelta(minutes=30), "u": MEMBER_ID})
+        read(MEMBER_ID)
+        rate = game.state(MEMBER_ID)["per_second"]
+        self.assertAlmostEqual(game.state(MEMBER_ID)["sled"]["makes"] * 1.47 / (rate * 0.2), 1, places=6)
+        self.assertAlmostEqual(rate / ((village * 1.2 * 1.15 + 10 * click) * 1.47), 1, places=6)
+        self.assertAlmostEqual(next(p for p in game.standings(None)["top"] if p["user_id"] == str(MEMBER_ID))["rate"] / rate, 1, places=6)
+        part = game.making({MEMBER_ID})[str(MEMBER_ID)]
+        self.assertAlmostEqual(part["rate"] / rate, 1, places=6)
+        self.assertAlmostEqual((part["village"] + part["bear"] + part["bonus"] + part["honey"]["bonus"] + part["party"]["bonus"]) / rate, 1, places=6)
+        self.assertEqual((part["party"]["year"], part["party"]["sled"]), (27, 20))
+        # A minute with the page open counts what it shows
+        db.execute_sql("UPDATE event_players SET total = 0, snowball_at = %s, last_tick = last_tick - INTERVAL '40 seconds' WHERE user_id = %s", (self.now, MEMBER_ID))
+        self.assertAlmostEqual(game.state(MEMBER_ID)["total"] / (40 * rate), 1, places=1)
+
+        # Marked: wet fireworks until the pact is signed
+        self.assertTrue(mark(ADMIN_ID, 1))
+        read(ADMIN_ID)
+        db.execute_sql("UPDATE event_players SET sled_at = %s WHERE user_id = %s", (self.now - timedelta(hours=1), ADMIN_ID))
+        won = play(ADMIN_ID, 80)[0]
+        self.assertEqual((won["sled_won"]["wet"], won["sled_won"]["fired"], won["sled"]["left"]), (True, 0, 0))
+        self.assertEqual([p["best"] for p in game.sled_top(MEMBER_ID)], [300])
+        self.assertIsNone(sign(ADMIN_ID))
+        self.assertEqual(play(ADMIN_ID, 80)[0]["sled_won"]["fired"], 80)
+        with self._event(-24, -1):
+            self.assertEqual(game.sled_start(MEMBER_ID)[1], "closed")
+            self.assertIsNone(game.state(MEMBER_ID)["sled"])
+
+    def test_shine(self):
+        """The treasures: the cleaner they are together, the more the village makes, the same in the game, the ranking and
+        its detail, page closed too. They get dirty with time."""
+        from app.database import db
+        from app.events import christmas as game
+
+        self._players()
+        base = game.state(MEMBER_ID)["per_second"]
+        self.assertIsNone(game.state(MEMBER_ID)["shine"])
+        self.assertEqual((game.clean(MEMBER_ID, ":flake:", 0)[1], game.dirt_of(MEMBER_ID)), ("closed", {}))
+        opened = mock.patch.dict(os.environ, {"EVENT_PARTY_AT": (self.now - timedelta(minutes=80)).isoformat()})
+        opened.start()
+        self.addCleanup(opened.stop)
+
+        view = game.state(MEMBER_ID)  # they have been waiting for a while
+        dirt = game.dirt_of(MEMBER_ID)
+        self.assertIn(":flake:", dirt)
+        self.assertTrue(all(0.29 < d <= 1 for d in dirt.values()))
+        self.assertEqual(view["shine"]["clean"], round(100 - 100 * sum(dirt.values()) / len(dirt)))
+        self.assertAlmostEqual(view["per_second"] / base, 1.27 + view["shine"]["percent"] / 100, places=3)
+
+        def ranked():
+            return next(p for p in game.standings(None)["top"] if p["user_id"] == str(MEMBER_ID))
+        client = self.app.test_client()
+        login(client, MEMBER_ID)
+        self.assertEqual(client.post("/sablier-enneige/clean", json={"code": ":flake:", "left": 0}).status_code, 400)  # no token
+        half = dirt[":flake:"] / 2
+        self.assertIsNone(game.clean(MEMBER_ID, ":flake:", half)[1])
+        self.assertAlmostEqual(game.dirt_of(MEMBER_ID)[":flake:"], half, places=2)
+        game.clean(MEMBER_ID, ":flake:", 1)  # never dirtier
+        self.assertAlmostEqual(game.dirt_of(MEMBER_ID)[":flake:"], half, places=2)
+        self.assertEqual(game.clean(MEMBER_ID, ":ice_king:", 0)[1], "none")  # not theirs
+        with mock.patch.object(game.random, "expovariate", return_value=3600):  # they start to get dirty in an hour
+            for code in dirt:
+                view = game.clean(MEMBER_ID, code, 0)[0]
+        kept = game.clean(MEMBER_ID, ":flake:", 0)[0]  # already spotless: the date stays
+        self.assertEqual(kept["shine"]["clean"], 100)
+        dates = set(db.execute_sql("SELECT shine FROM event_players WHERE user_id = %s", (MEMBER_ID,)).fetchone()[0].values())
+        self.assertTrue(all(abs(d - 3600 - game._clock(self.now)) < 60 for d in dates))
+        draws = [game._soils_at(0) for _ in range(20000)]
+        self.assertAlmostEqual(sum(d < 3600 for d in draws) / len(draws), 0.12, delta=0.015)
+        self.assertEqual((view["shine"]["percent"], view["shine"]["clean"], game.dirt_of(MEMBER_ID)), (5, 100, {}))
+        self.assertAlmostEqual(view["per_second"] / base, 1.32, places=6)
+        self.assertAlmostEqual(view["shine"]["makes"] / (0.05 * base), 1, places=6)
+        self.assertAlmostEqual(ranked()["rate"] / view["per_second"], 1, places=6)
+        part = game.making({MEMBER_ID})[str(MEMBER_ID)]
+        self.assertAlmostEqual(part["rate"] / view["per_second"], 1, places=6)
+        self.assertEqual(part["party"]["shine"], 5)
+
+        # Two hours away: already half dirty on leaving, or starting to get dirty after an hour, or all dirty on the way
+        with mock.patch.dict(os.environ, {"EVENT_PARTY_AT": (self.now - timedelta(hours=2)).isoformat()}):
+            for hours, mean, left in ((5, 1 / 3, 1 / 6), (1, 23 / 24, 5 / 6), (7, 1 / 24, 0), (-1, 1, 1)):
+                db.execute_sql("UPDATE event_players SET total = 0, shine = (SELECT jsonb_object_agg(key, %s) FROM jsonb_each(shine)), last_tick = %s WHERE user_id = %s",
+                               (int(game._clock(self.now)) - hours * 3600, self.now - timedelta(hours=2), MEMBER_ID))
+                listed = ranked()["total"]
+                self.assertAlmostEqual(listed / (base * 7200 * (1.27 + 0.05 * mean)), 1, places=3)
+                view = game.state(MEMBER_ID)
+                self.assertAlmostEqual(view["total"] / listed, 1, places=4)
+                self.assertAlmostEqual(ranked()["rate"] / view["per_second"], 1, places=6)
+                self.assertAlmostEqual(view["shine"]["clean"], 100 * left, delta=1)
 
     def test_malus(self):
         """The admin sets the production cut of one player: in the letter before the pact, at once after it."""

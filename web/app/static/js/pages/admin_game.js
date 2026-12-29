@@ -9,7 +9,7 @@
     const $ = id => document.getElementById(id);
     let game = null, timer = null, busy = false, drawn = false;
     let race = 'total', chosen = null;
-    const sort = { key: 'rank', down: false }, honeySort = { key: 'games', down: true };
+    const sort = { key: 'rank', down: false }, gameSort = { honey: { key: 'games', down: true }, sled: { key: 'games', down: true } };
 
     // Same units as the game: milliard, billion (10^12), billiard (10^15) in French
     const FR_UNITS = [[1e18, 'trillion', 'trillions'], [1e15, 'billiard', 'billiards'], [1e12, 'billion', 'billions'], [1e9, 'Md'], [1e6, 'M'], [1e3, 'k']];
@@ -133,38 +133,43 @@
             || `<tr><td class="is-name" colspan="${COLUMNS.length}">${T('Pas encore de joueur', 'No player yet')}</td></tr>`;
     }
 
-    // ---- Honey rush: one line per player who played it ----
+    // ---- The small games (honey rush, New Year sled): one line per player who played it ----
     const agoText = iso => T('il y a {t}', '{t} ago', { t: span(since(iso)) });
-    const HONEY = [
+    const SMALL_GAMES = {
+        honey: { table: 'gameHoney', can: p => p.levels.bear, among: n => T('sur {n} qui ont l’ours', 'of {n} who have the bear', { n }),
+            note: T('Comptées une par une depuis la version 3.84.0. Avant, chaque joueur compte pour une seule partie, avec son record.', 'Counted one by one since version 3.84.0. Before it, each player counts for a single game, with their best score.') },
+        sled: { table: 'gameSled', can: () => true, among: n => T('sur {n}', 'of {n}', { n }), note: '' },
+    };
+    const gameColumns = kind => [
         ['name', T('Joueur', 'Player'), p => COLUMNS[1][2](p)],
-        ['games', T('Parties', 'Games'), p => HG.fmt(p.honey.games)],
-        ['day', T('Sur 24 h', 'In 24 h'), p => HG.fmt(p.honey.day)],
-        ['best', T('Record', 'Best'), p => HG.fmt(p.honey.best)],
-        ['average', T('Score moyen', 'Average score'), p => (p.honey.average === null ? '—' : HG.fmt(p.honey.average))],
-        ['full', T('Bonus max', 'Best bonus'), p => HG.fmt(p.honey.full)],
-        ['stopped', T('Arrêtées', 'Stopped'), p => HG.fmt(p.honey.stopped)],
-        ['last', T('Dernière partie', 'Last game'), p => `<span title="${HG.esc(moment(p.honey.last))}">${agoText(p.honey.last)}</span>`],
+        ['games', T('Parties', 'Games'), p => HG.fmt(p[kind].games)],
+        ['day', T('Sur 24 h', 'In 24 h'), p => HG.fmt(p[kind].day)],
+        ['best', T('Record', 'Best'), p => HG.fmt(p[kind].best)],
+        ['average', T('Score moyen', 'Average score'), p => (p[kind].average === null ? '—' : HG.fmt(p[kind].average))],
+        ['full', T('Bonus max', 'Best bonus'), p => HG.fmt(p[kind].full)],
+        ['stopped', T('Arrêtées', 'Stopped'), p => HG.fmt(p[kind].stopped)],
+        ['last', T('Dernière partie', 'Last game'), p => `<span title="${HG.esc(moment(p[kind].last))}">${agoText(p[kind].last)}</span>`],
     ];
-    function drawHoney() {
-        const played = game.players.filter(p => p.honey), sum = key => played.reduce((n, p) => n + p.honey[key], 0);
-        const bears = game.players.filter(p => p.levels.bear).length, games = sum('games'), whole = games - sum('stopped');
-        const top = [...played].sort((a, b) => b.honey.best - a.honey.best)[0], share = n => T('{n} % des parties finies', '{n}% of the finished games', { n: HG.fmt(whole ? n / whole * 100 : 0) });
-        renderStats($('gameHoneyStats'), [
-            [T('Parties', 'Games'), HG.fmt(games), T('{n} sur 24 h', '{n} in 24 h', { n: HG.fmt(sum('day')) }), '',
-                T('Comptées une par une depuis la version 3.84.0. Avant, chaque joueur compte pour une seule partie, avec son record.', 'Counted one by one since version 3.84.0. Before it, each player counts for a single game, with their best score.')],
-            [T('Joueurs', 'Players'), HG.fmt(played.length), T('sur {n} qui ont l’ours', 'of {n} who have the bear', { n: HG.fmt(bears) })],
-            [T('Record', 'Best'), top ? HG.fmt(top.honey.best) : '—', top ? top.name : ''],
-            [T('Score moyen', 'Average score'), whole ? HG.fmt(played.reduce((n, p) => n + (p.honey.average || 0) * (p.honey.games - p.honey.stopped), 0) / whole) : '—', T('parties finies seulement', 'finished games only')],
+    function drawSmallGame(kind) {
+        const { table, can, among, note } = SMALL_GAMES[kind], columns = gameColumns(kind), by = gameSort[kind];
+        const played = game.players.filter(p => p[kind]), sum = key => played.reduce((n, p) => n + p[kind][key], 0);
+        const games = sum('games'), whole = games - sum('stopped');
+        const top = [...played].sort((a, b) => b[kind].best - a[kind].best)[0], share = n => T('{n} % des parties finies', '{n}% of the finished games', { n: HG.fmt(whole ? n / whole * 100 : 0) });
+        renderStats($(table + 'Stats'), [
+            [T('Parties', 'Games'), HG.fmt(games), T('{n} sur 24 h', '{n} in 24 h', { n: HG.fmt(sum('day')) }), '', note],
+            [T('Joueurs', 'Players'), HG.fmt(played.length), among(HG.fmt(game.players.filter(can).length))],
+            [T('Record', 'Best'), top ? HG.fmt(top[kind].best) : '—', top ? top.name : ''],
+            [T('Score moyen', 'Average score'), whole ? HG.fmt(played.reduce((n, p) => n + (p[kind].average || 0) * (p[kind].games - p[kind].stopped), 0) / whole) : '—', T('parties finies seulement', 'finished games only')],
             [T('Bonus max', 'Best bonus'), HG.fmt(sum('full')), share(sum('full'))],
         ]);
-        $('gameHoney').tHead.innerHTML = `<tr>${HONEY.map(([key, label]) => `<th scope="col"${key === 'name' ? ' class="is-name"' : ''}${honeySort.key === key ? ` aria-sort="${honeySort.down ? 'descending' : 'ascending'}"` : ''}><button type="button" data-sort="${key}">${label}</button></th>`).join('')}</tr>`;
-        const value = p => (honeySort.key === 'name' ? p.name : p.honey[honeySort.key] === null ? -1 : p.honey[honeySort.key]);
+        $(table).tHead.innerHTML = `<tr>${columns.map(([key, label]) => `<th scope="col"${key === 'name' ? ' class="is-name"' : ''}${by.key === key ? ` aria-sort="${by.down ? 'descending' : 'ascending'}"` : ''}><button type="button" data-sort="${key}">${label}</button></th>`).join('')}</tr>`;
+        const value = p => (by.key === 'name' ? p.name : p[kind][by.key] === null ? -1 : p[kind][by.key]);
         const rows = played.sort((a, b) => {
             const x = value(a), y = value(b), order = typeof x === 'string' ? x.localeCompare(y, HG.locale) : x - y;
-            return (honeySort.down ? -order : order) || b.honey.best - a.honey.best;
+            return (by.down ? -order : order) || b[kind].best - a[kind].best;
         });
-        $('gameHoney').tBodies[0].innerHTML = rows.map(p => `<tr data-player="${HG.esc(p.id)}">${HONEY.map(([key, , cell]) => `<td${key === 'name' ? ' class="is-name"' : ''}>${cell(p)}</td>`).join('')}</tr>`).join('')
-            || `<tr><td class="is-name" colspan="${HONEY.length}">${T('Pas encore de partie', 'No game yet')}</td></tr>`;
+        $(table).tBodies[0].innerHTML = rows.map(p => `<tr data-player="${HG.esc(p.id)}">${columns.map(([key, , cell]) => `<td${key === 'name' ? ' class="is-name"' : ''}>${cell(p)}</td>`).join('')}</tr>`).join('')
+            || `<tr><td class="is-name" colspan="${columns.length}">${T('Pas encore de partie', 'No game yet')}</td></tr>`;
     }
 
     function drawPlayer() {
@@ -192,7 +197,8 @@
             [T('Gain sur 24 h', 'Gain in 24 h'), big(p.day), ''],
             [T('Messages du chat', 'Chat messages'), HG.fmt(p.messages), ''],
             [T('Appareil', 'Device'), deviceText(p), p.potato === null ? '' : p.potato ? T('mode patate activé', 'potato mode on') : T('mode patate coupé', 'potato mode off')],
-            [T('Ruée vers le miel', 'Honey rush'), p.honey ? HG.fmt(p.honey.games) : '—', p.honey ? T('record {n}, {t}', 'best {n}, {t}', { n: HG.fmt(p.honey.best), t: agoText(p.honey.last) }) : T('jamais joué', 'never played')],
+            ...[['honey', T('Ruée vers le miel', 'Honey rush')], ['sled', T('Luge du Nouvel An', 'New Year sled')]].map(([kind, label]) =>
+                [label, p[kind] ? HG.fmt(p[kind].games) : '—', p[kind] ? T('record {n}, {t}', 'best {n}, {t}', { n: HG.fmt(p[kind].best), t: agoText(p[kind].last) }) : T('jamais joué', 'never played')]),
         ]);
         curves('gamePlayerChart', [{ name: p.name, color: ACCENT, values: p.series.rate }], perSecond);
         const labels = [T('Amélioration', 'Upgrade'), T('Niveau', 'Level'), T('Dépensé', 'Spent'), T('Part', 'Share'), T('Prochain niveau', 'Next level'), T('Rentabilisé en', 'Pays for itself in')];
@@ -240,7 +246,7 @@
         hourBars('gamePlayersChart', T('joueurs', 'players'), game.timeline.clickers);
         drawRace();
         drawPlayers();
-        drawHoney();
+        Object.keys(SMALL_GAMES).forEach(drawSmallGame);
         drawPlayer();
         drawUpgrades();
         drawn = true;
@@ -299,18 +305,18 @@
                 choose(row.dataset.player, true);
             }
         });
-        $('gameHoney').addEventListener('click', e => {
+        Object.entries(SMALL_GAMES).forEach(([kind, { table }]) => $(table).addEventListener('click', e => {
             const by = e.target.closest('[data-sort]'), row = e.target.closest('[data-player]');
             if (by) {
-                const key = by.dataset.sort;
-                honeySort.down = honeySort.key === key ? !honeySort.down : key !== 'name';
-                honeySort.key = key;
-                drawHoney();
-                $('gameHoney').querySelector(`[data-sort="${key}"]`).focus();
+                const key = by.dataset.sort, now = gameSort[kind];
+                now.down = now.key === key ? !now.down : key !== 'name';
+                now.key = key;
+                drawSmallGame(kind);
+                $(table).querySelector(`[data-sort="${key}"]`).focus();
             } else if (row) {
                 choose(row.dataset.player, true);
             }
-        });
+        }));
         document.querySelectorAll('#gameRace button').forEach(btn => btn.addEventListener('click', () => {
             race = btn.dataset.race;
             document.querySelectorAll('#gameRace button').forEach(b => { b.classList.toggle('active', b === btn); b.setAttribute('aria-pressed', String(b === btn)); });

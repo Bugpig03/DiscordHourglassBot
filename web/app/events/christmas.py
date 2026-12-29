@@ -14,6 +14,7 @@ import logging
 import math
 import os
 import random
+import zlib
 from datetime import datetime, timedelta
 
 from app.background import start_periodic
@@ -110,6 +111,26 @@ HONEY_SECONDS = 1800
 # reached at HONEY_FULL, in a straight line
 HONEY_X, HONEY_FULL = (0.0025, 0.015), 700
 HONEY_MOST = 2000      # no game holds more
+# The New Year update: from PARTY_START to the end of the event, all the villages make PARTY_BONUS more, bear included
+PARTY_START = datetime(2026, 12, 29, 8, 0, 0)  # 9:00 in Paris; nothing of the update shows before
+PARTY_BONUS = 0.27
+# The New Year sled (js/pages/event_sled.js): every 75 minutes, a game brings fireworks back. The village fires one every
+# SLED_SHOT seconds, and all it makes is worth SLED_BONUS more until the last one, page closed too. Same rules as the honey:
+# the server starts the game, checks how long it lasted, and caps what a script could claim to what a player can do
+SLED_EVERY = 4500
+SLED_PLAY = 30
+SLED_LATE = 900
+SLED_SHOT = 10
+SLED_BONUS = 0.2
+SLED_FULL = 180        # fireworks fired at most: 30 minutes, a perfect game
+# The treasures of the chest (every emoji of the chat the member has, and the letter from Santa) get dirty with time: each
+# hour, a spotless one has SHINE_CHANCE to start, then takes SHINE_DIRTY seconds to be all dirty. When it starts is drawn as soon
+# as it is clean, so that the ranking can count with the page closed. All spotless, the village makes SHINE_BONUS more; else a
+# share of it, the mean of how clean they are. From PARTY_START too
+SHINE_BONUS = 0.05
+SHINE_CHANCE, SHINE_DIRTY = 0.12, 6 * 3600
+SLED_EMOJI = "firework"  # like HONEY_EMOJI, for whoever played the sled once
+SLED_MOST = 300        # no slope holds more
 LONGER = 1.25          # every temporary effect lasts this many times as long (the two hourglasses)
 BALL_EVERY = 120       # the ice ball: every two minutes of the clock, the production doubles for BALL_SECONDS (page open)
 BALL_SECONDS = 10
@@ -264,6 +285,16 @@ def letters_at() -> datetime:
 
 def letters_out(now: datetime | None = None) -> bool:
     return (now or utc_now()) >= letters_at()
+
+
+def party_at() -> datetime:
+    return _env_time("EVENT_PARTY_AT", PARTY_START)
+
+
+def party(now: datetime | None = None) -> bool:
+    """The New Year update is there: its bonus, and the sled."""
+    now = now or utc_now()
+    return now >= party_at() and status(now) == "open"
 
 
 def status(now: datetime | None = None) -> str:
@@ -504,7 +535,7 @@ def naughty(game: dict) -> bool:
 
 # ------------------------------------------------------------------------------------------- one member's game
 
-_COLUMNS = "flakes, total, clicks, upgrades, last_tick, click_budget_at, total_at, golden_at, boost_until, play_seconds, boost_x, gift_at, snowball_at, click_until, bear_until, nice_until, honey_at, honey_open, honey_until, honey_x, honey_best"
+_COLUMNS = "flakes, total, clicks, upgrades, last_tick, click_budget_at, total_at, golden_at, boost_until, play_seconds, boost_x, gift_at, snowball_at, click_until, bear_until, nice_until, honey_at, honey_open, honey_until, honey_x, honey_best, sled_at, sled_open, sled_until, sled_best, shine"
 # Play time: the open page talks to the server at least every 30 seconds (more often when clicking), so a gap of
 # at most PLAY_GAP_SECONDS between two requests is time spent playing; a longer one means the page was closed or hidden
 PLAY_GAP_SECONDS = 45
@@ -525,55 +556,36 @@ def _load(user_id: int, now: datetime, lock: bool) -> dict:
             "last_tick": row[4], "click_budget_at": row[5], "total_at": row[6], "golden_at": row[7], "boost_until": row[8],
             "play_seconds": float(row[9] or 0), "boost_x": float(row[10] or BOOST), "gift_at": row[11], "snowball_at": row[12], "click_until": row[13],
             "bear_until": row[14], "nice_until": row[15], "honey_at": row[16], "honey_open": bool(row[17]), "honey_until": row[18],
-            "honey_x": float(row[19] or 0), "honey_best": int(row[20] or 0), "mark": _mark(user_id)}
+            "honey_x": float(row[19] or 0), "honey_best": int(row[20] or 0),
+            "sled_at": row[21], "sled_open": bool(row[22]), "sled_until": row[23], "sled_best": int(row[24] or 0),
+            "shine": row[25] if isinstance(row[25], dict) or row[25] is None else json.loads(row[25]), "mark": _mark(user_id)}
     # Production runs until now, never outside the event
     until = min(now, end())
     since = max(game["last_tick"], start())
     seconds = (until - since).total_seconds()
     game["elapsed"] = min(CLICK_BUDGET_SECONDS, max(0.0, seconds))
-    starry = dancing = haloed = 0.0  # seconds spent under the stars, during the ice ball and a halo: only with the page open
     game["played"] = 0.0  # seconds with the page open since the last visit
     if 0 < (until - game["last_tick"]).total_seconds() <= PLAY_GAP_SECONDS:
         game["played"] = (until - game["last_tick"]).total_seconds()
         game["play_seconds"] += game["played"]
-        if "duo_stardust" in duos_found(upgrades):
-            first, last = star_window(since)
-            starry = max(0.0, (min(until, last) - max(since, first)).total_seconds())
-        dancing = ball_seconds(upgrades, since, until)
-        first, last = halo_span(upgrades)
-        haloed = max(0.0, min(_clock(until), last) - max(_clock(since), first))
     if seconds > 0:
         # Click budget of the member: more during a bonus, less what the bear clicks while it is awake
         extra = bonus_seconds(game, since, until) * (BONUS_CLICKS_PER_SECOND / MAX_CLICKS_PER_SECOND - 1)
         awake = max(0.0, (min(until, game["bear_until"]) - since).total_seconds()) if game["bear_until"] else 0.0
         game["click_budget_at"] += timedelta(seconds=awake * BEAR_CLICKS / MAX_CLICKS_PER_SECOND - extra)
-        # During a boost, the production counts boost_x times (only the part of the time it covered)
-        boosted = 0.0
-        if game["boost_until"]:
-            boosted = max(0.0, (min(until, game["boost_until"]) - max(since, game["boost_until"] - timedelta(seconds=golden_seconds(upgrades)))).total_seconds())
-        niced = max(0.0, (min(until, game["nice_until"]) - since).total_seconds()) if game["nice_until"] else 0.0  # _EXTRA does the same
-        gained = rates(upgrades)[1] * (seconds + (game["boost_x"] - 1) * boosted + STAR_BONUS * starry + BALL_BONUS * dancing + NICE_BONUS * niced)
-        halo = halo_rate(upgrades) * haloed if haloed else 0.0
-        gained += halo
-        habits.add(game, play=game["played"], made_alone=rates(upgrades)[1] * seconds, made_golden=rates(upgrades)[1] * (game["boost_x"] - 1) * boosted,
-                   made_bonus=rates(upgrades)[1] * (STAR_BONUS * starry + BALL_BONUS * dancing + NICE_BONUS * niced) + halo)
-        honey = _honey_made(game, since, until, starry, dancing, niced, halo)
-        gained += honey
-        habits.add(game, made_bear=honey)
-        if game["bear_until"]:
+        away = not game["played"]
+        made = _made(game, since, until, away)
+        # The New Year, the clean treasures and the fireworks of the sled: a share more of all that, while they last. _GAINED does the same
+        feast = max(since, party_at())
+        more = (PARTY_BONUS + SHINE_BONUS * shine_mean(game["shine"], feast, until)) * sum(_made(game, feast, until, away).values())
+        if game["sled_until"]:
+            more += SLED_BONUS * sum(_made(game, since, min(until, game["sled_until"]), away).values())
+        gained = sum(made.values()) + more
+        habits.add(game, play=game["played"], **made)
+        habits.add(game, made_bonus=more)
+        if awake and away and "duo_snowball" in duos_found(upgrades):
             awake_to = min(until, game["bear_until"])
-            awake = max(0.0, (awake_to - since).total_seconds())
-            makes = bear_rate(upgrades)
-            # Page closed: its giant snowballs too (page open, sync() throws them one by one). _BEAR does the same
-            if awake and (until - game["last_tick"]).total_seconds() > PLAY_GAP_SECONDS and "duo_snowball" in duos_found(upgrades):
-                makes += rates(upgrades)[1] * SNOWBALL_SHARE
-                game["snowball_at"] = max(game["snowball_at"] or awake_to, awake_to)  # not one more on coming back
-            if awake and game["boost_until"]:
-                in_boost = (min(awake_to, game["boost_until"]) - max(since, game["boost_until"] - timedelta(seconds=golden_seconds(upgrades)))).total_seconds()
-                gained += makes * (game["boost_x"] - 1) * max(0.0, in_boost)
-                habits.add(game, made_golden=makes * (game["boost_x"] - 1) * max(0.0, in_boost))
-            gained += makes * awake
-            habits.add(game, made_bear=makes * awake)
+            game["snowball_at"] = max(game["snowball_at"] or awake_to, awake_to)  # not one more on coming back
         if gained > 0:
             game["flakes"] += gained
             game["total"] += gained
@@ -594,7 +606,111 @@ def _load(user_id: int, now: datetime, lock: bool) -> dict:
         game["gift_at"] = now + timedelta(seconds=random.uniform(*wait) / tree_x(upgrades, "more_gifts", now))
     _plan_halo(upgrades, now)
     game["letter"] = _letter(user_id, game, now)
+    if party(now):
+        _meet(user_id, game, now)
     return game
+
+
+def _meet(user_id: int, game: dict, now: datetime) -> None:
+    """Keep the treasures of the chest up to date: those of the first time have been waiting for a while, the next ones come spotless."""
+    from app.events import chat  # it needs this module first
+    codes = [e["code"] for e in chat.emoji_of(game["upgrades"]) if e["open"]] + (["letter"] if game["letter"] else [])
+    known, at = game["shine"], int(_clock(now))
+    if known is None:
+        game["shine"] = {c: int(at - (0.3 + 0.7 * zlib.crc32(f"{user_id}{c}".encode()) / 2 ** 32) * SHINE_DIRTY) for c in codes}
+    else:
+        game["shine"] = {c: known[c] if c in known else _soils_at(at) for c in codes}
+
+
+def _soils_at(at: float) -> int:
+    """When a treasure spotless at this moment starts to get dirty: the same chance every hour."""
+    return int(at + random.expovariate(-math.log(1 - SHINE_CHANCE) / 3600))
+
+
+def _dirt(since: float, at: float) -> float:
+    """How dirty a treasure is, when it starts (or started) at since: 0 to 1."""
+    return min(1.0, max(0.0, (at - since) / SHINE_DIRTY))
+
+
+def shine_now(shine: dict | None, now: datetime) -> float:
+    """How clean the treasures are together: 0 to 1."""
+    at = _clock(now)
+    return 1 - sum(_dirt(s, at) for s in shine.values()) / len(shine) if shine else 0.0
+
+
+def shine_mean(shine: dict | None, since: datetime, until: datetime) -> float:
+    """The same, on average from since to until. _SHINE_MEAN does the same in the ranking."""
+    first, last = _clock(since), _clock(until)
+    if not shine or last <= first:
+        return 0.0
+
+    def clean_for(age: float) -> float:  # seconds of cleanliness, counted from the moment it starts to get dirty (before: age < 0)
+        return age - max(0.0, min(age, SHINE_DIRTY)) ** 2 / (2 * SHINE_DIRTY) - max(0.0, age - SHINE_DIRTY)
+    return sum(clean_for(last - s) - clean_for(first - s) for s in shine.values()) / len(shine) / (last - first)
+
+
+def dirt_of(user_id: int) -> dict[str, float]:
+    """The dirty treasures of the member: how dirty each one is. The others are spotless."""
+    now = utc_now()
+    rows = safe_rows("SELECT shine FROM event_players WHERE event_key = %s AND user_id = %s", (KEY, user_id)) if party(now) else []
+    shine = (rows[0][0] if isinstance(rows[0][0], dict) else json.loads(rows[0][0] or "{}")) if rows else {}
+    return {code: round(dirt, 3) for code, dirt in ((c, _dirt(s, _clock(now))) for c, s in shine.items()) if dirt > 0}
+
+
+def clean(user_id: int, code: str, left: float) -> tuple[dict, str | None]:
+    """The member rubbed a treasure: this much dirt is left on it (0: spotless), never more than before. (game, None) or (game, error: closed / none)."""
+    now = utc_now()
+    if not party(now):
+        return state(user_id), "closed"
+    with db.atomic():
+        game = _load(user_id, now, lock=True)
+        known = code in game["shine"]
+        if known:
+            dirt = _dirt(game["shine"][code], _clock(now))
+            left = min(max(0.0, left), dirt)
+            if left < dirt:  # a spotless one keeps its date
+                game["shine"][code] = int(_clock(now) - left * SHINE_DIRTY) if left else _soils_at(_clock(now))
+        _save(user_id, game)
+    return _view(game, now), None if known else "none"
+
+
+def _made(game: dict, since: datetime, until: datetime, away: bool) -> dict[str, float]:
+    """Snowflakes the village made alone from since to until, by origin (the names of app/events/habits.py), before the
+    fireworks of the sled and the New Year. away: the page was closed. _base() does the same in the ranking."""
+    out = {"made_alone": 0.0, "made_golden": 0.0, "made_bonus": 0.0, "made_bear": 0.0}
+    seconds = (until - since).total_seconds()
+    if seconds <= 0:
+        return out
+    upgrades, rate = game["upgrades"], rates(game["upgrades"])[1]
+    starry = dancing = haloed = 0.0  # seconds spent under the stars, during the ice ball and a halo: only with the page open
+    if not away:
+        if "duo_stardust" in duos_found(upgrades):
+            first, last = star_window(since)
+            starry = max(0.0, (min(until, last) - max(since, first)).total_seconds())
+        dancing = ball_seconds(upgrades, since, until)
+        first, last = halo_span(upgrades)
+        haloed = max(0.0, min(_clock(until), last) - max(_clock(since), first))
+    # During a boost, the production counts boost_x times (only the part of the time it covered)
+    boosted = 0.0
+    if game["boost_until"]:
+        boosted = max(0.0, (min(until, game["boost_until"]) - max(since, game["boost_until"] - timedelta(seconds=golden_seconds(upgrades)))).total_seconds())
+    niced = max(0.0, (min(until, game["nice_until"]) - since).total_seconds()) if game["nice_until"] else 0.0
+    halo = halo_rate(upgrades) * haloed if haloed else 0.0
+    out["made_alone"] = rate * seconds
+    out["made_golden"] = rate * (game["boost_x"] - 1) * boosted
+    out["made_bonus"] = rate * (STAR_BONUS * starry + BALL_BONUS * dancing + NICE_BONUS * niced) + halo
+    out["made_bear"] = _honey_made(game, since, until, starry, dancing, niced, halo)
+    awake = max(0.0, (min(until, game["bear_until"]) - since).total_seconds()) if game["bear_until"] else 0.0
+    if awake:
+        makes = bear_rate(upgrades)
+        # Page closed: its giant snowballs too (page open, sync() throws them one by one)
+        if away and "duo_snowball" in duos_found(upgrades):
+            makes += rate * SNOWBALL_SHARE
+        if game["boost_until"]:
+            in_boost = (min(until, game["bear_until"], game["boost_until"]) - max(since, game["boost_until"] - timedelta(seconds=golden_seconds(upgrades)))).total_seconds()
+            out["made_golden"] += makes * (game["boost_x"] - 1) * max(0.0, in_boost)
+        out["made_bear"] += makes * awake
+    return out
 
 
 def _save(user_id: int, game: dict) -> None:
@@ -602,13 +718,16 @@ def _save(user_id: int, game: dict) -> None:
     db.execute_sql("UPDATE event_players SET flakes = %s, total = %s, clicks = %s, upgrades = %s, last_tick = %s, "
                    "click_budget_at = %s, total_at = %s, per_second = %s, golden_at = %s, boost_until = %s, play_seconds = %s, "
                    "boost_x = %s, gift_at = %s, snowball_at = %s, click_until = %s, bear_until = %s, bear_rate = %s, nice_until = %s, "
-                   "honey_at = %s, honey_open = %s, honey_until = %s, honey_x = %s, honey_best = %s "
+                   "honey_at = %s, honey_open = %s, honey_until = %s, honey_x = %s, honey_best = %s, "
+                   "sled_at = %s, sled_open = %s, sled_until = %s, sled_best = %s, shine = %s "
                    "WHERE event_key = %s AND user_id = %s",
                    (game["flakes"], game["total"], game["clicks"], json.dumps(game["upgrades"]), game["last_tick"],
                     game["click_budget_at"], game["total_at"], rates(game["upgrades"])[1], game["golden_at"],
                     game["boost_until"], game["play_seconds"], game["boost_x"], game["gift_at"], game["snowball_at"],
                     game["click_until"], game["bear_until"], bear_rate(game["upgrades"]), game["nice_until"],
-                    game["honey_at"], game["honey_open"], game["honey_until"], game["honey_x"], game["honey_best"], KEY, user_id))
+                    game["honey_at"], game["honey_open"], game["honey_until"], game["honey_x"], game["honey_best"],
+                    game["sled_at"], game["sled_open"], game["sled_until"], game["sled_best"],
+                    None if game["shine"] is None else json.dumps(game["shine"]), KEY, user_id))
     habits.save(KEY, user_id, game, utc_now())
 
 
@@ -667,9 +786,19 @@ def honey_left(game: dict, now: datetime) -> float:
     return max(0.0, (min(end(), game["honey_until"]) - now).total_seconds()) if game.get("honey_until") and game["honey_x"] else 0.0
 
 
+def sled_left(game: dict, now: datetime) -> float:
+    """Seconds left of the fireworks of the sled (0: none)."""
+    return max(0.0, (min(end(), game["sled_until"]) - now).total_seconds()) if game.get("sled_until") else 0.0
+
+
+def party_x(game: dict, now: datetime) -> float:
+    """What the village makes counts this many times right now: the New Year, the clean treasures, and the fireworks of the sled."""
+    return 1 + (PARTY_BONUS + SHINE_BONUS * shine_now(game.get("shine"), now) if party(now) else 0) + (SLED_BONUS if sled_left(game, now) else 0)
+
+
 def _honey_made(game: dict, since: datetime, until: datetime, starry: float, dancing: float, niced: float, halo: float) -> float:
     """What the honey added to the clicks of the bear from since to until: a share of all the village made meanwhile, bonuses
-    included (starry, dancing, niced: seconds of each; halo: snowflakes). _EXTRA does the same with the page closed."""
+    included (starry, dancing, niced: seconds of each; halo: snowflakes). _base() does the same with the page closed."""
     if not game["honey_until"] or not game["honey_x"] or game["honey_until"] <= since:
         return 0.0
     stop, levels = min(until, game["honey_until"]), game["upgrades"]
@@ -700,11 +829,13 @@ def _view(game: dict, now: datetime) -> dict:
     halo = halo_left(game["upgrades"], now)
     if halo:
         per_second += halo_rate(game["upgrades"])
+    per_second *= party_x(game, now)
     honey = per_second * BEAR_CLICKS * game["honey_x"] if honey_left(game, now) else 0.0  # what it adds to the clicks of the bear
-    bear = bear_rate(game["upgrades"]) * boost_now(game, now) + honey
+    bear = bear_rate(game["upgrades"]) * boost_now(game, now) * party_x(game, now) + honey
     if bear_left(game, now):
         per_second += bear
     per_click *= click_x(game, now)
+    plain = per_second / party_x(game, now)  # what the clean treasures and the fireworks are a share of
     levels = {u[0]: int(game["upgrades"].get(u[0], 0)) for u in UPGRADES}
     return {
         "status": status(now),
@@ -732,6 +863,13 @@ def _view(game: dict, now: datetime) -> dict:
         "honey": {"in": max(0.0, HONEY_EVERY - (now - game["honey_at"]).total_seconds()) if game.get("honey_at") else 0.0, "left": honey_left(game, now),
                   "percent": round(game["honey_x"] * 100, 4), "makes": honey, "best": game["honey_best"], "play": HONEY_PLAY, "every": HONEY_EVERY,
                   "lasts": longer(levels, HONEY_SECONDS), "from": HONEY_X[0] * 100, "to": HONEY_X[1] * 100, "full": HONEY_FULL, "emoji": bool(game["upgrades"].get(HONEY_EMOJI))} if levels.get("bear") else None,
+        # The New Year: its bonus on everything the village makes (None: not there yet), and the sled like the honey
+        "party": round(PARTY_BONUS * 100) if party(now) else None,
+        "shine": {"percent": round(100 * SHINE_BONUS * shine_now(game.get("shine"), now), 2), "clean": round(100 * shine_now(game.get("shine"), now)),
+                  "makes": plain * SHINE_BONUS * shine_now(game.get("shine"), now), "most": round(100 * SHINE_BONUS)} if party(now) else None,
+        "sled": {"in": max(0.0, SLED_EVERY - (now - game["sled_at"]).total_seconds()) if game.get("sled_at") else 0.0, "left": sled_left(game, now),
+                 "percent": round(SLED_BONUS * 100), "makes": plain * SLED_BONUS if sled_left(game, now) else 0.0, "best": game["sled_best"], "play": SLED_PLAY, "every": SLED_EVERY, "full": SLED_FULL,
+                 "shot": longer(levels, SLED_SHOT), "emoji": bool(game["upgrades"].get(SLED_EMOJI))} if party(now) else None,
         # Before the next giant snowball (None: duo not found)
         "snowball_in": (max(0.0, SNOWBALL_EVERY - (now - game["snowball_at"]).total_seconds()) if game.get("snowball_at") else 0.0)
         if "duo_snowball" in duos_found(levels) else None,
@@ -779,7 +917,7 @@ def frozen(user_id: int, now: datetime | None = None) -> dict | None:
     return {**_view(game, at), "status": "closed", "per_click": per_click, "per_second": float(row[1] or 0),
             "place": int(row[2]) if row[2] and not row[5] and not row[6] else None, "players": int(row[3] or 0), "elf": bool(row[5]), "owner": bool(row[6]),
             # No bonus, gift or snowball any more
-            **dict.fromkeys(("golden_in", "gift_in", "snowball_in", "ball_in", "halo", "halo_in", "tree", "away")),
+            **dict.fromkeys(("golden_in", "gift_in", "snowball_in", "ball_in", "halo", "halo_in", "tree", "away", "party", "sled")),
             **dict.fromkeys(("boost_left", "clicks_left", "stars_left", "ball_left", "halo_left", "click_room"), 0)}
 
 
@@ -814,7 +952,7 @@ def sync(user_id: int, clicks: int, mobile: bool | None = None, potato: bool | N
             per_click, per_second = rates(game["upgrades"])
             if ("duo_snowball" in duos_found(game["upgrades"])
                     and (not game["snowball_at"] or now >= game["snowball_at"] + timedelta(seconds=SNOWBALL_EVERY))):
-                snowball = per_second * SNOWBALL_SECONDS * boost_now(game, now)
+                snowball = per_second * SNOWBALL_SECONDS * boost_now(game, now) * party_x(game, now)
                 game["snowball_at"] = now
             gained = accepted * per_click * click_x(game, now) * boost_now(game, now) + snowball
             plain = accepted * per_click
@@ -941,21 +1079,70 @@ def honey_end(user_id: int, score: int) -> tuple[dict, str | None]:
     return {**_view(game, now), "honey_won": won}, (None if won else "none")
 
 
-HONEY_TOP = 10  # best pots shown in the window of the honey rush
+def sled_start(user_id: int) -> tuple[dict, str | None]:
+    """The sled leaves: the 75 minutes start now. (game, None) or (game, error: closed / early)."""
+    now = utc_now()
+    if not party(now):
+        return state(user_id), "closed"
+    with db.atomic():
+        game = _load(user_id, now, lock=True)
+        error = "early" if game["sled_at"] and (now - game["sled_at"]).total_seconds() < SLED_EVERY else None
+        if not error:
+            game["sled_at"], game["sled_open"] = now, True
+        _save(user_id, game)
+    return _view(game, now), error
+
+
+def sled_end(user_id: int, score: int) -> tuple[dict, str | None]:
+    """The sled is back with its fireworks, fired one by one from now on. Stopped before the end: none. Who was marked by the
+    admin brings wet ones back: nothing. The answer has them in "sled_won". (game, None) or (game, error: closed / none)."""
+    now = utc_now()
+    if not party(now):
+        return state(user_id), "closed"
+    with db.atomic():
+        game = _load(user_id, now, lock=True)
+        won = None
+        if game["sled_open"]:
+            game["sled_open"] = False
+            lasted = (now - game["sled_at"]).total_seconds()
+            if lasted <= SLED_LATE:
+                whole = lasted >= SLED_PLAY - 1  # the clocks of the page and of the server
+                score = max(0, min(score, SLED_MOST)) if whole else 0
+                wet = naughty(game)
+                won = {"score": score, "fired": 0 if wet else min(score, SLED_FULL), "wet": wet, "whole": whole, "record": score > game["sled_best"]}
+                habits.sled(game, score, whole)
+                won["emoji"] = not game["upgrades"].get(SLED_EMOJI)  # just won
+                game["upgrades"][SLED_EMOJI] = 1
+                game["sled_best"] = max(game["sled_best"], score)
+                if won["fired"]:
+                    game["sled_until"] = now + timedelta(seconds=longer(game["upgrades"], won["fired"] * SLED_SHOT))
+        _save(user_id, game)
+    return {**_view(game, now), "sled_won": won}, (None if won else "none")
+
+
+GAMES_TOP = 10  # best scores shown in the windows of the small games
 
 
 def honey_top(user_id: int | None) -> list[dict]:
-    """The best pot of each player, the biggest first (then who got it first): the first HONEY_TOP, and the member's line when
+    return _best_scores("honey", user_id)
+
+
+def sled_top(user_id: int | None) -> list[dict]:
+    return _best_scores("sled", user_id)
+
+
+def _best_scores(kind: str, user_id: int | None) -> list[dict]:
+    """The best score of each player at a small game (honey, sled), the biggest first (then who got it first): the first GAMES_TOP, and the member's line when
     further down. Naughty elves are left out. owner: the admin of the game, who has a place here: knowing the bonuses is no help."""
     rows = safe_rows(
-        "WITH k AS (SELECT p.user_id, p.honey_best AS best, p.user_id = %(owner)s AS owner, "
-        "(SELECT MIN(h.at) FROM event_honey h WHERE h.event_key = p.event_key AND h.user_id = p.user_id AND h.score >= p.honey_best) AS since "
+        f"WITH k AS (SELECT p.user_id, p.{kind}_best AS best, p.user_id = %(owner)s AS owner, "
+        f"(SELECT MIN(h.at) FROM event_{kind} h WHERE h.event_key = p.event_key AND h.user_id = p.user_id AND h.score >= p.{kind}_best) AS since "
         "FROM event_players p LEFT JOIN event_marks m ON m.event_key = p.event_key AND m.user_id = p.user_id "
-        "WHERE p.event_key = %(k)s AND p.honey_best > 0 AND (m.level IS NULL OR (m.signed_at IS NOT NULL AND m.broken_at IS NULL))), "
+        f"WHERE p.event_key = %(k)s AND p.{kind}_best > 0 AND (m.level IS NULL OR (m.signed_at IS NOT NULL AND m.broken_at IS NULL))), "
         "r AS (SELECT k.*, ROW_NUMBER() OVER (ORDER BY best DESC, since NULLS LAST, user_id) AS place FROM k) "
         "SELECT k.user_id, " + NAME + ", k.best, k.owner, k.place FROM r k " + JOIN_NAMES + " "
         "WHERE k.place <= %(limit)s OR k.user_id = %(u)s ORDER BY k.place",
-        _params(limit=HONEY_TOP, u=user_id or 0))
+        _params(limit=GAMES_TOP, u=user_id or 0))
     return [{"rank": int(place), "name": name or str(uid), "avatar": avatar, "best": int(best),
              **({"owner": True} if owner else {}), **({"me": True} if uid == user_id else {})} for uid, name, avatar, best, owner, place in rows]
 
@@ -1075,25 +1262,46 @@ HAS_PROFILE = "u.user_id IS NOT NULL"
 JOIN_NAMES = "LEFT JOIN users u ON u.user_id = k.user_id LEFT JOIN web_accounts a ON a.user_id = k.user_id"
 # Bonuses of the congratulations from Santa and of the honey since then, as long as they last, and right now
 # (the honey is a share of the production, congratulations included)
-_NICE_END, _HONEY_END = "COALESCE(p.nice_until, %(start)s)", "COALESCE(p.honey_until, %(start)s)"
+_NICE_END, _HONEY_END, _BEAR_END, _SLED_END = (f"COALESCE(p.{column}_until, %(start)s)" for column in ("nice", "honey", "bear", "sled"))
 
 
-def _since(*ends: str) -> str:
-    """Seconds since the last visit until the first of these ends."""
-    return f"GREATEST(0, EXTRACT(EPOCH FROM (LEAST(%(until)s, {', '.join(ends)}) - GREATEST(p.last_tick, %(start)s)))::float8)"
+def _since(*ends: str, after: str = "%(start)s") -> str:
+    """Seconds since the last visit (and after this moment) until the first of these ends."""
+    return f"GREATEST(0, EXTRACT(EPOCH FROM (LEAST({', '.join(('%(until)s', *ends))}) - GREATEST(p.last_tick, %(start)s, {after})))::float8)"
 
 
-_EXTRA = (f"p.per_second * ({NICE_BONUS!r}::float8 * {_since(_NICE_END)} + {BEAR_CLICKS} * p.honey_x * ({_since(_HONEY_END)} + {NICE_BONUS!r}::float8 * {_since(_NICE_END, _HONEY_END)}))")
 _EXTRA_NOW = f"(1 + CASE WHEN p.nice_until > %(until)s THEN {NICE_BONUS!r}::float8 ELSE 0 END) * (1 + CASE WHEN p.honey_until > %(until)s THEN {BEAR_CLICKS} * p.honey_x ELSE 0 END)"
-_LIVE = ("p.total + p.per_second * GREATEST(0, EXTRACT(EPOCH FROM (%(until)s - GREATEST(p.last_tick, %(start)s)))::float8) + " + _EXTRA)
 # The giant snowballs the bear throws with the page closed (duo_snowball), as a rate
 _BALLS = ("CASE WHEN EXTRACT(EPOCH FROM (%(until)s - p.last_tick)) > " + str(PLAY_GAP_SECONDS)
           + "".join(f" AND COALESCE((p.upgrades->>'{key}')::float8, 0) >= {level}" for key, level in next(d[7] for d in DUOS if d[0] == "duo_snowball"))
           + f" THEN p.per_second * {SNOWBALL_SHARE!r}::float8 ELSE 0 END")
-# What the bear made since then, as long as it was awake, and what it makes right now
-_BEAR = ("(p.bear_rate + " + _BALLS + ") * GREATEST(0, EXTRACT(EPOCH FROM (LEAST(%(until)s, COALESCE(p.bear_until, %(start)s)) - GREATEST(p.last_tick, %(start)s)))::float8)")
+
+
+def _base(*ends: str, **after) -> str:
+    """What the village made alone in this time, bear included as long as it was awake. _made() does the same."""
+    return (f"(p.per_second * ({_since(*ends, **after)} + {NICE_BONUS!r}::float8 * {_since(_NICE_END, *ends, **after)} + {BEAR_CLICKS} * p.honey_x * "
+            f"({_since(_HONEY_END, *ends, **after)} + {NICE_BONUS!r}::float8 * {_since(_NICE_END, _HONEY_END, *ends, **after)})) "
+            f"+ (p.bear_rate + {_BALLS}) * {_since(_BEAR_END, *ends, **after)})")
+
+
+# How clean the treasures were on average since the last visit (0 to 1), as shine_mean(), and right now, as shine_now()
+_FEAST, _NOW = (f"EXTRACT(EPOCH FROM {moment})::float8" for moment in ("GREATEST(p.last_tick, %(start)s, %(party)s)", "%(until)s"))
+
+
+def _clean_for(age: str) -> str:
+    return f"({age} - POWER(GREATEST(0, LEAST({age}, {SHINE_DIRTY})), 2) / {2 * SHINE_DIRTY} - GREATEST(0, {age} - {SHINE_DIRTY}))"
+
+
+_EACH = "FROM (SELECT value::float8 AS v FROM jsonb_each_text(p.shine)) t"
+_SHINE_MEAN = (f"CASE WHEN {_NOW} > {_FEAST} THEN COALESCE((SELECT AVG({_clean_for(f'({_NOW} - v)')} - {_clean_for(f'({_FEAST} - v)')}) {_EACH}), 0) "
+               f"/ ({_NOW} - {_FEAST}) ELSE 0 END")
+_SHINE_NOW = f"COALESCE((SELECT AVG(1 - LEAST(1, GREATEST(0, ({_NOW} - v) / {SHINE_DIRTY}))) {_EACH}), 0)"
+
+# Everything since the last visit: the New Year, the clean treasures and the fireworks of the sled count a share of it more while they last
+_GAINED = f"({_base()} + ({PARTY_BONUS!r}::float8 + %(shine)s::float8 * {_SHINE_MEAN}) * {_base(after='%(party)s')} + {SLED_BONUS!r}::float8 * {_base(_SLED_END)})"
+_PARTY_NOW = (f"(1 + CASE WHEN %(until)s >= %(party)s THEN {PARTY_BONUS!r}::float8 + %(shine)s::float8 * {_SHINE_NOW} ELSE 0 END + CASE WHEN p.sled_until > %(until)s THEN {SLED_BONUS!r}::float8 ELSE 0 END)")
 _BEAR_NOW = "CASE WHEN p.bear_until > %(until)s THEN p.bear_rate ELSE 0 END"  # without the snowballs: the same figure page open or closed
-_RANKED = ("WITH r AS (SELECT p.user_id, " + _LIVE + " + " + _BEAR + " AS score, p.per_second * " + _EXTRA_NOW + " + " + _BEAR_NOW + " AS per_second, p.total_at, p.last_tick, "
+_RANKED = ("WITH r AS (SELECT p.user_id, p.total + " + _GAINED + " AS score, (p.per_second * " + _EXTRA_NOW + " + " + _BEAR_NOW + ") * " + _PARTY_NOW + " AS per_second, p.total_at, p.last_tick, "
            # Marked by the admin (app/events/elves.py), without a pact: out of the places, ranked among themselves (own). The
            # marks made before the pact existed only count once the event is over
            "COALESCE((m.level IS NOT NULL OR %(final)s) AND (m.signed_at IS NULL OR m.broken_at IS NOT NULL) AND m.user_id IS NOT NULL, FALSE) AS elf, "
@@ -1123,7 +1331,7 @@ def taken() -> float:
 def _params(now: datetime | None = None, **extra) -> dict:
     """final: the players marked before the pact existed are set apart too (once the event is over; the preview asks for it)."""
     now = now or utc_now()
-    return {"k": KEY, "owner": int(Config.GAME_ADMIN_USER_ID or 0), "start": start(), "until": max(start(), min(now, end())), "final": now >= end(), **extra}
+    return {"k": KEY, "owner": int(Config.GAME_ADMIN_USER_ID or 0), "start": start(), "party": party_at(), "shine": SHINE_BONUS, "until": max(start(), min(now, end())), "final": now >= end(), **extra}
 
 
 NEAR = 2  # players shown just above and below the member, outside the top
@@ -1206,14 +1414,15 @@ def producers(user_id: int | None = None, limit: int = 10, page: int = 1, group:
 def making(user_ids: set[int]) -> dict[str, dict]:
     """What the rate of these players is made of, for the ranking (live event only): village and bear before what the letter
     from Santa changes, percent and bonus: that change (nice elves: more, pact: less, letter not read yet: -100), honey: what
-    the honey adds to the clicks of the bear, and its percent per click, rate: the sum, the figure of the ranking. click: one click; clicks: what their own clicks made a second over the last 10 to 20
+    the honey adds to the clicks of the bear, and its percent per click, party: what the New Year, the clean treasures and the fireworks of the sled
+    add to all of it (None: nothing), rate: the sum, the figure of the ranking. click: one click; clicks: what their own clicks made a second over the last 10 to 20
     minutes, without the short bonuses (None with the bear awake: it takes the whole click limit)."""
     now = utc_now()
     if status(now) != "open" or not user_ids:
         return {}
     out = {}
-    for user_id, held, nice_until, bear_until, clicks, clicks_then, then, honey_until, honey_x in safe_rows(
-            "SELECT p.user_id, p.upgrades, p.nice_until, p.bear_until, p.clicks, s.clicks, s.at, p.honey_until, p.honey_x FROM event_players p "
+    for user_id, held, nice_until, bear_until, clicks, clicks_then, then, honey_until, honey_x, sled_until, shine in safe_rows(
+            "SELECT p.user_id, p.upgrades, p.nice_until, p.bear_until, p.clicks, s.clicks, s.at, p.honey_until, p.honey_x, p.sled_until, p.shine FROM event_players p "
             "LEFT JOIN LATERAL (SELECT clicks, at FROM event_snapshots WHERE event_key = p.event_key AND user_id = p.user_id "
             "AND at BETWEEN %s AND %s ORDER BY at DESC LIMIT 1) s ON TRUE WHERE p.event_key = %s AND p.user_id = ANY(%s)",
             (now - timedelta(minutes=2 * SNAPSHOT_MINUTES + 5), now - timedelta(minutes=SNAPSHOT_MINUTES), KEY, list(user_ids))):
@@ -1226,8 +1435,11 @@ def making(user_ids: set[int]) -> dict[str, dict]:
         honey = honey_x if honey_until and honey_until > now else 0.0
         more = village * left * (1 + nice) * BEAR_CLICKS * honey
         rate = village * left * (1 + nice) + more + bear * left  # as _RANKED
+        tidy = SHINE_BONUS * shine_now(shine if isinstance(shine, dict) else json.loads(shine or "{}"), now) if party(now) else 0.0
+        year, fires = PARTY_BONUS if party(now) else 0.0, SLED_BONUS if sled_until and sled_until > now else 0.0
         owner = {"owner": True} if user_id == int(Config.GAME_ADMIN_USER_ID or 0) else {}  # told in the tooltip: out of the places
-        out[str(user_id)] = {**owner, "village": village, "bear": bear, "percent": -cut if cut else round(nice * 100), "bonus": rate - village - bear - more, "rate": rate,
+        out[str(user_id)] = {**owner, "village": village, "bear": bear, "percent": -cut if cut else round(nice * 100), "bonus": rate - village - bear - more, "rate": rate * (1 + year + tidy + fires),
+                             "party": {"year": round(year * 100), "shine": round(tidy * 100, 2), "sled": round(fires * 100), "bonus": rate * (year + tidy + fires)} if (year or fires) and rate else None,
                              "honey": {"percent": round(honey * 100, 4), "bonus": more} if more else None,
                              "click": click * left, "clicks": None if bear else min(MAX_CLICKS_PER_SECOND, max(0, clicks - clicks_then) / (now - then).total_seconds()) * click * left if then else 0.0}
     return out
@@ -1320,8 +1532,7 @@ def snapshot(now: datetime | None = None) -> int:
     params = _params(now, at=at)
     cur = db.execute_sql(
         _RANKED + "INSERT INTO event_snapshots (event_key, at, user_id, score, flakes, per_second, clicks, upgrades) "
-        "SELECT %(k)s, %(at)s, k.user_id, k.score, p.flakes + p.per_second * GREATEST(0, EXTRACT(EPOCH FROM "
-        "(%(until)s - GREATEST(p.last_tick, %(start)s)))::float8) + " + _EXTRA + " + " + _BEAR + ", k.per_second, p.clicks, p.upgrades "
+        "SELECT %(k)s, %(at)s, k.user_id, k.score, p.flakes + " + _GAINED + ", k.per_second, p.clicks, p.upgrades "
         "FROM ranked k JOIN event_players p ON p.event_key = %(k)s AND p.user_id = k.user_id "
         "ON CONFLICT DO NOTHING", params)
     return cur.rowcount or 0

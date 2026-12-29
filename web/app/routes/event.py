@@ -21,7 +21,7 @@ from app.security import valid_csrf
 event_bp = Blueprint("event", __name__)
 
 # Files of the game page: their change means a new version of the game (local run, without an image version)
-_GAME_FILES = ("static/js/pages/event_christmas.js", "static/js/pages/event_honey.js", "static/css/pages/event_christmas.css", "templates/event_christmas.html",
+_GAME_FILES = ("static/js/pages/event_christmas.js", "static/js/pages/event_honey.js", "static/js/pages/event_sled.js", "static/js/pages/event_shine.js", "static/css/pages/event_christmas.css", "templates/event_christmas.html",
                "static/js/story.js", "static/css/pages/event_end.css", "templates/event_slides.html")
 
 
@@ -131,6 +131,7 @@ def christmas():
         max_level=game.MAX_LEVEL,
         sprite=game.sprite_svg(12),
         letters_out=game.letters_out(),
+        party=game.party(),
         badge_icons={"participant": badge_icon(None, 40), "nice": elf_face(False), "naughty": elf_face(True), "reformed": reformed_face(), "owner": snowman(), "nice_big": elf_face(False, 36), "naughty_big": elf_face(True, 36), **{f"top{n}": badge_icon(n, 40) for n in range(1, game.TOP + 1)}},
         season=game.KEY.rsplit("-", 1)[-1],
         build=build(),
@@ -289,6 +290,40 @@ def christmas_honey_top():
     return jsonify({"top": game.honey_top(user_id)})
 
 
+@event_bp.route("/sablier-enneige/sled", methods=["POST"])
+def christmas_sled():
+    """The New Year sled, every 75 minutes: {} starts a game, {"score": n} ends it."""
+    refused = _guard()
+    if refused:
+        return refused
+    score = (request.get_json(silent=True) or {}).get("score")
+    view, error = game.sled_start(_member()) if score is None else game.sled_end(_member(), int(score) if isinstance(score, (int, float)) and abs(score) < 1e9 else 0)
+    view["error"] = error
+    return jsonify(_play(view)), (200 if not error else 409)
+
+
+@event_bp.route("/sablier-enneige/sled", methods=["GET"])
+def christmas_sled_top():
+    """The most fireworks brought back by each player."""
+    user_id = _member()
+    if not user_id:
+        return jsonify({"error": "login"}), 401
+    return jsonify({"top": game.sled_top(user_id)})
+
+
+@event_bp.route("/sablier-enneige/clean", methods=["POST"])
+def christmas_clean():
+    """A treasure of the chest was rubbed: {"code": its emoji, "left": dirt left on it, 0 to 1}."""
+    refused = _guard()
+    if refused:
+        return refused
+    body = request.get_json(silent=True) or {}
+    left = body.get("left")
+    view, error = game.clean(_member(), str(body.get("code") or "")[:40], float(left) if isinstance(left, (int, float)) and 0 <= left <= 1 else 1.0)
+    view["error"] = error
+    return jsonify(_play(view)), (200 if not error else 409)
+
+
 @event_bp.route("/sablier-enneige/pact", methods=["POST"])
 def christmas_pact():
     """The answer to the letter from Santa: read (closed: the village starts again), sign the pact, or say that they did not cheat."""
@@ -344,6 +379,7 @@ def christmas_chat():
     data = chat.messages(user_id, after)
     if not after:
         data["emoji"] = chat.emoji_of(chat.levels_of(user_id))
+        data["dirt"] = game.dirt_of(user_id)
         data["admin"] = is_admin()
     return jsonify(data)
 
@@ -366,7 +402,7 @@ def christmas_chat_emoji():
     user_id = _member()
     if not user_id:
         return jsonify({"error": "login"}), 401
-    return jsonify({"emoji": chat.emoji_of(chat.levels_of(user_id))})
+    return jsonify({"emoji": chat.emoji_of(chat.levels_of(user_id)), "dirt": game.dirt_of(user_id)})
 
 
 @event_bp.route("/sablier-enneige/chat/<int:message_id>/delete", methods=["POST"])

@@ -33,11 +33,19 @@
         {% if status == 'open' or playing %}
         {% if playing %}
         <div class="xm-audio">
-            <button type="button" class="xm-sound is-on" id="xmMusic" aria-pressed="true" data-on="{{ tr('Musique : activée', 'Music: on') }}" data-off="{{ tr('Musique : coupée', 'Music: off') }}">{{ pixel_icon('headphones', 14) }}<span>{{ tr('Musique : activée', 'Music: on') }}</span></button>
-            <button type="button" class="xm-sound is-on" id="xmSfx" aria-pressed="true" data-on="{{ tr('Sons : activés', 'Sounds: on') }}" data-off="{{ tr('Sons : coupés', 'Sounds: off') }}">{{ pixel_icon('bell', 14) }}<span>{{ tr('Sons : activés', 'Sounds: on') }}</span></button>
-            <button type="button" class="xm-sound" id="xmLite" aria-pressed="false" title="{{ tr('Pour les petits PC et téléphones : le jeu reste le même, avec beaucoup moins d’effets et d’animations', 'For slow computers and phones: the same game, with far fewer effects and animations') }}" data-on="{{ tr('Mode patate : activé', 'Potato mode: on') }}" data-off="{{ tr('Mode patate : coupé', 'Potato mode: off') }}">{{ pixel_icon('potato', 14) }}<span>{{ tr('Mode patate : coupé', 'Potato mode: off') }}</span></button>
             <button type="button" class="xm-sound" id="xmNewsOpen" title="{{ tr('Revoir les dernières mises à jour du jeu', 'See the latest updates of the game again') }}">{{ pixel_icon('megaphone', 14) }}<span>{{ tr('Nouveautés', 'News') }}</span></button>
-            {% if status == 'open' %}<button type="button" class="xm-sound xm-letter-open" id="xmLetterOpen" hidden>{{ pixel_icon('pen', 14) }}<span>{{ tr('Lettre du Père Noël', 'Letter from Santa') }}</span></button>{% endif %}
+            {# The gear: every setting of the game in one menu #}
+            <button type="button" class="xm-sound" id="xmOptions" aria-expanded="false" aria-controls="xmOptionsBox">{{ pixel_icon('gear', 13) }}<span>{{ tr('Options', 'Options') }}</span></button>
+            <div class="xm-options" id="xmOptionsBox" role="group" aria-label="{{ tr('Options', 'Options') }}" data-cut-skip hidden>
+                {% macro switch(attrs, name, note='') %}<button type="button" role="switch" aria-checked="true" {{ attrs | safe }}><span>{{ name }}{% if note %}<small>{{ note }}</small>{% endif %}</span><i></i></button>{% endmacro %}
+                <p>{{ tr('Sons', 'Sounds') }}<button type="button" id="xmMute">{{ tr('Tout couper', 'Mute all') }}</button></p>
+                {{ switch('id="xmMusic"', tr('Musique', 'Music')) }}
+                {{ switch('data-sound="on"', tr('Clics et achats', 'Clicks and purchases')) }}
+                {{ switch('data-sound="gift"', tr('Cadeaux et flocon doré', 'Gifts and golden snowflake')) }}
+                {{ switch('data-sound="fires"', tr('Feux d’artifice', 'Fireworks')) }}
+                <p>{{ tr('Affichage', 'Display') }}</p>
+                {{ switch('id="xmLite"', tr('Mode patate', 'Potato mode'), tr('Moins d’effets, pour les petits PC et téléphones', 'Fewer effects, for slow computers and phones')) }}
+            </div>
         </div>
         {% endif %}
         {% if status == 'open' %}<p class="xm-timer">{{ tr('Fin dans', 'Ends in') }} <strong data-countdown="end">…</strong></p>{% endif %}
@@ -104,6 +112,7 @@
                     <span>{{ pixel_icon('clock', 12) }}<b id="xmPerSecond">0</b> {{ tr('par seconde', 'per second') }}</span>
                     <i class="xm-stars" id="xmStars" hidden>{{ pixel_icon('star', 12) }}{{ tr('Heure des étoiles : +20 %', 'Star time: +20%') }}</i>
                     <i class="xm-stars is-nice" id="xmNice" hidden>{{ badge_icons.nice }}<span></span></i>
+                    <i class="xm-stars is-party" id="xmParty" hidden>{{ pixel_icon('star', 12) }}<span>{{ tr('Nouvel An 2027 : +27 %', 'New Year 2027: +27%') }}</span></i>
                 </div>
                 <div class="xm-boost" id="xmBoost" hidden>{{ pixel_icon('snowflake', 12) }}<b></b></div>
                 <div class="xm-me">
@@ -215,7 +224,20 @@
         </article>
     </dialog>
     {% endif %}
-    <dialog class="xm-news" id="xmNews" data-news="3.82">
+    <dialog class="xm-news" id="xmNews" data-news="{{ '3.88' if party else '3.82' }}">
+        <div class="xm-news-pages">
+        {% if party %}
+        <section>
+        <span class="xm-tag">{{ pixel_icon('snowflake', 12) }}{{ tr('Mise à jour', 'Update') }}</span><time datetime="2026-12-29"></time>
+        <h2 class="xm-news-title">{{ tr('Préparation du Nouvel An', 'Getting ready for the New Year') }}</h2>
+        <ul>
+            <li><i class="is-gold">{{ pixel_icon('star', 30) }}</i><span><b>{{ tr('Le bonus du Nouvel An', 'The New Year bonus') }}</b>{{ tr('Pour préparer la nouvelle année 2027, un bonus de +27 % est sur le village.', 'To get ready for the new year 2027, a +27% bonus is on the village.') }}</span></li>
+            <li><i data-sprite="sled"></i><span><b>{{ tr('La luge du Nouvel An', 'The New Year sled') }}</b>{{ tr('Nouveau mini-jeu : aide les lutins à récupérer les feux d’artifice pour illuminer le village ! Une émote est à gagner.', 'New small game: help the elves get the fireworks back to light up the village! An emote is waiting for you.') }}</span></li>
+            <li><i data-sprite="chest"></i><span><b>{{ tr('Nouvelle zone : tes trésors', 'New place: your treasures') }}</b>{{ tr('Toute ta collection dans un coffre. Garde-la propre : jusqu’à +5 % de production !', 'Your whole collection in a chest. Keep it clean: up to +5% production!') }}</span></li>
+            <li><i data-sprite="gear"></i><span><b>{{ tr('Nouvelle roue crantée', 'New settings menu') }}</b>{{ tr('Les sons et le mode patate se règlent au même endroit.', 'Sounds and potato mode, all in one place.') }}</span></li>
+        </ul>
+        </section>
+        {% endif %}
         <section>
         <span class="xm-tag">{{ pixel_icon('snowflake', 12) }}{{ tr('Mise à jour', 'Update') }}</span><time datetime="2026-12-28"></time>
         <h2 class="xm-news-title">{{ tr('L’ours a faim !', 'The bear is hungry!') }}</h2>
@@ -253,6 +275,7 @@
             <li class="is-secret"><i>?</i><span><b>{{ tr('Et des secrets…', 'And some secrets…') }}</b>{{ tr('De nouvelles surprises se cachent dans le jeu. À toi de les trouver !', 'New surprises are hidden in the game. Find them yourself!') }}</span></li>
         </ul>
         </section>
+        </div>
         <nav class="xm-rank-pager xm-news-pager" hidden>
             <button type="button" data-step="-1" aria-label="{{ tr('Page précédente', 'Previous page') }}"><svg width="12" height="12" viewBox="0 0 5 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M3 0h1v1H3zM2 1h1v1H2zM1 2h1v1H1zM0 3h1v1H0zM1 4h1v1H1zM2 5h1v1H2zM3 6h1v1H3z"/></svg></button>
             <span aria-live="polite"></span>
@@ -380,5 +403,7 @@
 </div>
 <script src="{{ url_for('static', filename='js/story.js', v=asset_version('js/story.js')) }}" defer></script>
 {% if status == 'open' and playing %}<script src="{{ url_for('static', filename='js/pages/event_honey.js', v=asset_version('js/pages/event_honey.js')) }}" defer></script>
+<script src="{{ url_for('static', filename='js/pages/event_sled.js', v=asset_version('js/pages/event_sled.js')) }}" defer></script>
+<script src="{{ url_for('static', filename='js/pages/event_shine.js', v=asset_version('js/pages/event_shine.js')) }}" defer></script>
 {% endif %}<script src="{{ url_for('static', filename='js/pages/event_christmas.js', v=asset_version('js/pages/event_christmas.js')) }}" defer></script>
 {% endblock %}

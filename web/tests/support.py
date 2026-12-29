@@ -26,6 +26,7 @@ os.environ["GAME_ADMIN_USER_ID"] = "1001"
 os.environ["SECRET_KEY"] = "tests-only-secret"
 os.environ["SESSION_COOKIE_SECURE"] = "false"
 os.environ["CARD_TOKEN"] = "tests-only-card-token"
+os.environ["EVENT_PARTY_AT"] = "2099-01-01T00:00:00"  # the bonus of the New Year: only where a test asks for it
 for name in ("TOPGG_TOKEN", "TOPGG_WEBHOOK_SECRET", "DISCORD_TOKEN", "DISCORD_CLIENT_SECRET"):
     os.environ[name] = ""
 

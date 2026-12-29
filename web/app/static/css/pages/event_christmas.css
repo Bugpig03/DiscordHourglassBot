@@ -492,7 +492,7 @@ html[data-theme="light"] .xm-scene { background: linear-gradient(180deg, #5f86c2
 /* ================================================================ v3: the village is the background of the whole game */
 .xm-play { min-height: 700px; padding-bottom: 160px; background: #0a1533; }
 .xm-play > .xm-scene { position: absolute; inset: 0; width: auto; height: auto; clip-path: none; z-index: 0; }
-.xm-play > :not(.xm-scene):not(.xm-lights):not(.xm-golden):not(.xm-gift):not(.xm-tree):not(.xm-chest):not(.xm-bear):not(.xm-honey-pot):not(.xm-front) { position: relative; z-index: 5; }
+.xm-play > :not(.xm-scene):not(.xm-lights):not(.xm-golden):not(.xm-gift):not(.xm-tree):not(.xm-chest):not(.xm-bear):not(.xm-games):not(.xm-front) { position: relative; z-index: 5; }
 .xm-play .xm-lights { z-index: 6; }
 .xm-play .xm-scene-ground { height: 136px; }
 .xm-play .xm-thing.l-back { bottom: 76px; }
@@ -818,8 +818,9 @@ html[data-theme="light"] .xm-tip dd.is-down { color: #a8322a; }
 .xm-tip dl.is-making dt i { color: #9fe7ff; display: grid; place-items: center; flex: 0 0 18px; height: 18px; }
 .xm-tip dl.is-making dt svg { max-width: 18px; max-height: 18px; }
 html[data-theme="light"] .xm-tip dl.is-making dt i { color: #2f7fc4; }
-.xm-tip:has(.is-making) { width: 316px; max-width: calc(100vw - 16px); }
-.xm-tip dl.is-making dd { white-space: nowrap; }
+.xm-tip:has(.is-making) { width: max-content; min-width: min(336px, calc(100vw - 16px)); max-width: calc(100vw - 16px); }  /* as wide as its longest line */
+.xm-tip:has(.is-making) p { width: 0; min-width: 100%; }
+.xm-tip dl.is-making dt, .xm-tip dl.is-making dd { white-space: nowrap; }
 .xm-tip dd.is-up { color: #7fe0a8; white-space: pre-line; }
 .xm-tip p { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.1); color: #c9d6ee; }
 .xm-tip p b { color: #7fe0a8; font-family: var(--ar-display); }
@@ -1168,7 +1169,7 @@ html[data-theme="light"] .xm-chat-body { color: var(--ar-fg); }
 .xm-stars { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; clip-path: var(--slant); background: #4a3aa8; color: #ffe08a; font-style: normal; font-weight: 700; }
 .xm-stars[hidden] { display: none; }
 .xm-stars.is-nice { background: #1f6b46; color: #eafff2; }
-.xm-rates .xm-stars.is-nice span { padding: 0; clip-path: none; background: none; color: inherit; }
+.xm-rates .xm-stars:is(.is-nice, .is-party) span { padding: 0; clip-path: none; background: none; color: inherit; }
 .xm-stars.is-nice svg { width: 16px; height: 16px; }
 .xm.is-stars .xm-play > .xm-scene { background: linear-gradient(180deg, #0b0a2e 0%, #2b1f63 55%, #5a3f8f 100%); }
 .xm-shoot.is-gold { height: 3px; background: linear-gradient(90deg, transparent, #ffe08a 70%, #fff); }
@@ -1182,6 +1183,13 @@ html[data-theme="light"] .xm-chat-body { color: var(--ar-fg); }
 /* What is new in the game: a window shown once per big update */
 .xm-news { width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; padding: 24px 26px; overflow-y: auto; border: 0; clip-path: var(--cut-s); background: #10182f; color: #dfe6f7; }
 .xm-news time { margin-left: 10px; color: #9fb0d4; font-size: 0.85rem; }
+/* All the updates lie on each other: the window is as tall as the longest, and the arrows never move. Too tall for the screen: the page scrolls alone */
+.xm-news[open] { display: flex; flex-direction: column; overflow: hidden; }
+.xm-news-pages { display: grid; grid-template-rows: minmax(0, 1fr); flex: 0 1 auto; min-height: 0; }
+.xm-news-pages > section { grid-area: 1 / 1; min-width: 0; min-height: 0; overflow-y: auto; }
+.xm-news-pages > section.is-off { visibility: hidden; }
+@media (max-width: 520px) { .xm-news-pages { margin-right: -14px; } .xm-news-pages > section { padding-right: 14px; } }  /* room for the scroll bar */
+.xm-news-pager, .xm-news-ok { flex: none; }
 .xm-news::backdrop { background: rgba(5, 9, 22, 0.78); }
 .xm-news-title { margin: 12px 0 16px; color: #fff; font: italic 700 1.5rem var(--ar-display); text-transform: uppercase; }
 .xm-news ul { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
@@ -1234,8 +1242,7 @@ html[data-theme="light"] .xm-chat-body { color: var(--ar-fg); }
 .xm-letter-alt:hover:not(:disabled) { background: #d8bf88; }
 .xm-letter-buttons button:disabled { opacity: 0.55; cursor: default; }
 .xm-letter-buttons button:focus-visible { outline: 3px solid #1d4e80; outline-offset: 2px; }
-.xm-letter [hidden], .xm-letter-open[hidden] { display: none !important; }
-.xm-letter-open { color: #ffd23f; }
+.xm-letter [hidden] { display: none !important; }
 @media (max-width: 520px) { .xm-letter { padding: 9px; } .xm-letter-paper { padding: 16px 16px 18px; } .xm-letter-postmark { top: 26px; right: 30px; width: 84px; } .xm-letter-top p { max-width: 55%; } }
 /* The ranking of the nice elves and the one of the naughty ones */
 .xm-rank-groups { display: flex; gap: 6px; margin: 0 0 10px; }
@@ -1371,20 +1378,26 @@ html[data-theme="light"] .xm-item.is-halo .xm-item-name { color: #7a5600; }
 @media (prefers-reduced-motion: reduce) { .xm-halo, .xm-item.is-halo .xm-item-icon { animation: none !important; } .xm-item.is-halo::after { display: none; } }
 
 /* The honey rush: the pot beside the bear, then the window of the small game (js/pages/event_honey.js) */
-.xm-honey-pot { position: absolute; z-index: 8; left: 12px; top: 34px; display: grid; justify-items: center; gap: 4px; padding: 8px 8px 6px; border: 0; clip-path: var(--cut-s); background: rgba(8, 14, 34, 0.78); cursor: pointer;
+.xm-games { position: absolute; z-index: 8; left: 12px; top: 34px; display: grid; gap: 8px; }
+.xm-honey-pot { box-sizing: border-box; display: grid; justify-items: center; align-content: center; gap: 2px; width: 70px; height: 88px; padding: 0; border: 0; clip-path: var(--cut-s); background: rgba(8, 14, 34, 0.78); cursor: pointer;
     font-family: var(--ar-display); }
 .xm-honey-pot svg { display: block; opacity: 0.6; }
-.xm-honey-pot span { padding: 2px 8px; clip-path: var(--slant); color: #dfe6f7; font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
-.xm-honey-pot b { color: #fff; font-size: 0.85rem; line-height: 1; }
+.xm-honey-pot span { max-width: 66px; padding: 2px 6px; clip-path: var(--slant); color: #dfe6f7; font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
+.xm-honey-pot b { color: #fff; font-size: 0.8rem; line-height: 1; }
+.xm-honey-pot em { display: grid; grid-template-columns: 7px auto; gap: 4px; align-items: center; color: #fff; font: 700 0.72rem/1.15 var(--ar-display); white-space: nowrap; }
+.xm-honey-pot em.is-left { color: #ffe08a; }
+.xm-honey-pot em i { font-style: normal; }
+.xm-honey-pot :is(em, span)[hidden] { display: none; }
 .xm-honey-pot b:empty { display: none; }
 .xm-honey-pot.is-on { background: rgba(140, 78, 10, 0.92); }
-.xm-honey-pot.is-on svg, .xm-honey-pot:hover svg { opacity: 1; }
-.xm-honey-pot.is-ready svg { opacity: 1; animation: xm-honey-hop 1.6s ease-in-out infinite; }
+.xm-honey-pot.is-sled.is-on { background: rgba(150, 40, 34, 0.92); }
+.xm-honey-pot:is(.is-on, :hover) svg, .xm-honey-pot em svg { opacity: 1; }
+.xm-honey-pot.is-ready > svg { opacity: 1; animation: xm-honey-hop 1.6s ease-in-out infinite; }
 .xm-honey-pot.is-ready span { background: #ffd23f; color: #1b1b24; }
 .xm-honey-pot:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
-@media (max-width: 520px) { .xm-honey-pot { left: 6px; padding: 6px 6px 4px; } .xm-honey-pot svg { width: 32px; height: auto; } .xm-honey-pot b { font-size: 0.75rem; } }
+@media (max-width: 520px) { .xm-games { left: 6px; } .xm-honey-pot { width: 66px; height: 76px; } .xm-honey-pot > svg { width: 32px; height: auto; } .xm-honey-pot b { font-size: 0.75rem; } .xm-honey-pot em { font-size: 0.66rem; } .xm-honey-pot span { max-width: 62px; font-size: 0.7rem; } }
 @keyframes xm-honey-hop { 0%, 60%, 100% { transform: none; } 75% { transform: translateY(-7px) rotate(-6deg); } 88% { transform: translateY(0) rotate(4deg); } }
-.xm.is-lite .xm-honey-pot svg { animation: none; }
+.xm.is-lite .xm-honey-pot > svg { animation: none; }
 /* Over the whole village (placed by event_honey.js), which rests meanwhile */
 .xm-honey { position: fixed; inset: auto; box-sizing: border-box; touch-action: none; max-width: none; max-height: none; margin: 0; padding: 0; overflow: hidden; border: 0; clip-path: var(--cut-s); background: #10182f; color: #dfe6f7; }
 .xm-honey::backdrop { background: rgba(5, 9, 22, 0.82); }
@@ -1441,3 +1454,114 @@ html[data-theme="light"] .xm-item.is-halo .xm-item-name { color: #7a5600; }
 }
 .xm-honey-count { color: #ffd23f; font: italic 700 4.5rem/1 var(--ar-display); }
 @media (prefers-reduced-motion: reduce) { .xm-honey-pot svg { animation: none !important; } }
+/* The New Year sled: the window of the honey, its own picture */
+.xm-sled { outline: none; }
+.xm-sled .xm-honey-stage { overflow: hidden; background: #0b1026; }
+.xm-sled .xm-honey-stage canvas { inset: 0 auto auto 0; }
+.xm-sled-mult { position: absolute; top: 10px; right: 12px; padding: 4px 16px; clip-path: var(--slant); background: rgba(8, 14, 34, 0.86); color: #8f9ab8; font: 700 1.3rem/1.2 var(--ar-display); pointer-events: none; }
+.xm-sled-mult[data-x="2"] { color: #9fe7ff; }
+.xm-sled-mult[data-x="3"] { color: #7dffb0; }
+.xm-sled-mult[data-x="4"] { color: #ffab3d; }
+.xm-sled-mult[hidden] { display: none; }
+.xm-sled-note { position: absolute; inset: 20% 0 auto; color: #f5c542; font: 700 2rem var(--ar-display); text-align: center; text-shadow: 0 3px 0 #1b1b24; opacity: 0; pointer-events: none; }
+.xm-sled-note.is-on { animation: xm-sled-note 1.1s ease-out; }
+@keyframes xm-sled-note { 0% { opacity: 0; transform: translateY(10px); } 12%, 65% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+/* Its fireworks, over the village */
+.xm-fireworks, .xm-fireworks-flash { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.xm-fireworks { z-index: 60; image-rendering: pixelated; }
+.xm-fireworks-flash { z-index: 59; opacity: 0; mix-blend-mode: screen; }
+.xm-stars.is-party { background: #9a2f35; color: #ffe9b0; }
+
+/* The gear: every setting of the game in one menu, under its button: a line each, by theme */
+.xm-head .xm-audio { position: relative; z-index: 60; }
+.xm-options { position: absolute; right: 0; top: calc(100% + 8px); box-sizing: border-box; width: 310px; max-width: calc(100vw - 24px); padding: 6px 18px 12px; background: #10182f; border-top: 3px solid var(--xm-gold); color: #dfe6f7; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55); }
+.xm-options[hidden] { display: none; }
+.xm-options p { display: flex; justify-content: space-between; align-items: center; min-height: 34px; margin: 8px 0 0; color: #9fe7ff; font: italic 700 0.95rem var(--ar-display); }
+.xm-options button { border: 0; background: none; color: inherit; font: 600 0.92rem var(--ar-body); cursor: pointer; }
+.xm-options p button { min-height: 34px; margin-right: -8px; padding: 0 8px; color: #b9c6e2; font: 600 0.82rem var(--ar-body); text-decoration: underline; text-underline-offset: 3px; }
+.xm-options p button:hover { color: #fff; }
+.xm-options > button { display: flex; justify-content: space-between; align-items: center; gap: 16px; width: 100%; min-height: 42px; padding: 6px 0; border-top: 1px solid rgba(159, 211, 255, 0.12); text-align: left; }
+.xm-options > button:hover { color: #fff; }
+.xm-options button:focus-visible { outline: 2px solid #9fe7ff; outline-offset: 2px; }
+.xm-options small { display: block; margin-top: 2px; color: #9fb0d4; font: 400 0.8rem/1.35 var(--ar-body); }
+.xm-options > button i { position: relative; flex: 0 0 40px; height: 20px; background: #3a4666; transition: background 0.12s; }
+.xm-options > button i::after { content: ""; position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; background: #b9c6e2; transition: transform 0.12s; }
+.xm-options > button[aria-checked="true"] i { background: #2fae62; }
+.xm-options > button[aria-checked="true"] i::after { background: #fff; transform: translateX(20px); }
+
+/* The treasures: the chest opposite the small games, then its window */
+.xm-games.is-right { left: auto; right: 12px; }
+.xm-play .xm-figures.is-between { max-width: calc(100% - 184px); }
+.xm-honey-pot.is-chest { background: rgba(74, 58, 168, 0.88); }
+.xm-honey-pot.is-chest svg { opacity: 1; }
+.xm-honey-pot.is-chest span { padding: 2px 0; clip-path: none; }
+@media (max-width: 520px) { .xm-games.is-right { left: auto; right: 6px; } }
+.xm-treasures { flex-direction: column; box-sizing: border-box; width: min(620px, calc(100vw - 24px)); max-height: min(760px, calc(100dvh - 24px)); margin: auto; padding: 0; overflow: hidden; border: 0; clip-path: var(--cut-s); background: #10182f; color: #dfe6f7; }
+.xm-treasures[open] { display: flex; }
+.xm-treasures::backdrop { background: rgba(5, 9, 22, 0.78); }
+.xm-treasures header { display: flex; align-items: center; gap: 14px; padding: 20px 22px 14px; }
+.xm-treasures h2 { margin: 0; color: #fff; font: italic 700 1.4rem var(--ar-display); text-transform: uppercase; }
+.xm-treasures-count { margin-left: auto; color: #ffd23f; font: 700 1.1rem var(--ar-display); white-space: nowrap; }
+.xm-treasures-list { flex: 1 1 auto; min-height: 0; padding: 0 22px 14px; overflow-y: auto; scrollbar-width: thin; }
+.xm-treasures section + section { margin-top: 18px; }
+.xm-treasures h3 { display: flex; justify-content: space-between; margin: 0 0 8px; color: #9fe7ff; font: 700 0.85rem var(--ar-display); }
+.xm-treasures h3 small { color: #9fb0d4; font-size: 0.8rem; }
+.xm-treasures section > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; }
+.xm-treasure { display: grid; place-items: center; height: 46px; padding: 0; border: 0; background: rgba(159, 211, 255, 0.12); cursor: pointer; }
+.xm-treasure:hover { background: rgba(159, 211, 255, 0.26); }
+.xm-treasure:focus-visible { outline: 2px solid #ffd23f; outline-offset: -2px; }
+.xm-treasure.is-locked { background: rgba(159, 211, 255, 0.05); }
+.xm-treasure.is-locked svg { opacity: 0.3; filter: grayscale(1); }
+.xm-treasure.is-locked b { color: #6d7ca0; font: 700 1.1rem var(--ar-display); }
+.xm-treasure.t1 { box-shadow: inset 0 -3px 0 #b07cff; } .xm-treasure.t2 { box-shadow: inset 0 -3px 0 #f5c542; } .xm-treasure.t3 { box-shadow: inset 0 -3px 0 #6fb6ff; } .xm-treasure.t4 { box-shadow: inset 0 -3px 0 #ff8ad8; }
+.xm-treasure.is-locked { box-shadow: none; }
+.xm-treasures footer { display: flex; align-items: center; gap: 14px; margin: 0; padding: 12px 22px 18px; background: #0b1124; }
+.xm-treasures footer p { flex: 1; min-width: 0; min-height: 2.6em; display: flex; align-items: center; margin: 0; font-size: 0.9rem; line-height: 1.3; }
+.xm-treasures footer button { min-height: 44px; padding: 0 22px; border: 0; clip-path: var(--slant); background: #ffd23f; color: #1b1b24; font: 700 0.9rem var(--ar-display); cursor: pointer; }
+.xm-treasures footer button:focus-visible { outline: 3px solid #10182f; outline-offset: -6px; }
+.xm-news li > i.is-gold { color: #ffd23f; }
+@media (max-width: 520px) { .xm-treasures header { padding: 16px 14px 12px; } .xm-treasures-list { padding: 0 14px 12px; } .xm-treasures footer { padding: 10px 14px 14px; } }
+/* They get dirty with time; opened big, they are rubbed clean (js/pages/event_shine.js) */
+.xm-treasures-count { text-align: right; }
+.xm-treasures-count small { display: block; margin-top: 2px; color: #9fb0d4; font-size: 0.75rem; }
+.xm-treasure { position: relative; }
+.xm-treasure > i { position: absolute; left: 11px; top: 12px; width: 4px; height: 4px; background: #7f5c3a; opacity: var(--d); pointer-events: none;
+    box-shadow: 4px 0 #6b4a2c, 14px 3px #7f5c3a, 18px 3px #57391f, 7px 9px #6b4a2c, 11px 9px #7f5c3a, 11px 13px #57391f, 0 16px #7f5c3a, 20px 15px #6b4a2c, 16px 19px #7f5c3a, 4px 20px #57391f; }
+.xm-polish { display: none; }
+.xm-treasures.is-polishing .xm-treasures-list { display: none; }
+.xm-treasures.is-polishing .xm-polish { display: grid; flex: 1 1 auto; justify-items: center; align-content: center; gap: 14px; min-height: 0; padding: 18px 20px 22px; overflow: hidden; }
+.xm-polish-stage { position: relative; padding: 0; line-height: 0; }
+.xm-polish-stage canvas { position: absolute; inset: 0; cursor: grab; touch-action: none; }
+.xm-polish-stage canvas:active { cursor: grabbing; }
+.xm-polish-stage canvas:focus-visible { outline: 2px solid #ffd23f; outline-offset: 10px; }
+.xm-polish-cloth { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; }
+.xm-polish-star { position: absolute; z-index: 3; width: 6px; height: 6px; margin: -3px 0 0 -3px; background: #ffe08a; pointer-events: none; }
+.xm-polish-bar { width: min(240px, 100%); height: 8px; margin-top: 12px; background: #26324d; }
+.xm-polish-bar i { display: block; height: 100%; background: #9fe7ff; transition: width 0.15s linear; }
+.xm-polish-bar.is-full i { background: #ffd23f; }
+.xm-polish-say { min-height: 1.4em; margin: 0; color: #fff; font: 700 1rem var(--ar-display); text-align: center; }
+.xm-polish-read { min-height: 42px; padding: 0 20px; border: 0; clip-path: var(--slant); background: #2b3a63; color: #fff; font: 700 0.9rem var(--ar-display); cursor: pointer; }
+.xm-polish-read:hover { background: #3a4d80; }
+.xm-treasures-count em { display: block; margin-top: 2px; color: #7fe0a8; font-size: 0.75rem; font-style: normal; }
+.xm-honey-pot em.is-count { display: block; color: #dfe6f7; }
+.xm-polish { position: relative; }
+.xm-polish-turn { position: absolute; top: calc(50% - 60px); left: 12px; display: grid; place-items: center; width: 48px; height: 64px; padding: 0; border: 0; background: rgba(159, 211, 255, 0.12); color: #fff; cursor: pointer; }
+.xm-polish-turn[data-turn="1"] { right: 12px; left: auto; transform: scaleX(-1); }
+.xm-polish-turn:hover { background: rgba(159, 211, 255, 0.28); }
+.xm-polish-turn:focus-visible { outline: 2px solid #ffd23f; outline-offset: -2px; }
+@media (max-width: 520px) { .xm-polish-turn { left: 6px; width: 40px; } .xm-polish-turn[data-turn="1"] { right: 6px; } }
+/* At a glance: the spotless ones are lit, with a star that twinkles and a glint; the others are dull, on a brown ground */
+.xm-treasure.is-dirty { background: rgba(122, 88, 52, 0.3); }
+.xm-treasure.is-dirty:hover { background: rgba(122, 88, 52, 0.5); }
+.xm-treasure.is-dirty svg { filter: saturate(0.4) brightness(0.65); }
+.xm-treasure.is-clean { overflow: hidden; background: radial-gradient(circle, rgba(159, 231, 255, 0.55), rgba(90, 160, 235, 0.3)); }
+.xm-treasure.is-clean:hover { background: radial-gradient(circle, rgba(190, 240, 255, 0.7), rgba(110, 180, 250, 0.42)); }
+.xm-treasure.is-clean::before { content: ""; position: absolute; right: 7px; top: 7px; z-index: 1; width: 3px; height: 3px; background: #fff; box-shadow: 3px 0 #ffe08a, -3px 0 #ffe08a, 0 3px #ffe08a, 0 -3px #ffe08a; pointer-events: none; animation: xm-twinkle 1.8s steps(3) infinite alternate; }
+.xm-treasure.is-clean::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, 0.65) 50%, transparent 68%); transform: translateX(-100%); pointer-events: none; animation: xm-glint 3.2s ease-in-out infinite; }
+.xm-treasure.is-clean:nth-child(3n + 2)::after { animation-delay: 0.3s; }
+.xm-treasure.is-clean:nth-child(3n)::after { animation-delay: 0.6s; }
+.xm-treasure.is-clean:nth-child(2n)::before { animation-delay: -0.9s; }
+@keyframes xm-glint { 0%, 45% { transform: translateX(-100%); } 80%, 100% { transform: translateX(100%); } }
+@keyframes xm-twinkle { from { opacity: 1; } to { opacity: 0.35; } }
+.is-lite .xm-treasure.is-clean::before, .is-lite .xm-treasure.is-clean::after { animation: none; }
+@media (prefers-reduced-motion: reduce) { .xm-treasure.is-clean::before, .xm-treasure.is-clean::after { animation: none; } }

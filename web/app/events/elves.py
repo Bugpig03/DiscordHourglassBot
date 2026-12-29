@@ -80,7 +80,10 @@ def mark(user_id: int, level: int) -> bool:
                 _note(user_id, "removed")
             if row and (row[1] or game.PACT in played["upgrades"] or row[7]):
                 played["upgrades"].pop(game.PACT, None)
-                missed = game.rates(played["upgrades"])[1] * _thaw(row, min(utc_now(), game.end()))
+                now = min(utc_now(), game.end())
+                feast = max(row[6] or now, game.party_at())  # with the bonuses of the New Year and of the clean treasures
+                more = (game.PARTY_BONUS + game.SHINE_BONUS * game.shine_mean(played["shine"], feast, now)) * max(0.0, (now - feast).total_seconds())
+                missed = game.rates(played["upgrades"])[1] * (_thaw(row, now) + more)
                 played["total"] += float(row[3]) + missed
                 played["flakes"] += float(row[4]) + missed
                 game._save(user_id, played)
@@ -101,7 +104,7 @@ def mark(user_id: int, level: int) -> bool:
             played["upgrades"][game.PACT] = game.FROZEN
             if played["nice_until"]:  # no more bonus either
                 played["nice_until"] = min(played["nice_until"], utc_now())
-            played["honey_x"] = 0.0
+            played["honey_x"], played["sled_until"] = 0.0, None
             game._save(user_id, played)
         db.execute_sql("INSERT INTO event_marks (event_key, user_id, level, seen, frozen_at) VALUES (%s, %s, %s, %s, %s) "
                        "ON CONFLICT (event_key, user_id) DO UPDATE SET level = EXCLUDED.level, seen = EXCLUDED.seen, malus = NULL, "
