@@ -1242,7 +1242,8 @@ html[data-theme="light"] .xm-chat-body { color: var(--ar-fg); }
 .xm-letter-alt:hover:not(:disabled) { background: #d8bf88; }
 .xm-letter-buttons button:disabled { opacity: 0.55; cursor: default; }
 .xm-letter-buttons button:focus-visible { outline: 3px solid #1d4e80; outline-offset: 2px; }
-.xm-letter [hidden] { display: none !important; }
+.xm-letter [hidden], .xm-letter-open[hidden] { display: none !important; }
+.xm-letter-open { color: #ffd23f; }
 @media (max-width: 520px) { .xm-letter { padding: 9px; } .xm-letter-paper { padding: 16px 16px 18px; } .xm-letter-postmark { top: 26px; right: 30px; width: 84px; } .xm-letter-top p { max-width: 55%; } }
 /* The ranking of the nice elves and the one of the naughty ones */
 .xm-rank-groups { display: flex; gap: 6px; margin: 0 0 10px; }

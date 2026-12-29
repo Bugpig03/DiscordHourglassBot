@@ -2526,6 +2526,7 @@
         sledPlan = data => {
             if (chip) chip.hidden = !data.party;
             if (data.party && known === null) showToast(T('Le Nouvel An approche : +{p} % de production pour tous les villages, jusqu’à la fin !', 'The New Year is coming: +{p}% production for every village, until the end!', { p: data.party }), '#f5c542', true, 7000);
+            if (data.party && known === null) chestRefresh();  // how dirty the treasures are, now that it counts
             known = data.party;
             if (!data.sled || !HG.sled || typeof HTMLDialogElement !== 'function') return;
             state = { ...data.sled, until: performance.now() + data.sled.in * 1000 };
@@ -3614,7 +3615,7 @@
                 + (h ? `<p>${HG.esc(T('Tous propres, ils rapportent +{p} % de production. Ils se salissent avec le temps : clique pour les nettoyer.', 'All clean, they bring +{p}% production. They get dirty with time: click to clean them.', { p: h.most }))}</p>` : '');
         };
         function drawChest() {
-            if (!treasures().length) return;
+            if (!treasures().length || !(chestPot || game.shine || frozen)) return;  // it comes with the New Year update, at 9:00
             if (!chestPot) {
                 chestPot = gameButton('chest', CHEST, T('Tes trésors', 'Your treasures'), openChest, 'right');
                 setText(chestPot.querySelector('span'), T('Trésors', 'Treasures'));
@@ -3991,7 +3992,7 @@
     // ---- The letter from Santa. Nice elves: congratulations, and a bonus that starts when it opens. Players marked by the admin of the game: it opens by itself when it comes, and until it is closed the village makes nothing. Then
     // once per visit until it is signed; its button in the header opens it again ----
     (function letter() {
-        const box = el('xmLetter');
+        const box = el('xmLetter'), open = el('xmLetterOpen');
         if (!box || typeof box.showModal !== 'function') return;
         const part = name => box.querySelector(`[data-letter-${name}]`);
         const note = part('note'), signIt = part('sign'), denyIt = part('deny');
@@ -4044,6 +4045,7 @@
             drawNice();
             letterShow = state ? show : null;
             chestCount();
+            if (open) open.hidden = !state || !!chestPot;  // before the chest comes, the letter has its own button
             if (box.open) { if (state) fill(); else box.close(); }
             if (state === known) return;
             const first = known === undefined;
@@ -4082,6 +4084,7 @@
             }
             answer(signIt, 'sign', () => { sure = false; say(''); fill(); loadRanking(); Sound.hoho(); });
         });
+        open?.addEventListener('click', show);
         denyIt.addEventListener('click', () => answer(denyIt, 'deny', show));
         part('close').addEventListener('click', () => box.close());
         box.addEventListener('close', tellRead);

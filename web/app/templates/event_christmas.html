@@ -34,6 +34,7 @@
         {% if playing %}
         <div class="xm-audio">
             <button type="button" class="xm-sound" id="xmNewsOpen" title="{{ tr('Revoir les dernières mises à jour du jeu', 'See the latest updates of the game again') }}">{{ pixel_icon('megaphone', 14) }}<span>{{ tr('Nouveautés', 'News') }}</span></button>
+            {% if status == 'open' and not party %}<button type="button" class="xm-sound xm-letter-open" id="xmLetterOpen" hidden>{{ pixel_icon('pen', 14) }}<span>{{ tr('Lettre du Père Noël', 'Letter from Santa') }}</span></button>{% endif %}
             {# The gear: every setting of the game in one menu #}
             <button type="button" class="xm-sound" id="xmOptions" aria-expanded="false" aria-controls="xmOptionsBox">{{ pixel_icon('gear', 13) }}<span>{{ tr('Options', 'Options') }}</span></button>
             <div class="xm-options" id="xmOptionsBox" role="group" aria-label="{{ tr('Options', 'Options') }}" data-cut-skip hidden>
