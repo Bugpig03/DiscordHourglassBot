@@ -2339,5 +2339,22 @@
  "p3499": "Die ersten drei Etappen sind geschafft. Erreicht ihr auch diese vor dem Ende, wird das Abzeichen jedes Teilnehmers zu „{badge}“. Wenn nicht, behält jeder das von Etappe 3.",
  "p3500": "Etappe 3 erreicht! Eine vierte Etappe enthüllt sich…",
  "p3501": "Alle vier Stufen des gemeinsamen Ziels sind erreicht. Unglaublich!",
- "p3503": "Klick schnell auf die Sanduhr: Jeder Klick bringt dir {x}-mal so viel und {n} s deiner Produktion!"
+ "p3503": "Klick schnell auf die Sanduhr: Jeder Klick bringt dir {x}-mal so viel und {n} s deiner Produktion!",
+ "p3504": "{n} Punkte",
+ "p3505": "{n} Feuerwerke",
+ "p3506": "Deine Minispiele",
+ "p3507": "Die Minispiele",
+ "p3508": "Beste Punktzahl von allen!",
+ "p3509": "Beste Punktzahl Nr. {n}",
+ "p3510": "Persönlicher Rekord",
+ "p3511": "1 Runde",
+ "p3512": "{n} Runden",
+ "p3513": "Die Champions der Minispiele",
+ "p3514": "Schöpfer des Spiels",
+ "p3515": "gespielte Runden",
+ "p3516": "Punkte insgesamt",
+ "p3517": "mitgebrachte Feuerwerke",
+ "p3518": "Am meisten gespielt: {name}, {n} Runden",
+ "p3525": "Du hast Wort gehalten: Ich verzeihe dir! Dein Dorf läuft auf Hochtouren, und Podium und Abzeichen stehen dir wieder offen wie allen braven Wichteln.",
+ "p3526": "Champion: {name}, {n}"
 }

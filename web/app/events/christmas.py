@@ -509,9 +509,9 @@ def rates(levels: dict) -> tuple[float, float]:
     return (per_click * click_mult + share * (per_second - unshared * auto_mult) + click_rate * rated * auto_mult) * left, (per_second + late) * left
 
 
-def mark_state(level: int | None, signed, broken) -> str:
-    """State of a marked player: old (before the pact existed: set apart at the end only), naughty, signed or broken."""
-    return "broken" if broken else "signed" if signed else "naughty" if level else "old"
+def mark_state(level: int | None, signed, broken, forgiven=None) -> str:
+    """State of a marked player: old (before the pact existed: set apart at the end only), naughty, signed, forgiven or broken."""
+    return "broken" if broken else "forgiven" if signed and forgiven else "signed" if signed else "naughty" if level else "old"
 
 
 def terms(level: int, malus: int | None) -> tuple[int, int]:
@@ -522,11 +522,12 @@ def terms(level: int, malus: int | None) -> tuple[int, int]:
 
 def _mark(user_id: int) -> dict | None:
     """The mark of the player, as the page tells them. None: no mark, or an old one, which nobody is told about."""
-    row = db.execute_sql("SELECT level, signed_at, broken_at, denied_at, seen, read_at, malus FROM event_marks WHERE event_key = %s AND user_id = %s", (KEY, user_id)).fetchone()
+    row = db.execute_sql("SELECT level, signed_at, broken_at, denied_at, seen, read_at, malus, forgiven_at FROM event_marks WHERE event_key = %s AND user_id = %s", (KEY, user_id)).fetchone()
     if not row or not row[0]:
         return None
     take, malus = terms(row[0], row[6])
-    return {"state": mark_state(*row[:3]), "level": row[0], "take": take, "malus": malus, "denied": bool(row[3]), "seen": row[4], "read": bool(row[5])}
+    forgiven = mark_state(*row[:3], row[7]) == "forgiven"  # they keep the letter they signed, without the production cut
+    return {"state": mark_state(*row[:3]), "forgiven": forgiven, "level": row[0], "take": take, "malus": 0 if forgiven else malus, "denied": bool(row[3]), "seen": row[4], "read": bool(row[5])}
 
 
 def _letter(user_id: int, game: dict, now: datetime) -> dict | None:
@@ -1422,7 +1423,7 @@ _RANKED = ("WITH r AS (SELECT p.user_id, p.total + " + _GAINED + " AS score, (p.
            # Marked by the admin (app/events/elves.py), without a pact: out of the places, ranked among themselves (own). The
            # marks made before the pact existed only count once the event is over
            "COALESCE((m.level IS NOT NULL OR %(final)s) AND (m.signed_at IS NULL OR m.broken_at IS NOT NULL) AND m.user_id IS NOT NULL, FALSE) AS elf, "
-           "COALESCE(m.signed_at IS NOT NULL AND m.broken_at IS NULL, FALSE) AS pact, p.user_id = %(owner)s AS owner FROM event_players p "
+           "COALESCE(m.signed_at IS NOT NULL AND m.broken_at IS NULL AND m.forgiven_at IS NULL, FALSE) AS pact, p.user_id = %(owner)s AS owner FROM event_players p "
            "LEFT JOIN event_marks m ON m.event_key = p.event_key AND m.user_id = p.user_id WHERE p.event_key = %(k)s), "
            "fair AS (SELECT r.*, ROW_NUMBER() OVER (PARTITION BY elf, owner, pact ORDER BY score DESC, total_at ASC, user_id ASC) AS clean "
            "FROM r WHERE score > 0), "

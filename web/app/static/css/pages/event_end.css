@@ -152,6 +152,14 @@ html[data-theme="light"] .xm.is-frozen .xm-item { background: linear-gradient(16
 .xs-records div { display: grid; gap: 3px; min-width: 0; }
 .xs-records div > small { font: 700 0.76rem/1.25 var(--ar-display, sans-serif); letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.85; }
 .xs-records b { overflow: hidden; font: 800 1.3rem/1.2 var(--ar-display, sans-serif); text-overflow: ellipsis; white-space: nowrap; }
+/* The small games */
+.xs-game-icon { flex: none; display: grid; place-items: center; width: 60px; }
+.xs-game-icon svg { max-width: 100%; }
+.xs-game-icon.is-big { width: auto; }
+.xs-game-icon.is-big svg { height: 74px; }
+.xs-games i { font-style: normal; white-space: nowrap; }
+.xs-game-champion { overflow-wrap: anywhere; font-size: 0.86rem; opacity: 0.9; }
+.xs-game-owner { flex: none; margin-left: auto; }
 .xs-credits { width: 100%; max-height: 46%; overflow: hidden; }
 .xs-credits.is-long { mask-image: linear-gradient(transparent, #000 8%, #000 90%, transparent); -webkit-mask-image: linear-gradient(transparent, #000 8%, #000 90%, transparent); }
 .xs-credits p { margin: 0; padding: 14px 0; font: 700 1rem/2 var(--ar-display, sans-serif); }

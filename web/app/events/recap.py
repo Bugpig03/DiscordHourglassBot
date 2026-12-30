@@ -14,13 +14,15 @@ from app.database import safe_rows, utc_now
 from app.events import chat
 from app.events import christmas as game
 from app.events import elves
-from app.events.badges import _badge, _short, snowman
+from app.events.badges import _badge, _short, small_game, snowman
 
 KEEP_SECONDS = 600     # the results are worked out again after this long (names and avatars may change)
 MILESTONES = (1e3, 1e6, 1e9, 1e12, 1e15, 1e18)
 MILESTONES_SHOWN = 4   # the last ones reached
 ELVES_SHOWN = 5
 TOP_SHOWN = 5  # places on the podium page of the results
+SMALL_GAMES = ("honey", "sled")
+GAME_TOP = 3           # players on the page of each small game
 CURVE_MIN = 6          # hours of snapshots needed to draw the curve
 # An hour is known by its last snapshot: the one of 21:00 closes the hour that started at 20:00
 _HOUR = "date_trunc('hour', at - INTERVAL '1 minute')"
@@ -54,7 +56,7 @@ def _players(at: datetime) -> list[dict]:
 def _busiest_hour(user_id: int | None = None) -> tuple[int, datetime, int] | None:
     """(player, start of the hour in UTC, clicks) of the hour with the most clicks: of this member, or of everybody (the
     mechanical elves left out)."""
-    only = "AND user_id = %(u)s " if user_id else "AND user_id NOT IN (SELECT user_id FROM event_marks WHERE event_key = %(k)s) "
+    only = "AND user_id = %(u)s " if user_id else "AND user_id NOT IN (SELECT user_id FROM event_marks WHERE event_key = %(k)s AND forgiven_at IS NULL) "
     rows = safe_rows(
         "WITH h AS (SELECT user_id, " + _HOUR + " AS hour, MAX(clicks) AS clicks FROM event_snapshots "
         "WHERE event_key = %(k)s " + only + "GROUP BY 1, 2), "
@@ -127,6 +129,40 @@ def _elves(players: list[dict]) -> dict:
     return {"count": len(found), "top": [_card(p) for p in found[:ELVES_SHOWN]]}
 
 
+def _games_of(kind: str) -> dict[int, tuple[int, int]]:
+    """{player: (games played to the end, what they brought back in all)} of a small game."""
+    return {int(r[0]): (int(r[1]), int(r[2])) for r in safe_rows(
+        f"SELECT user_id, COUNT(*), SUM(score) FROM event_{kind} WHERE event_key = %s AND whole GROUP BY user_id", (game.KEY,))}
+
+
+def _champions(players: list[dict]) -> list[dict]:
+    """The small games: the best scores (the same list as in their window), who played the most, and what everybody brought back."""
+    out, fair = [], {p["id"]: p for p in players if not p["elf"]}
+    for kind in SMALL_GAMES:
+        top, played = game._best_scores(kind, None)[:GAME_TOP], _games_of(kind)
+        if not top:
+            continue
+        most = max((u for u in played if u in fair), key=lambda u: (played[u][0], -fair[u]["place"]), default=None)
+        out.append({"kind": kind, "icon": small_game(kind), "top": [{**p, "owner": snowman(24) if p.get("owner") else None} for p in top],
+                    "games": sum(n for n, _score in played.values()), "score": sum(score for _n, score in played.values()),
+                    "most": {"name": fair[most]["name"], "games": played[most][0]} if most else None})
+    return out
+
+
+def _my_games(user_id: int) -> list[dict]:
+    """The small games of this member: their best score, their place (None: set apart), how often they played, and who is the best."""
+    out = []
+    for kind in SMALL_GAMES:
+        games, score = _games_of(kind).get(user_id, (0, 0))
+        if games and score:
+            top = game._best_scores(kind, user_id)
+            line = next((p for p in top if p.get("me")), None)
+            best = line["best"] if line else int(safe_rows(f"SELECT {kind}_best FROM event_players WHERE event_key = %s AND user_id = %s", (game.KEY, user_id))[0][0])
+            out.append({"kind": kind, "icon": small_game(kind, 58), "best": best, "place": line and line["rank"], "games": games,
+                        "champion": next((p for p in top if p["rank"] == 1 and not p.get("me")), None)})
+    return out
+
+
 def _steps(total: float) -> int:
     """Steps of the shared goal reached (0 to 4)."""
     return game.steps_reached(total)
@@ -154,6 +190,7 @@ def mine(user_id: int, lang: str, at: datetime | None = None) -> dict | None:
         "hour": {"at": hour[1].isoformat() + "Z", "clicks": hour[2]} if hour else None,
         "curve": _curve(int(user_id), at, me["score"]),
         "favorite": {"name": tr(upgrade[1], upgrade[2], lang), "icon": upgrade[5], "level": favorite[1], "share": favorite[2]} if upgrade else None,
+        "games": _my_games(int(user_id)),
         "duos": len(game.duos_found(me["raw"])), "duos_all": len(game.duos(me["raw"], lang)),  # as many as the shop shows
         "emoji": sum(1 for e in emoji if e["open"]), "emoji_all": len(emoji),
         "badges": _badges(me, together, lang), "handed": elves.handed(),
@@ -186,7 +223,7 @@ def results(at: datetime | None = None) -> dict | None:
         "total": total, "steps": _steps(total), "goal": game.COMMUNITY_GOAL, "players": len(players),
         "clicks": sum(p["clicks"] for p in players), "play": sum(p["play"] for p in players),
         "top": [_card(p) for p in fair if not p["owner"] and p["score"] >= game.PARTICIPANT_MIN][:TOP_SHOWN],
-        "records": records, "elves": _elves(players), "names": [p["name"] for p in players],
+        "records": records, "champions": _champions(players), "elves": _elves(players), "names": [p["name"] for p in players],
     }
     if final:
         _results = (time.monotonic(), marks, out)

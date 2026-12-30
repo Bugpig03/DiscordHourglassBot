@@ -14,6 +14,10 @@
 <li class="wr-in" style="--i:{{ i }};--badge:{{ b.color }}"><span>{{ b.icon | safe }}</span><b>{{ b.tier_label }}</b></li>
 {% endmacro %}
 
+{% macro game_name(kind) %}{% if kind == 'honey' %}{{ tr('La ruée vers le miel', 'The honey rush') }}{% else %}{{ tr('La luge du Nouvel An', 'The New Year sled') }}{% endif %}{% endmacro %}
+
+{% macro game_score(kind, n) %}{% if kind == 'honey' %}{{ tr('{n} points', '{n} points', n=n | num) }}{% else %}{{ tr('{n} feux d’artifice', '{n} fireworks', n=n | num) }}{% endif %}{% endmacro %}
+
 {# The mechanical elves (marked players) among themselves: a wink, after the real podium #}
 {% macro elves(list) %}
 <section class="wr-slide" data-tone="ice-green" data-seconds="10">
@@ -112,6 +116,26 @@
 </section>
 {% endif %}
 
+{% if r.games %}
+<section class="wr-slide" data-tone="ice-gold" data-seconds="8">
+    {{ snow(10) }}
+    <p class="wr-in wr-kicker" style="--i:0">{{ pixel_icon('trophy', 14) }} {% if you %}{{ tr('Tes mini-jeux', 'Your mini-games') }}{% else %}{{ tr('Les mini-jeux', 'The mini-games') }}{% endif %}</p>
+    <ul class="xs-records xs-games">
+        {% for g in r.games %}
+        <li class="wr-in" style="--i:{{ loop.index * 3 - 1 }}">
+            <span class="xs-game-icon">{{ g.icon }}</span>
+            <div>
+                <small>{{ game_name(g.kind) }}</small>
+                <b>{{ game_score(g.kind, g.best) }}</b>
+                <span>{% if g.place == 1 %}{{ tr('Meilleur score de tous !', 'Best score of all!') }}{% elif g.place %}{{ tr('{n}e meilleur score', 'Best score no. {n}', n=g.place) }}{% else %}{{ tr('Record personnel', 'Personal best') }}{% endif %} · <i>{% if g.games == 1 %}{{ tr('1 partie', '1 game') }}{% else %}{{ tr('{n} parties', '{n} games', n=g.games | num) }}{% endif %}</i></span>
+                {% if g.champion and g.place != 1 %}<span class="xs-game-champion">{{ pixel_icon('trophy', 12) }} {{ tr('Champion : {name}, {n}', 'Champion: {name}, {n}', name=g.champion.name, n=g.champion.best | num) }}</span>{% endif %}
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
+
 {% if not short %}
 <section class="wr-slide" data-tone="ice-violet">
     {{ snow(10) }}
@@ -190,6 +214,31 @@
     <p class="wr-in wr-lead" style="--i:4">{{ tr('flocons. Félicitations !', 'snowflakes. Congratulations!') }}</p>
 </section>
 {% endif %}
+
+{# The small games: the best scores, from the third to the first #}
+{% for g in res.champions %}
+<section class="wr-slide" data-tone="{{ 'ice-gold' if g.kind == 'honey' else 'ice-blue' }}" data-seconds="11" data-podium="{{ g.top | length }}">
+    {{ snow(10) }}
+    <p class="wr-in wr-kicker" style="--i:0">{{ pixel_icon('trophy', 14) }} {{ tr('Les champions des mini-jeux', 'The mini-game champions') }}</p>
+    <span class="wr-in xs-game-icon is-big" style="--i:0">{{ g.icon }}</span>
+    <h2 class="wr-in wr-date" style="--i:1">{{ game_name(g.kind) }}</h2>
+    <ol class="xs-podium">
+        {% for p in g.top %}
+        <li data-place="{{ p.rank }}" style="--turn:{{ g.top | length - loop.index }}">
+            <span class="xs-elf-place">{{ p.rank }}</span>
+            {{ face(p) }}
+            <span class="xs-podium-name"><b>{{ p.name }}</b><small>{{ game_score(g.kind, p.best) }}</small></span>
+            {% if p.owner %}<span class="xs-game-owner" title="{{ tr('Créateur du jeu', 'Creator of the game') }}">{{ p.owner }}</span>{% endif %}
+        </li>
+        {% endfor %}
+    </ol>
+    <div class="wr-in xs-facts" style="--i:6">
+        <span><b>{{ g.games | num }}</b>{{ tr('parties jouées', 'games played') }}</span>
+        <span><b>{{ g.score | num }}</b>{% if g.kind == 'honey' %}{{ tr('points en tout', 'points in all') }}{% else %}{{ tr('feux ramenés', 'fireworks brought back') }}{% endif %}</span>
+    </div>
+    {% if g.most and g.most.games > 1 %}<p class="wr-in wr-small" style="--i:7">{{ tr('Le plus accro : {name}, {n} parties', 'Most hooked: {name}, {n} games', name=g.most.name, n=g.most.games | num) }}</p>{% endif %}
+</section>
+{% endfor %}
 
 {% for group in res.records | batch(3) %}
 <section class="wr-slide" data-tone="{{ 'ice-green' if loop.first else 'ice-red' }}" data-seconds="9">

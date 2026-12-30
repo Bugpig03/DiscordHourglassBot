@@ -2339,5 +2339,22 @@
  "p3499": "Le prime tre tappe sono superate. Se raggiungete anche questa prima della fine, il badge di ogni partecipante diventa «{badge}». Altrimenti ognuno tiene quello della tappa 3.",
  "p3500": "Tappa 3 raggiunta! Si svela una quarta tappa…",
  "p3501": "Tutte e quattro le tappe dell’obiettivo comune sono raggiunte. Incredibile!",
- "p3503": "Clicca in fretta sulla clessidra: ogni clic ti rende {x} volte di più, e {n} s della tua produzione!"
+ "p3503": "Clicca in fretta sulla clessidra: ogni clic ti rende {x} volte di più, e {n} s della tua produzione!",
+ "p3504": "{n} punti",
+ "p3505": "{n} fuochi d’artificio",
+ "p3506": "I tuoi minigiochi",
+ "p3507": "I minigiochi",
+ "p3508": "Il miglior punteggio di tutti!",
+ "p3509": "Miglior punteggio n. {n}",
+ "p3510": "Record personale",
+ "p3511": "1 partita",
+ "p3512": "{n} partite",
+ "p3513": "I campioni dei minigiochi",
+ "p3514": "Creatore del gioco",
+ "p3515": "partite giocate",
+ "p3516": "punti in totale",
+ "p3517": "fuochi riportati",
+ "p3518": "Chi ha giocato di più: {name}, {n} partite",
+ "p3525": "Hai mantenuto la parola: ti perdono! Il tuo villaggio va a pieno regime, e ritrovi il podio e i distintivi come tutti gli elfi buoni.",
+ "p3526": "Campione: {name}, {n}"
 }

@@ -2339,5 +2339,22 @@
  "p3499": "Trzy pierwsze etapy zaliczone. Jeśli przed końcem osiągniecie też ten, odznaka każdego uczestnika zmieni się w „{badge}”. Jeśli nie, każdy zachowa odznakę z etapu 3.",
  "p3500": "Etap 3 osiągnięty! Odsłania się czwarty etap…",
  "p3501": "Wszystkie cztery etapy wspólnego celu osiągnięte. Niesamowite!",
- "p3503": "Klikaj szybko klepsydrę: każde kliknięcie daje {x} razy więcej i {n} s twojej produkcji!"
+ "p3503": "Klikaj szybko klepsydrę: każde kliknięcie daje {x} razy więcej i {n} s twojej produkcji!",
+ "p3504": "Punkty: {n}",
+ "p3505": "Fajerwerki: {n}",
+ "p3506": "Twoje minigry",
+ "p3507": "Minigry",
+ "p3508": "Najlepszy wynik ze wszystkich!",
+ "p3509": "Najlepszy wynik nr {n}",
+ "p3510": "Rekord osobisty",
+ "p3511": "1 gra",
+ "p3512": "Gry: {n}",
+ "p3513": "Mistrzowie minigier",
+ "p3514": "Twórca gry",
+ "p3515": "rozegrane gry",
+ "p3516": "punkty łącznie",
+ "p3517": "przywiezione fajerwerki",
+ "p3518": "Najwięcej gier: {name} ({n})",
+ "p3525": "Dotrzymujesz słowa: wybaczam ci! Twoja wioska pracuje pełną parą, a podium i odznaki znów są dla ciebie, jak dla wszystkich grzecznych elfów.",
+ "p3526": "Mistrz: {name}, {n}"
 }

@@ -75,6 +75,20 @@ def _pixels(rows: list[str], colors: dict[str, str], size: int) -> Markup:
     return Markup(f'<svg width="{size}" height="{size}" viewBox="0 0 {len(rows[0])} {len(rows)}" shape-rendering="crispEdges" aria-hidden="true">{rects}</svg>')
 
 
+# The small games of the event (their sprites in event_christmas.js)
+_GAME = {"W": "#f4f8ff", "w": "#c9dcf2", "Y": "#f5c542", "b": "#a8683c", "B": "#7a4a2a", "L": "#6fb6ff", "R": "#e5483a", "r": "#a8322a", "G": "#2fae62", "g": "#1f7a45", "S": "#f2c39b", "K": "#1b1b24"}
+SMALL_GAMES = {
+    "honey": [".WWWWWWWW.", ".wYYYYYYw.", "..YbbbbY..", ".bYbbbbbb.", "bbbbbbbbbb", "bbLLLLLLbb", "bbbbbbbbbb", ".BBBBBBBB."],
+    "sled": [".........YRR........", "........RRRRR.......", ".......RRRRRRR......", "R.r....WWWWWWW......", "W.W....SSSKSKS......", "R.R.Y..SSSSSSS......", "W.W.G...SRRSS.......", "b.b.W..GGGGG........",
+             ".b..G.GGGGGGSS......", ".b..b.GGgGGG........", "R...b.gGGGGGKK....RR", "RRRRRRRRRRRRRRRRRRR.", ".RrrrrrrrrrrrrrrRR..", "..b...b....b...b....", ".YYYYYYYYYYYYYYYYYY.", "..................Y."],
+}
+
+
+def small_game(kind: str, size: int = 90) -> Markup:
+    """The pot of the honey rush, or the New Year sled."""
+    return _pixels(SMALL_GAMES[kind], _GAME, size)
+
+
 def elf_face(naughty: bool, size: int = 18) -> Markup:
     """The small face beside the name of a player: a nice elf, or a naughty one with its horns."""
     return _pixels(NAUGHTY if naughty else NICE, _FACE, size)

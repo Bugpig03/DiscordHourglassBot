@@ -22,9 +22,9 @@
     const percent = (n, all, digits = 0) => (all ? `${HG.fmt(n / all * 100, digits)} %` : '—');
     const moment = v => new Date(v).toLocaleString(HG.locale, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     const LEVEL_NAMES = [null, T('Petit lutin farceur', 'Little prankster elf'), T('Lutin tricheur', 'Cheating elf'), T('Lutin mécanique', 'Mechanical elf')];
-    const STATES = { old: T('Lettre pas encore envoyée', 'Letter not sent yet'), naughty: T('Méchant lutin', 'Naughty elf'), signed: T('Pacte signé', 'Pact signed'), broken: T('Pacte rompu', 'Pact broken') };
+    const STATES = { old: T('Lettre pas encore envoyée', 'Letter not sent yet'), naughty: T('Méchant lutin', 'Naughty elf'), signed: T('Pacte signé', 'Pact signed'), forgiven: T('Pardonné', 'Forgiven'), broken: T('Pacte rompu', 'Pact broken') };
     const markOf = p => data.elves.marks[p.id];
-    const elfPill = p => (markOf(p) ? `<span class="adm-pill ${markOf(p).state === 'signed' ? 'ok' : 'warn'} adm-elf">${STATES[markOf(p).state]}</span>` : '');
+    const elfPill = p => (markOf(p) ? `<span class="adm-pill ${['signed', 'forgiven'].includes(markOf(p).state) ? 'ok' : 'warn'} adm-elf">${STATES[markOf(p).state]}</span>` : '');
     // The level the figures suggest: the admin decides
     const advised = p => { const n = p.scripted; return n >= 300 ? 3 : n >= 100 ? 2 : n >= 3 ? 1 : 0; };
     const pill = level => `<span class="adm-pill ${LEVELS[level][1]}">${LEVELS[level][0]}</span>`;
@@ -96,7 +96,7 @@
     // What the pact costs each marked player, beside what the script brought them; the production cut is set here
     function drawCost() {
         if ($('watchCost').contains(document.activeElement) && document.activeElement.matches('input')) return;  // being typed
-        const rows = data.players.filter(p => markOf(p) && markOf(p).level && markOf(p).state !== 'old');
+        const rows = data.players.filter(p => markOf(p) && markOf(p).level && !['old', 'forgiven'].includes(markOf(p).state));
         $('watchCostBox').hidden = !rows.length;
         const place = f => (f && f.place ? HG.fmt(f.place) : T('à part', 'apart'));
         grid('watchCost', [T('Joueur', 'Player'), T('État', 'State'), T('Malus de production', 'Production cut'), T('Rapporté par le script', 'Brought by the script'), T('Pris par le Père Noël', 'Taken by Santa'), T('Pris / rapporté', 'Taken / brought'), T('Place avant → maintenant', 'Place before → now'), T('Le malus lui coûte', 'The cut costs them')],
@@ -116,7 +116,7 @@
         const rows = data.players.filter(signedPact).sort((a, b) => ORDER.indexOf(a.pact.level) - ORDER.indexOf(b.pact.level) || a.rank - b.rank);
         $('watchPactsBox').hidden = !rows.length;
         grid('watchPacts', [T('Joueur', 'Player'), T('Avis depuis le pacte', 'Verdict since the pact'), T('Signé', 'Signed'), T('Temps de jeu depuis', 'Played since'), T('Prises par un script', 'Catches by a script'), T('Achats par un script', 'Purchases by a script'), T('Dernier script', 'Last script'), T('Réaction', 'Reaction')],
-            rows.map(p => [p, [(markOf(p).state === 'broken' ? elfPill(p) : '') + againPill(p.pact.level), moment(p.pact.signed), span(p.pact.play), `${HG.fmt(p.pact.scripted)} / ${HG.fmt(p.pact.caught)}`, `${HG.fmt(p.pact.scripted_buys)} / ${HG.fmt(p.pact.buys)}`,
+            rows.map(p => [p, [(['broken', 'forgiven'].includes(markOf(p).state) ? elfPill(p) : '') + againPill(p.pact.level), moment(p.pact.signed), span(p.pact.play), `${HG.fmt(p.pact.scripted)} / ${HG.fmt(p.pact.caught)}`, `${HG.fmt(p.pact.scripted_buys)} / ${HG.fmt(p.pact.buys)}`,
                 p.pact.last_script ? moment(p.pact.last_script) : T('aucun', 'none'), `${phase(p, 'before') ? seconds(phase(p, 'before').median) : '—'} → ${seconds(p.pact.median)}`]]));
     }
 
@@ -127,13 +127,16 @@
         $('watchPlayerName').innerHTML = `${HG.esc(p.name)} ${pill(p.level)}${elfPill(p)}`;
         const m = markOf(p), advice = advised(p);
         $('watchMark').innerHTML = [
-            ...(!m || !['signed', 'broken'].includes(m.state) ? data.elves.pacts.map(k => `<button type="button" class="adm-btn${m && m.level === k.level ? ' adm-btn-primary' : ''}" data-level="${k.level}"${data.elves.over ? ' disabled' : ''}>${LEVEL_NAMES[k.level]} <small>−${k.take} % / −${k.malus} %${advice === k.level ? ` · ${T('conseillé', 'suggested')}` : ''}</small></button>`) : []),
+            ...(!m || !['signed', 'forgiven', 'broken'].includes(m.state) ? data.elves.pacts.map(k => `<button type="button" class="adm-btn${m && m.level === k.level ? ' adm-btn-primary' : ''}" data-level="${k.level}"${data.elves.over ? ' disabled' : ''}>${LEVEL_NAMES[k.level]} <small>−${k.take} % / −${k.malus} %${advice === k.level ? ` · ${T('conseillé', 'suggested')}` : ''}</small></button>`) : []),
             ...(data.elves.over && !m ? [`<button type="button" class="adm-btn" data-level="${advice || 1}">${T('Marquer méchant lutin', 'Mark as naughty elf')}</button>`] : []),
-            ...(m && m.state === 'signed' ? [`<button type="button" class="adm-btn" data-level="broken">${T('Pacte rompu', 'Pact broken')}</button>`] : []),
+            ...(m && m.state === 'signed' ? [`<button type="button" class="adm-btn" data-level="forgive">${T('Pardonner : redevient gentil lutin', 'Forgive: a nice elf again')}</button>`] : []),
+            ...(m && m.state === 'forgiven' ? [`<button type="button" class="adm-btn" data-level="undo">${T('Annuler le pardon', 'Undo the forgiveness')}</button>`] : []),
+            ...(m && ['signed', 'forgiven'].includes(m.state) ? [`<button type="button" class="adm-btn" data-level="broken">${T('Pacte rompu', 'Pact broken')}</button>`] : []),
             ...(m ? [`<button type="button" class="adm-btn" data-level="0">${T('Retirer la marque', 'Remove the mark')}</button>`] : [])].join('');
         $('watchPact').innerHTML = !m ? '' : [
             `<b>${STATES[m.state]}</b>${m.level ? ` · ${LEVEL_NAMES[m.level]}` : ` : ${T('niveau choisi tout seul d’après les scripts, si tu n’en prends pas un.', 'the level is worked out from the scripts, unless you pick one.')}`}`,
             m.signed ? T('Signé {d}, flocons pris : {n}.', 'Signed {d}: {n} snowflakes taken.', { d: moment(m.signed), n: big(m.taken) }) : m.level && m.state !== 'old' ? T('N’a pas encore signé.', 'Has not signed yet.') : '',
+            m.forgiven && m.state === 'forgiven' ? T('Pardonné {d} : plus de malus, podium et badges comme les autres.', 'Forgiven {d}: no cut any more, podium and badges like the others.', { d: moment(m.forgiven) }) : '',
             m.state === 'old' && !data.elves.out ? T('Lettre envoyée le {d} : rien ne change avant.', 'Letter sent {d}: nothing changes before.', { d: moment(data.elves.letters) }) : '',
             m.level && m.state !== 'old' && !data.elves.over ? (m.read ? T('Lettre lue {d}.', 'Letter read {d}.', { d: moment(m.read) }) : T('Lettre pas encore lue : village figé.', 'Letter not read yet: the village stands still.')) : '',
             m.signed && m.again ? `<b class="adm-again">${T('{n} prises ou achats par script depuis la signature.', '{n} catches or purchases by a script since they signed.', { n: HG.fmt(m.again) })}</b>` : m.signed ? T('Aucun script depuis.', 'No script since then.') : '',
@@ -243,6 +246,8 @@
             const level = button.dataset.level, m = markOf(p), name = p.name;
             const ask = level === '0' ? (m.signed ? T('Retirer la marque de {name} ? Tout ce que le Père Noël a pris lui est rendu.', 'Remove the mark of {name}? They get back everything Santa took.', { name }) : T('Retirer la marque de {name} ?', 'Remove the mark of {name}?', { name }))
                 : level === 'broken' ? T('Rompre le pacte de {name} ? Plus de deuxième chance.', 'Break the pact of {name}? No second chance.', { name })
+                : level === 'forgive' ? T('Pardonner {name} ? Retour chez les gentils lutins : plus de malus de production, droit au podium, et plus de badge de lutin repenti ni de lutin mécanique. Ce que le Père Noël a pris n’est pas rendu.', 'Forgive {name}? They become a nice elf again: no production cut, the podium is open, and no reformed or mechanical elf badge. What Santa took is not given back.', { name })
+                : level === 'undo' ? T('Annuler le pardon de {name} ? Le pacte reprend, avec son malus.', 'Undo the forgiveness of {name}? The pact is back, with its cut.', { name })
                     : !data.elves.out ? T('Marquer {name} : « {level} » ? Rien ne change avant l’envoi des lettres, le {d}.', 'Mark {name}: “{level}”? Nothing changes before the letters go out, {d}.', { name, level: LEVEL_NAMES[level], d: moment(data.elves.letters) })
                     : T('Marquer {name} : « {level} » ? Tout le monde le verra : direction le classement des méchants lutins, et le village s’arrête jusqu’à ce que la lettre soit lue.', 'Mark {name}: “{level}”? Everybody will see it: they join the naughty elves, and their village stops until the letter is read.', { name, level: LEVEL_NAMES[level] });
             if (confirm(ask)) post(button, '/admin/game/elf', { player: p.id, level });

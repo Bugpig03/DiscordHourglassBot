@@ -1109,6 +1109,81 @@ class ChristmasEnd(unittest.TestCase):
             self.assertEqual(self.app.test_client().get("/sablier-enneige/results").status_code, 200)
             self.assertTrue(award())
 
+    def test_forgiven(self):
+        """The admin forgives who signed the pact: a nice elf like the others, but what Santa took stays taken."""
+        from app.database import db
+        from app.events import recap
+        from app.events.badges import event_badges
+        from app.events.christmas import award, community, rates, standings, state
+        from app.events.elves import break_pact, forgive, mark, marked, set_malus, sign, view
+
+        self._players()
+        self.assertFalse(forgive(ADMIN_ID))  # nothing to forgive
+        mark(ADMIN_ID, 1)
+        self.assertFalse(forgive(ADMIN_ID))  # not signed
+        self.assertIsNone(sign(ADMIN_ID))
+        db.execute_sql("UPDATE event_players SET total = 5e6 WHERE user_id = %s", (ADMIN_ID,))
+        full, cut, goal, total = rates({"snowman": 30, "mittens": 12})[1], self._game(ADMIN_ID)[2], community()["total"], self._game(ADMIN_ID)[0]
+        self.assertLess(cut, full)
+        self.assertTrue([p for p in standings(MEMBER_ID)["top"] if p.get("pact")])
+        self.assertEqual((forgive(ADMIN_ID), forgive(ADMIN_ID)), (True, False))
+        self.assertAlmostEqual(self._game(ADMIN_ID)[2], full)
+        self.assertAlmostEqual(self._game(ADMIN_ID)[0] / total, 1, places=3)
+        self.assertAlmostEqual(community()["total"] / goal, 1, places=3)
+        told = state(ADMIN_ID)
+        self.assertEqual((told["mark"]["state"], told["mark"]["forgiven"], told["mark"]["malus"], told["pact_x"]), ("signed", True, 0, 1))
+        self.assertFalse([p for p in standings(MEMBER_ID)["top"] if p.get("pact")])
+        self.assertEqual((standings(ADMIN_ID)["place"], marked(), set_malus(ADMIN_ID, 30)), (1, set(), False))
+        self.assertEqual(view()["marks"][str(ADMIN_ID)]["state"], "forgiven")
+        # Undone: the pact again
+        self.assertEqual((forgive(ADMIN_ID, False), forgive(ADMIN_ID, False)), (True, False))
+        self.assertAlmostEqual(self._game(ADMIN_ID)[2], cut)
+        with self._event(-24, -1):
+            self.assertTrue(award())
+            labels = lambda: [b["tier_label"] for b in event_badges(ADMIN_ID, "fr")]  # noqa: E731
+            self.assertIn("Lutin repenti 2026", labels())
+            self.assertNotIn(str(ADMIN_ID), [r["id"] for r in recap.results()["records"]])
+            self.assertFalse(view()["stale"])
+            self.assertTrue(forgive(ADMIN_ID))  # after the end too: the badges are to be worked out again
+            self.assertTrue(view()["stale"])
+            self.assertTrue(award(again=True))
+            self.assertFalse(view()["stale"])
+            self.assertEqual(labels(), ["Top 1 Neige 2026", "Participant Neige 2026"])
+            self.assertEqual([b["tier_label"] for b in recap.mine(ADMIN_ID, "fr")["badges"]], labels())
+            self.assertIn(str(ADMIN_ID), [r["id"] for r in recap.results()["records"]])
+        # They start again: out for good
+        self.assertTrue(break_pact(ADMIN_ID))
+        self.assertEqual((view()["marks"][str(ADMIN_ID)]["state"], forgive(ADMIN_ID)), ("broken", False))
+
+    def test_small_games(self):
+        """The best scores of the small games: in the results of everybody, and in the recap of who played."""
+        from app.database import db
+        from app.events import recap
+        from app.events.christmas import KEY
+
+        self._players()
+        with self._event(-24, -1):
+            self.assertEqual((recap.results()["champions"], recap.mine(MEMBER_ID, "fr")["games"]), ([], []))
+        recap._results = None
+        for user_id, score, whole in ((ADMIN_ID, 300, True), (MEMBER_ID, 800, True), (MEMBER_ID, 100, True), (MEMBER_ID, 0, False)):
+            db.execute_sql("INSERT INTO event_honey (event_key, user_id, at, score, whole) VALUES (%s, %s, %s, %s, %s)", (KEY, user_id, self.now, score, whole))
+            db.execute_sql("UPDATE event_players SET honey_best = GREATEST(honey_best, %s) WHERE user_id = %s", (score, user_id))
+        with self._event(-24, -1):
+            honey, = recap.results()["champions"]  # nobody took the sled
+            self.assertEqual([(p["rank"], p["best"]) for p in honey["top"]], [(1, 800), (2, 300)])
+            self.assertEqual((honey["kind"], honey["games"], honey["score"], honey["most"]["games"]), ("honey", 3, 1200, 2))
+            mine, = recap.mine(MEMBER_ID, "fr")["games"]
+            self.assertEqual((mine["best"], mine["place"], mine["games"], mine["champion"]), (800, 1, 2, None))
+            other, = recap.mine(ADMIN_ID, "fr")["games"]
+            self.assertEqual((other["place"], other["champion"]["best"]), (2, 800))
+            client = self.app.test_client()
+            login(client, MEMBER_ID, "bob")
+            for story, text in (("recap", "Meilleur score de tous"), ("results", "Les champions des mini-jeux")):
+                page = client.get(f"/sablier-enneige/{story}?lang=fr").get_data(as_text=True)
+                self.assertIn("La ruée vers le miel", page)
+                self.assertIn(text, page)
+                self.assertNotIn("La luge du Nouvel An", page)
+
     def test_pages(self):
         """The stories open with the end, not before; ?preview=1 is for the admin of the game only."""
         self._players()

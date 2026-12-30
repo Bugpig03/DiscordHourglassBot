@@ -2339,5 +2339,22 @@
  "p3499": "Las tres primeras etapas están superadas. Si también alcanzáis esta antes del final, la insignia de cada participante se convierte en «{badge}». Si no, cada uno conserva la de la etapa 3.",
  "p3500": "¡Etapa 3 alcanzada! Se revela una cuarta etapa…",
  "p3501": "Las cuatro etapas del objetivo común están alcanzadas. ¡Increíble!",
- "p3503": "Haz clic rápido en el reloj: ¡cada clic te da {x} veces más, y {n} s de tu producción!"
+ "p3503": "Haz clic rápido en el reloj: ¡cada clic te da {x} veces más, y {n} s de tu producción!",
+ "p3504": "{n} puntos",
+ "p3505": "{n} fuegos artificiales",
+ "p3506": "Tus minijuegos",
+ "p3507": "Los minijuegos",
+ "p3508": "¡La mejor puntuación de todas!",
+ "p3509": "Mejor puntuación n.º {n}",
+ "p3510": "Récord personal",
+ "p3511": "1 partida",
+ "p3512": "{n} partidas",
+ "p3513": "Los campeones de los minijuegos",
+ "p3514": "Creador del juego",
+ "p3515": "partidas jugadas",
+ "p3516": "puntos en total",
+ "p3517": "fuegos artificiales traídos",
+ "p3518": "Más enganche: {name}, {n} partidas",
+ "p3525": "Has cumplido tu palabra: ¡te perdono! Tu pueblo funciona a pleno rendimiento, y recuperas el podio y las insignias como todos los duendes buenos.",
+ "p3526": "Campeón: {name}, {n}"
 }

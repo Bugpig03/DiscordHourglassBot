@@ -4029,7 +4029,8 @@
                 : T('Un outil a l’air de jouer à ta place.', 'A tool seems to be playing in your place.');
             part('take').textContent = T('Je prends {p} % de tes flocons : {n} en ce moment.', 'I take {p}% of your snowflakes: {n} right now.', { p: m.take, n: big(shown().total * m.take / 100) });
             part('malus').textContent = T('Ta production baisse de {p} % jusqu’à la fin.', 'Your production drops by {p}% until the end.', { p: m.malus });
-            part('signed').textContent = T('Pacte signé : ta production est réduite de {p} % jusqu’à la fin. Bienvenue chez les gentils lutins !', 'Pact signed: your production is cut by {p}% until the end. Welcome among the nice elves!', { p: m.malus });
+            part('signed').textContent = m.forgiven ? T('Tu as tenu parole : je te pardonne ! Ton village tourne à plein régime, et tu retrouves le podium et les badges comme tous les gentils lutins.', 'You kept your word: I forgive you! Your village runs at full speed, and the podium and the badges are yours again, like all the nice elves.')
+                : T('Pacte signé : ta production est réduite de {p} % jusqu’à la fin. Bienvenue chez les gentils lutins !', 'Pact signed: your production is cut by {p}% until the end. Welcome among the nice elves!', { p: m.malus });
             part('frozen').hidden = m.read;
             if (m.state === 'nice') {
                 const left = Math.max(0, niceEnd - performance.now()) / 1000;
@@ -4070,6 +4071,20 @@
             chestCount();
             if (open) open.hidden = !state || !!chestPot;  // before the chest comes, the letter has its own button
             if (box.open) { if (state) fill(); else box.close(); }
+            // Forgiven after the pact: the letter tells them, once
+            const forgiven = !!(data.mark && data.mark.forgiven);
+            let toldIt = true;
+            try {
+                toldIt = localStorage.getItem('hgXmasForgiven') === '1';
+                if (forgiven !== toldIt) localStorage.setItem('hgXmasForgiven', forgiven ? '1' : '0');
+            } catch (e) { /* private mode */ }
+            if (forgiven && !toldIt) {
+                (function wait() {
+                    if (frozen || !game.mark || !game.mark.forgiven || box.open) return;
+                    if (document.hidden || document.querySelector('dialog[open]')) { setTimeout(wait, 1000); return; }
+                    show();
+                })();
+            }
             if (state === known) return;
             const first = known === undefined;
             known = state;

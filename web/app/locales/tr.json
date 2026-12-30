@@ -2339,5 +2339,22 @@
  "p3499": "İlk üç aşama tamam. Bitmeden buna da ulaşırsanız, her katılımcının rozeti « {badge} » olur. Ulaşamazsanız herkes 3. aşamanın rozetini korur.",
  "p3500": "3. aşamaya ulaşıldı! Dördüncü bir aşama ortaya çıkıyor…",
  "p3501": "Ortak hedefin dört aşaması da tamamlandı. İnanılmaz!",
- "p3503": "Kum saatine hızlıca tıkla: her tıklama {x} kat kazandırır, üstüne {n} sn’lik üretimini verir!"
+ "p3503": "Kum saatine hızlıca tıkla: her tıklama {x} kat kazandırır, üstüne {n} sn’lik üretimini verir!",
+ "p3504": "{n} puan",
+ "p3505": "{n} havai fişek",
+ "p3506": "Mini oyunların",
+ "p3507": "Mini oyunlar",
+ "p3508": "Herkesin en iyi skoru!",
+ "p3509": "En iyi {n}. skor",
+ "p3510": "Kişisel rekor",
+ "p3511": "1 oyun",
+ "p3512": "{n} oyun",
+ "p3513": "Mini oyunların şampiyonları",
+ "p3514": "Oyunun yaratıcısı",
+ "p3515": "oynanan oyun",
+ "p3516": "toplam puan",
+ "p3517": "getirilen havai fişek",
+ "p3518": "En çok oynayan: {name}, {n} oyun",
+ "p3525": "Sözünü tuttun: seni affediyorum! Köyün tam gaz çalışıyor; podyum ve rozetler tüm uslu elfler gibi yine sana açık.",
+ "p3526": "Şampiyon: {name}, {n}"
 }

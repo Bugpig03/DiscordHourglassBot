@@ -11890,5 +11890,97 @@
  "p3503": [
   "Clique vite sur le sablier : chaque clic te rapporte {x} fois plus, et {n} s de ta production !",
   "Click the hourglass fast: each click gives you {x} times more, and {n} s of your production!"
+ ],
+ "p3504": [
+  "{n} points",
+  "{n} points"
+ ],
+ "p3505": [
+  "{n} feux d’artifice",
+  "{n} fireworks"
+ ],
+ "p3506": [
+  "Tes mini-jeux",
+  "Your mini-games"
+ ],
+ "p3507": [
+  "Les mini-jeux",
+  "The mini-games"
+ ],
+ "p3508": [
+  "Meilleur score de tous !",
+  "Best score of all!"
+ ],
+ "p3509": [
+  "{n}e meilleur score",
+  "Best score no. {n}"
+ ],
+ "p3510": [
+  "Record personnel",
+  "Personal best"
+ ],
+ "p3511": [
+  "1 partie",
+  "1 game"
+ ],
+ "p3512": [
+  "{n} parties",
+  "{n} games"
+ ],
+ "p3513": [
+  "Les champions des mini-jeux",
+  "The mini-game champions"
+ ],
+ "p3514": [
+  "Créateur du jeu",
+  "Creator of the game"
+ ],
+ "p3515": [
+  "parties jouées",
+  "games played"
+ ],
+ "p3516": [
+  "points en tout",
+  "points in all"
+ ],
+ "p3517": [
+  "feux ramenés",
+  "fireworks brought back"
+ ],
+ "p3518": [
+  "Le plus accro : {name}, {n} parties",
+  "Most hooked: {name}, {n} games"
+ ],
+ "p3519": [
+  "Pardonné",
+  "Forgiven"
+ ],
+ "p3520": [
+  "Pardonner : redevient gentil lutin",
+  "Forgive: a nice elf again"
+ ],
+ "p3521": [
+  "Annuler le pardon",
+  "Undo the forgiveness"
+ ],
+ "p3522": [
+  "Pardonné {d} : plus de malus, podium et badges comme les autres.",
+  "Forgiven {d}: no cut any more, podium and badges like the others."
+ ],
+ "p3523": [
+  "Pardonner {name} ? Retour chez les gentils lutins : plus de malus de production, droit au podium, et plus de badge de lutin repenti ni de lutin mécanique. Ce que le Père Noël a pris n’est pas rendu.",
+  "Forgive {name}? They become a nice elf again: no production cut, the podium is open, and no reformed or mechanical elf badge. What Santa took is not given back."
+ ],
+ "p3524": [
+  "Annuler le pardon de {name} ? Le pacte reprend, avec son malus.",
+  "Undo the forgiveness of {name}? The pact is back, with its cut."
+ ],
+ "p3525": [
+  "Tu as tenu parole : je te pardonne ! Ton village tourne à plein régime, et tu retrouves le podium et les badges comme tous les gentils lutins.",
+  "You kept your word: I forgive you! Your village runs at full speed, and the podium and the badges are yours again, like all the nice elves."
+ ],
+ "p3526": [
+  "Champion : {name}, {n}",
+  "Champion: {name}, {n}"
  ]
 }
