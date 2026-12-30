@@ -266,6 +266,8 @@ COMMUNITY_GOAL = 1e15
 COMMUNITY_GOAL_2 = 1e16
 # Third step, kept secret the same way until the second one is reached
 COMMUNITY_GOAL_3 = 1e17
+# Fourth step, the same again: added on 30 December, once the third one was reached
+COMMUNITY_GOAL_4 = 1e18
 BY_KEY = {u[0]: u for u in UPGRADES}
 ONCE = ("click_mult", "auto_mult", "click_share", "helper")
 
@@ -1558,14 +1560,23 @@ def making(user_ids: set[int]) -> dict[str, dict]:
     return out
 
 
+def goal_steps() -> tuple[float, ...]:
+    """What each step of the shared goal asks for."""
+    return COMMUNITY_GOAL, COMMUNITY_GOAL_2, COMMUNITY_GOAL_3, COMMUNITY_GOAL_4
+
+
+def steps_reached(total: float) -> int:
+    return sum(total >= goal for goal in goal_steps())
+
+
 def community() -> dict:
     """Shared goal: snowflakes collected by all the players together (live), and how fast it grows."""
     rows = safe_rows(_RANKED + "SELECT COALESCE(SUM(score), 0) + " + _TAKEN + ", COALESCE(SUM(per_second), 0) FROM ranked", _params())
     total, rate = (float(rows[0][0]), float(rows[0][1])) if rows else (0.0, 0.0)
-    step = 3 if total >= COMMUNITY_GOAL_2 else 2 if total >= COMMUNITY_GOAL else 1
+    reached, goals = steps_reached(total), goal_steps()
+    step = min(reached + 1, len(goals))
     return {"total": total, "rate": rate if status() == "open" else 0.0, "step": step,
-            "reached": sum(total >= goal for goal in (COMMUNITY_GOAL, COMMUNITY_GOAL_2, COMMUNITY_GOAL_3)),
-            "goal": (COMMUNITY_GOAL, COMMUNITY_GOAL_2, COMMUNITY_GOAL_3)[step - 1]}
+            "reached": reached, "goal": goals[step - 1]}
 
 
 def ranking(limit: int = 10) -> list[dict]:
@@ -1616,8 +1627,9 @@ def award(again: bool = False) -> bool:
                            "ON CONFLICT DO NOTHING", (KEY, user_id, f"top{place}", place, total))
         # Shared goal reached by everyone together: a badge for every participant but the elves, a better one at each step, instead of the one before
         together = db.execute_sql(_RANKED + "SELECT COALESCE(SUM(score), 0) + " + _TAKEN + " FROM ranked", final).fetchone()[0] or 0
-        if together >= COMMUNITY_GOAL:
-            badge = "together3" if together >= COMMUNITY_GOAL_3 else "together2" if together >= COMMUNITY_GOAL_2 else "together"
+        step = steps_reached(together)
+        if step:
+            badge = "together" + (str(step) if step > 1 else "")
             db.execute_sql(_RANKED + "INSERT INTO event_badges (event_key, user_id, badge, total) "
                            "SELECT %(k)s, user_id, %(badge)s, score FROM ranked WHERE score >= %(least)s AND NOT elf "
                            "ON CONFLICT DO NOTHING", {**final, "badge": badge})

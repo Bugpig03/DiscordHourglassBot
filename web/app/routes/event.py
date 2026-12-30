@@ -55,7 +55,7 @@ RANK_PAGE = 10  # players per page of the ranking
 
 
 def _community() -> dict:
-    """The shared goal. The texts of a secret step (2 and 3) only leave the server once the one before is
+    """The shared goal. The texts of a secret step (2 to 4) only leave the server once the one before is
     reached: secret holds those revealed, the current one last."""
     goal = game.community()
     goal["secret"] = []
@@ -78,12 +78,21 @@ def _community() -> dict:
                        "The first two steps are done. If you also reach the last one before the end, the badge of every participant becomes « {badge} ».", lang, badge=title),
             "toast": tr("Étape 2 atteinte ! Une troisième étape se dévoile…", "Step 2 reached! A third step is revealed…", lang),
         })
+    if goal["step"] >= 4:
+        title = tr("Tous ensemble IV Neige {y}", "All together IV Snow {y}", lang, y=year)
+        goal["secret"].append({
+            "step": 4,
+            "title": tr("Objectif commun · étape 4", "Shared goal · step 4", lang),
+            "info": tr("Les trois premières étapes sont réussies. Si vous atteignez aussi celle-ci avant la fin, le badge de chaque participant devient « {badge} ». Sinon, chacun garde celui de l’étape 3.",
+                       "The first three steps are done. If you also reach this one before the end, the badge of every participant becomes « {badge} ». If not, everyone keeps the one of step 3.", lang, badge=title),
+            "toast": tr("Étape 3 atteinte ! Une quatrième étape se dévoile…", "Step 3 reached! A fourth step is revealed…", lang),
+        })
     # One badge only: the best step reached
     best = goal.pop("reached")
     goal["badge"] = {
         "step": best, "icon": str(badge_icon(None, 40, step=max(1, best))),
         "title": [tr("Tous ensemble Neige {y}", "All together Snow {y}", lang, y=year), tr("Tous ensemble II Neige {y}", "All together II Snow {y}", lang, y=year),
-                  tr("Tous ensemble III Neige {y}", "All together III Snow {y}", lang, y=year)][max(0, best - 1)],
+                  tr("Tous ensemble III Neige {y}", "All together III Snow {y}", lang, y=year), tr("Tous ensemble IV Neige {y}", "All together IV Snow {y}", lang, y=year)][max(0, best - 1)],
         "text": tr("Objectif commun atteint : seul le palier le plus haut donne son badge", "Shared goal reached: only the highest step gives its badge", lang) if best
         else tr("Si l’objectif commun est atteint", "If the shared goal is reached", lang),
     }

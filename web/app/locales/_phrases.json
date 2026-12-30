@@ -11858,5 +11858,37 @@
  "p3493": [
   "Suivant à nettoyer ({n})",
   "Next to clean ({n})"
+ ],
+ "p3494": [
+  "Étape 4",
+  "Step 4"
+ ],
+ "p3495": [
+  "cachée tant que la troisième n’est pas atteinte",
+  "hidden until the third one is reached"
+ ],
+ "p3496": [
+  "Tous ensemble IV Neige {y}",
+  "All together IV Snow {y}"
+ ],
+ "p3497": [
+  "Le sablier enneigé : les quatre étapes de l’objectif commun atteintes par tous les joueurs ({flakes} flocons récoltés).",
+  "The snowy hourglass: all four steps of the shared goal reached by all the players ({flakes} snowflakes collected)."
+ ],
+ "p3498": [
+  "Objectif commun · étape 4",
+  "Shared goal · step 4"
+ ],
+ "p3499": [
+  "Les trois premières étapes sont réussies. Si vous atteignez aussi celle-ci avant la fin, le badge de chaque participant devient « {badge} ». Sinon, chacun garde celui de l’étape 3.",
+  "The first three steps are done. If you also reach this one before the end, the badge of every participant becomes « {badge} ». If not, everyone keeps the one of step 3."
+ ],
+ "p3500": [
+  "Étape 3 atteinte ! Une quatrième étape se dévoile…",
+  "Step 3 reached! A fourth step is revealed…"
+ ],
+ "p3501": [
+  "Les quatre étapes de l’objectif commun sont atteintes. Incroyable !",
+  "All four steps of the shared goal are reached. Incredible!"
  ]
 }

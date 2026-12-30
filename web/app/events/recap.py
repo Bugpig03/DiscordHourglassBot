@@ -128,8 +128,8 @@ def _elves(players: list[dict]) -> dict:
 
 
 def _steps(total: float) -> int:
-    """Steps of the shared goal reached (0 to 3)."""
-    return sum(total >= goal for goal in (game.COMMUNITY_GOAL, game.COMMUNITY_GOAL_2, game.COMMUNITY_GOAL_3))
+    """Steps of the shared goal reached (0 to 4)."""
+    return game.steps_reached(total)
 
 
 def mine(user_id: int, lang: str, at: datetime | None = None) -> dict | None:

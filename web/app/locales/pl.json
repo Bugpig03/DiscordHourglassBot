@@ -2333,5 +2333,11 @@
  "p3485": "Silniejsze bonusy",
  "p3491": "Balans gry",
  "p3492": "Złoty płatek, sanki, czyste skarby i prezenty od Świętego Mikołaja dają więcej.",
- "p3493": "Następny do czyszczenia ({n})"
+ "p3493": "Następny do czyszczenia ({n})",
+ "p3496": "Wszyscy razem IV Śnieg {y}",
+ "p3497": "Zaśnieżona klepsydra: wszystkie cztery etapy wspólnego celu osiągnięte przez wszystkich graczy (zebrane płatki: {flakes}).",
+ "p3498": "Wspólny cel · etap 4",
+ "p3499": "Trzy pierwsze etapy zaliczone. Jeśli przed końcem osiągniecie też ten, odznaka każdego uczestnika zmieni się w „{badge}”. Jeśli nie, każdy zachowa odznakę z etapu 3.",
+ "p3500": "Etap 3 osiągnięty! Odsłania się czwarty etap…",
+ "p3501": "Wszystkie cztery etapy wspólnego celu osiągnięte. Niesamowite!"
 }

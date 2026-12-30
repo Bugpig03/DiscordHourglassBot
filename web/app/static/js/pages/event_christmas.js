@@ -304,7 +304,7 @@
         card.className = 'xm-badge rarity-' + (badge.step > 1 ? 'mythic' : 'legend');
         card.innerHTML = `<span class="xm-badge-icon">${badge.icon}</span><span class="xm-badge-text"><strong>${HG.esc(badge.title)}</strong><small>${HG.esc(badge.text)}</small></span>`;
     }
-    // Second and third steps: a surprise, the server sends the texts of each one once the one before is reached
+    // Second step and the next ones: a surprise, the server sends the texts of each one once the one before is reached
     function secretSteps(goal) {
         const steps = goal.secret || [];
         if (!steps.length || goal.step <= Number(goalBox.dataset.step)) return;

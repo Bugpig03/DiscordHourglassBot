@@ -2333,5 +2333,11 @@
  "p3485": "Stärkere Boni",
  "p3491": "Balancing",
  "p3492": "Die goldene Schneeflocke, der Schlitten, saubere Schätze und die Geschenke vom Weihnachtsmann bringen mehr.",
- "p3493": "Nächsten putzen ({n})"
+ "p3493": "Nächsten putzen ({n})",
+ "p3496": "Alle zusammen IV Schnee {y}",
+ "p3497": "Die verschneite Sanduhr: alle vier Etappen des gemeinsamen Ziels von allen Spielern erreicht ({flakes} Schneeflocken gesammelt).",
+ "p3498": "Gemeinsames Ziel · Etappe 4",
+ "p3499": "Die ersten drei Etappen sind geschafft. Erreicht ihr auch diese vor dem Ende, wird das Abzeichen jedes Teilnehmers zu „{badge}“. Wenn nicht, behält jeder das von Etappe 3.",
+ "p3500": "Etappe 3 erreicht! Eine vierte Etappe enthüllt sich…",
+ "p3501": "Alle vier Stufen des gemeinsamen Ziels sind erreicht. Unglaublich!"
 }
