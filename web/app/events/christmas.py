@@ -141,7 +141,7 @@ BELL_AFTER = 600
 BELL_EMOJI = "divine_bell"  # like HONEY_EMOJI, for whoever opened the parcel
 # The lively village: from LIVELY_START, all a village makes, the other bonuses included, is worth LIVELY_BONUS more until
 # LIVELY_SECONDS after the last visit of its player (last_tick), then the usual production again. Added to the fireworks of the sled
-LIVELY_START = datetime(2026, 12, 30, 19, 0, 0)  # 20:00 in Paris; nothing made before counts, and nothing tells about it before
+LIVELY_START = datetime(2026, 12, 30, 17, 30, 0)  # 18:30 in Paris; nothing made before counts, and nothing tells about it before
 LIVELY_BONUS = 0.25
 LIVELY_SECONDS = 12 * 3600
 LONGER = 1.25          # every temporary effect lasts this many times as long (the two hourglasses)

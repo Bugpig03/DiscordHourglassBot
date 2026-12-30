@@ -5,7 +5,7 @@ Older versions only exist in French (CHANGELOG.md).
 
 ## Version 3.94.0 - The Lively Village - 30/12/2026
 Everything new in The Snowy Hourglass, the Christmas game, from version 3.90.0 to 3.94.0.
-- **Added**: Lively village. From 8 pm tonight (Paris time), +25% on everything your village makes while you play, then for 12 h after your last visit. Come back to start the 12 h again.
+- **Added**: Lively village, +25% on everything your village makes while you play, then for 12 h after your last visit. Come back to start the 12 h again.
 - **Added**: a fourth step for the shared goal, with its "All together IV" badge. If it is not reached, everyone keeps their current badge.
 - **Added**: a "Next to clean" button goes straight to the next dirty treasure.
 - **Changed**: clean treasures give up to +15% production instead of +5%.

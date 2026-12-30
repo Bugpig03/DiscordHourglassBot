@@ -2,7 +2,7 @@
 
 ## Version 3.94.0 - Le Village animé - 30/12/2026
 Regroupe toutes les nouveautés des versions 3.90.0 à 3.94.0 du Sablier enneigé, le jeu de Noël.
-- **Ajout** : Village animé. Dès ce soir 20 h (heure de Paris), +25 % sur toute la production de ton village tant que tu joues, puis pendant 12 h après ta dernière visite. Reviens pour repartir à 12 h.
+- **Ajout** : Village animé, +25 % sur toute la production de ton village tant que tu joues, puis pendant 12 h après ta dernière visite. Reviens pour repartir à 12 h.
 - **Ajout** : une quatrième étape pour l'objectif commun, avec son badge « Tous ensemble IV ». Si elle n'est pas atteinte, chacun garde son badge actuel.
 - **Ajout** : un bouton « Suivant à nettoyer » passe directement au prochain trésor sale.
 - **Modification** : les trésors propres donnent jusqu'à +15 % de production au lieu de +5 %.
