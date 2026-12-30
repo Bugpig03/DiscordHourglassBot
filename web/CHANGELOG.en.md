@@ -3,6 +3,19 @@
 English version of the changelog, posted with the French one in the patch notes of the official Discord server.
 Older versions only exist in French (CHANGELOG.md).
 
+## Version 3.94.0 - The Lively Village - 30/12/2026
+Everything new in The Snowy Hourglass, the Christmas game, from version 3.90.0 to 3.94.0.
+- **Added**: Lively village. From 8 pm tonight (Paris time), +25% on everything your village makes while you play, then for 12 h after your last visit. Come back to start the 12 h again.
+- **Added**: a fourth step for the shared goal, with its "All together IV" badge. If it is not reached, everyone keeps their current badge.
+- **Added**: a "Next to clean" button goes straight to the next dirty treasure.
+- **Changed**: clean treasures give up to +15% production instead of +5%.
+- **Changed**: the +20% of the New Year sled counts on the whole production, other bonuses included.
+- **Changed**: the golden snowflake gives ×3 instead of ×2.
+- **Changed**: Santa's gifts count the bonuses of the New Year, the treasures and the divine bells.
+- **Changed**: during the Frenzy, each click also brings 0.1 s of production.
+- **Fixed**: in The New Year sled, no more damage without touching the obstacle, or when landing at the edge of a gap.
+- **Fixed**: the production details in the ranking show the real gain of the honey and the star time.
+
 ## Version 3.89.1 - New Year and the Parcel from Santa - 29/12/2026
 Everything new in The Snowy Hourglass, the Christmas game, from version 3.85.0 to 3.89.1.
 - **Added**: a parcel from Santa is waiting in your village (after 10 min of play). Every parcel opened, by any player, gives +10% production to all villages until the end.

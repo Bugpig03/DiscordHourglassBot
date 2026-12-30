@@ -2356,5 +2356,9 @@
  "p3517": "fuochi riportati",
  "p3518": "Chi ha giocato di più: {name}, {n} partite",
  "p3525": "Hai mantenuto la parola: ti perdono! Il tuo villaggio va a pieno regime, e ritrovi il podio e i distintivi come tutti gli elfi buoni.",
- "p3526": "Campione: {name}, {n}"
+ "p3526": "Campione: {name}, {n}",
+ "p3527": "Villaggio animato: +25%",
+ "p3528": "Tutto ciò che il tuo villaggio produce conta il 25% in più mentre giochi, poi per 12 h dopo la tua ultima visita. Torna per far ripartire le 12 h!",
+ "p3529": "Villaggio animato (+{p}%)",
+ "p3530": "Villaggio animato: +{p}% di produzione, per altre {h} h dopo ogni visita!"
 }

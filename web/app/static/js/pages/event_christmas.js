@@ -267,6 +267,7 @@
         // The bonuses of the small games come last: the honey with all it brings, then the fireworks, on everything before them
         if (m.honey) rows.push(['honey', T('Miel : {p} % par clic de l’ours', 'Honey: {p}% per bear click', { p: fmt2.format(m.honey.percent) }), '+' + each(m.honey.bonus), 'is-up']);
         if (m.party && m.party.sled) rows.push(['rocket', T('Feux d’artifice (+{p} %)', 'Fireworks (+{p}%)', { p: m.party.sled }), '+' + each(m.party.fires), 'is-up']);
+        if (m.lively) rows.push(['village', T('Village animé (+{p} %)', 'Lively village (+{p}%)', { p: m.lively.percent }), '+' + each(m.lively.bonus), 'is-up']);
         rows.push(['all', T('Production', 'Production'), each(m.rate), 'is-sum'], ['click', T('Un clic rapporte', 'One click makes'), m.click >= 10 ? big(m.click) : fmt2.format(m.click)]);
         if (m.clicks !== null) rows.push(['hand', T('Clics à la main', 'Clicks by hand'), m.clicks ? '≈ ' + each(m.clicks) : T('aucun', 'none')]);
         return `<h4>${HG.esc(p.name)}</h4><dl class="is-making">${rows.map(([icon, a, b, kind = '']) => `<dt class="${kind === 'is-sum' ? kind : ''}">${makingIcon(icon)}${HG.esc(a.replace(/ (?=%)/g, '\u00a0'))}</dt><dd class="${kind}">${HG.esc(b)}</dd>`).join('')}</dl>`
@@ -678,6 +679,7 @@
     let game = JSON.parse(stateNode.textContent);
     let pending = 0;        // clicks not sent yet
     let honeyPlan = () => {}, sledPlan = () => {};   // the honey rush, the New Year sled (after the bear)
+    let livelyPlan = () => {};  // the lively village
     let letterPlan = () => {};  // the letter from Santa (end of the file)
     let predicted = 0;      // snowflakes added here since the last answer of the server
     let lastSync = performance.now();
@@ -1294,6 +1296,7 @@
         ballPlan(data);
         treePlan(data);
         letterPlan(data);
+        livelyPlan(data);
         drawBear();
         honeyPlan(data);
         sledPlan(data);
@@ -2550,6 +2553,17 @@
         };
         sledPlan(game);
     })();
+
+    // The lively village: a bonus for who is here, and some hours after they leave
+    let livelyKnown;
+    livelyPlan = data => {
+        const chip = el('xmLively');
+        if (!chip) return;
+        chip.hidden = !data.lively;
+        if (data.lively && livelyKnown === null) showToast(T('Village animé : +{p} % de production, encore {h} h après chaque visite !', 'Lively village: +{p}% production, for {h} h after each visit!', { p: data.lively.percent, h: data.lively.hours }), '#f5c542', true, 7000);
+        livelyKnown = data.lively || null;
+    };
+    livelyPlan(game);
 
     // ---- 10 sexies. The divine bells: the parcel of Santa, and the bells of everybody around the village (js/pages/event_bell.js) ----
     if (HG.bells && typeof HTMLDialogElement === 'function') {

@@ -2356,5 +2356,9 @@
  "p3517": "fogos trazidos",
  "p3518": "Mais viciante para {name}: {n} partidas",
  "p3525": "Você cumpriu sua palavra: eu perdoo você! Sua vila funciona a todo vapor, e você recupera o pódio e as insígnias como todos os duendes bonzinhos.",
- "p3526": "Campeão: {name}, {n}"
+ "p3526": "Campeão: {name}, {n}",
+ "p3527": "Vila animada: +25%",
+ "p3528": "Tudo o que sua vila produz conta 25% a mais enquanto você joga, e depois por 12 h após sua última visita. Volte para recomeçar as 12 h!",
+ "p3529": "Vila animada (+{p}%)",
+ "p3530": "Vila animada: +{p}% de produção, por mais {h} h após cada visita!"
 }

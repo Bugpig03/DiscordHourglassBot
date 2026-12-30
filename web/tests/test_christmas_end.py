@@ -711,6 +711,54 @@ class ChristmasEnd(unittest.TestCase):
             self.assertAlmostEqual(ranked()["rate"] / view["per_second"], 1, places=4)
             self.assertAlmostEqual(game.making({MEMBER_ID})[str(MEMBER_ID)]["rate"] / view["per_second"], 1, places=4)
 
+    def test_lively_village(self):
+        """A quarter more on everything until 12 hours after the last visit, never for what was made before it started."""
+        from app.database import db
+        from app.events import christmas as game
+
+        self._players()
+        hours = lambda n: (self.now - timedelta(hours=n))  # noqa: E731
+        base = game.state(MEMBER_ID)["per_second"]
+
+        def ranked():
+            return next(p for p in game.standings(None)["top"] if p["user_id"] == str(MEMBER_ID))
+        # Hours away, hours since it started, hours that count, still running when the ranking is read
+        for away, began, counted, on in ((20, 23, 12, False), (4, 1, 1, True), (14, 13, 11, False), (2, 6, 2, True), (13, 0.5, 0, False), (3, -1, 0, False)):
+            with self.subTest(away=away, began=began), mock.patch.dict(os.environ, {"EVENT_LIVELY_AT": hours(began).isoformat()}):
+                db.execute_sql("UPDATE event_players SET total = 0, last_tick = %s WHERE user_id = %s", (hours(away), MEMBER_ID))
+                line, part = ranked(), game.making({MEMBER_ID})[str(MEMBER_ID)]
+                self.assertAlmostEqual(line["total"] / (base * 3600 * (away + 0.25 * counted)), 1, places=3)
+                self.assertAlmostEqual(line["rate"] / base, 1.25 if on else 1)
+                self.assertAlmostEqual(part["rate"] / line["rate"], 1, places=6)
+                self.assertEqual(bool(part["lively"]), on)
+                view = game.state(MEMBER_ID)  # back: it starts again
+                self.assertAlmostEqual(view["total"] / line["total"], 1, places=3)
+                self.assertAlmostEqual(view["per_second"] / base, 1.25 if began > 0 else 1)
+                self.assertEqual(view["lively"], {"percent": 25, "hours": 12} if began > 0 else None)
+        # With every other bonus: the page, the ranking and its detail still agree, and the clicks by hand do not change
+        with mock.patch.dict(os.environ, {"EVENT_BELL_AT": hours(20).isoformat(), "EVENT_PARTY_AT": hours(9).isoformat()}):
+            db.execute_sql("INSERT INTO event_bells (event_key, user_id, at) VALUES (%s, %s, %s)", (game.KEY, ADMIN_ID, hours(5)))
+            game.state(MEMBER_ID)
+            click = game.state(MEMBER_ID)["per_click"]
+            db.execute_sql("UPDATE event_players SET upgrades = %s WHERE user_id = %s", (json.dumps({"snowman": 100, "mittens": 100, "bear": 1}), MEMBER_ID))
+            game.state(MEMBER_ID)  # its rate is kept for the ranking
+            for away, began in ((16, 14), (10, 3), (6, 8)):
+                with self.subTest(away=away, began=began), mock.patch.dict(os.environ, {"EVENT_LIVELY_AT": hours(began).isoformat()}):
+                    db.execute_sql("UPDATE event_players SET total = 0, last_tick = %s, bear_until = %s, honey_x = 0.015, honey_until = %s, nice_until = %s, sled_until = %s, "
+                                   "boost_until = NULL, shine = (SELECT jsonb_object_agg(key, %s) FROM jsonb_each(shine)) WHERE user_id = %s",
+                                   (hours(away), hours(1), hours(2), hours(1.5), hours(-1), int(game._clock(hours(4))), MEMBER_ID))
+                    listed = ranked()["total"]
+                    self.assertAlmostEqual(game.state(MEMBER_ID)["total"] / listed, 1, places=3)
+                    view, line, part = game.state(MEMBER_ID), ranked(), game.making({MEMBER_ID})[str(MEMBER_ID)]
+                    self.assertAlmostEqual(line["rate"] / view["per_second"], 1, places=4)
+                    self.assertAlmostEqual(part["rate"] / view["per_second"], 1, places=4)
+                    parts = part["village"] + part["bear"] + part["bonus"] + part["party"]["bonus"] + part["party"]["fires"] + part["lively"]["bonus"] + (part["honey"]["bonus"] if part["honey"] else 0)
+                    self.assertAlmostEqual(parts / part["rate"], 1, places=6)
+                    self.assertAlmostEqual(view["sled"]["makes"] / part["party"]["fires"], 1, places=3)
+            db.execute_sql("UPDATE event_players SET upgrades = %s WHERE user_id = %s", (LEVELS, MEMBER_ID))
+            with mock.patch.dict(os.environ, {"EVENT_LIVELY_AT": hours(1).isoformat()}):
+                self.assertAlmostEqual(game.state(MEMBER_ID)["per_click"], click)
+
     def test_gifts_with_the_bonuses(self):
         """The gifts count the New Year, the clean treasures and the bells, for who opens one and who shares it, but none of the short bonuses."""
         from app.database import db

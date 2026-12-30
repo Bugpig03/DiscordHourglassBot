@@ -139,6 +139,11 @@ BELL_START = datetime(2026, 12, 29, 17, 0, 0)  # 18:00 in Paris; nothing tells a
 BELL_BONUS = 0.1
 BELL_AFTER = 600
 BELL_EMOJI = "divine_bell"  # like HONEY_EMOJI, for whoever opened the parcel
+# The lively village: from LIVELY_START, all a village makes, the other bonuses included, is worth LIVELY_BONUS more until
+# LIVELY_SECONDS after the last visit of its player (last_tick), then the usual production again. Added to the fireworks of the sled
+LIVELY_START = datetime(2026, 12, 30, 19, 0, 0)  # 20:00 in Paris; nothing made before counts, and nothing tells about it before
+LIVELY_BONUS = 0.25
+LIVELY_SECONDS = 12 * 3600
 LONGER = 1.25          # every temporary effect lasts this many times as long (the two hourglasses)
 BALL_EVERY = 120       # the ice ball: every two minutes of the clock, the production doubles for BALL_SECONDS (page open)
 BALL_SECONDS = 10
@@ -309,6 +314,15 @@ def party(now: datetime | None = None) -> bool:
 
 def bell_at() -> datetime:
     return _env_time("EVENT_BELL_AT", BELL_START)
+
+
+def lively_at() -> datetime:
+    return _env_time("EVENT_LIVELY_AT", LIVELY_START)
+
+
+def lively_left(seen: datetime, now: datetime) -> float:
+    """Seconds left of the lively village, for a player last seen at this moment (0: over, or not there yet)."""
+    return max(0.0, (min(end(), seen + timedelta(seconds=LIVELY_SECONDS)) - now).total_seconds()) if now >= lively_at() else 0.0
 
 
 def bells_out(now: datetime | None = None) -> bool:
@@ -597,10 +611,14 @@ def _load(user_id: int, now: datetime, lock: bool) -> dict:
         away = not game["played"]
         made = _made(game, since, until, away)
         more = _shared(game, since, until, away)
-        # The fireworks of the sled: a share more of everything, the bonuses above included, while they last. _GAINED does the same
+        # The fireworks of the sled and the lively village: a share more of everything, the bonuses above included, while they last. _GAINED does the same
+        def whole(last: datetime) -> float:
+            return sum(_made(game, since, last, away).values()) + _shared(game, since, last, away)
         if game["sled_until"]:
-            lit = min(until, game["sled_until"])
-            more += SLED_BONUS * (sum(_made(game, since, lit, away).values()) + _shared(game, since, lit, away))
+            more += SLED_BONUS * whole(min(until, game["sled_until"]))
+        stop = min(until, game["last_tick"] + timedelta(seconds=LIVELY_SECONDS))
+        if stop > max(since, lively_at()):
+            more += LIVELY_BONUS * (whole(stop) - whole(min(stop, lively_at())))
         gained = sum(made.values()) + more
         habits.add(game, play=game["played"], **made)
         habits.add(game, made_bonus=more)
@@ -838,8 +856,13 @@ def shared_x(game: dict, now: datetime) -> float:
 
 
 def party_x(game: dict, now: datetime) -> float:
-    """What the village makes counts this many times right now: the bonuses that last, then the fireworks of the sled on all of it."""
-    return shared_x(game, now) * (1 + SLED_BONUS if sled_left(game, now) else 1)
+    """What the village makes counts this many times right now: the bonuses that last, then the fireworks of the sled and the lively village on all of it."""
+    return shared_x(game, now) * lit_x(game, now)
+
+
+def lit_x(game: dict, now: datetime) -> float:
+    """The bonuses on top of all the others: the fireworks of the sled and the lively village add up. As _PARTY_NOW."""
+    return 1 + (SLED_BONUS if sled_left(game, now) else 0) + (LIVELY_BONUS if lively_left(game["last_tick"], now) else 0)
 
 
 def _honey_made(game: dict, since: datetime, until: datetime, starry: float, dancing: float, niced: float, halo: float) -> float:
@@ -887,8 +910,8 @@ def _view(game: dict, now: datetime) -> dict:
     if bear_left(game, now):
         per_second += bear
     per_click = per_click * click_x(game, now) + frenzy_worth(game, now)
-    lit = 1 + SLED_BONUS if sled_left(game, now) else 1
-    plain = per_second / party_x(game, now) * lit  # what the clean treasures and the bells are a share of
+    lit = lit_x(game, now)
+    plain = per_second / shared_x(game, now)  # what the clean treasures and the bells are a share of
     levels = {u[0]: int(game["upgrades"].get(u[0], 0)) for u in UPGRADES}
     return {
         "status": status(now),
@@ -922,8 +945,10 @@ def _view(game: dict, now: datetime) -> dict:
         "shine": {"percent": round(100 * SHINE_BONUS * shine_now(game.get("shine"), now), 2), "clean": round(100 * shine_now(game.get("shine"), now)),
                   "makes": plain * SHINE_BONUS * shine_now(game.get("shine"), now), "most": round(100 * SHINE_BONUS)} if party(now) else None,
         "sled": {"in": max(0.0, SLED_EVERY - (now - game["sled_at"]).total_seconds()) if game.get("sled_at") else 0.0, "left": sled_left(game, now),
-                 "percent": round(SLED_BONUS * 100), "makes": per_second * (1 - 1 / lit), "best": game["sled_best"], "play": SLED_PLAY, "every": SLED_EVERY, "full": SLED_FULL,
+                 "percent": round(SLED_BONUS * 100), "makes": per_second * SLED_BONUS / lit if sled_left(game, now) else 0.0, "best": game["sled_best"], "play": SLED_PLAY, "every": SLED_EVERY, "full": SLED_FULL,
                  "shot": longer(levels, SLED_SHOT), "emoji": bool(game["upgrades"].get(SLED_EMOJI))} if party(now) else None,
+        # The lively village: on as long as the page is open, then for these hours (None: not there yet)
+        "lively": {"percent": round(LIVELY_BONUS * 100), "hours": LIVELY_SECONDS // 3600} if lively_left(game["last_tick"], now) else None,
         # The divine bells of all the players together, and the parcel of this one (None: not there yet)
         "bells": {"count": len(game["bells"]), "each": round(BELL_BONUS * 100), "percent": round(100 * BELL_BONUS * len(game["bells"])), "makes": plain * BELL_BONUS * len(game["bells"]),
                   "mine": game["id"] in game["bells"], "parcel": _parcel(game, now)} if bells_out(now) else None,
@@ -974,7 +999,7 @@ def frozen(user_id: int, now: datetime | None = None) -> dict | None:
     return {**_view(game, at), "status": "closed", "per_click": per_click, "per_second": float(row[1] or 0),
             "place": int(row[2]) if row[2] and not row[5] and not row[6] else None, "players": int(row[3] or 0), "elf": bool(row[5]), "owner": bool(row[6]),
             # No bonus, gift or snowball any more
-            **dict.fromkeys(("golden_in", "gift_in", "snowball_in", "ball_in", "halo", "halo_in", "tree", "away", "party", "sled")),
+            **dict.fromkeys(("golden_in", "gift_in", "snowball_in", "ball_in", "halo", "halo_in", "tree", "away", "party", "sled", "lively")),
             **dict.fromkeys(("boost_left", "clicks_left", "stars_left", "ball_left", "halo_left", "click_room"), 0)}
 
 
@@ -1415,9 +1440,13 @@ def _with_shared(*ends: str) -> str:
 
 
 # Everything since the last visit: the fireworks of the sled count a share more of all of it while they last
-_GAINED = f"({_with_shared()} + {SLED_BONUS!r}::float8 * {_with_shared(_SLED_END)})"
+# (and the lively village the same, from its start to some hours after the last visit)
+_LIVELY_END = f"p.last_tick + INTERVAL '{LIVELY_SECONDS} seconds'"
+_GAINED = (f"({_with_shared()} + {SLED_BONUS!r}::float8 * {_with_shared(_SLED_END)} + CASE WHEN LEAST(%(until)s, {_LIVELY_END}) > GREATEST({_SINCE}, %(lively)s) THEN {LIVELY_BONUS!r}::float8 * "
+           f"({_with_shared(_LIVELY_END)} - CASE WHEN {_SINCE} < %(lively)s THEN {_with_shared(_LIVELY_END, '%(lively)s')} ELSE 0 END) ELSE 0 END)")
 _SHARED_NOW = (f"(1 + {BELL_BONUS!r}::float8 * (SELECT COUNT(*) FROM event_bells b WHERE b.event_key = %(k)s) + CASE WHEN %(until)s >= %(party)s THEN {PARTY_BONUS!r}::float8 + %(shine)s::float8 * {_SHINE_NOW} ELSE 0 END)")
-_PARTY_NOW = (f"({_SHARED_NOW} * CASE WHEN p.sled_until > %(until)s THEN {1 + SLED_BONUS!r}::float8 ELSE 1 END)")
+_PARTY_NOW = (f"({_SHARED_NOW} * (1 + CASE WHEN p.sled_until > %(until)s THEN {SLED_BONUS!r}::float8 ELSE 0 END "
+              f"+ CASE WHEN %(until)s >= %(lively)s AND {_LIVELY_END} > %(until)s THEN {LIVELY_BONUS!r}::float8 ELSE 0 END))")
 _BEAR_NOW = "CASE WHEN p.bear_until > %(until)s THEN p.bear_rate ELSE 0 END"  # without the snowballs: the same figure page open or closed
 _RANKED = ("WITH r AS (SELECT p.user_id, p.total + " + _GAINED + " AS score, (p.per_second * " + _EXTRA_NOW + " + " + _BEAR_NOW + ") * " + _PARTY_NOW + " AS per_second, p.total_at, p.last_tick, "
            # Marked by the admin (app/events/elves.py), without a pact: out of the places, ranked among themselves (own). The
@@ -1451,7 +1480,7 @@ def _params(now: datetime | None = None, **extra) -> dict:
     now = now or utc_now()
     first, last = star_window(now)
     stars = now - timedelta(seconds=ONLINE_SECONDS) if first <= now < last and now < end() and not extra.get("final") else None
-    return {"k": KEY, "stars": stars, "owner": int(Config.GAME_ADMIN_USER_ID or 0), "start": start(), "party": party_at(), "shine": SHINE_BONUS, "until": max(start(), min(now, end())), "final": now >= end(), **extra}
+    return {"k": KEY, "stars": stars, "owner": int(Config.GAME_ADMIN_USER_ID or 0), "start": start(), "party": party_at(), "lively": lively_at(), "shine": SHINE_BONUS, "until": max(start(), min(now, end())), "final": now >= end(), **extra}
 
 
 NEAR = 2  # players shown just above and below the member, outside the top
@@ -1536,7 +1565,7 @@ def making(user_ids: set[int]) -> dict[str, dict]:
     from Santa changes, percent and bonus: that change (nice elves: more, pact: less, letter not read yet: -100), stars: what
     the evening of the stars adds (None: not now), party: the percent of the New Year, the clean treasures and the divine bells,
     and what they add to all that (bonus), honey: its percent per click of the bear, and all it brings, these bonuses included;
-    sled and fires: the percent of the fireworks, and what they add to everything before them. rate: the sum, the figure of the ranking. click: one click; clicks: what their own clicks made a second over the last 10 to 20
+    sled and fires: the percent of the fireworks, and what they add to everything before them; lively: the same for the lively village. rate: the sum, the figure of the ranking. click: one click; clicks: what their own clicks made a second over the last 10 to 20
     minutes, without the short bonuses (None with the bear awake: it takes the whole click limit)."""
     now = utc_now()
     if status(now) != "open" or not user_ids:
@@ -1560,11 +1589,13 @@ def making(user_ids: set[int]) -> dict[str, dict]:
         year, fires = PARTY_BONUS if party(now) else 0.0, SLED_BONUS if sled_until and sled_until > now else 0.0
         shared = 1 + year + tidy + ringing
         more = village * left * (1 + nice + stars) * BEAR_CLICKS * honey * shared
-        rate = (plain * shared + more) * (1 + fires)  # as _RANKED
+        lively = LIVELY_BONUS if lively_left(seen, now) else 0.0
+        rate = (plain * shared + more) * (1 + fires + lively)  # as _RANKED
         owner = {"owner": True} if user_id == int(Config.GAME_ADMIN_USER_ID or 0) else {}  # told in the tooltip: out of the places
         out[str(user_id)] = {**owner, "village": village, "bear": bear, "percent": -cut if cut else round(nice * 100), "bonus": village * left * (1 + nice) + bear * left - village - bear, "rate": rate,
                              "stars": {"percent": round(stars * 100), "bonus": village * left * stars} if stars else None,
-                             "party": {"year": round(year * 100), "shine": round(tidy * 100, 2), "sled": round(fires * 100), "bells": round(ringing * 100), "fires": rate * (1 - 1 / (1 + fires)), "bonus": plain * (shared - 1)} if (year or fires or ringing) and rate else None,
+                             "party": {"year": round(year * 100), "shine": round(tidy * 100, 2), "sled": round(fires * 100), "bells": round(ringing * 100), "fires": rate * fires / (1 + fires + lively), "bonus": plain * (shared - 1)} if (year or fires or ringing) and rate else None,
+                             "lively": {"percent": round(lively * 100), "bonus": rate * lively / (1 + fires + lively)} if lively and rate else None,
                              "honey": {"percent": round(honey * 100, 4), "bonus": more} if more else None,
                              "click": click * left, "clicks": None if bear else min(MAX_CLICKS_PER_SECOND, max(0, clicks - clicks_then) / (now - then).total_seconds()) * click * left if then else 0.0}
     return out

@@ -11982,5 +11982,21 @@
  "p3526": [
   "Champion : {name}, {n}",
   "Champion: {name}, {n}"
+ ],
+ "p3527": [
+  "Village animé : +25 %",
+  "Lively village: +25%"
+ ],
+ "p3528": [
+  "Tout ce que ton village produit compte 25 % de plus tant que tu joues, puis pendant 12 h après ta dernière visite. Reviens pour repartir à 12 h !",
+  "All your village makes counts 25% more while you play, then for 12 h after your last visit. Come back to start the 12 h again!"
+ ],
+ "p3529": [
+  "Village animé (+{p} %)",
+  "Lively village (+{p}%)"
+ ],
+ "p3530": [
+  "Village animé : +{p} % de production, encore {h} h après chaque visite !",
+  "Lively village: +{p}% production, for {h} h after each visit!"
  ]
 }

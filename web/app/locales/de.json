@@ -2356,5 +2356,9 @@
  "p3517": "mitgebrachte Feuerwerke",
  "p3518": "Am meisten gespielt: {name}, {n} Runden",
  "p3525": "Du hast Wort gehalten: Ich verzeihe dir! Dein Dorf läuft auf Hochtouren, und Podium und Abzeichen stehen dir wieder offen wie allen braven Wichteln.",
- "p3526": "Champion: {name}, {n}"
+ "p3526": "Champion: {name}, {n}",
+ "p3527": "Belebtes Dorf: +25 %",
+ "p3528": "Alles, was dein Dorf produziert, zählt 25 % mehr, solange du spielst, und danach noch 12 Std. nach deinem letzten Besuch. Komm wieder, um die 12 Std. neu zu starten!",
+ "p3529": "Belebtes Dorf (+{p} %)",
+ "p3530": "Belebtes Dorf: +{p} % Produktion, noch {h} Std. nach jedem Besuch!"
 }

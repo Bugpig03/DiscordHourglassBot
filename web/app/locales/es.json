@@ -2356,5 +2356,9 @@
  "p3517": "fuegos artificiales traídos",
  "p3518": "Más enganche: {name}, {n} partidas",
  "p3525": "Has cumplido tu palabra: ¡te perdono! Tu pueblo funciona a pleno rendimiento, y recuperas el podio y las insignias como todos los duendes buenos.",
- "p3526": "Campeón: {name}, {n}"
+ "p3526": "Campeón: {name}, {n}",
+ "p3527": "Pueblo animado: +25 %",
+ "p3528": "Todo lo que produce tu pueblo cuenta un 25 % más mientras juegas, y luego durante 12 h después de tu última visita. ¡Vuelve para empezar otras 12 h!",
+ "p3529": "Pueblo animado (+{p} %)",
+ "p3530": "Pueblo animado: ¡+{p} % de producción, y {h} h más después de cada visita!"
 }

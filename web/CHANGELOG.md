@@ -1,5 +1,18 @@
 # Hourglass - WEB APP - CHANGELOG
 
+## Version 3.94.0 - Le Village animé - 30/12/2026
+Regroupe toutes les nouveautés des versions 3.90.0 à 3.94.0 du Sablier enneigé, le jeu de Noël.
+- **Ajout** : Village animé. Dès ce soir 20 h (heure de Paris), +25 % sur toute la production de ton village tant que tu joues, puis pendant 12 h après ta dernière visite. Reviens pour repartir à 12 h.
+- **Ajout** : une quatrième étape pour l'objectif commun, avec son badge « Tous ensemble IV ». Si elle n'est pas atteinte, chacun garde son badge actuel.
+- **Ajout** : un bouton « Suivant à nettoyer » passe directement au prochain trésor sale.
+- **Modification** : les trésors propres donnent jusqu'à +15 % de production au lieu de +5 %.
+- **Modification** : les +20 % de la luge du Nouvel An comptent sur toute la production, autres bonus compris.
+- **Modification** : le flocon doré donne ×3 au lieu de ×2.
+- **Modification** : les cadeaux du Père Noël comptent les bonus du Nouvel An, des trésors et des grelots divins.
+- **Modification** : pendant la Frénésie, chaque clic rapporte aussi 0,1 s de production.
+- **Correctif** : dans La luge du Nouvel An, plus de dégât sans toucher l'obstacle, ni en atterrissant au bord d'un ravin.
+- **Correctif** : le détail de la production dans le classement montre le vrai gain du miel et l'heure des étoiles.
+
 ## Version 3.89.1 - Le Nouvel An et le Colis du Père Noël - 29/12/2026
 Regroupe toutes les nouveautés des versions 3.85.0 à 3.89.1 du Sablier enneigé, le jeu de Noël.
 - **Ajout** : un colis du Père Noël t'attend dans ton village (après 10 min de jeu). Chaque colis ouvert, par n'importe quel joueur, donne +10 % de production à tous les villages jusqu'à la fin.
