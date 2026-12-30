@@ -679,7 +679,6 @@
     let game = JSON.parse(stateNode.textContent);
     let pending = 0;        // clicks not sent yet
     let honeyPlan = () => {}, sledPlan = () => {};   // the honey rush, the New Year sled (after the bear)
-    let livelyPlan = () => {};  // the lively village
     let letterPlan = () => {};  // the letter from Santa (end of the file)
     let predicted = 0;      // snowflakes added here since the last answer of the server
     let lastSync = performance.now();
@@ -1296,7 +1295,6 @@
         ballPlan(data);
         treePlan(data);
         letterPlan(data);
-        livelyPlan(data);
         drawBear();
         honeyPlan(data);
         sledPlan(data);
@@ -2553,17 +2551,6 @@
         };
         sledPlan(game);
     })();
-
-    // The lively village: a bonus for who is here, and some hours after they leave
-    let livelyKnown;
-    livelyPlan = data => {
-        const chip = el('xmLively');
-        if (!chip) return;
-        chip.hidden = !data.lively;
-        if (data.lively && livelyKnown === null) showToast(T('Village animé : +{p} % de production, encore {h} h après chaque visite !', 'Lively village: +{p}% production, for {h} h after each visit!', { p: data.lively.percent, h: data.lively.hours }), '#f5c542', true, 7000);
-        livelyKnown = data.lively || null;
-    };
-    livelyPlan(game);
 
     // ---- 10 sexies. The divine bells: the parcel of Santa, and the bells of everybody around the village (js/pages/event_bell.js) ----
     if (HG.bells && typeof HTMLDialogElement === 'function') {

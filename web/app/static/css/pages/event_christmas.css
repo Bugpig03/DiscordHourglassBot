@@ -1169,7 +1169,7 @@ html[data-theme="light"] .xm-chat-body { color: var(--ar-fg); }
 .xm-stars { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; clip-path: var(--slant); background: #4a3aa8; color: #ffe08a; font-style: normal; font-weight: 700; }
 .xm-stars[hidden] { display: none; }
 .xm-stars.is-nice { background: #1f6b46; color: #eafff2; }
-.xm-rates .xm-stars:is(.is-nice, .is-party, .is-bells, .is-lively) span { padding: 0; clip-path: none; background: none; color: inherit; }
+.xm-rates .xm-stars:is(.is-nice, .is-party, .is-bells) span { padding: 0; clip-path: none; background: none; color: inherit; }
 .xm-stars.is-nice svg { width: 16px; height: 16px; }
 .xm.is-stars .xm-play > .xm-scene { background: linear-gradient(180deg, #0b0a2e 0%, #2b1f63 55%, #5a3f8f 100%); }
 .xm-shoot.is-gold { height: 3px; background: linear-gradient(90deg, transparent, #ffe08a 70%, #fff); }
@@ -1573,7 +1573,6 @@ html[data-theme="light"] .xm-item.is-halo .xm-item-name { color: #7a5600; }
 @media (prefers-reduced-motion: reduce) { .xm-treasure.is-clean::before, .xm-treasure.is-clean::after { animation: none; } }
 
 /* ---- The divine bells: the parcel from Santa, and the bells around the village ---- */
-.xm-stars.is-lively { background: #1d5a7a; color: #dff5ff; }
 .xm-stars.is-bells { background: #7a5a12; color: #ffefbf; }
 .xm-bells { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
 .xm-bells button { position: absolute; width: 26px; height: 28px; margin: -14px 0 0 -13px; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; }

@@ -2357,8 +2357,8 @@
  "p3518": "Najwięcej gier: {name} ({n})",
  "p3525": "Dotrzymujesz słowa: wybaczam ci! Twoja wioska pracuje pełną parą, a podium i odznaki znów są dla ciebie, jak dla wszystkich grzecznych elfów.",
  "p3526": "Mistrz: {name}, {n}",
- "p3527": "Ożywiona wioska: +25%",
- "p3528": "Wszystko, co produkuje twoja wioska, liczy się o 25% więcej, gdy grasz, a potem przez 12 godz. od ostatniej wizyty. Wróć, by odnowić 12 godz.!",
  "p3529": "Ożywiona wioska (+{p}%)",
- "p3530": "Ożywiona wioska: +{p}% produkcji, jeszcze {h} godz. po każdej wizycie!"
+ "p3531": "Ożywiona wioska",
+ "p3532": "+25% produkcji",
+ "p3533": "Przez 12 godzin od ostatniej wizyty."
 }

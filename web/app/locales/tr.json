@@ -2357,8 +2357,8 @@
  "p3518": "En çok oynayan: {name}, {n} oyun",
  "p3525": "Sözünü tuttun: seni affediyorum! Köyün tam gaz çalışıyor; podyum ve rozetler tüm uslu elfler gibi yine sana açık.",
  "p3526": "Şampiyon: {name}, {n}",
- "p3527": "Canlı köy: +%25",
- "p3528": "Oynadığın sürece ve son ziyaretinden sonraki 12 saat boyunca köyünün ürettiği her şey %25 fazla sayılır. 12 saati yeniden başlatmak için geri gel!",
  "p3529": "Canlı köy (+%{p})",
- "p3530": "Canlı köy: her ziyaretten sonra {h} saat boyunca +%{p} üretim!"
+ "p3531": "Canlı köy",
+ "p3532": "+%25 üretim",
+ "p3533": "Son bağlantından sonraki 12 saat boyunca."
 }
