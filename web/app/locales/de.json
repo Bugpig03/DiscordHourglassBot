@@ -1702,7 +1702,6 @@
  "p2270": "Duo komplett: Du bekommst einen dauerhaften Bonus und ein Chat-Emoji.",
  "p2289": "Flocken: +{n}",
  "p2272": "Rausch",
- "p2274": "Klick schnell auf die Sanduhr: Jeder Klick bringt dir {x}-mal so viel!",
  "p2275": "Goldenes Rentier",
  "p2276": "Seltenes Emoji freigeschaltet",
  "p2277": "Es wartet bei den Chat-Emojis auf dich. Man findet es nur in Geschenken!",
@@ -2339,5 +2338,6 @@
  "p3498": "Gemeinsames Ziel · Etappe 4",
  "p3499": "Die ersten drei Etappen sind geschafft. Erreicht ihr auch diese vor dem Ende, wird das Abzeichen jedes Teilnehmers zu „{badge}“. Wenn nicht, behält jeder das von Etappe 3.",
  "p3500": "Etappe 3 erreicht! Eine vierte Etappe enthüllt sich…",
- "p3501": "Alle vier Stufen des gemeinsamen Ziels sind erreicht. Unglaublich!"
+ "p3501": "Alle vier Stufen des gemeinsamen Ziels sind erreicht. Unglaublich!",
+ "p3503": "Klick schnell auf die Sanduhr: Jeder Klick bringt dir {x}-mal so viel und {n} s deiner Produktion!"
 }

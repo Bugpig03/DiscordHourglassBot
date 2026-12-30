@@ -291,7 +291,7 @@ def _gift_rows(levels: dict, lang: str) -> list[list]:
         elif kind == "shared":
             row = [tr("Cadeau partagé", "Shared gift", lang), tr("{n} min de production, et autant de la leur pour les joueurs en ligne", "{n} min of production, and as much of their own for the players online", lang, n=value), {"flakes": gain}]
         elif kind == "clicks":
-            row = [tr("Frénésie", "Frenzy", lang), tr("clics à la main ×{x} pendant {s} s", "hand-made clicks ×{x} for {s} s", lang, x=value, s=f"{lasts:g}"), {"flakes": click * value * room * lasts, "most": True}]
+            row = [tr("Frénésie", "Frenzy", lang), tr("clics à la main ×{x} pendant {s} s, et {n} s de production par clic", "hand-made clicks ×{x} for {s} s, and {n} s of production for each click", lang, x=value, s=f"{lasts:g}", n=_decimal(game.FRENZY_WORTH, lang)), {"flakes": (click * value + second * game.FRENZY_WORTH) * room * lasts, "most": True}]
         else:
             row = [tr("Renne doré", "Golden reindeer", lang), tr("émoji rare du chat ; déjà trouvé : {n} min de production", "rare chat emoji; already found: {n} min of production", lang, n=game.GIFT_AGAIN), "—"]
         out.append([row[0], {"percent": chance / 100}, *row[1:]])

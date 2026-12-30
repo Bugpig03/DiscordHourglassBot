@@ -64,6 +64,7 @@ GIFT_JACKPOT = 10
 GIFT_AGAIN = 3
 GIFTS = ((35, "minutes", 1), (25, "minutes", 3), (15, "clicks", 5), (10, "shared", 1), (7, "minutes", 5),
          (5, "minutes", GIFT_JACKPOT), (3, "emoji", 0))
+FRENZY_WORTH = 0.1  # seconds of production (counted like the gifts: shared_x) each hand-made click brings on top while clicks are multiplied
 GIFT_SHOW = 7  # seconds the page takes to open the gift: added to the click multiplier, so that none of it is lost
 # The Christmas bear: clicks for the member, page open or closed, until it falls asleep and has to be woken up. Its
 # clicks fill the limit alone: awake, the member's own clicks only count during a bonus, when the limit is higher
@@ -859,6 +860,12 @@ def click_x(game: dict, now: datetime) -> int:
     return next(g[2] for g in GIFTS if g[1] == "clicks") if clicks_left(game, now) else 1
 
 
+def frenzy_worth(game: dict, now: datetime) -> float:
+    """What each hand-made click brings on top while the click multiplier of a gift runs: a little of the production, so
+    that it stays worth something in a big village. Like the gifts: the bonuses that last, none of the short ones."""
+    return FRENZY_WORTH * rates(game["upgrades"])[1] * shared_x(game, now) if clicks_left(game, now) else 0.0
+
+
 def _start_boost(game: dict, now: datetime, x: float) -> None:
     """Everything x this for BOOST_SECONDS. Over a boost still running: the stronger one is kept, for a full time."""
     game["boost_x"] = max(x, boost_now(game, now))
@@ -878,7 +885,7 @@ def _view(game: dict, now: datetime) -> dict:
     bear = bear_rate(game["upgrades"]) * boost_now(game, now) * party_x(game, now) + honey
     if bear_left(game, now):
         per_second += bear
-    per_click *= click_x(game, now)
+    per_click = per_click * click_x(game, now) + frenzy_worth(game, now)
     lit = 1 + SLED_BONUS if sled_left(game, now) else 1
     plain = per_second / party_x(game, now) * lit  # what the clean treasures and the bells are a share of
     levels = {u[0]: int(game["upgrades"].get(u[0], 0)) for u in UPGRADES}
@@ -899,6 +906,7 @@ def _view(game: dict, now: datetime) -> dict:
         "boost_x": game["boost_x"],
         "clicks_left": clicks_left(game, now),
         "click_x": click_x(game, now),
+        "click_worth": FRENZY_WORTH,
         "stars_left": stars,
         # The bear: what it makes a second awake (already in per_second), and before it falls asleep
         "bear": bear,
@@ -1002,9 +1010,10 @@ def sync(user_id: int, clicks: int, mobile: bool | None = None, potato: bool | N
                     and (not game["snowball_at"] or now >= game["snowball_at"] + timedelta(seconds=SNOWBALL_EVERY))):
                 snowball = per_second * SNOWBALL_SECONDS * boost_now(game, now) * party_x(game, now)
                 game["snowball_at"] = now
-            gained = accepted * per_click * click_x(game, now) * boost_now(game, now) + snowball
+            frenzy = accepted * frenzy_worth(game, now)
+            gained = accepted * per_click * click_x(game, now) * boost_now(game, now) + frenzy + snowball
             plain = accepted * per_click
-            habits.add(game, made_clicks=plain, made_gifts=plain * (click_x(game, now) - 1), made_bonus=snowball,
+            habits.add(game, made_clicks=plain, made_gifts=plain * (click_x(game, now) - 1) + frenzy, made_bonus=snowball,
                        made_golden=plain * click_x(game, now) * (boost_now(game, now) - 1))
             game["flakes"] += gained
             game["total"] += gained

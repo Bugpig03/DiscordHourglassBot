@@ -1702,7 +1702,6 @@
  "p2270": "İkili tamamlandı: kalıcı bir bonus ve bir sohbet emojisi kazanırsın.",
  "p2289": "Kar tanesi: +{n}",
  "p2272": "Çılgınlık",
- "p2274": "Kum saatine hızlıca tıkla: her tıklama {x} kat kazandırır!",
  "p2275": "Altın ren geyiği",
  "p2276": "Nadir emoji açıldı",
  "p2277": "Sohbet emojilerinde seni bekliyor. Sadece hediyelerden çıkar!",
@@ -2339,5 +2338,6 @@
  "p3498": "Ortak hedef · 4. aşama",
  "p3499": "İlk üç aşama tamam. Bitmeden buna da ulaşırsanız, her katılımcının rozeti « {badge} » olur. Ulaşamazsanız herkes 3. aşamanın rozetini korur.",
  "p3500": "3. aşamaya ulaşıldı! Dördüncü bir aşama ortaya çıkıyor…",
- "p3501": "Ortak hedefin dört aşaması da tamamlandı. İnanılmaz!"
+ "p3501": "Ortak hedefin dört aşaması da tamamlandı. İnanılmaz!",
+ "p3503": "Kum saatine hızlıca tıkla: her tıklama {x} kat kazandırır, üstüne {n} sn’lik üretimini verir!"
 }

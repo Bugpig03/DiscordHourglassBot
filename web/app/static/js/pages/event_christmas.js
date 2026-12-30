@@ -1911,7 +1911,7 @@
         const got = T('Flocons : +{n}', 'Snowflakes: +{n}', { n: big(g.gained) });
         if (g.kind === 'clicks') {
             return { rows: SPRITES.mittens, look: 'red', name: T('Frénésie', 'Frenzy'), got: T('Clics ×{x} pendant {s} s', 'Clicks ×{x} for {s} s', { x: g.value, s: game.bonus_seconds || 60 }),
-                why: T('Clique vite sur le sablier : chaque clic te rapporte {x} fois plus !', 'Click the hourglass fast: each click gives you {x} times more!', { x: g.value }) };
+                why: T('Clique vite sur le sablier : chaque clic te rapporte {x} fois plus, et {n} s de ta production !', 'Click the hourglass fast: each click gives you {x} times more, and {n} s of your production!', { x: g.value, n: fmt2.format(game.click_worth) }) };
         }
         if (g.kind === 'emoji') {
             return { rows: RARE_DEER, look: 'myth', rare: true, name: T('Renne doré', 'Golden reindeer'), got: T('Émoji rare débloqué', 'Rare emoji unlocked'),

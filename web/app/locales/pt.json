@@ -1702,7 +1702,6 @@
  "p2270": "Dupla completa: você ganha um bônus permanente e um emoji de chat.",
  "p2289": "Flocos: +{n}",
  "p2272": "Frenesi",
- "p2274": "Clique rápido na ampulheta: cada clique rende {x} vezes mais!",
  "p2275": "Rena dourada",
  "p2276": "Emoji raro desbloqueado",
  "p2277": "Ele espera por você nos emojis do chat. Só aparece nos presentes!",
@@ -2339,5 +2338,6 @@
  "p3498": "Objetivo comum · etapa 4",
  "p3499": "As três primeiras etapas foram concluídas. Se vocês também alcançarem esta antes do fim, a insígnia de cada participante se torna «{badge}». Se não, cada um mantém a da etapa 3.",
  "p3500": "Etapa 3 alcançada! Uma quarta etapa se revela…",
- "p3501": "As quatro etapas do objetivo comum foram alcançadas. Incrível!"
+ "p3501": "As quatro etapas do objetivo comum foram alcançadas. Incrível!",
+ "p3503": "Clique rápido na ampulheta: cada clique rende {x} vezes mais, e {n} s da sua produção!"
 }

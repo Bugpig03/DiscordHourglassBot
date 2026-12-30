@@ -372,8 +372,8 @@ class Christmas(unittest.TestCase):
                 self.assertEqual(counted, a_second * 60)
         self.assertAlmostEqual(minute(5, awake=-1)[0], 300, delta=0.01)  # asleep: the member's own
         self.assertAlmostEqual(minute(20, awake=-1)[0], 600, delta=0.01)
-        # 30 s of clicks x5: 10 a second more for the member (those sent once it is over count once), then nothing
-        self.assertAlmostEqual(minute(10, bonus=30)[0], 600 + 270 * 5 + 30, delta=0.01)
+        # 30 s of clicks x5, each with a little of the production: 10 a second more for the member (those sent once it is over count once), then nothing
+        self.assertAlmostEqual(minute(10, bonus=30)[0], 600 + 270 * (5 + game.FRENZY_WORTH * second / click) + 30, delta=0.01)
 
     def test_tree(self):
         """25 December, from 9:00 to midnight in Paris: five gifts one after the other: bonuses until midnight, the Santa emoji, a joke."""
@@ -470,9 +470,16 @@ class Christmas(unittest.TestCase):
                 if kind == "minutes":
                     self.assertAlmostEqual(view["total"] - before, rate * 300, delta=rate)
                 else:
-                    self.assertEqual((view["click_x"], view["per_click"]), (20, 20))
+                    each = 20 + rate * game.FRENZY_WORTH  # the click multiplied, and a little of the production
+                    self.assertEqual(view["click_x"], 20)
+                    self.assertAlmostEqual(view["per_click"], each)
                     db.execute_sql("UPDATE event_players SET click_budget_at = click_budget_at - INTERVAL '10 seconds' WHERE user_id = %s", (MEMBER_ID,))
-                    self.assertAlmostEqual(game.sync(MEMBER_ID, 5)["total"] - view["total"], 100, delta=rate)
+                    self.assertAlmostEqual(game.sync(MEMBER_ID, 5)["total"] - view["total"], 5 * each, delta=rate)
+                    # The bonuses that last count, the golden snowflake only on the click itself; over, a click is a click again
+                    plain = {"upgrades": {"snowman": 10}, "click_until": game.utc_now() + timedelta(seconds=30), "bells": {1: 0, 2: 0}, "boost_until": game.utc_now() + timedelta(seconds=30), "boost_x": 3}
+                    with mock.patch.object(game, "party", lambda now=None: False):
+                        self.assertAlmostEqual(game.frenzy_worth(plain, game.utc_now()), rate * game.FRENZY_WORTH * 1.2)
+                    self.assertEqual(game.frenzy_worth({**plain, "click_until": None}, game.utc_now()), 0)
         # The rare emoji: once, then a big gift instead
         from app.events import chat
         for expected in ("emoji", "minutes"):

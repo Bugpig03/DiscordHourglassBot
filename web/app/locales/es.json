@@ -1702,7 +1702,6 @@
  "p2270": "Dúo completado: ganas un bonus permanente y un emoji de chat.",
  "p2289": "Copos: +{n}",
  "p2272": "Frenesí",
- "p2274": "¡Haz clic rápido en el reloj: cada clic te da {x} veces más!",
  "p2275": "Reno dorado",
  "p2276": "Emoji raro desbloqueado",
  "p2277": "Te espera en los emojis del chat. ¡Solo se encuentra en los regalos!",
@@ -2339,5 +2338,6 @@
  "p3498": "Objetivo común · etapa 4",
  "p3499": "Las tres primeras etapas están superadas. Si también alcanzáis esta antes del final, la insignia de cada participante se convierte en «{badge}». Si no, cada uno conserva la de la etapa 3.",
  "p3500": "¡Etapa 3 alcanzada! Se revela una cuarta etapa…",
- "p3501": "Las cuatro etapas del objetivo común están alcanzadas. ¡Increíble!"
+ "p3501": "Las cuatro etapas del objetivo común están alcanzadas. ¡Increíble!",
+ "p3503": "Haz clic rápido en el reloj: ¡cada clic te da {x} veces más, y {n} s de tu producción!"
 }

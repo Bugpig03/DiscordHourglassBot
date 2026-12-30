@@ -1702,7 +1702,6 @@
  "p2270": "Duo completato: ottieni un bonus permanente e un’emoji per la chat.",
  "p2289": "Fiocchi: +{n}",
  "p2272": "Frenesia",
- "p2274": "Clicca in fretta sulla clessidra: ogni clic ti rende {x} volte di più!",
  "p2275": "Renna dorata",
  "p2276": "Emoji rara sbloccata",
  "p2277": "Ti aspetta tra le emoji della chat. Si trova solo nei regali!",
@@ -2339,5 +2338,6 @@
  "p3498": "Obiettivo comune · tappa 4",
  "p3499": "Le prime tre tappe sono superate. Se raggiungete anche questa prima della fine, il badge di ogni partecipante diventa «{badge}». Altrimenti ognuno tiene quello della tappa 3.",
  "p3500": "Tappa 3 raggiunta! Si svela una quarta tappa…",
- "p3501": "Tutte e quattro le tappe dell’obiettivo comune sono raggiunte. Incredibile!"
+ "p3501": "Tutte e quattro le tappe dell’obiettivo comune sono raggiunte. Incredibile!",
+ "p3503": "Clicca in fretta sulla clessidra: ogni clic ti rende {x} volte di più, e {n} s della tua produzione!"
 }

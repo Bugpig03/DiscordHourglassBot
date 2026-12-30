@@ -1702,7 +1702,6 @@
  "p2270": "Duet ukończony: dostajesz stały bonus i emoji na czat.",
  "p2289": "Płatki: +{n}",
  "p2272": "Szał",
- "p2274": "Klikaj szybko klepsydrę: każde kliknięcie daje {x} razy więcej!",
  "p2275": "Złoty renifer",
  "p2276": "Odblokowano rzadkie emoji",
  "p2277": "Czeka wśród emoji czatu. Można je znaleźć tylko w prezentach!",
@@ -2339,5 +2338,6 @@
  "p3498": "Wspólny cel · etap 4",
  "p3499": "Trzy pierwsze etapy zaliczone. Jeśli przed końcem osiągniecie też ten, odznaka każdego uczestnika zmieni się w „{badge}”. Jeśli nie, każdy zachowa odznakę z etapu 3.",
  "p3500": "Etap 3 osiągnięty! Odsłania się czwarty etap…",
- "p3501": "Wszystkie cztery etapy wspólnego celu osiągnięte. Niesamowite!"
+ "p3501": "Wszystkie cztery etapy wspólnego celu osiągnięte. Niesamowite!",
+ "p3503": "Klikaj szybko klepsydrę: każde kliknięcie daje {x} razy więcej i {n} s twojej produkcji!"
 }
