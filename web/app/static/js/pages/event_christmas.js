@@ -3668,12 +3668,13 @@
             polishing = true;
             opened = code;
             chest.classList.add('is-polishing');
-            chest.querySelector('footer button').textContent = T('Retour au coffre', 'Back to the chest');
+            nextButton();
+            chest.querySelector('footer button:last-child').textContent = T('Retour au coffre', 'Back to the chest');
             chest.querySelector('footer p').textContent = (letter ? T('Lettre du Père Noël', 'Letter from Santa') : told(e).title) + ` · ${at + 1} / ${codes.length}`;
             const host = chest.querySelector('.xm-polish');
             HG.polish({ host, art: spriteFit(rows, 32, letter ? code : e.key, letter || !e.tier ? 0 : tierLevels(e.key)[e.tier - 1]), cloth: sprite(CLOTH, 5, 'cloth', 0), code,
                 ping: (freq, volume) => Sound.ping(freq, volume), calm: () => lite || reduceMotion,
-                changed: left => { fillChest(); queue(() => post('/sablier-enneige/clean', { code, left })).then(data => { apply(data); drawChest(); }).catch(() => {}); } });
+                changed: left => { fillChest(); nextButton(); queue(() => post('/sablier-enneige/clean', { code, left })).then(data => { apply(data); drawChest(); }).catch(() => {}); } });
             // From one treasure to the next without going back
             host.insertAdjacentHTML('beforeend', [-1, 1].map(step => `<button type="button" class="xm-polish-turn" data-turn="${step}" aria-label="${HG.esc(step < 0 ? T('Trésor précédent', 'Previous treasure') : T('Trésor suivant', 'Next treasure'))}">${ARROW}</button>`).join(''));
             if (letter) {
@@ -3683,11 +3684,20 @@
             host.querySelector('canvas').focus({ preventScroll: true });
         }
         const turn = step => { const codes = mineInOrder(); polish(codes[(codes.indexOf(opened) + step + codes.length) % codes.length]); };
+        // Straight to the next one that is dirty, after the one on screen; gone when all the others are clean
+        const dirtyNext = () => { const codes = mineInOrder(), at = codes.indexOf(opened); return [...codes.slice(at + 1), ...codes.slice(0, Math.max(0, at))].filter(code => HG.shine.dirt(code) > 0); };
+        function nextButton() {
+            const next = chest.querySelector('.xm-polish-next'), n = polishing ? dirtyNext().length : 0;
+            if (!n && next === document.activeElement) chest.querySelector('.xm-polish canvas, footer button:last-child').focus({ preventScroll: true });
+            next.hidden = !n;
+            next.textContent = T('Suivant à nettoyer ({n})', 'Next to clean ({n})', { n });
+        }
         function stopPolish() {
             polishing = false;
+            nextButton();
             chest.classList.remove('is-polishing');
             chest.querySelector('.xm-polish').innerHTML = '';
-            chest.querySelector('footer button').textContent = T('Fermer', 'Close');
+            chest.querySelector('footer button:last-child').textContent = T('Fermer', 'Close');
             chest.querySelector('footer p').textContent = T('Touche un trésor pour le voir en grand et le nettoyer.', 'Touch a treasure to see it big and clean it.');
         }
         function openChest() {
@@ -3697,7 +3707,7 @@
                 chest.setAttribute('aria-label', T('Tes trésors', 'Your treasures'));
                 chest.dataset.cutSkip = '';
                 chest.innerHTML = `<header>${spriteFit(CHEST, 44, 'chest', 0)}<h2>${HG.esc(T('Tes trésors', 'Your treasures'))}</h2><b class="xm-treasures-count"></b></header><div class="xm-treasures-list"></div><div class="xm-polish"></div>`
-                    + `<footer><p aria-live="polite"></p><button type="button">${HG.esc(T('Fermer', 'Close'))}</button></footer>`;
+                    + `<footer><p aria-live="polite"></p><button type="button" class="xm-polish-next" hidden></button><button type="button">${HG.esc(T('Fermer', 'Close'))}</button></footer>`;
                 root.appendChild(chest);
                 const line = chest.querySelector('footer p');
                 const tell = e => { const t = e.target.closest('.xm-treasure'); if (t) line.textContent = t.dataset.told || T('Lettre du Père Noël', 'Letter from Santa'); };
@@ -3705,6 +3715,7 @@
                 chest.addEventListener('focusin', tell);
                 chest.addEventListener('click', e => {
                     if (e.target === chest) { if (!polishing) chest.close(); return; }
+                    if (e.target.closest('.xm-polish-next')) { const [code] = dirtyNext(); if (code) polish(code); return; }
                     if (e.target.closest('footer button')) { if (polishing) back(); else chest.close(); return; }
                     const arrow = e.target.closest('[data-turn]'), cell = e.target.closest('.xm-treasure');
                     if (arrow) {

@@ -30,6 +30,10 @@
     const GOLD = 3;                   // worth of a golden firework
     const JUMP = 265, HOLD = 0.2, SOFT = 0.42, G = 1080;  // held down, the first HOLD seconds of a jump weigh less
     const KINDS = { rock: [24, 14], log: [28, 9], snowman: [14, 16], fir: [17, 13], fence: [22, 10], bird: [16, 11] };  // width, height
+    // The pictures as they are drawn, for what touches what: the sled with its elf around its middle, and each thing
+    const cells = (rows, x0, y0) => rows.flatMap((r, y) => [...r].flatMap((c, x) => (c === '.' ? [] : [[x + x0 + 0.5, y + y0 + 0.5]])));
+    const [BODY, FLYING] = [ART.elf, ART.elfUp].map(elf => [...cells(elf, -6, -14), ...cells(ART.sled, -14, 1)]);
+    const lean = w => (w.up > 0 ? Math.max(-0.22, Math.min(0.2, -w.vy * 0.0009)) : 0);  // nose up, then nose down
     function world(seconds, random = Math.random) {
         const R = (a, b) => a + (b - a) * random(), pick = a => a[Math.floor(random() * a.length)];
         const w = { t: 0, left: seconds, x: 0, up: 0, vy: 0, down: false, held: 0, buffer: 0, slow: 1, safe: 0, rockets: 0, mult: 1, streak: 0, best: 0, crashes: 0,
@@ -88,6 +92,15 @@
             const near = o => o.x > w.x - 420;
             for (const l of ['things', 'items', 'marks']) if (w[l].length && !near(w[l][0])) w[l] = w[l].filter(near);
         };
+        // The slope and the empty corners of the pictures leave room around a thing: only a picture that touches the other counts
+        const touches = o => {
+            const rows = ART[o.k], tilt = w.slope(w.x) + lean(w), c = Math.cos(tilt), s = Math.sin(tilt), mid = o.x + o.w / 2;
+            const left = mid - rows[0].length / 2, top = w.height(mid) + (o.up ? -o.up : 3) - rows.length, y0 = w.height(w.x) - w.up - 8;
+            return (w.up > 0 ? FLYING : BODY).some(([x, y]) => {
+                const row = rows[Math.floor(y0 + x * s + y * c - top)], cell = row && row[Math.floor(w.x + x * c - y * s - left)];
+                return cell && cell !== '.';
+            });
+        };
         w.press = () => { w.down = true; w.buffer = 0.13; };
         w.release = () => { w.down = false; };
         const hurt = o => {
@@ -120,13 +133,16 @@
                 w.up += w.vy * dt;
                 if (w.up <= 0) { w.up = 0; w.events.push({ type: 'land', hard: -w.vy }); w.vy = 0; }
             }
-            // A little kinder than the picture: the sled is touched on 18 pixels, things a little less than their size
+            // A little kinder than the picture: the sled is touched on 18 pixels, things a little less than their size. A gap only takes
+            // a sled that is well over it, and what is reached while the sled blinks never hurts, even if the blinking ends on it
             for (const o of w.things) {
                 if (o.done || o.hit) continue;
-                const inside = o.k === 'hole' ? 3 : 1, a = o.x + inside, b = o.x + o.w - inside;
+                const hole = o.k === 'hole', a = o.x + (hole ? 10 : 1), b = o.x + o.w - (hole ? 12 : 1);
                 if (w.x + 9 < a) break;
                 if (w.x - 9 < b) {
-                    if (o.k === 'hole') { if (w.up <= 0 && w.x > a && w.x < b) { if (!(w.safe > 0)) hurt(o); rescue(o); } } else if (!(w.safe > 0) && (o.up ? w.up + 19 > o.up && w.up < o.up + o.h - 2 : w.up < o.h - 2)) hurt(o);
+                    if (hole) { if (w.up <= 0 && w.x > a && w.x < b) { if (!(w.safe > 0)) hurt(o); rescue(o); } }
+                    else if (w.safe > 0) o.spared = true;
+                    else if (!o.spared && (o.up ? w.up + 19 > o.up && w.up < o.up + o.h - 2 : w.up < o.h - 2) && touches(o)) hurt(o);
                 } else {
                     o.done = true;
                     w.streak++;
@@ -403,8 +419,7 @@
             });
             bits.forEach(p => { if (p.sky) return; g.fillStyle = p.c; g.fillRect(p.x - ox | 0, p.y - oy | 0, p.s, p.s); });
             // The sled, its fireworks and the scarf in the wind
-            const lean = w.up > 0 ? Math.max(-0.22, Math.min(0.2, -w.vy * 0.0009)) : 0;
-            tilt += (lean - tilt) * 0.2;
+            tilt += (lean(w) - tilt) * 0.2;
             g.save();
             g.setTransform(S, 0, 0, S, 0, 0);
             if (w.safe > 0 && Math.floor(clock * 12) % 2) g.globalAlpha = 0.35;
@@ -490,12 +505,13 @@
             find('.xm-sled-mult').dataset.x = w.mult;
         }
         // Steps of the same length whatever the screen; what is left of the last one only moves the picture
-        let last = 0, rest = 0, slow = 16;
+        let last = 0, rest = 0, slow = 16, froze = false;
         function frame(now) {
             if (phase !== 'play') return;
             const gap = now - last;
             last = now;
-            rest += Math.min(0.1, gap / 1000);
+            rest += gap > 150 && !froze ? 0.016 : Math.min(0.1, gap / 1000);  // the page froze once: go on from what was seen, without a leap
+            froze = gap > 150;
             if (gap < 200) { slow += (gap - slow) * 0.02; if (slow > 24) poor = true; }
             while (rest >= 1 / 120 && !w.over) { tick(1 / 120); rest -= 1 / 120; }
             render(w.over ? 0 : rest);

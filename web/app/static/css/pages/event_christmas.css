@@ -1519,6 +1519,11 @@ html[data-theme="light"] .xm-item.is-halo .xm-item-name { color: #7a5600; }
 .xm-treasures footer { display: flex; align-items: center; gap: 14px; margin: 0; padding: 12px 22px 18px; background: #0b1124; }
 .xm-treasures footer p { flex: 1; min-width: 0; min-height: 2.6em; display: flex; align-items: center; margin: 0; font-size: 0.9rem; line-height: 1.3; }
 .xm-treasures footer button { min-height: 44px; padding: 0 22px; border: 0; clip-path: var(--slant); background: #ffd23f; color: #1b1b24; font: 700 0.9rem var(--ar-display); cursor: pointer; }
+.xm-treasures footer .xm-polish-next { background: #2b3a63; color: #fff; }
+.xm-treasures footer .xm-polish-next:hover { background: #3a4d80; }
+.xm-treasures footer .xm-polish-next:focus-visible { outline-color: #ffd23f; }
+.xm-treasures footer .xm-polish-next[hidden] { display: none; }
+@media (max-width: 620px) { .xm-treasures.is-polishing footer { flex-wrap: wrap; gap: 8px; } .xm-treasures.is-polishing footer p { flex: 1 0 100%; min-height: 0; } .xm-treasures.is-polishing footer button { flex: 1 1 auto; padding: 0 12px; } }
 .xm-treasures footer button:focus-visible { outline: 3px solid #10182f; outline-offset: -6px; }
 .xm-news li > i.is-gold { color: #ffd23f; }
 @media (max-width: 520px) { .xm-treasures header { padding: 16px 14px 12px; } .xm-treasures-list { padding: 0 14px 12px; } .xm-treasures footer { padding: 10px 14px 14px; } }
