@@ -92,9 +92,18 @@ html[data-theme="light"] .xm.is-frozen .xm-item { background: linear-gradient(16
 .xs-place { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 14px 22px; background: rgba(0, 0, 0, 0.22); }
 .xs-place > span { text-align: right; }
 .xs-place b { white-space: nowrap; font: italic 800 2.6rem/1 var(--ar-display, sans-serif); }
+.xs-place b:has(.xs-place-badge) { display: flex; align-items: center; gap: 12px; }
+.xs-place-badge { display: grid; padding: 6px; background: #14151e; }
+.xs-place-badge svg { width: 34px; height: 34px; }
 .xs-facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: 100%; margin-top: 14px; }
 .xs-facts span { flex: 1 1 130px; padding: 14px 10px; background: rgba(0, 0, 0, 0.22); font-size: 0.86rem; }
 .xs-facts b { display: block; margin-bottom: 4px; font: italic 800 1.5rem/1.1 var(--ar-display, sans-serif); }
+.xs-top { margin: 4px 0 0; }
+.wr-slide[data-tone="ice-red"] .xs-top + .wr-kicker { margin-top: 26px; }
+.wr-slide[data-tone="ice-red"] .is-second:has(+ .xs-top) { margin-bottom: 0; }
+.wr-slide[data-tone="ice-red"] .is-second + .xs-top { margin-bottom: 14px; }
+.wr-top.is-small { width: fit-content; margin: 6px 0 2px; padding: 5px 8px; font-size: 0.72rem; font-style: normal; }
+.xs-facts .wr-top { margin: 8px auto 0; display: flex; }
 .xs-facts b span { padding: 0; background: none; font-size: inherit; }
 .xs-found { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; padding: 16px 22px; background: rgba(0, 0, 0, 0.22); font-size: 1.05rem; }
 .xs-found b { font: italic 800 3.2rem/1 var(--ar-display, sans-serif); }
@@ -132,6 +141,7 @@ html[data-theme="light"] .xm.is-frozen .xm-item { background: linear-gradient(16
 .xs-podium img { flex: none; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; }
 .xs-podium-badge { flex: none; display: grid; color: #6fb6ff; }
 .xs-podium :is([data-place="2"], [data-place="3"]) .xs-podium-badge { color: #c3a0ff; }
+.xs-podium :is([data-place="7"], [data-place="8"], [data-place="9"], [data-place="10"]) .xs-podium-badge { color: #4fd8c4; }
 .xs-podium-name { display: grid; min-width: 0; }
 .xs-podium-name b { overflow: hidden; font: 800 1.1rem/1.25 var(--ar-display, sans-serif); text-overflow: ellipsis; white-space: nowrap; }
 .xs-podium-name small { opacity: 0.85; }
@@ -188,3 +198,9 @@ html[data-theme="light"] .xm.is-frozen .xm-item { background: linear-gradient(16
 /* For the few who love figures: a quiet link under the two buttons */
 .xm-stats-link { flex-basis: 100%; color: rgba(255, 255, 255, 0.78); font-size: 0.85rem; text-align: right; text-decoration: none; }
 .xm-stats-link:hover { color: #fff; text-decoration: underline; }
+
+/* A long name on a phone: smaller and on two lines rather than cut */
+@media (max-width: 640px) {
+    :is(.xs-podium-name, .xs-records) b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 1rem; white-space: normal; overflow-wrap: anywhere; }
+    .xs-podium [data-place="1"] b { font-size: 1.12rem; }
+}

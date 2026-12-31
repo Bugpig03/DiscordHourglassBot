@@ -193,6 +193,7 @@
         document.documentElement.classList.remove('hg-chart-big-open');
         document.removeEventListener('keydown', onBigKey);
         resizeCharts(card);
+        card.dispatchEvent(new CustomEvent('chart:big', { bubbles: true, detail: false }));
         if (back && back.isConnected) back.focus({ preventScroll: true });
     }
     function onBigKey(e) {
@@ -245,6 +246,7 @@
         });
         big = { overlay, card, placeholder, sized, back };
         resizeCharts(card);
+        card.dispatchEvent(new CustomEvent('chart:big', { bubbles: true, detail: true }));  // a page may draw it with more detail
         // Anywhere outside the box closes it, as the button does
         overlay.addEventListener('click', e => { if (!e.target.closest('.hg-chart-big-card') || e.target.closest('.hg-chart-big-close')) closeBig(); });
         document.addEventListener('keydown', onBigKey);

@@ -65,6 +65,13 @@ def _active(at: datetime) -> dict[int, int]:
         "(PARTITION BY user_id ORDER BY at) AS made FROM event_snapshots WHERE event_key = %s AND at <= %s) s GROUP BY 1", (game.KEY, at))}
 
 
+def _games(line: dict[int, int], at: datetime) -> dict[str, list]:
+    """Every small game played to the end: {game: [[time, player, score]]}, the oldest first."""
+    return {kind: [[_epoch(when), line[int(user_id)], int(score)] for when, user_id, score in safe_rows(
+        f"SELECT at, user_id, score FROM event_{kind} WHERE event_key = %s AND whole AND at <= %s ORDER BY at", (game.KEY, at)) if int(user_id) in line]
+        for kind in recap.SMALL_GAMES}
+
+
 def _shares(players: list[dict]) -> dict[str, float]:
     """Part of the production of everybody that would be missing without each upgrade."""
     total, missing = 0.0, dict.fromkeys(game.BY_KEY, 0.0)
@@ -93,6 +100,7 @@ def _compute(step: int, at: datetime) -> dict:
         "duos": sorted(game.duos_found(p["raw"])), "emoji": sum(1 for e in chat.emoji_of(p["raw"]) if e["open"] and not e.get("hidden")),
         "levels": p["levels"],
     } for p in players]
+    data["games"] = _games(line, at)
     data["shares"] = {key: round(value, 5) for key, value in shares.items()}
     data["messages"] = [[_epoch(hour), line[int(user_id)], int(n)] for hour, user_id, n in messages if int(user_id) in line]
     return data

@@ -70,6 +70,7 @@
         let index = 0, elapsed = 0, last = 0, frame = 0, paused = false, holding = false, opener = null;
         const lasts = () => (Number(slides[index].dataset.seconds) || 0) * 1000 || DURATION;
         HG.storyDates(story);
+        if (HG.storySound) HG.storySound(story);  // music and sounds (js/story_sound.js)
 
         // Counts up to the figure, in the slide shown now only. The room of the final figure is taken from the start:
         // nothing around it moves while it counts
@@ -154,6 +155,7 @@
         function pause(on) {
             paused = on;
             story.classList.toggle('is-paused', on);
+            story.dispatchEvent(new CustomEvent('story:pause', { detail: on }));
             story.querySelector('[data-wr-pause]').setAttribute('aria-label', on ? T('Reprendre', 'Resume') : T('Pause', 'Pause'));
         }
 
@@ -161,6 +163,7 @@
             opener = document.activeElement;
             story.hidden = false;
             document.documentElement.classList.add('wr-open');
+            story.dispatchEvent(new CustomEvent('story:open'));
             pause(false);
             last = 0;
             show(0);
@@ -173,6 +176,7 @@
             story.hidden = true;
             document.documentElement.classList.remove('wr-open');
             cancelAnimationFrame(frame);
+            story.dispatchEvent(new CustomEvent('story:close'));
             if (options.onClose) options.onClose();
             else if (opener && opener.isConnected) opener.focus({ preventScroll: true });
         }

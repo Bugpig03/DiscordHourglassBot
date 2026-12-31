@@ -128,12 +128,13 @@ def _players(now: datetime, live: bool) -> list[dict]:
 
 def _games(kind: str, now: datetime, full: int) -> dict[int, dict]:
     """Games of honey rush (honey) or New Year sled (sled) by player: how many, over the last day, stopped before the end,
-    with the best bonus (this score or more), average score of the whole ones, best score, last one."""
+    with the best bonus (this score or more), average score of the whole ones, best score (all games), last one, and apart, those
+    played for the record only on the last day (free)."""
     return {int(row[0]): {"games": int(row[1]), "day": int(row[2]), "stopped": int(row[3]), "full": int(row[4]),
-                          "average": float(row[5]) if row[5] is not None else None, "best": int(row[6]), "last": _iso(row[7])}
+                          "average": float(row[5]) if row[5] is not None else None, "best": int(row[6]), "last": _iso(row[7]), "free": int(row[8])}
             for row in safe_rows(
-                "SELECT user_id, COUNT(*), COUNT(*) FILTER (WHERE at >= %s), COUNT(*) FILTER (WHERE NOT whole), COUNT(*) FILTER (WHERE score >= %s), "
-                f"AVG(score) FILTER (WHERE whole), MAX(score), MAX(at) FROM event_{kind} WHERE event_key = %s GROUP BY user_id",
+                "SELECT user_id, COUNT(*) FILTER (WHERE NOT free), COUNT(*) FILTER (WHERE at >= %s AND NOT free), COUNT(*) FILTER (WHERE NOT whole), COUNT(*) FILTER (WHERE score >= %s AND NOT free), "
+                f"AVG(score) FILTER (WHERE whole AND NOT free), MAX(score), MAX(at), COUNT(*) FILTER (WHERE free) FROM event_{kind} WHERE event_key = %s GROUP BY user_id",
                 (now - timedelta(days=1), full, game.KEY))}
 
 
@@ -356,6 +357,7 @@ def _event_pages(levels: dict, lang: str) -> list[dict]:
             "what": tr("Pour fêter 2027, tous les villages produisent plus.", "To celebrate 2027, every village produces more.", lang),
             "stats": [[tr("Effet", "Effect", lang), f"+{game.PARTY_BONUS * 100:g} %", tr("de production, ours et miel compris", "of production, bear and honey included", lang)],
                       [tr("Rapporte", "Brings", lang), {"flakes": second * game.PARTY_BONUS}, tr("par seconde, sans l’ours ni les autres bonus, {here}", "a second, without the bear nor the other bonuses, {here}", lang, here=here)],
+                      [tr("Dernier jour", "Last day", lang), f"+{(game.PARTY_BONUS + game.EVE_BONUS) * 100:g} %", (game.eve_at() + timedelta(hours=1)).strftime("%d/%m, %H:%M")],
                       [tr("Quand", "When", lang), (game.party_at() + timedelta(hours=1)).strftime("%d/%m, %H:%M"), tr("heure de Paris, jusqu’à la fin de l’événement", "Paris time, until the end of the event", lang)]],
             "notes": [[tr("Ne compte pas", "Leaves out", lang), tr("les clics à la main et les cadeaux", "the clicks by hand and the gifts", lang)],
                       [tr("Avec les bonus", "With the bonuses", lang), tr("il s’ajoute aux trésors et aux grelots ; les feux de la luge s’appliquent ensuite sur le tout", "it adds up with the treasures and the bells; the fireworks of the sled then count on all of it", lang)],

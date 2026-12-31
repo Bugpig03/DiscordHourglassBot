@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "event_badges.html" import tip_card with context %}
 
 {% block title %}{{ tr('Profil de {username} - Hourglass', "{username}'s Profile - Hourglass", username=stats.username) }}{% endblock %}
 {# A private profile shows visitors its level and totals only: its badges stay out of the preview too #}
@@ -214,6 +215,7 @@
             <div class="profile-showcase" aria-label="{{tr('Badges mis en avant', 'Featured badges')}}">
                 {% for badge in showcase %}
                 <a class="profile-showcase-item rarity-{{ badge.rarity }}" href="{{ badge.url or url_for('badges.badge_page', badge_id=badge.id) }}" data-tip="{{ badge.description }}">
+                    {{ tip_card(badge) }}
                     <span class="profile-showcase-icon">{{ badge.icon | safe }}</span>
                     <span class="profile-showcase-text">
                         <span class="profile-showcase-name">{{ badge.name }}</span>
@@ -720,17 +722,23 @@
             <h3 class="bd-family-name" id="bdEventsTitle">{{ tr('Événements', 'Events') }}</h3>
             <span class="bd-family-count">{{ gamification.events | length }}</span>
         </header>
-        <div class="bd-events-list">
-            {% for b in gamification.events %}
-            <a class="profile-showcase-item rarity-{{ b.rarity }}" href="{{ b.url }}" data-tip="{{ b.description }}">
-                <span class="profile-showcase-icon">{{ b.icon | safe }}</span>
-                <span class="profile-showcase-text">
-                    <span class="profile-showcase-name">{{ b.name }}</span>
-                    <span class="profile-showcase-rarity">{{ b.tier_label }}</span>
-                </span>
-            </a>
-            {% endfor %}
+        {% for group in gamification.event_groups %}
+        <div class="bd-event" role="group" aria-label="{{ group.label }}">
+            <h4 class="bd-event-name">{{ group.label }}<small>{{ group.name }}</small></h4>
+            <div class="bd-events-list">
+                {% for b in group.badges %}
+                <a class="profile-showcase-item rarity-{{ b.rarity }}" href="{{ b.url }}" data-tip="{{ b.description }}">
+                    <span class="profile-showcase-icon">{{ b.icon | safe }}</span>
+                    <span class="profile-showcase-text">
+                        <span class="profile-showcase-name">{{ b.tier_label }}</span>
+                        <span class="profile-showcase-rarity">{{ b.tier_name }}</span>
+                    </span>
+                    {{ tip_card(b) }}
+                </a>
+                {% endfor %}
+            </div>
         </div>
+        {% endfor %}
     </section>
     {% endif %}
     <p class="bd-empty" id="badgesEmpty" hidden>{{tr('Aucun badge dans ce filtre.', 'No badge in this filter.')}}</p>

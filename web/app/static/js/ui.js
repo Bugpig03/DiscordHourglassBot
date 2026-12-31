@@ -65,7 +65,10 @@
     function show(el) {
         const tip = ensureTooltip();
         clearTimeout(hideTimer);
-        tip.textContent = el.dataset.tip;
+        const card = el.querySelector(':scope > template[data-tip-card]');  // a small card instead of the text (event badges)
+        tip.classList.toggle('is-card', !!card);
+        if (card) tip.replaceChildren(card.content.cloneNode(true));
+        else tip.textContent = el.dataset.tip;
         tip.classList.add('visible');
 
         // Above the element, kept inside the viewport (flips below near the top edge)

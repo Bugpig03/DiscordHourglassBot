@@ -144,6 +144,11 @@ BELL_EMOJI = "divine_bell"  # like HONEY_EMOJI, for whoever opened the parcel
 LIVELY_START = datetime(2026, 12, 30, 17, 30, 0)  # 18:30 in Paris; nothing made before counts, and nothing tells about it before
 LIVELY_BONUS = 0.25
 LIVELY_SECONDS = 12 * 3600
+# The last day: from EVE_START to the end, Santa adds EVE_BONUS to the bonus of the New Year, and the small games can be played as
+# often as wanted for the record only (free_game)
+EVE_START = datetime(2026, 12, 31, 8, 0, 0)  # 9:00 in Paris; nothing tells about it before
+EVE_BONUS = 0.27
+YEAR_LETTER = "year_letter"  # the last letter from Santa, a treasure once opened: kept with the levels like HONEY_EMOJI
 LONGER = 1.25          # every temporary effect lasts this many times as long (the two hourglasses)
 BALL_EVERY = 120       # the ice ball: every two minutes of the clock, the production doubles for BALL_SECONDS (page open)
 BALL_SECONDS = 10
@@ -318,6 +323,21 @@ def bell_at() -> datetime:
 
 def lively_at() -> datetime:
     return _env_time("EVENT_LIVELY_AT", LIVELY_START)
+
+
+def eve_at() -> datetime:
+    return _env_time("EVENT_EVE_AT", EVE_START)
+
+
+def eve(now: datetime | None = None) -> bool:
+    """The last day: more of the New Year bonus, and small games without any wait."""
+    now = now or utc_now()
+    return now >= eve_at() and status(now) == "open"
+
+
+def year_bonus(now: datetime) -> float:
+    """The bonus of the New Year at this moment. As in _SHARED_NOW."""
+    return (PARTY_BONUS + (EVE_BONUS if now >= eve_at() else 0.0)) if party(now) else 0.0
 
 
 def lively_left(seen: datetime, now: datetime) -> float:
@@ -655,13 +675,14 @@ def _shared(game: dict, since: datetime, until: datetime, away: bool) -> float:
     added from since to until: a share of what the village made. _with_shared() does the same in the ranking."""
     feast = max(since, party_at())
     return ((PARTY_BONUS + SHINE_BONUS * shine_mean(game["shine"], feast, until)) * sum(_made(game, feast, until, away).values())
+            + EVE_BONUS * sum(_made(game, max(since, eve_at()), until, away).values())
             + BELL_BONUS * bells_mean(game["bells"], since, until) * sum(_made(game, since, until, away).values()))
 
 
 def _meet(user_id: int, game: dict, now: datetime) -> None:
     """Keep the treasures of the chest up to date: those of the first time have been waiting for a while, the next ones come spotless."""
     from app.events import chat  # it needs this module first
-    codes = [e["code"] for e in chat.emoji_of(game["upgrades"]) if e["open"]] + (["letter"] if game["letter"] else [])
+    codes = [e["code"] for e in chat.emoji_of(game["upgrades"]) if e["open"]] + (["letter"] if game["letter"] else []) + ([YEAR_LETTER] if game["upgrades"].get(YEAR_LETTER) else [])
     known, at = game["shine"], int(_clock(now))
     if known is None:
         game["shine"] = {c: int(at - (0.3 + 0.7 * zlib.crc32(f"{user_id}{c}".encode()) / 2 ** 32) * SHINE_DIRTY) for c in codes}
@@ -852,7 +873,7 @@ def sled_left(game: dict, now: datetime) -> float:
 def shared_x(game: dict, now: datetime) -> float:
     """What the bonuses that last count right now: the New Year, the clean treasures and the divine bells add up. The
     gifts of Santa count them too, but none of the short ones: the luck of the moment would weigh too much. As _SHARED_NOW."""
-    return 1 + BELL_BONUS * len(game.get("bells") or ()) + (PARTY_BONUS + SHINE_BONUS * shine_now(game.get("shine"), now) if party(now) else 0)
+    return 1 + BELL_BONUS * len(game.get("bells") or ()) + (year_bonus(now) + SHINE_BONUS * shine_now(game.get("shine"), now) if party(now) else 0)
 
 
 def party_x(game: dict, now: datetime) -> float:
@@ -939,14 +960,14 @@ def _view(game: dict, now: datetime) -> dict:
         # The honey rush: seconds before the next game (0: now), and the bonus running
         "honey": {"in": max(0.0, HONEY_EVERY - (now - game["honey_at"]).total_seconds()) if game.get("honey_at") else 0.0, "left": honey_left(game, now),
                   "percent": round(game["honey_x"] * 100, 4), "makes": honey, "best": game["honey_best"], "play": HONEY_PLAY, "every": HONEY_EVERY,
-                  "lasts": longer(levels, HONEY_SECONDS), "from": HONEY_X[0] * 100, "to": HONEY_X[1] * 100, "full": HONEY_FULL, "emoji": bool(game["upgrades"].get(HONEY_EMOJI))} if levels.get("bear") else None,
+                  "lasts": longer(levels, HONEY_SECONDS), "from": HONEY_X[0] * 100, "to": HONEY_X[1] * 100, "full": HONEY_FULL, "emoji": bool(game["upgrades"].get(HONEY_EMOJI)), "free": eve(now)} if levels.get("bear") else None,
         # The New Year: its bonus on everything the village makes (None: not there yet), and the sled like the honey
-        "party": round(PARTY_BONUS * 100) if party(now) else None,
+        "party": round(year_bonus(now) * 100) if party(now) else None,
         "shine": {"percent": round(100 * SHINE_BONUS * shine_now(game.get("shine"), now), 2), "clean": round(100 * shine_now(game.get("shine"), now)),
                   "makes": plain * SHINE_BONUS * shine_now(game.get("shine"), now), "most": round(100 * SHINE_BONUS)} if party(now) else None,
         "sled": {"in": max(0.0, SLED_EVERY - (now - game["sled_at"]).total_seconds()) if game.get("sled_at") else 0.0, "left": sled_left(game, now),
                  "percent": round(SLED_BONUS * 100), "makes": per_second * SLED_BONUS / lit if sled_left(game, now) else 0.0, "best": game["sled_best"], "play": SLED_PLAY, "every": SLED_EVERY, "full": SLED_FULL,
-                 "shot": longer(levels, SLED_SHOT), "emoji": bool(game["upgrades"].get(SLED_EMOJI))} if party(now) else None,
+                 "shot": longer(levels, SLED_SHOT), "emoji": bool(game["upgrades"].get(SLED_EMOJI)), "free": eve(now)} if party(now) else None,
         # The lively village: on as long as the page is open, then for these hours (None: not there yet)
         "lively": {"percent": round(LIVELY_BONUS * 100), "hours": LIVELY_SECONDS // 3600} if lively_left(game["last_tick"], now) else None,
         # The divine bells of all the players together, and the parcel of this one (None: not there yet)
@@ -975,6 +996,8 @@ def _view(game: dict, now: datetime) -> dict:
         "away": game.get("away"),
         # Marked by the admin of the game: the letter from Santa, and the pact in what the village makes
         "mark": game.get("letter"),
+        # The letter of the last day, for everybody who played; read: it is in their chest
+        "year_letter": {"read": bool(game["upgrades"].get(YEAR_LETTER))} if game["upgrades"].get(YEAR_LETTER) or (eve(now) and game["total"] >= PARTICIPANT_MIN) else None,
         "pact_x": 1 - game["upgrades"].get(PACT, 0) / 100,
         # Seconds spent with the game page open and shown
         "play_seconds": game["play_seconds"],
@@ -1203,6 +1226,37 @@ def sled_end(user_id: int, score: int) -> tuple[dict, str | None]:
     return {**_view(game, now), "sled_won": won}, (None if won else "none")
 
 
+FREE_GAMES = {"honey": (HONEY_PLAY, HONEY_LATE, HONEY_MOST), "sled": (SLED_PLAY, SLED_LATE, SLED_MOST)}
+
+
+def free_game(kind: str, user_id: int, score: int | None = None) -> dict:
+    """The last day, a small game (honey, sled) for the record only: no wait and no bonus, the usual one stays as it is. Without score
+    it starts, with it it ends. {"error": closed / none / None}, and "free_won" at the end. Written apart (event_*.free)."""
+    now = utc_now()
+    if not eve(now):
+        return {"error": "closed"}
+    play, late, most = FREE_GAMES[kind]
+    with db.atomic():
+        row = db.execute_sql(f"SELECT free_kind, free_at, {kind}_best, COALESCE((upgrades->>'bear')::float8, 0) > 0 FROM event_players "
+                             "WHERE event_key = %s AND user_id = %s FOR UPDATE", (KEY, user_id)).fetchone()
+        if not row or (kind == "honey" and not row[3]):
+            return {"error": "none"}
+        if score is None:
+            db.execute_sql("UPDATE event_players SET free_kind = %s, free_at = %s WHERE event_key = %s AND user_id = %s", (kind, now, KEY, user_id))
+            return {"error": None}
+        db.execute_sql("UPDATE event_players SET free_kind = NULL, free_at = NULL WHERE event_key = %s AND user_id = %s", (KEY, user_id))
+        lasted, best = (now - row[1]).total_seconds() if row[0] == kind else late + 1, int(row[2] or 0)
+        if lasted > late:
+            return {"error": "none"}
+        whole = lasted >= play - 1  # the clocks of the page and of the server
+        score = max(0, min(score, most)) if whole else 0
+        if whole:
+            db.execute_sql(f"INSERT INTO event_{kind} (event_key, user_id, at, score, whole, free) VALUES (%s, %s, %s, %s, TRUE, TRUE)", (KEY, user_id, now, score))
+        if score > best:
+            db.execute_sql(f"UPDATE event_players SET {kind}_best = %s WHERE event_key = %s AND user_id = %s", (score, KEY, user_id))
+    return {"error": None, "free_won": {"score": score, "whole": whole, "record": score > best, "best": max(best, score)}}
+
+
 def _parcel(game: dict, now: datetime) -> bool:
     """A parcel from Santa waits for this player."""
     return bells_out(now) and status(now) == "open" and game["id"] not in game["bells"] and game["play_seconds"] >= BELL_AFTER
@@ -1220,6 +1274,21 @@ def open_parcel(user_id: int) -> tuple[dict, str | None]:
             db.execute_sql("INSERT INTO event_bells (event_key, user_id, at) VALUES (%s, %s, %s) ON CONFLICT DO NOTHING", (KEY, user_id, now))
             game["bells"][user_id] = _clock(now)
             game["upgrades"][BELL_EMOJI] = 1
+        _save(user_id, game)
+    return _view(game, now), error
+
+
+def read_year_letter(user_id: int) -> tuple[dict, str | None]:
+    """The player opens the letter of the last day: one more treasure in their chest. (game, None) or (game, error: closed / none)."""
+    now = utc_now()
+    if not eve(now):
+        return state(user_id), "closed"
+    with db.atomic():
+        game = _load(user_id, now, lock=True)
+        error = None if game["total"] >= PARTICIPANT_MIN else "none"
+        if not error and not game["upgrades"].get(YEAR_LETTER):
+            game["upgrades"][YEAR_LETTER] = 1
+            _meet(user_id, game, now)
         _save(user_id, game)
     return _view(game, now), error
 
@@ -1436,6 +1505,7 @@ def _bells_mean(*ends: str) -> str:
 def _with_shared(*ends: str) -> str:
     """What the village made alone in this time, with the New Year, the clean treasures and the divine bells. As _shared()."""
     return (f"(({PARTY_BONUS!r}::float8 + %(shine)s::float8 * {_shine_mean(*ends)}) * {_base(*ends, after='%(party)s')} "
+            f"+ {EVE_BONUS!r}::float8 * {_base(*ends, after='%(eve)s')} "
             f"+ (1 + {BELL_BONUS!r}::float8 * {_bells_mean(*ends)}) * {_base(*ends)})")
 
 
@@ -1444,7 +1514,8 @@ def _with_shared(*ends: str) -> str:
 _LIVELY_END = f"p.last_tick + INTERVAL '{LIVELY_SECONDS} seconds'"
 _GAINED = (f"({_with_shared()} + {SLED_BONUS!r}::float8 * {_with_shared(_SLED_END)} + CASE WHEN LEAST(%(until)s, {_LIVELY_END}) > GREATEST({_SINCE}, %(lively)s) THEN {LIVELY_BONUS!r}::float8 * "
            f"({_with_shared(_LIVELY_END)} - CASE WHEN {_SINCE} < %(lively)s THEN {_with_shared(_LIVELY_END, '%(lively)s')} ELSE 0 END) ELSE 0 END)")
-_SHARED_NOW = (f"(1 + {BELL_BONUS!r}::float8 * (SELECT COUNT(*) FROM event_bells b WHERE b.event_key = %(k)s) + CASE WHEN %(until)s >= %(party)s THEN {PARTY_BONUS!r}::float8 + %(shine)s::float8 * {_SHINE_NOW} ELSE 0 END)")
+_SHARED_NOW = (f"(1 + {BELL_BONUS!r}::float8 * (SELECT COUNT(*) FROM event_bells b WHERE b.event_key = %(k)s) + CASE WHEN %(until)s >= %(party)s THEN {PARTY_BONUS!r}::float8 + %(shine)s::float8 * {_SHINE_NOW} ELSE 0 END"
+               f" + CASE WHEN %(until)s >= %(eve)s THEN {EVE_BONUS!r}::float8 ELSE 0 END)")
 _PARTY_NOW = (f"({_SHARED_NOW} * (1 + CASE WHEN p.sled_until > %(until)s THEN {SLED_BONUS!r}::float8 ELSE 0 END "
               f"+ CASE WHEN %(until)s >= %(lively)s AND {_LIVELY_END} > %(until)s THEN {LIVELY_BONUS!r}::float8 ELSE 0 END))")
 _BEAR_NOW = "CASE WHEN p.bear_until > %(until)s THEN p.bear_rate ELSE 0 END"  # without the snowballs: the same figure page open or closed
@@ -1480,7 +1551,7 @@ def _params(now: datetime | None = None, **extra) -> dict:
     now = now or utc_now()
     first, last = star_window(now)
     stars = now - timedelta(seconds=ONLINE_SECONDS) if first <= now < last and now < end() and not extra.get("final") else None
-    return {"k": KEY, "stars": stars, "owner": int(Config.GAME_ADMIN_USER_ID or 0), "start": start(), "party": party_at(), "lively": lively_at(), "shine": SHINE_BONUS, "until": max(start(), min(now, end())), "final": now >= end(), **extra}
+    return {"k": KEY, "stars": stars, "owner": int(Config.GAME_ADMIN_USER_ID or 0), "start": start(), "party": party_at(), "eve": eve_at(), "lively": lively_at(), "shine": SHINE_BONUS, "until": max(start(), min(now, end())), "final": now >= end(), **extra}
 
 
 NEAR = 2  # players shown just above and below the member, outside the top
@@ -1586,7 +1657,7 @@ def making(user_ids: set[int]) -> dict[str, dict]:
         stars = STAR_BONUS if starry and seen >= starry and "duo_stardust" in duos_found(levels) else 0.0
         plain = village * left * (1 + nice + stars) + bear * left
         tidy = SHINE_BONUS * shine_now(shine if isinstance(shine, dict) else json.loads(shine or "{}"), now) if party(now) else 0.0
-        year, fires = PARTY_BONUS if party(now) else 0.0, SLED_BONUS if sled_until and sled_until > now else 0.0
+        year, fires = year_bonus(now), SLED_BONUS if sled_until and sled_until > now else 0.0
         shared = 1 + year + tidy + ringing
         more = village * left * (1 + nice + stars) * BEAR_CLICKS * honey * shared
         lively = LIVELY_BONUS if lively_left(seen, now) else 0.0
@@ -1639,6 +1710,28 @@ def settled(now: datetime | None = None) -> bool:
     return (now or utc_now()) >= end() + timedelta(seconds=SETTLE_SECONDS)
 
 
+def _keep_facts(final: dict, together: float) -> None:
+    """Written with the badges of each player: what their tooltip tells about their game (app/events/badges.py)."""
+    rows = db.execute_sql(_RANKED + "SELECT r.user_id, r.score, r.place, r.own, r.elf, r.owner, r.players, e.created_at, e.clicks, e.play_seconds, "
+                          "LEAD(r.score) OVER (ORDER BY r.place) FROM ranked r JOIN event_players e ON e.event_key = %(k)s AND e.user_id = r.user_id ORDER BY r.place", final).fetchall()
+    # Each step of the shared goal: when it was reached, as told by the snapshots (nothing for a step older than them),
+    # and the first one that was not (the players knew it)
+    seen = db.execute_sql("SELECT s.at, SUM(s.score) + (SELECT COALESCE(SUM(taken), 0) FROM event_marks m WHERE m.event_key = %(k)s AND m.signed_at <= s.at) "
+                          "FROM event_snapshots s WHERE s.event_key = %(k)s GROUP BY s.at ORDER BY s.at", final).fetchall()
+    steps = []
+    for goal in goal_steps():
+        first = next((n for n, (_at, total) in enumerate(seen) if total >= goal), None)
+        steps.append({"goal": goal, "done": together >= goal, "at": seen[first][0].isoformat() if first and together >= goal else None})
+        if together < goal:
+            break
+    for user_id, score, place, own, elf, owner, players, since, clicks, play, after in rows:
+        facts = {"since": since.isoformat(), "place": None if owner else own if elf else place, "players": players, "clicks": clicks, "play": play,
+                 "share": score / together if together else 0, "steps": steps}
+        if place == 1 and after and not elf and not owner:
+            facts["lead"] = score / after - 1
+        db.execute_sql("UPDATE event_badges SET facts = %s WHERE event_key = %s AND user_id = %s", (json.dumps(facts), KEY, user_id))
+
+
 def award(again: bool = False) -> bool:
     """Hand out the badges once the event is over, when the admin of the game asks for it (admin page, "Automation"):
     they check the marked players first. Safe to run again: nothing is given twice. again: work them out once more, after
@@ -1674,6 +1767,7 @@ def award(again: bool = False) -> bool:
             db.execute_sql(_RANKED + "INSERT INTO event_badges (event_key, user_id, badge, total) "
                            "SELECT %(k)s, user_id, %(badge)s, score FROM ranked WHERE score >= %(least)s AND NOT elf "
                            "ON CONFLICT DO NOTHING", {**final, "badge": badge})
+        _keep_facts(final, float(together))
     log.info("Christmas event badges handed out (top %d)", len(top))
     return True
 

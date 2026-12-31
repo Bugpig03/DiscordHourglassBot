@@ -15,12 +15,14 @@ from app.events import chat
 from app.events import christmas as game
 from app.events import elves
 from app.events.badges import _badge, _short, small_game, snowman
+from app.tools.wrapped import _top_percent
 
 KEEP_SECONDS = 600     # the results are worked out again after this long (names and avatars may change)
 MILESTONES = (1e3, 1e6, 1e9, 1e12, 1e15, 1e18)
 MILESTONES_SHOWN = 4   # the last ones reached
 ELVES_SHOWN = 5
-TOP_SHOWN = 5  # places on the podium page of the results
+TOP_PERCENTS = ("score", "clicks", "play", "bought")  # figures of the recap shown with "Top n %"
+TOP_SHOWN = game.TOP  # places shown in the results: every one that earns a badge
 SMALL_GAMES = ("honey", "sled")
 GAME_TOP = 3           # players on the page of each small game
 CURVE_MIN = 6          # hours of snapshots needed to draw the curve
@@ -53,17 +55,17 @@ def _players(at: datetime) -> list[dict]:
     return out
 
 
-def _busiest_hour(user_id: int | None = None) -> tuple[int, datetime, int] | None:
+def _busiest_hour(user_id: int | None = None, leave_out: list[int] = ()) -> tuple[int, datetime, int] | None:
     """(player, start of the hour in UTC, clicks) of the hour with the most clicks: of this member, or of everybody (the
-    mechanical elves left out)."""
-    only = "AND user_id = %(u)s " if user_id else "AND user_id NOT IN (SELECT user_id FROM event_marks WHERE event_key = %(k)s AND forgiven_at IS NULL) "
+    mechanical elves and leave_out set aside)."""
+    only = "AND user_id = %(u)s " if user_id else "AND user_id NOT IN (SELECT user_id FROM event_marks WHERE event_key = %(k)s AND forgiven_at IS NULL) AND user_id <> ALL(%(o)s::bigint[]) "
     rows = safe_rows(
         "WITH h AS (SELECT user_id, " + _HOUR + " AS hour, MAX(clicks) AS clicks FROM event_snapshots "
         "WHERE event_key = %(k)s " + only + "GROUP BY 1, 2), "
         "made AS (SELECT user_id, hour, clicks - LAG(clicks) OVER w AS clicks, hour - LAG(hour) OVER w AS gap FROM h WINDOW w AS (PARTITION BY user_id ORDER BY hour)) "
         # Right after a hole in the snapshots, the clicks belong to several hours
         "SELECT user_id, hour, clicks FROM made WHERE clicks > 0 AND gap = INTERVAL '1 hour' ORDER BY clicks DESC, hour LIMIT 1",
-        {"k": game.KEY, "u": user_id})
+        {"k": game.KEY, "u": user_id, "o": list(leave_out)})
     return (int(rows[0][0]), rows[0][1], int(rows[0][2])) if rows else None
 
 
@@ -149,16 +151,28 @@ def _champions(players: list[dict]) -> list[dict]:
     return out
 
 
-def _my_games(user_id: int) -> list[dict]:
-    """The small games of this member: their best score, their place (None: set apart), how often they played, and who is the best."""
-    out = []
+def _tops(me: dict, players: list[dict]) -> dict:
+    """{figure: 3 for "top 3 %"} of this player among the others (nothing for a mechanical elf). The creator of the game
+    does not count for the others, and has no place for the snowflakes."""
+    if me["elf"]:
+        return {}
+    fair = [p for p in players if not p["elf"] and (p is me or not p["owner"])]
+    return {key: _top_percent(me[key], [p[key] for p in fair]) for key in TOP_PERCENTS if not (me["owner"] and key == "score")}
+
+
+def _my_games(user_id: int, players: list[dict]) -> list[dict]:
+    """The small games of this member: their best score, their place (None: set apart) and its "top n %" among who played,
+    how often they played, and who is the best."""
+    out, fair = [], {p["id"] for p in players if not p["elf"]}
     for kind in SMALL_GAMES:
-        games, score = _games_of(kind).get(user_id, (0, 0))
+        played = _games_of(kind)
+        games, score = played.get(user_id, (0, 0))
         if games and score:
             top = game._best_scores(kind, user_id)
             line = next((p for p in top if p.get("me")), None)
             best = line["best"] if line else int(safe_rows(f"SELECT {kind}_best FROM event_players WHERE event_key = %s AND user_id = %s", (game.KEY, user_id))[0][0])
             out.append({"kind": kind, "icon": small_game(kind, 58), "best": best, "place": line and line["rank"], "games": games,
+                        "top": max(1, min(100, math.ceil(100 * line["rank"] / max(1, len(fair & played.keys()))))) if line else None,
                         "champion": next((p for p in top if p["rank"] == 1 and not p.get("me")), None)})
     return out
 
@@ -190,7 +204,7 @@ def mine(user_id: int, lang: str, at: datetime | None = None) -> dict | None:
         "hour": {"at": hour[1].isoformat() + "Z", "clicks": hour[2]} if hour else None,
         "curve": _curve(int(user_id), at, me["score"]),
         "favorite": {"name": tr(upgrade[1], upgrade[2], lang), "icon": upgrade[5], "level": favorite[1], "share": favorite[2]} if upgrade else None,
-        "games": _my_games(int(user_id)),
+        "games": _my_games(int(user_id), players), "tops": _tops(me, players),
         "duos": len(game.duos_found(me["raw"])), "duos_all": len(game.duos(me["raw"], lang)),  # as many as the shop shows
         "emoji": sum(1 for e in emoji if e["open"]), "emoji_all": len(emoji),
         "badges": _badges(me, together, lang), "handed": elves.handed(),
@@ -209,12 +223,12 @@ def results(at: datetime | None = None) -> dict | None:
     if not players:
         return None
     fair, records = [p for p in players if not p["elf"]], []
-    clean = [p for p in fair if not p["pact"]]  # the records are for who never cheated
+    clean = [p for p in fair if not p["pact"] and not p["owner"]]  # the records are for who never cheated, and not for the creator of the game
     for key in ("play", "clicks", "bought", "spent", "messages"):
         best = max(clean, key=lambda p: (p[key], -p["place"]), default=None)
         if best and best[key] > 0:
             records.append({"key": key, "value": best[key], **_card(best)})
-    hour = _busiest_hour()
+    hour = _busiest_hour(leave_out=[p["id"] for p in players if p["owner"]])
     who = next((p for p in players if hour and p["id"] == hour[0]), None)
     if who:
         records.append({"key": "hour", "value": hour[2], "at": hour[1].isoformat() + "Z", **_card(who)})

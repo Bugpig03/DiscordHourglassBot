@@ -204,5 +204,37 @@
 
 /* Badges tab: event badges (category "Events", app/events/badges.py), kept for good */
 .bd-events { margin-top: 16px; padding: 18px 20px; }
+.bd-event { margin-top: 14px; padding: 14px 16px 16px; background: rgba(var(--accent-rgb), 0.05); border-left: 3px solid #6fb6ff; }
+.bd-event-name { display: flex; align-items: baseline; gap: 10px; margin: 0; font-size: 1rem; }
+.bd-event-name small { color: var(--muted, #9a9cab); font-size: 0.8rem; font-weight: 500; }
 .bd-events-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .bd-events-list .profile-showcase-item { text-decoration: none; }
+
+/* The card over an event badge (templates/event_badges.html). --badge: its color */
+html body .hg-tooltip.is-card { width: 290px; padding: 0; border: 0; white-space: normal; box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55); }
+.ev-tip { border: 1px solid color-mix(in srgb, var(--badge) 45%, transparent); font-weight: 500; }
+.ev-tip :is(p, ul, dl, dd) { margin: 0; padding: 0; list-style: none; }
+.ev-tip-head { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: color-mix(in srgb, var(--badge) 16%, transparent); }
+.ev-tip-head > span { display: grid; color: var(--badge); }
+.ev-tip-head svg { width: 34px; height: 34px; }
+.ev-tip-head b { display: block; color: var(--badge); font: 800 0.95rem/1.2 var(--ar-display, sans-serif); }
+.ev-tip-head small { opacity: 0.75; font-size: 0.74rem; }
+.ev-tip-rows { display: grid; gap: 7px; padding: 12px 14px !important; }
+.ev-tip-rows div { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
+.ev-tip dt { opacity: 0.7; }
+.ev-tip dd { font-weight: 700; text-align: right; }
+.ev-tip-title { padding: 10px 14px 0 !important; border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); opacity: 0.75; font-size: 0.72rem; }
+.ev-tip-steps, .ev-tip-village { display: grid; gap: 8px; padding: 9px 14px 13px !important; }
+.ev-tip-steps li { display: flex; align-items: center; gap: 10px; }
+.ev-tip-steps i { display: grid; color: #6fb6ff; }
+.ev-tip-steps span { flex: 1; min-width: 0; }
+.ev-tip-steps :is(b, small) { display: block; line-height: 1.25; }
+.ev-tip-steps small { opacity: 0.7; font-size: 0.72rem; }
+.ev-tip-steps em { font-style: normal; font-size: 0.74rem; white-space: nowrap; }
+.ev-tip-steps .is-missed { opacity: 0.45; }
+.ev-tip-village { gap: 5px; }
+.ev-tip-village li { display: flex; align-items: center; gap: 8px; }
+.ev-tip-village span { flex: 1; }
+/* Light theme: darker title, the snowflakes on a dark tile as everywhere else */
+[data-theme="light"] .ev-tip-head b { color: color-mix(in srgb, var(--badge) 50%, #14151e); }
+[data-theme="light"] :is(.ev-tip-head > span, .ev-tip-steps i) { padding: 4px; background: #14151e; }

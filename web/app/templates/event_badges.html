@@ -1,0 +1,17 @@
+{# The small card shown when the mouse is over an event badge (app/events/badges.py, js/ui.js): inside the element with data-tip #}
+{% macro tip_card(b) %}{% if b.card %}
+<template data-tip-card>
+    <div class="ev-tip" style="--badge:{{ b.color }}">
+        <div class="ev-tip-head"><span>{{ b.icon | safe }}</span><p><b>{{ b.tier_label }}</b><small>{{ b.name }}</small></p></div>
+        <dl class="ev-tip-rows">{% for label, value in b.card.rows %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl>
+        {% if b.card.steps %}
+        <p class="ev-tip-title">{{ tr('Paliers de l’objectif commun', 'Steps of the shared goal') }}</p>
+        <ul class="ev-tip-steps">{% for s in b.card.steps %}<li{% if not s.done %} class="is-missed"{% endif %}><i>{{ s.icon | safe }}</i><span><b>{{ s.goal }}</b><small>{{ s.name }}</small></span><em>{{ s.day }}</em></li>{% endfor %}</ul>
+        {% endif %}
+        {% if b.card.village %}
+        <p class="ev-tip-title">{{ tr('Son village', 'Their village') }}</p>
+        <ul class="ev-tip-village">{% for v in b.card.village %}<li>{{ v.icon | safe }}<span>{{ v.name }}</span><b>{{ v.level }}</b></li>{% endfor %}</ul>
+        {% endif %}
+    </div>
+</template>
+{% endif %}{% endmacro %}

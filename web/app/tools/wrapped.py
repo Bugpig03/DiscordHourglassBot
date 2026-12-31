@@ -102,7 +102,7 @@ def _top_percent(value: float, values: list[float]) -> int | None:
     if value <= 0 or not active:
         return None
     above = sum(1 for v in active if v > value)
-    return max(1, math.ceil((above + 1) / len(active) * 100))
+    return max(1, math.ceil(100 * (above + 1) / len(active)))
 
 
 # ------------------------------------------------------------------------------------------------ one member

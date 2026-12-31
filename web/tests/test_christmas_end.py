@@ -76,6 +76,8 @@ class ChristmasEnd(unittest.TestCase):
         import json
 
         from app.config import Config
+        from app.database import db
+        from app.events.christmas import KEY
 
         def read(client, step=60, more=""):
             answer = client.get(f"/sablier-enneige/stats/data?step={step}{more}", headers={"Accept-Encoding": "gzip"})
@@ -93,6 +95,8 @@ class ChristmasEnd(unittest.TestCase):
             self.assertEqual(owner.get("/sablier-enneige/stats").status_code, 404)
             self.assertEqual(owner.get("/sablier-enneige/stats?preview=1").status_code, 200)
             self.assertEqual(read(owner, more="&preview=1")[0], 200)
+        for score, whole in ((800, True), (90, False)):
+            db.execute_sql("INSERT INTO event_honey (event_key, user_id, at, score, whole) VALUES (%s, %s, %s, %s, %s)", (KEY, MEMBER_ID, self.now - timedelta(hours=3), score, whole))
         with self._event(-24, -1):
             stats_page = visitor.get("/sablier-enneige/stats")
             self.assertEqual(stats_page.status_code, 200)
@@ -104,6 +108,8 @@ class ChristmasEnd(unittest.TestCase):
             for key in ("score", "flakes", "rate", "clicks"):
                 self.assertEqual([len(line) for line in data[key]], [len(data["times"])] * 2, key)
             self.assertEqual(data["times"], sorted(set(data["times"])))
+            # The small games played to the end: when, who (in the order of the players), and the score
+            self.assertEqual((data["games"]["sled"], [game[1:] for game in data["games"]["honey"]]), ([], [[1, 800]]))
             text = json.dumps(data)
             for word in ("potato", "mobile", "device"):
                 self.assertNotIn(word, text)
@@ -161,6 +167,7 @@ class ChristmasEnd(unittest.TestCase):
             self.assertTrue(all(0 <= x <= 100 and 0 <= y <= 100 for x, y in mine["curve"]["points"]))
             self.assertEqual(len(mine["badges"]), 2)  # second place, participant: the shared goal is far away
             self.assertIsNone(recap.mine(UNKNOWN_ID, "fr"))
+            self.assertEqual(mine["tops"], {"score": 100, "clicks": 50, "play": 100, "bought": mine["tops"]["bought"]})
 
             res = recap.results()
             self.assertEqual([p["id"] for p in res["top"]], [str(ADMIN_ID), str(MEMBER_ID)])
@@ -169,6 +176,10 @@ class ChristmasEnd(unittest.TestCase):
             self.assertEqual((best["play"], best["clicks"], best["spent"], best["hour"]), (str(ADMIN_ID), str(MEMBER_ID), str(ADMIN_ID), str(MEMBER_ID)))
             self.assertNotIn("messages", best)  # nobody wrote
             self.assertIs(recap.results(), res)  # kept
+            recap._results = None
+            self.owner = ADMIN_ID  # no record for the creator of the game
+            self.assertEqual({r["id"] for r in recap.results()["records"]}, {str(MEMBER_ID)})
+            recap._results = None
 
     def test_mechanical_elves(self):
         """A marked player: out of the ranking everywhere, and the next one takes the place."""
@@ -397,7 +408,7 @@ class ChristmasEnd(unittest.TestCase):
         # What the admin page tells of it: the game stopped at once, the five whole ones, not the lost one
         told = _games("honey", self.now + timedelta(minutes=1), game.HONEY_FULL)
         last = told[MEMBER_ID].pop("last")
-        self.assertEqual(told, {MEMBER_ID: {"games": 6, "day": 6, "stopped": 1, "full": 2, "average": 624.0, "best": game.HONEY_MOST}})
+        self.assertEqual(told, {MEMBER_ID: {"games": 6, "day": 6, "stopped": 1, "full": 2, "average": 624.0, "best": game.HONEY_MOST, "free": 0}})
         self.assertIsNotNone(last)
 
         # The best pots: each player once, the first to get there ahead, the admin of the game like the others, no naughty elf
@@ -1106,8 +1117,72 @@ class ChristmasEnd(unittest.TestCase):
                 self.assertEqual([b["tier_label"] for b in recap.mine(u, "fr")["badges"]], labels[u])
             self.assertEqual(sign(MEMBER_ID), "closed")
 
+    def test_last_day(self):
+        """The bonus of the New Year goes from 27 to 54 %, the same in the game and in the ranking, and the small games are open for
+        the record only: written apart, no bonus, and the usual game keeps its wait."""
+        from app.database import db
+        from app.events import christmas as game
+
+        self._players()
+        still = mock.patch.object(game, "SHINE_BONUS", 0)
+        still.start()
+        self.addCleanup(still.stop)
+        base = game.state(MEMBER_ID)["per_second"]
+        self.assertEqual(game.free_game("sled", MEMBER_ID)["error"], "closed")
+
+        def ranked():
+            return next(p for p in game.standings(None)["top"] if p["user_id"] == str(MEMBER_ID))
+        # Page closed for two hours, the last day started one hour ago: half of the time with each bonus
+        with mock.patch.dict(os.environ, {"EVENT_PARTY_AT": (self.now - timedelta(hours=3)).isoformat(), "EVENT_EVE_AT": (self.now - timedelta(hours=1)).isoformat()}):
+            before = float(db.execute_sql("UPDATE event_players SET last_tick = %s, golden_at = NULL, boost_until = NULL WHERE user_id = %s RETURNING total",
+                                          (self.now - timedelta(hours=2), MEMBER_ID)).fetchone()[0])
+            listed = ranked()
+            view = game.state(MEMBER_ID)
+            self.assertEqual(view["party"], 54)
+            self.assertAlmostEqual(view["per_second"] / base, 1.54, places=6)
+            self.assertAlmostEqual(listed["rate"] / base, 1.54, places=6)
+            self.assertAlmostEqual((view["total"] - before) / (base * 7200), 1.405, places=2)
+            self.assertAlmostEqual((listed["total"] - before) / (view["total"] - before), 1, places=2)
+            self.assertAlmostEqual(game.making({MEMBER_ID})[str(MEMBER_ID)]["rate"] / base, 1.54, places=6)
+
+            self.assertTrue(view["sled"]["free"])
+            self.assertIsNone(game.sled_start(MEMBER_ID)[1])  # the usual one is being played: apart
+            client = self.app.test_client()
+            login(client, MEMBER_ID)
+            client.get("/sablier-enneige")
+            with client.session_transaction() as session:
+                token = session["csrf_token"]
+
+            def call(kind, **body):
+                return client.post(f"/sablier-enneige/{kind}", json={"free": True, **body}, headers={"X-CSRF-Token": token}).get_json()
+            for score, lasted, kept, record in ((120, 31, 120, True), (80, 31, 80, False), (9999, 31, game.SLED_MOST, True)):
+                self.assertIsNone(call("sled")["error"])
+                db.execute_sql("UPDATE event_players SET free_at = free_at - make_interval(secs => %s)", (lasted,))
+                won = call("sled", score=score)["free_won"]
+                self.assertEqual((won["score"], won["record"]), (kept, record))
+            self.assertEqual(call("sled", score=50)["error"], "none")  # not started
+            self.assertIsNone(call("sled")["error"])
+            self.assertEqual(call("honey", score=50)["error"], "none")  # not that one
+            self.assertIsNone(call("sled")["error"])
+            self.assertEqual(call("sled", score=250)["free_won"]["whole"], False)  # at once: nothing
+            self.assertEqual(db.execute_sql("SELECT score FROM event_sled WHERE free AND user_id = %s ORDER BY at, score", (MEMBER_ID,)).fetchall().__len__(), 3)
+            after = game.state(MEMBER_ID)
+            self.assertEqual((after["sled"]["best"], after["sled"]["left"], after["sled"]["emoji"]), (game.SLED_MOST, 0, False))
+            self.assertGreater(after["sled"]["in"], 4000)  # the usual wait
+            self.assertEqual(game.sled_top(None)[0]["best"], game.SLED_MOST)
+            # The letter of the last day: a treasure once opened, spotless
+            self.assertEqual(after["year_letter"], {"read": False})
+            self.assertNotIn(game.YEAR_LETTER, game._load(MEMBER_ID, game.utc_now(), lock=False)["shine"])
+            opened = client.post("/sablier-enneige/year-letter", json={}, headers={"X-CSRF-Token": token}).get_json()
+            self.assertEqual((opened["error"], opened["year_letter"]), (None, {"read": True}))
+            self.assertIn(game.YEAR_LETTER, game._load(MEMBER_ID, game.utc_now(), lock=False)["shine"])
+            self.assertNotIn(game.YEAR_LETTER, game.dirt_of(MEMBER_ID))
+            self.assertIn("Dernière journée", client.get("/sablier-enneige").get_data(as_text=True))
+        self.assertEqual(game.read_year_letter(MEMBER_ID)[1], "closed")
+        self.assertNotIn("Dernière journée", client.get("/sablier-enneige").get_data(as_text=True))
+
     def test_top_ten(self):
-        """A badge for each of the first ten, none for the eleventh; the page of the results keeps five of them. A marked
+        """A badge for each of the first ten, none for the eleventh; the results show these ten. A marked
         player who signed nothing has the mechanical elf, and no place."""
         from app.database import db
         from app.events import recap
@@ -1120,13 +1195,22 @@ class ChristmasEnd(unittest.TestCase):
             state(user_id)
             db.execute_sql("UPDATE event_players SET total = %s, flakes = 0 WHERE user_id = %s", (10.0 ** (14 - n), user_id))
         mark(ADMIN_ID, 1)
-        with self._event(-24, -1):
-            self.assertEqual(len(recap.results()["top"]), 5)
+        with self._event(-24, -1), mock.patch("app.events.christmas.goal_steps", lambda: (1e14, 1e16)):
+            self.assertEqual([(p["id"], p["place"]) for p in recap.results()["top"]], [(str(u), n) for n, u in enumerate(ids[1:11], start=1)])
             self.assertTrue(award())
             first = [event_badges(u, "fr")[0]["tier_label"] for u in ids]
             self.assertEqual(first[0], "Lutin mécanique 2026")
             self.assertEqual(first[1:11], [f"Top {n} Neige 2026" for n in range(1, 11)])
             self.assertNotIn("Top", " ".join(b["tier_label"] for b in event_badges(ids[11], "fr")))
+            # The tooltip of each badge: the game of the member, a line each
+            db.execute_sql("UPDATE event_players SET clicks = 1234, play_seconds = 7300 WHERE user_id = %s", (ids[1],))
+            self.assertTrue(award(again=True))
+            top, together, participant = (b["description"].split("\n") for b in event_badges(ids[1], "fr"))
+            self.assertEqual(top[1:], ["Place : #1 / 12", "Flocons récoltés : 10 billions", "Avance sur le 2e : +900 %", "Clics à la main : 1\u202f234", "Temps de jeu : 2 h"])
+            self.assertEqual(together[1:], ["Part du total de tous : 9 %", "Palier 1 · 100 billions", "Palier 2 · 10 billiards · Pas atteint"])
+            self.assertTrue(participant[1].startswith("Début de partie : "))
+            self.assertEqual(participant[2:4], ["Flocons récoltés : 10 billions", "Place : #1 / 12"])
+            self.assertEqual(event_badges(ids[0], "fr")[0]["description"].split("\n")[-1], "Place : #1 des méchants lutins")
             for u in ids[1:]:
                 self.assertEqual([b["tier_label"] for b in recap.mine(u, "fr")["badges"]], [b["tier_label"] for b in event_badges(u, "fr")])
 
@@ -1223,6 +1307,7 @@ class ChristmasEnd(unittest.TestCase):
             mine, = recap.mine(MEMBER_ID, "fr")["games"]
             self.assertEqual((mine["best"], mine["place"], mine["games"], mine["champion"]), (800, 1, 2, None))
             other, = recap.mine(ADMIN_ID, "fr")["games"]
+            self.assertEqual((mine["top"], other["top"]), (50, 100))
             self.assertEqual((other["place"], other["champion"]["best"]), (2, 800))
             client = self.app.test_client()
             login(client, MEMBER_ID, "bob")

@@ -5,7 +5,7 @@ from peewee import JOIN, fn
 
 from app.auth import can_view_user_presence
 from app.database import Stats, Users
-from app.events.badges import event_badges
+from app.events.badges import by_event, event_badges
 from app.profile.gamification import build_badge_overview, calculate_user_badges, calculate_user_xp_and_level
 from app.i18n import current_lang, tr
 from app.profile.records import featured_badges, pinned_records
@@ -142,6 +142,7 @@ def profile(username: str):
     badges = calculate_user_badges(stats, lang=lang)
     unlocked_count = sum(1 for b in badges if b["unlocked"])
 
+    events = event_badges(user_id, lang)
     gamification = {
         "xp_info": xp_info,
         "badges": badges,
@@ -149,7 +150,8 @@ def profile(username: str):
         "total_badges": len(badges),
         "overview": build_badge_overview(badges, lang=lang),
         # Event badges (Christmas 2026…): their own category, and they can be pinned in the showcase
-        "events": event_badges(user_id, lang),
+        "events": events,
+        "event_groups": by_event(events),
     }
 
     # Données Heatmap GitHub-style, Compagnons vocaux et records personnels

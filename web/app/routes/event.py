@@ -14,7 +14,7 @@ from app.events import christmas as game
 from app.events import elves
 from app.events import recap
 from app.events import stats
-from app.events.badges import badge_icon, elf_face, reformed_face, snowman
+from app.events.badges import _short, badge_icon, elf_face, reformed_face, snowman
 from app.i18n import current_lang, tr
 from app.security import valid_csrf
 
@@ -22,7 +22,7 @@ event_bp = Blueprint("event", __name__)
 
 # Files of the game page: their change means a new version of the game (local run, without an image version)
 _GAME_FILES = ("static/js/pages/event_christmas.js", "static/js/pages/event_honey.js", "static/js/pages/event_sled.js", "static/js/pages/event_shine.js", "static/css/pages/event_christmas.css", "templates/event_christmas.html",
-               "static/js/story.js", "static/css/pages/event_end.css", "templates/event_slides.html")
+               "static/js/story.js", "static/js/story_sound.js", "static/css/pages/event_end.css", "templates/event_slides.html")
 
 
 def build() -> str:
@@ -142,6 +142,9 @@ def christmas():
         letters_out=game.letters_out(),
         party=game.party(),
         bells_out=game.bells_out(),
+        eve=game.eve(),
+        year_percent=round(game.year_bonus(utc_now()) * 100) or round(game.PARTY_BONUS * 100),
+        goal_text=_short(game.goal_steps()[-1], lang).replace(" ", "\u00a0"),
         badge_icons={"participant": badge_icon(None, 40), "nice": elf_face(False), "naughty": elf_face(True), "reformed": reformed_face(), "owner": snowman(), "nice_big": elf_face(False, 36), "naughty_big": elf_face(True, 36), **{f"top{n}": badge_icon(n, 40) for n in range(1, game.TOP + 1)}},
         season=game.KEY.rsplit("-", 1)[-1],
         build=build(),
@@ -278,6 +281,13 @@ def christmas_bear():
     return jsonify(_play(view)), (200 if not error else 409)
 
 
+def _free_game(kind: str, body: dict):
+    """{"free": true}: the same game for the record only (the last day of the event)."""
+    score = body.get("score")
+    out = game.free_game(kind, _member(), None if score is None else int(score) if isinstance(score, (int, float)) and abs(score) < 1e9 else 0)
+    return jsonify(out), (200 if not out["error"] else 409)
+
+
 @event_bp.route("/sablier-enneige/honey", methods=["POST"])
 def christmas_honey():
     """The honey rush, once an hour: {} starts a game, {"score": n} ends it."""
@@ -285,6 +295,8 @@ def christmas_honey():
     if refused:
         return refused
     body = request.get_json(silent=True) or {}
+    if body.get("free"):
+        return _free_game("honey", body)
     score = body.get("score")
     view, error = game.honey_start(_member()) if score is None else game.honey_end(_member(), int(score) if isinstance(score, (int, float)) and abs(score) < 1e9 else 0)
     view["error"] = error
@@ -306,7 +318,10 @@ def christmas_sled():
     refused = _guard()
     if refused:
         return refused
-    score = (request.get_json(silent=True) or {}).get("score")
+    body = request.get_json(silent=True) or {}
+    if body.get("free"):
+        return _free_game("sled", body)
+    score = body.get("score")
     view, error = game.sled_start(_member()) if score is None else game.sled_end(_member(), int(score) if isinstance(score, (int, float)) and abs(score) < 1e9 else 0)
     view["error"] = error
     return jsonify(_play(view)), (200 if not error else 409)
@@ -328,6 +343,17 @@ def christmas_parcel():
     if refused:
         return refused
     view, error = game.open_parcel(_member())
+    view["error"] = error
+    return jsonify(_play(view)), (200 if not error else 409)
+
+
+@event_bp.route("/sablier-enneige/year-letter", methods=["POST"])
+def christmas_year_letter():
+    """The letter of the last day was opened."""
+    refused = _guard()
+    if refused:
+        return refused
+    view, error = game.read_year_letter(_member())
     view["error"] = error
     return jsonify(_play(view)), (200 if not error else 409)
 

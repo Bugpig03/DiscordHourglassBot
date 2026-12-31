@@ -7475,14 +7475,6 @@
   "+60 000 flocons par seconde",
   "+60,000 snowflakes per second"
  ],
- "p2149": [
-  "Comète niv. {n}",
-  "Comet lvl {n}"
- ],
- "p2150": [
-  "Sablier céleste niv. {n}",
-  "Celestial hourglass lvl {n}"
- ],
  "p2152": [
   "Le sablier enneigé : objectif commun atteint par tous les joueurs ({flakes} flocons récoltés).",
   "The snowy hourglass: shared goal reached by all the players ({flakes} snowflakes collected)."
@@ -7687,10 +7679,6 @@
   "Mettre à jour",
   "Update"
  ],
- "p2211": [
-  "Sablier cosmique niv. {n}",
-  "Cosmic hourglass lvl {n}"
- ],
  "p2212": [
   "S’ouvre avec",
   "Opens with"
@@ -7710,10 +7698,6 @@
  "p2218": [
   "Sablier cosmique",
   "Cosmic hourglass"
- ],
- "p2220": [
-  "Cœur de l’Hiver niv. {n}",
-  "Heart of winter lvl {n}"
  ],
  "p2221": [
   "Cœur de l’Hiver",
@@ -7934,10 +7918,6 @@
  "p2306": [
   "Attrape-moi !",
   "Catch me!"
- ],
- "p2307": [
-  "Lutin divin niv. {n}",
-  "Divine elf lvl {n}"
  ],
  "p2311": [
   "Ho ! Trop lourd pour toi !",
@@ -8179,10 +8159,6 @@
   "+0,14 % de la production du Sablier céleste par clic, ceux de l’ours compris",
   "+0.14% of the Celestial hourglass’s production per click, the bear’s included"
  ],
- "p2386": [
-  "Bonhomme de neige divin niv. {n}",
-  "Divine snowman lvl {n}"
- ],
  "p2388": [
   "Admire ma carotte !",
   "Admire my carrot!"
@@ -8211,17 +8187,9 @@
   "Bonhomme de neige divin",
   "Divine snowman"
  ],
- "p2399": [
-  "Renne niv. {n}",
-  "Reindeer lvl {n}"
- ],
  "p2400": [
   "Renne",
   "Reindeer"
- ],
- "p2401": [
-  "Reine des glaces niv. {n}",
-  "Ice queen lvl {n}"
  ],
  "p2402": [
   "Un peu de givre ?",
@@ -8238,10 +8206,6 @@
  "p2405": [
   "Reine des glaces",
   "Ice queen"
- ],
- "p2410": [
-  "Roi des glaces niv. {n}",
-  "Ice king lvl {n}"
  ],
  "p2411": [
   "Pour la Reine !",
@@ -10295,10 +10259,6 @@
   "Une machine attrapait les cadeaux à leur place… Le Père Noël a tout vu !",
   "A machine caught the gifts for them… Santa saw it all!"
  ],
- "p3028": [
-  "Un classement pour rire : les vrais gagnants ont tout attrapé à la main.",
-  "A ranking for fun: the real winners caught everything by hand."
- ],
  "p3029": [
   "des méchants lutins",
   "of the naughty elves"
@@ -11363,10 +11323,6 @@
   "Les parties du mini-jeu de la luge, joueur par joueur. Clique sur un titre pour trier.",
   "The games of the sled, player by player. Click a heading to sort."
  ],
- "p3339": [
-  "Nouvel An 2027 : +27 %",
-  "New Year 2027: +27%"
- ],
  "p3340": [
   "Préparation du Nouvel An",
   "Getting ready for the New Year"
@@ -11998,5 +11954,241 @@
  "p3533": [
   "Pendant 12 heures après ta dernière connexion.",
   "For 12 hours after your last visit."
+ ],
+ "p3534": [
+  "1 message",
+  "1 message"
+ ],
+ "p3535": [
+  "Molette : faire défiler · Ctrl + molette : zoomer · Double-clic : tout voir",
+  "Wheel: scroll · Ctrl + wheel: zoom · Double-click: see everything"
+ ],
+ "p3536": [
+  "Molette : zoomer · Glisser : se déplacer · Double-clic : tout voir",
+  "Wheel: zoom · Drag: move · Double-click: see everything"
+ ],
+ "p3537": [
+  "Pince pour zoomer, glisse pour te déplacer.",
+  "Pinch to zoom, drag to move."
+ ],
+ "p3538": [
+  "Zoomer",
+  "Zoom in"
+ ],
+ "p3539": [
+  "Dézoomer",
+  "Zoom out"
+ ],
+ "p3540": [
+  "Mini-jeux",
+  "Mini-games"
+ ],
+ "p3541": [
+  "Le miel et la luge",
+  "The honey and the sled"
+ ],
+ "p3542": [
+  "Toutes les parties",
+  "All the games"
+ ],
+ "p3543": [
+  "Chaque point est une partie jouée jusqu’au bout. La ligne en escalier suit le record. Choisis un joueur pour voir ses parties en doré.",
+  "Each dot is a game played to the end. The stepped line follows the record. Pick a player to see their games in gold."
+ ],
+ "p3544": [
+  "Jeu",
+  "Game"
+ ],
+ "p3545": [
+  "Personne n’y a joué.",
+  "Nobody played it."
+ ],
+ "p3546": [
+  "Répartition des scores",
+  "Spread of the scores"
+ ],
+ "p3547": [
+  "Partie après partie",
+  "Game after game"
+ ],
+ "p3548": [
+  "Le score moyen à la première partie, à la deuxième, et ainsi de suite : est-ce qu’on progresse ?",
+  "The average score in the first game, the second one, and so on: do players improve?"
+ ],
+ "p3549": [
+  "Son",
+  "Sound"
+ ],
+ "p3550": [
+  "Miel : record",
+  "Honey: best score"
+ ],
+ "p3551": [
+  "Miel : parties",
+  "Honey: games"
+ ],
+ "p3552": [
+  "Luge : record",
+  "Sled: best score"
+ ],
+ "p3553": [
+  "Luge : parties",
+  "Sled: games"
+ ],
+ "p3554": [
+  "Parties de mini-jeux",
+  "Mini-games played"
+ ],
+ "p3555": [
+  "{n} du premier",
+  "{n} of the first one"
+ ],
+ "p3556": [
+  "record",
+  "record"
+ ],
+ "p3557": [
+  "score moyen",
+  "average score"
+ ],
+ "p3558": [
+  "Score",
+  "Score"
+ ],
+ "p3559": [
+  "parties",
+  "games"
+ ],
+ "p3560": [
+  "Partie n° {n}",
+  "Game no. {n}"
+ ],
+ "p3561": [
+  "parties de mini-jeux",
+  "mini-games"
+ ],
+ "p3562": [
+  "Places {a} à {b}",
+  "Places {a} to {b}"
+ ],
+ "p3572": [
+  "Début de partie",
+  "Started"
+ ],
+ "p3573": [
+  "Palier {n}",
+  "Step {n}"
+ ],
+ "p3574": [
+  "Pas atteint",
+  "Not reached"
+ ],
+ "p3575": [
+  "Avance sur le 2e",
+  "Lead over the 2nd"
+ ],
+ "p3576": [
+  "Neige {y}",
+  "Snow {y}"
+ ],
+ "p3577": [
+  "Paliers de l’objectif commun",
+  "Steps of the shared goal"
+ ],
+ "p3578": [
+  "Son village",
+  "Their village"
+ ],
+ "p3579": [
+  "Dernier jour",
+  "Last day"
+ ],
+ "p3580": [
+  "Nouvel An 2027 : +{p} %",
+  "New Year 2027: +{p}%"
+ ],
+ "p3581": [
+  "Dernière journée !",
+  "The last day!"
+ ],
+ "p3582": [
+  "Objectif : {n} de flocons",
+  "Goal: {n} snowflakes"
+ ],
+ "p3583": [
+  "Il reste jusqu’à minuit pour l’atteindre, tous ensemble.",
+  "We have until midnight to reach it, all together."
+ ],
+ "p3586": [
+  "Bonus du Nouvel An doublé",
+  "New Year bonus doubled"
+ ],
+ "p3587": [
+  "Le Père Noël passe de +27 % à +54 %, jusqu’à la fin.",
+  "Santa goes from +27% to +54%, until the end."
+ ],
+ "p3588": [
+  "Mini-jeux ouverts toute la journée",
+  "Small games open all day"
+ ],
+ "p3589": [
+  "Un nouveau bouton pour tenter le record autant de fois que tu veux !",
+  "A new button to go for the record as many times as you want!"
+ ],
+ "p3590": [
+  "Dernier jour : le Père Noël passe le bonus du Nouvel An à +{p} %, et les mini-jeux sont ouverts !",
+  "Last day: Santa takes the New Year bonus to +{p}%, and the small games are open!"
+ ],
+ "p3591": [
+  "Tenter le record",
+  "Go for the record"
+ ],
+ "p3592": [
+  "Dernier jour : tente le record autant de fois que tu veux ! Sans bonus pour le village.",
+  "Last day: go for the record as many times as you want! No bonus for the village."
+ ],
+ "p3593": [
+  "Si tu arrêtes maintenant, cette partie ne compte pas.",
+  "If you stop now, this game does not count."
+ ],
+ "p3594": [
+  "Cette partie ne compte pas : elle a duré trop longtemps, ou l’événement est fini.",
+  "This game does not count: it took too long, or the event is over."
+ ],
+ "p3595": [
+  "Pour le record",
+  "For the record"
+ ],
+ "p3596": [
+  "Merci d’avoir joué au Sablier enneigé !",
+  "Thank you for playing The Snowy Hourglass!"
+ ],
+ "p3597": [
+  "C’est le dernier jour, et il reste un objectif à atteindre tous ensemble : {n} de flocons. Alors je vous aide un peu.",
+  "It is the last day, and there is one goal left to reach all together: {n} snowflakes. So here is a little help."
+ ],
+ "p3598": [
+  "Mon dernier coup de pouce",
+  "My last helping hand"
+ ],
+ "p3599": [
+  "Je double le bonus du Nouvel An : +54 % de production jusqu’à la fin.",
+  "I double the New Year bonus: +54% production until the end."
+ ],
+ "p3600": [
+  "J’ouvre les mini-jeux : tente le record autant de fois que tu veux.",
+  "I open the small games: go for the record as many times as you want."
+ ],
+ "p3601": [
+  "Et garde bien cette lettre : c’est un nouveau trésor dans ton coffre.",
+  "And keep this letter safe: it is a new treasure in your chest."
+ ],
+ "p3602": [
+  "Bonne année 2027 !",
+  "Happy New Year 2027!"
+ ],
+ "p3603": [
+  "Lettre de fin d’année",
+  "New Year’s Eve letter"
  ]
 }

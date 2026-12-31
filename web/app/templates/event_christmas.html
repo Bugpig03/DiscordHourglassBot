@@ -113,7 +113,7 @@
                     <span>{{ pixel_icon('clock', 12) }}<b id="xmPerSecond">0</b> {{ tr('par seconde', 'per second') }}</span>
                     <i class="xm-stars" id="xmStars" hidden>{{ pixel_icon('star', 12) }}{{ tr('Heure des étoiles : +20 %', 'Star time: +20%') }}</i>
                     <i class="xm-stars is-nice" id="xmNice" hidden>{{ badge_icons.nice }}<span></span></i>
-                    <i class="xm-stars is-party" id="xmParty" hidden>{{ pixel_icon('star', 12) }}<span>{{ tr('Nouvel An 2027 : +27 %', 'New Year 2027: +27%') }}</span></i>
+                    <i class="xm-stars is-party" id="xmParty" hidden>{{ pixel_icon('star', 12) }}<span>{{ tr('Nouvel An 2027 : +{p} %', 'New Year 2027: +{p}%', p=year_percent) }}</span></i>
                     <i class="xm-stars is-bells" id="xmBells" hidden>{{ pixel_icon('bell', 12) }}<span></span></i>
                 </div>
                 <div class="xm-boost" id="xmBoost" hidden>{{ pixel_icon('snowflake', 12) }}<b></b></div>
@@ -201,6 +201,19 @@
                 </ul>
             </section>
             <p data-letter="nice">{{ tr('Continue comme ça. Et chut… tous les lutins n’ont pas reçu la même lettre.', 'Keep it up. And hush… not every elf got the same letter.') }}</p>
+            <div data-letter="year">
+                <p>{{ tr('Merci d’avoir joué au Sablier enneigé !', 'Thank you for playing The Snowy Hourglass!') }}</p>
+                <p>{{ tr('C’est le dernier jour, et il reste un objectif à atteindre tous ensemble : {n} de flocons. Alors je vous aide un peu.', 'It is the last day, and there is one goal left to reach all together: {n} snowflakes. So here is a little help.', n=goal_text) }}</p>
+            </div>
+            <section class="xm-letter-pact is-gift" data-letter="year">
+                <h3>{{ tr('Mon dernier coup de pouce', 'My last helping hand') }}</h3>
+                <ul>
+                    <li><i>+</i><span>{{ tr('Je double le bonus du Nouvel An : +54 % de production jusqu’à la fin.', 'I double the New Year bonus: +54% production until the end.') }}</span></li>
+                    <li><i>+</i><span>{{ tr('J’ouvre les mini-jeux : tente le record autant de fois que tu veux.', 'I open the small games: go for the record as many times as you want.') }}</span></li>
+                    <li><i>+</i><span>{{ tr('Et garde bien cette lettre : c’est un nouveau trésor dans ton coffre.', 'And keep this letter safe: it is a new treasure in your chest.') }}</span></li>
+                </ul>
+            </section>
+            <p data-letter="year"><b>{{ tr('Bonne année 2027 !', 'Happy New Year 2027!') }}</b></p>
             <section class="xm-letter-pact" data-letter="naughty">
                 <h3>{{ tr('Signe un pacte avec moi', 'Sign a pact with me') }}</h3>
                 <ul>
@@ -226,8 +239,19 @@
         </article>
     </dialog>
     {% endif %}
-    <dialog class="xm-news" id="xmNews" data-news="{{ '3.94' if bells_out else '3.88' if party else '3.82' }}">
+    <dialog class="xm-news" id="xmNews" data-news="{{ '3.95' if eve else '3.94' if bells_out else '3.88' if party else '3.82' }}">
         <div class="xm-news-pages">
+        {% if eve %}
+        <section>
+        <span class="xm-tag">{{ pixel_icon('snowflake', 12) }}{{ tr('Dernier jour', 'Last day') }}</span><time datetime="2026-12-31"></time>
+        <h2 class="xm-news-title">{{ tr('Dernière journée !', 'The last day!') }}</h2>
+        <ul>
+            <li><i class="is-gold">{{ pixel_icon('trophy', 30) }}</i><span><b>{{ tr('Objectif : {n} de flocons', 'Goal: {n} snowflakes', n=goal_text) }}</b>{{ tr('Il reste jusqu’à minuit pour l’atteindre, tous ensemble.', 'We have until midnight to reach it, all together.') }}</span></li>
+            <li><i class="is-gold">{{ pixel_icon('star', 30) }}</i><span><b>{{ tr('Bonus du Nouvel An doublé', 'New Year bonus doubled') }}</b>{{ tr('Le Père Noël passe de +27 % à +54 %, jusqu’à la fin.', 'Santa goes from +27% to +54%, until the end.') }}</span></li>
+            <li><i data-sprite="sled"></i><span><b>{{ tr('Mini-jeux ouverts toute la journée', 'Small games open all day') }}</b>{{ tr('Un nouveau bouton pour tenter le record autant de fois que tu veux !', 'A new button to go for the record as many times as you want!') }}</span></li>
+        </ul>
+        </section>
+        {% endif %}
         {% if bells_out %}
         <section>
         <span class="xm-tag">{{ pixel_icon('snowflake', 12) }}{{ tr('Mise à jour', 'Update') }}</span><time datetime="2026-12-30"></time>
@@ -390,7 +414,7 @@
                     <span class="xm-badge-icon">{{ goal.badge.icon | safe }}</span>
                     <span class="xm-badge-text"><strong>{{ goal.badge.title }}</strong><small>{{ goal.badge.text }}</small></span>
                 </div>
-                {% for n, rarity, text in [(1, 'mythic', tr('1re place du classement', '1st place of the ranking')), (2, 'legend', tr('2e place', '2nd place')), (3, 'legend', tr('3e place', '3rd place')), (4, 'diamond', tr('4e place', '4th place')), (5, 'diamond', tr('5e place', '5th place')), (6, 'platinum', tr('6e place', '6th place')), (7, 'platinum', tr('7e place', '7th place')), (8, 'platinum', tr('8e place', '8th place')), (9, 'platinum', tr('9e place', '9th place')), (10, 'platinum', tr('10e place', '10th place'))] %}
+                {% for n, rarity, text in [(1, 'mythic', tr('1re place du classement', '1st place of the ranking')), (2, 'legend', tr('2e place', '2nd place')), (3, 'legend', tr('3e place', '3rd place')), (4, 'diamond', tr('4e place', '4th place')), (5, 'diamond', tr('5e place', '5th place')), (6, 'diamond', tr('6e place', '6th place')), (7, 'platinum', tr('7e place', '7th place')), (8, 'platinum', tr('8e place', '8th place')), (9, 'platinum', tr('9e place', '9th place')), (10, 'platinum', tr('10e place', '10th place'))] %}
                 {{ badge_card('top' ~ n, tr('Top {n} Neige {y}', 'Top {n} Snow {y}', n=n, y=season), rarity, text) }}
                 {% endfor %}
             </div>
@@ -426,6 +450,7 @@
     </aside>
     {% endif %}
 </div>
+<script src="{{ url_for('static', filename='js/story_sound.js', v=asset_version('js/story_sound.js')) }}" defer></script>
 <script src="{{ url_for('static', filename='js/story.js', v=asset_version('js/story.js')) }}" defer></script>
 {% if status == 'open' and playing %}<script src="{{ url_for('static', filename='js/pages/event_honey.js', v=asset_version('js/pages/event_honey.js')) }}" defer></script>
 <script src="{{ url_for('static', filename='js/pages/event_sled.js', v=asset_version('js/pages/event_sled.js')) }}" defer></script>

@@ -373,20 +373,16 @@
                 box.innerHTML = html;
                 const node = box.content.querySelector('.wr-story');
                 document.body.appendChild(node);
-                node.addEventListener('story:slide', e => storySounds(e.detail, node));
+                // The story has its own music: the one of the game stops meanwhile
+                let playing = false;
+                node.addEventListener('story:open', () => { playing = Sound.musicOn; if (playing) Sound.stopMusic(); });
+                node.addEventListener('story:close', () => { if (playing && musicWanted) Sound.startMusic(); });
                 stories[name] = HG.story(node);
                 btn.disabled = false;
                 btn.focus({ preventScroll: true });
                 stories[name].open();
             }).catch(() => { btn.disabled = false; });
     }));
-    // A note as each place of the top is revealed, higher and higher, then a fanfare for the winner
-    function storySounds(slide, node) {
-        const here = () => slide.classList.contains('is-active') && !node.hidden;
-        const podium = Number(slide.dataset.podium) || 0;
-        for (let i = 0; i < podium; i++) setTimeout(() => { if (here()) Sound.ping([523, 659, 784, 1047, 1319][5 - podium + i], 0.14); }, 700 + i * 1500);
-        if (slide.dataset.winner != null) [523, 659, 784, 1047, 784, 1047, 1319].forEach((note, i) => setTimeout(() => { if (here()) Sound.ping(note, 0.14); }, 200 + i * 130));
-    }
 
     // ---- Music: "Silent Night" (Franz Gruber, 1818, public domain), arranged here as a soft lullaby: a celesta-like
     // melody over warm chords, in a gentle reverb. Synthesized in the browser (no file). Music and sounds (clicks,
@@ -2239,7 +2235,7 @@
     // ---- 10 ter. The Christmas bear: sitting on the hourglass, taps it for the member, wearing their best gloves, until it falls
     // asleep; a click wakes it up for 8 hours. Mouse over it: what it makes a second ----
     let ballAt = Infinity;  // when the bear can throw the next giant snowball (duo)
-    let honeyPot = null, honeyHtml = () => '', bearFed = () => false, sledPot = null, sledHtml = () => '', chestPot = null, chestHtml = () => '', chestRefresh = () => {}, chestCount = () => {}, letterShow = null, bellRing = null;
+    let honeyPot = null, honeyHtml = () => '', bearFed = () => false, sledPot = null, sledHtml = () => '', chestPot = null, chestHtml = () => '', chestRefresh = () => {}, chestCount = () => {}, letterShow = null, yearShow = null, bellRing = null;
     const POT = ['.WWWWWWWW.', '.wYYYYYYw.', '..YbbbbY..', '.bYbbbbbb.', 'bbbbbbbbbb', 'bbLLLLLLbb', 'bbbbbbbbbb', '.BBBBBBBB.'];
     const ROCKET = ['..R..', '.RRR.', '.WWW.', '.RRR.', '.WWW.', '.RRR.', 'rR.Rr', '..b..', '..b..', '..b..'];
     const STARDUST = ['......Y..', '.....YFY.', '......Y..', '..C......', '.CWC...P.', '..C...PWP', '...Y...P.', '..YFY....', '...Y....C'];
@@ -2248,6 +2244,8 @@
     const GEAR = ['.....MMM.....', '.MM..MMM..MM.', '.MMMMMMMMMMM.', '..MMMMMMMMM..', '..mmm...mmm..', 'mmmm.....mmmm', 'mmmm.....mmmm', 'mmmm.....mmmm', '..mmm...mmm..', '..uuuuuuuuu..', '.uuuuuuuuuuu.', '.uu..uuu..uu.', '.....uuu.....'];
     const CLOTH = ['..LLLLLLL..', '.LCCCCCCCL.', 'LCWCCCCCCCL', 'LCCCCLCCCCL', 'LCCCLCCCWCL', '.LCCCCCCCL.', '..LLL.LLL..'];
     const ENVELOPE = ['WWWWWWWWWWWW', 'WwWWWWWWWWwW', 'WWwWWWWWWwWW', 'WWWwWWWWwWWW', 'WWWWwRRwWWWW', 'WWWWWRRWWWWW', 'WWWWWWWWWWWW', 'WWWWWWWWWWWW', 'wwwwwwwwwwww'];
+    // The one of the last day: blue, closed with a golden seal
+    const YEAR_ENVELOPE = ['LLLLLLLLLLLL', 'LNLLLLLLLLNL', 'LLNLLLLLLNLL', 'LLLNLLLLNLLL', 'LLLLNYYNLLLL', 'LLLLYFFYLLLL', 'LLLLYFFYLLLL', 'LLLLLYYLLLLL', 'NNNNNNNNNNNN'];
     const SLED = ['.........YRR........', '........RRRRR.......', '.......RRRRRRR......', 'R.r....WWWWWWW......', 'W.W....SSSKSKS......', 'R.R.Y..SSSSSSS......', 'W.W.G...SRRSS.......', 'b.b.W..GGGGG........',
         '.b..G.GGGGGGSS......', '.b..b.GGgGGG........', 'R...b.gGGGGGKK....RR', 'RRRRRRRRRRRRRRRRRRR.', '.RrrrrrrrrrrrrrrRR..', '..b...b....b...b....', '.YYYYYYYYYYYYYYYYYY.', '..................Y.'];
     let bearNode = null, bearEnd = 0, bearLook = '', bearAsked = false;
@@ -2354,12 +2352,14 @@
         duration,
         snowman: OWNER_TAG,
         top: () => fetch(path, { credentials: 'same-origin' }).then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json(); }),
-        start: () => queue(() => post(path, {})).then(data => { apply(data); return data; }),
+        start: free => queue(() => post(path, free ? { free } : {})).then(data => { apply(data); return data; }),
+        // For the record only (the last day): nothing changes for the village, the ranking of the window and the best score do
+        endFree: score => queue(() => post(path, { free: true, score })).then(data => { sync(true); return data; }),
         end: score => queue(() => (pending ? sendClicks().then(({ data }) => apply(data)) : Promise.resolve()).then(() => post(path, { score })))
             .then(data => { apply(data); won(data); loadRanking(); return data; }),
         // The page goes in the middle of a game: it ends there
-        leave: () => fetch(path, { method: 'POST', credentials: 'same-origin', keepalive: true,
-            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': root.dataset.csrf }, body: JSON.stringify({ score: 0 }) }).catch(() => {}),
+        leave: free => fetch(path, { method: 'POST', credentials: 'same-origin', keepalive: true,
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': root.dataset.csrf }, body: JSON.stringify(free ? { free, score: 0 } : { score: 0 }) }).catch(() => {}),
     });
     let bearWords = null;
     function bearSays(text, ms = 1800) {
@@ -2528,6 +2528,8 @@
         };
         sledPlan = data => {
             if (chip) chip.hidden = !data.party;
+            if (chip && data.party) setText(chip.querySelector('span'), T('Nouvel An 2027 : +{p} %', 'New Year 2027: +{p}%', { p: data.party }));
+            if (known && data.party > known) showToast(T('Dernier jour : le Père Noël passe le bonus du Nouvel An à +{p} %, et les mini-jeux sont ouverts !', 'Last day: Santa takes the New Year bonus to +{p}%, and the small games are open!', { p: data.party }), '#f5c542', true, 7000);
             if (data.party && known === null) showToast(T('Le Nouvel An approche : +{p} % de production pour tous les villages, jusqu’à la fin !', 'The New Year is coming: +{p}% production for every village, until the end!', { p: data.party }), '#f5c542', true, 7000);
             if (data.party && known === null) chestRefresh();  // how dirty the treasures are, now that it counts
             known = data.party;
@@ -3617,9 +3619,13 @@
         // ---- The treasures: all that the member found, in a chest at the top right of the village ----
         const RARE = ['divine_bell', 'firework', 'honey_pot', 'rare_deer', 'santa', 'kiss'];
         let chest = null;
-        const hasLetter = () => !!(letterShow && game.mark && game.mark.state);
+        const LETTERS = {
+            letter: { rows: ENVELOPE, name: () => T('Lettre du Père Noël', 'Letter from Santa'), show: () => letterShow() },
+            year_letter: { rows: YEAR_ENVELOPE, name: () => T('Lettre de fin d’année', 'New Year’s Eve letter'), show: () => yearShow() },
+        };
+        const letters = () => [...(letterShow && game.mark && game.mark.state ? ['letter'] : []), ...(yearShow && game.year_letter && game.year_letter.read ? ['year_letter'] : [])];
         const treasures = () => emoji.filter(e => !e.hidden);
-        const counted = () => ({ n: treasures().filter(e => e.open).length + hasLetter(), total: treasures().length + hasLetter() });
+        const counted = () => ({ n: treasures().filter(e => e.open).length + letters().length, total: treasures().length + letters().length });
         chestHtml = () => {
             const { n, total } = counted(), h = game.shine;
             const rows = [[T('Trouvés', 'Found'), `${n} / ${total}`], ...(h ? [[T('Propreté', 'Cleanliness'), T('{n} %', '{n}%', { n: h.clean })], [T('Production', 'Production'), T('+{p} %', '+{p}%', { p: fmt2.format(h.percent) }), 'is-up'],
@@ -3642,7 +3648,7 @@
         }
         function fillChest() {
             const { n, total } = counted(), all = treasures(), focus = chest.contains(document.activeElement) && document.activeElement.dataset.code;
-            const mine = [...(hasLetter() ? ['letter'] : []), ...all.filter(e => e.open).map(e => e.code)];
+            const mine = [...letters(), ...all.filter(e => e.open).map(e => e.code)];
             const dust = code => { const d = HG.shine.dirt(code); return d > 0 ? `<i style="--d:${Math.max(0.05, d).toFixed(2)}"></i>` : ''; };
             // The spotless ones shine, the others are dull
             const look = code => (HG.shine.dirt(code) > 0 ? ' is-dirty' : ' is-clean');
@@ -3650,12 +3656,12 @@
                 const { secret, title } = told(e);
                 return `<button type="button" class="xm-treasure${e.open ? look(e.code) : ' is-locked'}${e.tier ? ' t' + e.tier : ''}" data-code="${HG.esc(e.code)}" data-told="${HG.esc(title)}" title="${HG.esc(title)}" aria-label="${HG.esc(title)}">${secret ? '<b>?</b>' : emojiTag(e.key, e.tier, 28)}${e.open ? dust(e.code) : ''}</button>`;
             };
-            const letter = hasLetter() ? `<button type="button" class="xm-treasure${look('letter')}" data-code="letter" title="${HG.esc(T('Lettre du Père Noël', 'Letter from Santa'))}" aria-label="${HG.esc(T('Lettre du Père Noël', 'Letter from Santa'))}">${spriteFit(ENVELOPE, 30, 'letter', 0)}${dust('letter')}</button>` : '';
+            const letterCell = code => { const name = HG.esc(LETTERS[code].name()); return `<button type="button" class="xm-treasure${look(code)}" data-code="${code}" data-told="${name}" title="${name}" aria-label="${name}">${spriteFit(LETTERS[code].rows, 30, code, 0)}${dust(code)}</button>`; };
             const isRare = e => RARE.includes(e.key), isDuo = e => e.key.startsWith('duo_');
-            const part = (name, items, before = '') => `<section><h3>${HG.esc(name)}<small>${items.filter(e => e.open).length + (before ? 1 : 0)} / ${items.length + (before ? 1 : 0)}</small></h3><div>${before}${items.map(cell).join('')}</div></section>`;
+            const part = (name, items, before = []) => `<section><h3>${HG.esc(name)}<small>${items.filter(e => e.open).length + before.length} / ${items.length + before.length}</small></h3><div>${before.map(letterCell).join('')}${items.map(cell).join('')}</div></section>`;
             const shine = Math.round(100 - 100 * mine.reduce((sum, code) => sum + HG.shine.dirt(code), 0) / (mine.length || 1));
             chest.querySelector('.xm-treasures-count').innerHTML = `${n} / ${total}<small>${HG.esc(T('Propreté : {n} %', 'Cleanliness: {n}%', { n: shine }))}</small>${game.shine ? `<em>${HG.esc(T('Production +{p} %', 'Production +{p}%', { p: fmt2.format(game.shine.percent) }))}</em>` : ''}`;
-            chest.querySelector('.xm-treasures-list').innerHTML = part(T('Objets rares', 'Rare things'), RARE.flatMap(key => all.filter(e => e.key === key)), letter)
+            chest.querySelector('.xm-treasures-list').innerHTML = part(T('Objets rares', 'Rare things'), RARE.flatMap(key => all.filter(e => e.key === key)), letters())
                 + part(T('Duos', 'Duos'), all.filter(isDuo)) + part(T('Améliorations', 'Upgrades'), all.filter(e => !isRare(e) && !isDuo(e)));
             if (focus) chest.querySelector(`[data-code="${focus}"]`)?.focus({ preventScroll: true });
         }
@@ -3664,14 +3670,14 @@
         const mineInOrder = () => [...chest.querySelectorAll('.xm-treasure:not(.is-locked)')].map(cell => cell.dataset.code);
         const ARROW = '<svg width="20" height="28" viewBox="0 0 5 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M3 0h1v1H3zM2 1h2v1H2zM1 2h2v1H1zM0 3h2v1H0zM1 4h2v1H1zM2 5h2v1H2zM3 6h1v1H3z"/></svg>';
         function polish(code) {
-            const e = emoji.find(x => x.code === code), letter = code === 'letter', codes = mineInOrder(), at = codes.indexOf(code);
-            const rows = letter ? ENVELOPE : rowsOf(e.key);
+            const e = emoji.find(x => x.code === code), letter = LETTERS[code], codes = mineInOrder(), at = codes.indexOf(code);
+            const rows = letter ? letter.rows : rowsOf(e.key);
             polishing = true;
             opened = code;
             chest.classList.add('is-polishing');
             nextButton();
             chest.querySelector('footer button:last-child').textContent = T('Retour au coffre', 'Back to the chest');
-            chest.querySelector('footer p').textContent = (letter ? T('Lettre du Père Noël', 'Letter from Santa') : told(e).title) + ` · ${at + 1} / ${codes.length}`;
+            chest.querySelector('footer p').textContent = (letter ? letter.name() : told(e).title) + ` · ${at + 1} / ${codes.length}`;
             const host = chest.querySelector('.xm-polish');
             HG.polish({ host, art: spriteFit(rows, 32, letter ? code : e.key, letter || !e.tier ? 0 : tierLevels(e.key)[e.tier - 1]), cloth: sprite(CLOTH, 5, 'cloth', 0), code,
                 ping: (freq, volume) => Sound.ping(freq, volume), calm: () => lite || reduceMotion,
@@ -3680,7 +3686,7 @@
             host.insertAdjacentHTML('beforeend', [-1, 1].map(step => `<button type="button" class="xm-polish-turn" data-turn="${step}" aria-label="${HG.esc(step < 0 ? T('Trésor précédent', 'Previous treasure') : T('Trésor suivant', 'Next treasure'))}">${ARROW}</button>`).join(''));
             if (letter) {
                 host.insertAdjacentHTML('beforeend', `<button type="button" class="xm-polish-read">${HG.esc(T('Lire la lettre', 'Read the letter'))}</button>`);
-                host.lastElementChild.addEventListener('click', () => { chest.close(); letterShow(); });
+                host.lastElementChild.addEventListener('click', () => { chest.close(); letter.show(); });
             }
             host.querySelector('canvas').focus({ preventScroll: true });
         }
@@ -3711,7 +3717,7 @@
                     + `<footer><p aria-live="polite"></p><button type="button" class="xm-polish-next" hidden></button><button type="button">${HG.esc(T('Fermer', 'Close'))}</button></footer>`;
                 root.appendChild(chest);
                 const line = chest.querySelector('footer p');
-                const tell = e => { const t = e.target.closest('.xm-treasure'); if (t) line.textContent = t.dataset.told || T('Lettre du Père Noël', 'Letter from Santa'); };
+                const tell = e => { const t = e.target.closest('.xm-treasure'); if (t) line.textContent = t.dataset.told; };
                 chest.addEventListener('pointerover', tell);
                 chest.addEventListener('focusin', tell);
                 chest.addEventListener('click', e => {
@@ -4020,12 +4026,13 @@
         if (!box || typeof box.showModal !== 'function') return;
         const part = name => box.querySelector(`[data-letter-${name}]`);
         const note = part('note'), signIt = part('sign'), denyIt = part('deny');
-        let known, sure = false;
+        let known, sure = false, year = false;  // year: the letter of the last day is on screen, not the one about the player
         part('santa').innerHTML = sprite(SANTA_BIG, 2, 'letter', 0);
         const fill = () => {
-            const m = game.mark;
+            const m = game.mark, only = state => box.querySelectorAll('[data-letter]').forEach(n => { n.hidden = !n.dataset.letter.split(' ').includes(state); });
+            if (year) { only('year'); return; }
             if (!m) return;
-            box.querySelectorAll('[data-letter]').forEach(n => { n.hidden = !n.dataset.letter.split(' ').includes(m.state); });
+            only(m.state);
             part('seen').textContent = m.seen ? T('J’ai compté {n} flocons dorés, cadeaux ou achats pris par un script à ta place.', 'I counted {n} golden snowflakes, gifts or purchases made by a script in your place.', { n: fmt.format(m.seen) })
                 : T('Un outil a l’air de jouer à ta place.', 'A tool seems to be playing in your place.');
             part('take').textContent = T('Je prends {p} % de tes flocons : {n} en ce moment.', 'I take {p}% of your snowflakes: {n} right now.', { p: m.take, n: big(shown().total * m.take / 100) });
@@ -4043,11 +4050,33 @@
         };
         // Naughty: closed, the village starts again. Nice: opened, the bonus starts
         const tellRead = () => {
-            if (frozen || !game.mark || game.mark.read) return;
+            if (year || frozen || !game.mark || game.mark.read) return;
             queue(() => post('/sablier-enneige/pact', { answer: 'read' })).then(data => { apply(data); loadRanking(); }).catch(() => {});
         };
         const say = text => { note.textContent = text; note.hidden = !text; };
+        // The letter of the last day: a new treasure once opened
+        const showYear = () => {
+            year = true;
+            say('');
+            fill();
+            if (!box.open) box.showModal();
+            box.scrollTop = 0;
+            if (frozen || !game.year_letter || game.year_letter.read) return;
+            queue(() => post('/sablier-enneige/year-letter', {})).then(data => { apply(data); chestCount(); }).catch(() => {});
+        };
+        let yearComes = false;
+        const planYear = data => {
+            yearShow = data.year_letter ? showYear : null;
+            if (!data.year_letter || data.year_letter.read || yearComes) return;
+            yearComes = true;  // it opens by itself once, after the other letter and never over a window
+            (function wait() {
+                if (frozen || !game.year_letter || game.year_letter.read) return;
+                if (document.hidden || (game.mark && !game.mark.read) || document.querySelector('dialog[open]')) { setTimeout(wait, 1000); return; }
+                showYear();
+            })();
+        };
         const show = () => {
+            year = false;
             sure = false;
             say(game.mark && game.mark.denied && game.mark.state === 'naughty' ? T('Ton message est transmis. Rien ne change en attendant la réponse.', 'Your message was passed on. Nothing changes until the answer.') : '');
             fill();
@@ -4065,13 +4094,14 @@
         };
         setInterval(drawNice, 20000);
         letterPlan = data => {
+            planYear(data);
             const state = data.mark ? data.mark.state : null;
             niceEnd = state === 'nice' && data.mark.left > 0 ? performance.now() + data.mark.left * 1000 : 0;
             drawNice();
             letterShow = state ? show : null;
             chestCount();
             if (open) open.hidden = !state || !!chestPot;  // before the chest comes, the letter has its own button
-            if (box.open) { if (state) fill(); else box.close(); }
+            if (box.open) { if (state || year) fill(); else box.close(); }
             // Forgiven after the pact: the letter tells them, once
             const forgiven = !!(data.mark && data.mark.forgiven);
             let toldIt = true;
@@ -4081,7 +4111,7 @@
             } catch (e) { /* private mode */ }
             if (forgiven && !toldIt) {
                 (function wait() {
-                    if (frozen || !game.mark || !game.mark.forgiven || box.open) return;
+                    if (frozen || !game.mark || !game.mark.forgiven || (box.open && !year)) return;
                     if (document.hidden || document.querySelector('dialog[open]')) { setTimeout(wait, 1000); return; }
                     show();
                 })();

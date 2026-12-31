@@ -34,6 +34,8 @@
         place: { name: T('Place au classement', 'Place in the ranking'), low: true, alone: true },
         share: { name: T('Part du total de tous', 'Share of everybody’s total'), format: percent },
     };
+    // Figures that grow a thousand times bigger from one day to the next read better on a log scale; the others do not
+    const HUGE = ['score', 'rate', 'flakes', 'spent'];
     // Final figures of a player
     const FINAL = {
         place: { name: T('Place', 'Place'), get: p => p.place, low: true },
@@ -52,6 +54,10 @@
         duos: { name: T('Duos trouvés', 'Duos found'), get: p => p.duos.length },
         emoji: { name: T('Émojis débloqués', 'Emoji unlocked'), get: p => p.emoji },
         messages: { name: T('Messages', 'Messages'), get: p => p.messages },
+        honeyBest: { name: T('Miel : record', 'Honey: best score'), get: p => p.games.honey.best },
+        honeyGames: { name: T('Miel : parties', 'Honey: games'), get: p => p.games.honey.count },
+        sledBest: { name: T('Luge : record', 'Sled: best score'), get: p => p.games.sled.best },
+        sledGames: { name: T('Luge : parties', 'Sled: games'), get: p => p.games.sled.count },
         joined: { name: T('Première visite', 'First visit'), get: p => p.joined, format: moment, low: true, table: true },
     };
     const HEATS = {
@@ -59,6 +65,7 @@
         score: T('Flocons récoltés', 'Snowflakes collected'),
         levels: T('Niveaux achetés', 'Levels bought'),
         messages: T('Messages', 'Messages'),
+        games: T('Parties de mini-jeux', 'Mini-games played'),
         players: T('Joueurs qui ont cliqué', 'Players who clicked'),
     };
     const number = p => (p.place == null ? '–' : '#' + p.place);
@@ -67,11 +74,11 @@
     /* ---------------------------------------------------------------- Settings, kept in the address */
     const DEFAULTS = {
         tab: 'curves', 'c.metric': 'score', 'c.view': 'lines', 'c.mode': 'total', 'c.step': '60', 'c.scale': 'log', 'c.axis': 'date', 'c.players': 'top5', 'c.from': '', 'c.to': '',
-        'b.metric': 'score', 'b.top': '25', 'b.scale': 'log', 's.x': 'clicks', 's.y': 'score', 's.size': 'play', 's.scale': 'log',
-        'h.metric': 'clicks', 'h.who': 'all', 'u.who': '', 't.numbers': 'short', 't.sort': 'place', 't.columns': 'place,score,share,rate,spent,clicks,bestHour,play,bought,duos,emoji,messages', 'm.time': 'date',
+        'g.kind': 'honey', 'g.who': 'all', 'b.metric': 'score', 'b.top': '25', 'b.scale': 'log', 's.x': 'clicks', 's.y': 'score', 's.size': 'play', 's.scale': 'log',
+        'h.metric': 'clicks', 'h.who': 'all', 'u.who': '', 't.numbers': 'short', 't.sort': 'place', 't.columns': 'place,score,share,rate,spent,clicks,bestHour,play,bought,honeyBest,sledBest,duos,emoji,messages', 'm.time': 'date',
     };
     const state = { ...DEFAULTS };
-    const CHOICES = { tab: ['curves', 'compare', 'rhythm', 'upgrades', 'tables'] };
+    const CHOICES = { tab: ['curves', 'compare', 'rhythm', 'upgrades', 'games', 'tables'] };
 
     function readAddress() {
         new URLSearchParams(location.hash.slice(1)).forEach((value, key) => { if (key in DEFAULTS) state[key] = value; });
@@ -85,7 +92,8 @@
         document.querySelectorAll('button[data-set]').forEach(b => { (buttons[b.dataset.set] ??= []).push(b.dataset.value); });
         Object.entries(buttons).forEach(([key, values]) => known(key, values));
         const ids = data.players.map(p => p.id);
-        if (state['h.who'] !== 'all') known('h.who', ['all', ...ids]);
+        ['h.who', 'g.who'].forEach(key => { if (state[key] !== 'all') known(key, ['all', ...ids]); });
+        if (state['b.metric'] === 'place') state['b.metric'] = DEFAULTS['b.metric'];  // a place has no length
         if (!ids.includes(state['u.who'])) state['u.who'] = ids.includes(CFG.me) ? CFG.me : ids[0];
         if (!FINAL[state['t.sort'].replace('-', '')]) state['t.sort'] = DEFAULTS['t.sort'];
         ['c.from', 'c.to'].forEach(key => { if (!(Number(state[key]) > 0)) state[key] = ''; });
@@ -139,6 +147,11 @@
 
     // Everything the snapshots do not say themselves: spent, levels, places, share
     function complete(d) {
+        // A missing snapshot between two others: nothing moved as far as anybody knows (a hole would drop the totals to zero)
+        [d.score, d.flakes, d.rate, d.clicks].forEach(lines => lines.forEach(line => {
+            const end = line.findLastIndex(v => v != null);
+            for (let i = line.findIndex(v => v != null) + 1; i < end; i++) if (line[i] == null) line[i] = line[i - 1];
+        }));
         const n = d.times.length, players = d.score.length, elf = (d.players || data.players).map(p => (p.elf ? 1 : 0)), owner = (d.players || data.players).map(p => p.owner);
         d.spent = d.score.map((line, p) => line.map((v, i) => (v == null ? null : Math.max(0, v - d.flakes[p][i]))));
         d.place = d.score.map(() => Array(n).fill(null));
@@ -201,10 +214,12 @@
         // Settings that mean nothing for this metric
         const locks = { 'c.mode': !def.add, 'c.scale': metric === 'place' || metric === 'share' || (state['c.view'] === 'stack' && !def.alone), 'c.view': !!def.alone, 'c.axis': state['c.view'] !== 'lines' && !def.alone };
         const lock10 = !!def.hourly;
-        document.querySelectorAll('#st-curves button[data-set]').forEach(b => { b.disabled = !!locks[b.dataset.set] || (lock10 && b.dataset.set === 'c.step' && b.dataset.value === '10'); });
+        document.querySelectorAll('[data-setting^="c."]').forEach(b => { b.hidden = !!locks[b.dataset.setting]; });
+        document.querySelector('[data-set="c.step"][data-value="10"]').hidden = lock10;
+        if (lock10 && state['c.step'] === '10') { state['c.step'] = '60'; showSettings(); }
         const step = state['c.step'] === '10' && !lock10 ? 10 : 60;
         let d;
-        const wait = document.querySelector('#st-curves .chart-loading-overlay');
+        const wait = $('curveChart').closest('.gray-box').querySelector('.chart-loading-overlay');
         if (!byStep[step]) wait.classList.remove('loaded');
         try {
             d = await load(step);
@@ -238,7 +253,7 @@
             const moments = [...new Set(lines.flatMap(l => l.pts.map(p => p[0])))].sort((a, b) => a - b);
             lines.forEach(l => { const have = new Map(l.pts); l.pts = moments.map(t => [t, have.get(t) ?? 0]); });
         }
-        const count = Math.max(0, ...lines.map(l => l.pts.length));
+        const count = Math.max(0, ...lines.map(l => l.pts.length)), big = isBig('curveChart');
         const zoom = HG.zoom(count, { min: 8, minSpan: from ? 2 : 2 * HOUR * 1000, label: from ? v => since(v * HOUR) : undefined });
         const scale = from ? 1 / HOUR : 1000;  // hours since they joined, or a date
         zoom.dataZoom.forEach(z => {
@@ -247,22 +262,44 @@
         });
         if (zoom.dataZoom.length) {
             const { startValue, endValue } = zoom.dataZoom[0];
-            zoom.dataZoom.push({ type: 'inside', filterMode: 'none', zoomOnMouseWheel: 'ctrl', moveOnMouseWheel: false, moveOnMouseMove: matchMedia('(pointer: fine)').matches, startValue, endValue });
+            zoom.dataZoom.push({ type: 'inside', filterMode: 'none', zoomOnMouseWheel: big || 'ctrl', moveOnMouseWheel: false, moveOnMouseMove: big || matchMedia('(pointer: fine)').matches, minValueSpan: zoom.dataZoom[0].minValueSpan, startValue, endValue });
         }
         // Log: the curve is drawn on the exponents, so every line of the scale is a power of ten
         const say = log ? v => show(def, tidy(10 ** v)) : v => show(def, v);
-        let low = Infinity, high = 0;
-        lines.forEach(l => l.pts.forEach(p => { if (p[1] > 0) { low = Math.min(low, p[1]); high = Math.max(high, p[1]); } }));
-        const bottom = Math.max(0, Math.floor(Math.log10(low))), span = Math.log10(high) - bottom;
-        const rung = [1, 2, 3, 6].find(r => span / r <= 7) || 6;  // powers of ten between two lines
+        const bars = period && view !== 'lines';  // what was made in each period, by everybody: columns
+        const drawn = lines.map(l => l.pts.map(([t, v]) => [t * scale, v == null ? null : !log ? v : v > 0 ? Math.log10(v) : null]));
+
+        // The scale follows the part of the time that is shown, so a zoom also brings out the small differences
+        function height(low, high) {
+            let min = Infinity, max = -Infinity;
+            const piles = new Map();
+            drawn.forEach(points_ => points_.forEach(([t, v]) => {
+                if (v == null || t < low || t > high) return;
+                if (view === 'stack') { piles.set(t, (piles.get(t) || 0) + v); return; }
+                min = Math.min(min, v); max = Math.max(max, v);
+            }));
+            piles.forEach(v => { max = Math.max(max, v); });
+            if (max === -Infinity) return {};
+            if (def.low) { const top = Math.max(1, min - 1), bottom = Math.min(data.players.length, max + 1); return { min: top, max: Math.max(top + 1, bottom), interval: null }; }
+            const whole = low === -Infinity;
+            if (view === 'stack' || bars) return { min: 0, max: metric === 'share' ? Math.min(1, max * 1.06) : whole ? null : max * 1.06, interval: null };
+            if (log) {
+                const floor = Math.max(0, Math.floor(min)), rung = [1, 2, 3, 6].find(r => (max - floor) / r <= 7) || 6;
+                if (max - min >= 1.5) return { min: floor, max: floor + rung * Math.ceil((max - floor) / rung), interval: rung };
+            }
+            const room = Math.max((max - min) * 0.08, Math.abs(max) * 0.0005, 1e-9);
+            return whole && !log ? { min: 0, max: null, interval: null } : { min: Math.max(0, min - room), max: max + room, interval: null };
+        }
+        const window_ = () => (state['c.from'] && state['c.to'] ? [Number(state['c.from']) * scale, Number(state['c.to']) * scale] : [-Infinity, Infinity]);
+        const named = view === 'lines' && lines.length > 1 && lines.length <= 10 && $('curveChart').clientWidth > 700;  // each name at the end of its curve
         const axis = from ? HG.valueAxis({ min: 0, max: 'dataMax', splitLine: { show: false }, axisLabel: { color: C.muted, formatter: v => since(v * HOUR) } }) : HG.timeAxis();
-        const up = def.low ? { inverse: true, min: 1, max: data.players.length, minInterval: 1, axisLabel: { formatter: v => `#${v}` } }
-            : log && high ? { min: bottom, max: bottom + rung * Math.ceil((Math.log10(high) - bottom) / rung), interval: rung, axisLabel: { formatter: say } } : { axisLabel: { formatter: say } };
+        const label = { hideOverlap: true, formatter: def.low ? v => (Number.isInteger(v) ? `#${v}` : '') : say };
         charts.curves = HG.draw('curveChart', {
-            grid: HG.grid({ top: 16, right: 28, bottom: zoom.bottom }),
+            grid: HG.grid({ top: 16, right: named ? 118 : 28, bottom: zoom.bottom }),
             tooltip: HG.tooltip({
+                axisPointer: bars ? HG.barPointer : undefined,
                 formatter: ps => {
-                    const rows = HG.sortedRows(ps, say);
+                    const rows = HG.sortedRows(ps, say).filter(r => view === 'lines' || r.raw > 0);
                     if (def.low) rows.reverse();
                     const t = ps[0].value[0], over = rows.length - 15;
                     const total = view === 'stack' ? say(ps.reduce((sum, p) => sum + (p.value[1] || 0), 0)) : undefined;
@@ -270,27 +307,50 @@
                         rows.slice(0, 15), { total, notes: over > 0 ? [T('et {n} autres', 'and {n} more', { n: over })] : [] });
                 },
             }),
-            xAxis: axis, yAxis: HG.valueAxis(up), dataZoom: zoom.dataZoom,
-            series: lines.map(l => ({
-                type: 'line', name: l.name, data: l.pts.map(([t, v]) => [t * scale, !log ? v : v > 0 ? Math.log10(v) : null]),
+            xAxis: axis, yAxis: HG.valueAxis({ ...(def.low ? { inverse: true, minInterval: 1 } : {}), ...height(...window_()), axisLabel: { ...label, ...(state['c.from'] ? { showMinLabel: false, showMaxLabel: false } : {}) } }), dataZoom: zoom.dataZoom,
+            series: lines.map((l, k) => (bars ? { type: 'bar', name: l.name, data: drawn[k], stack: 'all', barMaxWidth: 46, barCategoryGap: '18%', itemStyle: { color: view === 'sum' ? l.color : HG.rgba(l.color, 0.85) }, emphasis: { focus: 'series' } } : {
+                type: 'line', name: l.name, data: drawn[k],
                 stack: view === 'stack' ? 'all' : undefined, step: def.low ? 'end' : false, sampling: count > 600 ? 'lttb' : undefined,
                 showSymbol: count < 40, symbol: 'circle', symbolSize: 5, connectNulls: false,
-                lineStyle: { width: view === 'stack' ? 1 : 2, color: l.color, type: view === 'stack' ? 'solid' : l.dash }, itemStyle: { color: l.color },
-                areaStyle: view === 'stack' ? { color: HG.rgba(l.color, 0.55) } : view === 'sum' ? { color: HG.rgba(l.color, 0.16) } : undefined,
+                lineStyle: { width: view === 'stack' ? 1 : big ? 2.5 : 2, color: l.color, type: view === 'stack' ? 'solid' : l.dash }, itemStyle: { color: l.color },
+                areaStyle: view === 'stack' ? { color: HG.rgba(l.color, 0.55) } : lines.length === 1 && !def.low ? { color: HG.areaFill(l.color, 0.32, 0.02), origin: 'start' } : undefined,
+                endLabel: named ? { show: true, color: l.color, fontSize: 11.5, fontWeight: 600, distance: 8, formatter: () => clip(l.name, 14) } : undefined,
+                labelLayout: named ? { moveOverlap: 'shiftY' } : undefined,
                 emphasis: { focus: 'series' },
             })),
         });
+        charts.curves.stFit = () => {
+            const z = charts.curves.getOption().dataZoom?.[0], whole = !z || (z.start <= 0.01 && z.end >= 99.99);
+            state['c.from'] = whole ? '' : String(Math.round(z.startValue / scale));
+            state['c.to'] = whole ? '' : String(Math.round(z.endValue / scale));
+            charts.curves.setOption({ yAxis: { ...height(...window_()), axisLabel: { showMinLabel: whole ? null : false, showMaxLabel: whole ? null : false } } });
+            clearTimeout(charts.curves.stTimer);
+            charts.curves.stTimer = setTimeout(writeAddress, 300);
+        };
         if (!charts.curves.stHeard) {
             charts.curves.stHeard = true;
-            charts.curves.on('datazoom', () => {
-                const z = charts.curves.getOption().dataZoom[0], k = state['c.axis'] === 'since' && state['c.view'] === 'lines' ? 1 / HOUR : 1000;
-                const whole = z.start <= 0.01 && z.end >= 99.99;
-                state['c.from'] = whole ? '' : String(Math.round(z.startValue / k));
-                state['c.to'] = whole ? '' : String(Math.round(z.endValue / k));
-                clearTimeout(charts.curves.stTimer);
-                charts.curves.stTimer = setTimeout(writeAddress, 300);
-            });
+            let asked = 0;
+            charts.curves.on('datazoom', () => { cancelAnimationFrame(asked); asked = requestAnimationFrame(() => charts.curves.stFit()); });
         }
+    }
+
+    /* ---------------------------------------------------------------- Zoom of the big view: the wheel or two fingers, a
+       drag to move, the buttons above the chart, a double click to see everything again */
+    const isBig = id => !!$(id).closest('.hg-chart-big-card');
+    const clip = (text, n) => (text.length > n ? text.slice(0, n - 1) + '…' : text);
+    // Both directions at once, or one of them; nothing in the normal view, where the wheel scrolls the page
+    const inside = (id, axes, extra = {}) => (!isBig(id) ? [] : axes.map(axis => ({ type: 'inside', [`${axis}AxisIndex`]: 0, filterMode: 'none', zoomOnMouseWheel: true, moveOnMouseMove: true, moveOnMouseWheel: false, ...extra })));
+    function zoomBy(id, by) {
+        const chart = echarts.getInstanceByDom($(id));
+        const parts = chart?.getOption().dataZoom || [], done = new Set();
+        parts.forEach((z, i) => {
+            const axis = z.yAxisIndex != null && z.xAxisIndex == null ? 'y' : z.orient === 'vertical' ? 'y' : 'x';
+            if (done.has(axis)) return;  // the slider and the wheel of one axis move together
+            done.add(axis);
+            const middle = (z.start + z.end) / 2, half = by ? Math.min(50, (z.end - z.start) / 2 * by) : 50;
+            const start = Math.max(0, Math.min(100 - half * 2, middle - half));
+            chart.dispatchAction({ type: 'dataZoom', dataZoomIndex: i, start, end: Math.min(100, start + half * 2) });
+        });
     }
 
     function drawLegend(list, view) {
@@ -316,36 +376,44 @@
     };
     const barColor = p => (p.id === CFG.me ? '#d9a043' : '#717cf8');
     function renderCompare() {
-        const def = FINAL[state['b.metric']], log = state['b.scale'] === 'log' && !def.low;
+        const def = FINAL[state['b.metric']], log = state['b.scale'] === 'log', big = isBig('barChart');
         const list = finalPlayers(state['b.metric']).slice(0, state['b.top'] === 'all' ? undefined : Number(state['b.top']));
+        const values = list.map(def.get), above = values.filter(v => v > 0), low = Math.min(...above), high = Math.max(...above);
         $('barTitle').textContent = def.name;
-        $('barBox').style.height = `${Math.max(180, list.length * 27 + 50)}px`;
-        const values = list.map(def.get), low = Math.min(...values.filter(v => v > 0));
+        const head = !big && $('barBox').clientWidth < 600 ? 34 : 4;  // on a phone, the first figure would be under the button that enlarges
+        if (!big) $('barBox').style.height = `${Math.max(180, list.length * 30 + 46 + head)}px`;
+        // On a log scale the smallest bar keeps a tenth of the width: a bar has no real start there
+        const start = above.length ? Math.log10(low) - Math.max(0.3, (Math.log10(high) - Math.log10(low)) * 0.12) : 0;
+        const long = v => (log ? (v > 0 ? Math.log10(v) - start : null) : v);
+        const shown = big ? Math.max(6, Math.floor($('barChart').clientHeight / 30)) : list.length;
         charts.bars = HG.draw('barChart', {
-            grid: HG.grid({ left: 8, right: 96, top: 4 }),
-            tooltip: HG.tooltip({ axisPointer: HG.barPointer, formatter: ps => HG.tipHtml(list[ps[0].dataIndex].name, [{ color: ps[0].color, name: def.name, value: show(def, def.get(list[ps[0].dataIndex])) }]) }),
-            xAxis: HG.valueAxis(log ? { type: 'log', min: 10 ** Math.floor(Math.log10(low > 0 && Number.isFinite(low) ? low : 1)) / 10, axisLabel: { formatter: v => show(def, v), hideOverlap: true } } : { axisLabel: { formatter: v => show(def, v), hideOverlap: true } }),
-            yAxis: HG.categoryAxis(list.map(p => p.name), { inverse: true, axisLabel: { color: C.text, width: 120, overflow: 'truncate', interval: 0 } }),
+            grid: HG.grid({ left: 8, right: 104, top: head }),
+            tooltip: HG.tooltip({ axisPointer: HG.barPointer, formatter: ps => { const p = list[ps[0].dataIndex]; return HG.tipHtml(`${number(p)} ${p.name}`, [{ color: ps[0].color, name: def.name, value: show(def, def.get(p)) }], { sub: values[0] > 0 && ps[0].dataIndex ? T('{n} du premier', '{n} of the first one', { n: percent(def.get(p) / values[0]) }) : '' }); } }),
+            xAxis: HG.valueAxis({ min: 0, max: log && above.length ? Math.log10(high) - start : undefined, splitLine: { show: !log, lineStyle: { color: C.grid } }, axisLabel: { show: !log, formatter: v => show(def, v), hideOverlap: true } }),
+            yAxis: HG.categoryAxis(list.map((_, i) => String(i)), { inverse: true, axisLabel: { color: C.text, interval: 0, formatter: i => `{name|${clip(list[i].name, 16)}} {f${i}|}`,
+                rich: { name: { color: C.text, fontSize: 12.5, align: 'right' }, ...Object.fromEntries(list.map((p, i) => [`f${i}`, { width: 20, height: 20, backgroundColor: { image: p.avatar || NO_AVATAR } }])) } } }),
+            dataZoom: big && list.length > shown ? inside('barChart', ['y'], { startValue: 0, endValue: shown - 1, zoomOnMouseWheel: 'ctrl', moveOnMouseWheel: true }) : [],
             series: [{
-                type: 'bar', barMaxWidth: 16, data: values.map((v, i) => ({ value: log && !(v > 0) ? null : v, itemStyle: { color: barColor(list[i]) } })),
-                label: { show: true, position: 'right', color: C.text, formatter: p => show(def, values[p.dataIndex]) },
+                type: 'bar', barMaxWidth: 18, data: values.map((v, i) => ({ value: long(v), itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [{ offset: 0, color: HG.rgba(barColor(list[i]), 0.55) }, { offset: 1, color: barColor(list[i]) }]) } })),
+                label: { show: true, position: 'right', color: C.text, fontWeight: 600, formatter: p => show(def, values[p.dataIndex]) },
             }],
         });
 
         const X = FINAL[state['s.x']], Y = FINAL[state['s.y']], S = FINAL[state['s.size']], logs = state['s.scale'] === 'log';
-        const biggest = Math.max(...data.players.map(S.get), 1);
-        const side = def2 => {
-            const lows = data.players.map(def2.get).filter(v => v > 0), logged = logs && !def2.low && lows.length > 0;
-            return HG.valueAxis({ name: def2.name, nameLocation: 'middle', nameTextStyle: { color: C.muted }, type: logged ? 'log' : 'value', inverse: !!def2.low,
-                min: logged ? 10 ** Math.floor(Math.log10(Math.min(...lows))) : def2.low ? 1 : 0, axisLabel: { color: C.muted, hideOverlap: true, formatter: v => show(def2, v) } });
-        };
-        const spots = data.players.filter(p => [X, Y, S].every(m => m.get(p) != null) && (!logs || ((X.low || X.get(p) > 0) && (Y.low || Y.get(p) > 0))));
+        const biggest = Math.max(...data.players.map(p => S.get(p) || 0), 1);
+        // Only the figures spread over a wide range go on a log scale
+        const kind = def2 => { const all = data.players.map(def2.get).filter(v => v > 0); return { logged: logs && !def2.low && all.length > 1 && Math.max(...all) / Math.min(...all) > 30, all }; };
+        const kx = kind(X), ky = kind(Y);
+        const side = (def2, { logged, all }) => HG.valueAxis({ name: def2.name, nameLocation: 'middle', nameTextStyle: { color: C.muted, fontWeight: 600 }, type: logged ? 'log' : 'value', inverse: !!def2.low, scale: true,
+            min: logged ? Math.min(...all) / 1.6 : def2.low ? 1 : 0, max: logged ? Math.max(...all) * 1.6 : undefined, axisLabel: { color: C.muted, hideOverlap: true, showMinLabel: logged ? false : null, showMaxLabel: logged ? false : null, formatter: v => show(def2, v) } });
+        const spots = data.players.filter(p => [X, Y, S].every(m => m.get(p) != null) && (!kx.logged || X.get(p) > 0) && (!ky.logged || Y.get(p) > 0));
         charts.scatter = HG.draw('scatterChart', {
-            grid: HG.grid({ left: 34, right: 24, top: 24, bottom: 30 }),
+            grid: HG.grid({ left: 34, right: 24, top: 24, bottom: 34 }),
             tooltip: HG.tooltip({ trigger: 'item', formatter: p => { const who = spots[p.dataIndex]; return HG.tipHtml(`${number(who)} ${who.name}`, [...new Set([X, Y, S])].map(m => ({ color: p.color, name: m.name, value: show(m, m.get(who)), big: false }))); } }),
-            xAxis: { ...side(X), nameGap: 30, splitLine: { show: false } }, yAxis: { ...side(Y), nameGap: 96 },
+            xAxis: { ...side(X, kx), nameGap: 30, splitLine: { show: false } }, yAxis: { ...side(Y, ky), nameGap: 84 },
+            dataZoom: inside('scatterChart', ['x', 'y']),
             series: [{
-                type: 'scatter', data: spots.map(p => ({ value: [X.get(p), Y.get(p)], itemStyle: { color: HG.rgba(barColor(p), 0.75), borderColor: C.panel, borderWidth: 2 } })),
+                type: 'scatter', clip: true, data: spots.map(p => ({ value: [X.get(p), Y.get(p)], itemStyle: { color: HG.rgba(barColor(p), 0.75), borderColor: C.panel, borderWidth: 2 } })),
                 symbolSize: (_, p) => 10 + 30 * Math.sqrt(Math.max(0, S.low ? 1 / S.get(spots[p.dataIndex]) : S.get(spots[p.dataIndex]) / biggest)),
                 label: { show: true, position: 'top', color: C.text, fontSize: 11, formatter: p => spots[p.dataIndex].name }, labelLayout: { hideOverlap: true },
             }],
@@ -357,6 +425,7 @@
         const metric = state['h.metric'], who = state['h.who'] === 'all' ? null : data.players.findIndex(p => p.id === state['h.who']);
         const out = new Map(), add = (t, v) => out.set(t, (out.get(t) || 0) + v);
         if (metric === 'messages') data.messages.forEach(([t, p, n]) => { if (who == null || p === who) add(t, n); });
+        else if (metric === 'games') Object.values(data.games).forEach(list => list.forEach(([t, p]) => { if (who == null || p === who) add(Math.floor(t / HOUR) * HOUR, 1); }));
         else {
             const lines = data[metric === 'players' ? 'clicks' : metric];
             lines.forEach((line, p) => { if (who == null || p === who) made(data, line).forEach(([t, v]) => { if (v != null) add(t, metric === 'players' ? Number(v > 0) : v); }); });
@@ -385,15 +454,21 @@
         // The total grows a thousand times bigger from one day to the next: its colors follow the order of magnitude
         const tone = v => (growing ? Math.log10(1 + v) : v), tones = cells.map(c => tone(c[2])).filter(v => v > 0);
         const lo = Math.min(...tones), hi = Math.max(...tones);
+        const big = isBig('heatChart');
         charts.heat = HG.draw('heatChart', {
+            dataZoom: inside('heatChart', ['x', 'y']),
             grid: HG.grid({ top: 8, right: 8 }),
             tooltip: HG.tooltip({ trigger: 'item', formatter: p => HG.tipHtml(`${dayName(p.value[1])}, ${at(p.value[0])}`, [{ color: p.color, name, value: short(p.value[2]) }]) }),
             xAxis: HG.categoryAxis(Array.from({ length: 24 }, (_, h) => at(h))), yAxis: HG.categoryAxis(days.map((_, i) => dayName(i)), { inverse: true, axisLabel: { color: C.muted, interval: 0 } }),
             series: [{
-                type: 'custom', data: cells,
+                type: 'custom', clip: true, data: cells,
                 renderItem(params, api) {
                     const [x, y] = api.coord([api.value(0), api.value(1)]), [w, h] = api.size([1, 1]);
-                    return { type: 'rect', shape: { x: x - w / 2 + 1, y: y - h / 2 + 1, width: Math.max(1, w - 2), height: Math.max(1, h - 2) }, style: { fill: HG.heatColor('hours', tone(api.value(2)), lo, hi) }, emphasis: { style: { stroke: C.strong, lineWidth: 1.5 } } };
+                    const value = api.value(2), cell = { type: 'rect', shape: { x: x - w / 2 + 1, y: y - h / 2 + 1, width: Math.max(1, w - 2), height: Math.max(1, h - 2) }, style: { fill: HG.heatColor('hours', tone(value), lo, hi) }, emphasis: { style: { stroke: C.strong, lineWidth: 1.5 } } };
+                    // Opened big: the figure of each hour, once there is room for it
+                    if (!big || !value || w < 46 || h < 18) return cell;
+                    const deep = hi > lo ? (tone(value) - lo) / (hi - lo) : 1;
+                    return { type: 'group', children: [cell, { type: 'text', silent: true, style: { x, y, text: short(value), fill: deep > 0.7 ? '#14151e' : '#fff', align: 'center', verticalAlign: 'middle', font: `600 ${w > 90 ? 13 : 11}px sans-serif` } }] };
                 },
             }],
         });
@@ -401,7 +476,7 @@
         charts.hours = HG.draw('hourChart', {
             grid: HG.grid(), xAxis: HG.categoryAxis(mean.map((_, h) => at(h))), yAxis: HG.valueAxis({ axisLabel: { formatter: v => short(v) } }),
             tooltip: HG.tooltip({ axisPointer: HG.barPointer, formatter: ps => HG.tipHtml(at(ps[0].dataIndex), [{ color: '#717cf8', name, value: short(mean[ps[0].dataIndex]) }]) }),
-            series: [{ type: 'bar', name, data: mean, barMaxWidth: 26, itemStyle: { color: '#717cf8' } }],
+            series: [{ type: 'bar', name, data: mean, barMaxWidth: isBig('hourChart') ? 44 : 26, itemStyle: { color: '#717cf8' }, label: { show: isBig('hourChart'), position: 'top', color: C.text, formatter: p => (mean[p.dataIndex] ? short(mean[p.dataIndex]) : '') } }],
         });
     }
 
@@ -418,7 +493,7 @@
         const used = rows.map((r, k) => k).filter(k => buys.some(b => b[1] === k)), most = Math.max(1, ...buys.map(b => b[2]));
         const zoom = HG.zoom(100, { min: 1, minSpan: 2 * HOUR * 1000 });
         charts.buys = HG.draw('buyChart', {
-            grid: HG.grid({ top: 8, bottom: zoom.bottom }), dataZoom: zoom.dataZoom,
+            grid: HG.grid({ top: 8, bottom: zoom.bottom }), dataZoom: [...zoom.dataZoom.map(z => ({ ...z, filterMode: 'none' })), ...inside('buyChart', ['x'], { minValueSpan: 2 * HOUR * 1000 })],
             tooltip: HG.tooltip({ trigger: 'item', formatter: p => HG.tipHtml(moment(p.value[0] / 1000), [{ color: p.color, name: rows[used[p.value[1]]].name, value: T('niveau {n}', 'level {n}', { n: p.value[3] }), big: false }], { sub: T('+{n} dans l’heure', '+{n} within the hour', { n: p.value[2] }) }) }),
             xAxis: { ...HG.timeAxis(), min: (data.times[0] - HOUR) * 1000, max: (data.times.at(-1) + HOUR) * 1000 },
             yAxis: HG.categoryAxis(used.map(k => rows[k].name), { inverse: true, axisLabel: { color: C.text, interval: 0, width: innerWidth < 640 ? 100 : 190, overflow: 'truncate' }, splitLine: { show: true, lineStyle: { color: C.grid } } }),
@@ -434,7 +509,7 @@
             { key: 'best', name: T('Plus haut niveau', 'Highest level'), get: u => Math.max(0, ...u.levels), show: (v, u) => `${v} / ${u.max}` },
             { key: 'maxed', name: T('Au maximum', 'Maxed'), get: u => u.levels.filter(l => l >= u.max).length },
             { key: 'sum', name: T('Niveaux achetés', 'Levels bought'), get: u => u.sum },
-            { key: 'share', name: T('Part de la production', 'Share of the production'), get: u => data.shares[u.key] || 0, show: percent },
+            { key: 'share', name: T('Part de la production', 'Share of the production'), get: u => data.shares[u.key] || 0, show: v => (v ? percent(v) : '–') },
             { key: 'first', name: T('Premier à l’avoir', 'First to get it'), low: true, get: u => (firsts[u.i] ? firsts[u.i][0] : Infinity),
                 // In the very first snapshot: nobody knows who was first
                 show: (v, u) => (!firsts[u.i] ? '–' : v === 0 ? T('avant le {date}', 'before {date}', { date: moment(data.times[0]) }) : `${data.players[firsts[u.i][1]].name} · ${moment(data.times[v])}`) },
@@ -453,6 +528,81 @@
         ], data.players, null);
     }
 
+    /* ---------------------------------------------------------------- Mini-games: the honey and the sled, played to the end */
+    function drawFacts(node, facts) {
+        node.innerHTML = facts.map(([value, text, more]) => `<li><b>${HG.esc(value)}</b><span>${HG.esc(text)}</span>${more ? `<small>${HG.esc(more)}</small>` : ''}</li>`).join('');
+    }
+    function renderGames() {
+        const kind = state['g.kind'], list = data.games[kind], who = state['g.who'] === 'all' ? -1 : data.players.findIndex(p => p.id === state['g.who']);
+        const mine = list.filter(g => g[1] === who), gold = '#fbbf3c', blue = '#717cf8', big = isBig('gameChart');
+        const mean = games => (games.length ? games.reduce((sum, g) => sum + g[2], 0) / games.length : 0);
+        const fair = list.filter(g => !data.players[g[1]].elf);  // no record for the mechanical elves
+        const best = fair.reduce((a, g) => (!a || g[2] > a[2] ? g : a), null), facts = who < 0 ? list : mine;
+        const top = facts.reduce((a, g) => ((who >= 0 || !data.players[g[1]].elf) && (!a || g[2] > a[2]) ? g : a), null);
+        $('gameEmpty').hidden = list.length > 0;
+        drawFacts($('gameFacts'), [
+            [HG.fmt(facts.length), T('parties jouées', 'games played')],
+            ...(who < 0 ? [[HG.fmt(new Set(list.map(g => g[1])).size), T('joueurs', 'players')]] : []),
+            [top ? HG.fmt(top[2]) : '–', T('record', 'record'), top ? `${who < 0 ? data.players[top[1]].name + ' · ' : ''}${moment(top[0])}` : ''],
+            [facts.length ? HG.fmt(mean(facts)) : '–', T('score moyen', 'average score')],
+            [short(facts.reduce((sum, g) => sum + g[2], 0)), kind === 'honey' ? T('points en tout', 'points in all') : T('feux ramenés', 'fireworks brought back')],
+        ]);
+
+        // Every game, and the record as it went up
+        let record = 0;
+        const steps = [];
+        fair.forEach(g => { if (g[2] > record) { record = g[2]; steps.push([g[0] * 1000, record, g[1]]); } });
+        if (steps.length) steps.push([list.at(-1)[0] * 1000, record, steps.at(-1)[2]]);
+        const zoom = HG.zoom(list.length, { min: 8, minSpan: HOUR * 1000 });
+        const dots = (games, color, size, name, z) => ({ type: 'scatter', name, z, data: games.map(g => [g[0] * 1000, g[2], g[1]]), symbolSize: size, itemStyle: { color }, large: false });
+        charts.games = HG.draw('gameChart', {
+            grid: HG.grid({ top: 16, right: 24, bottom: zoom.bottom }), xAxis: HG.timeAxis(), yAxis: HG.valueAxis(big ? { axisLabel: { showMinLabel: false, showMaxLabel: false } } : {}),
+            dataZoom: [...zoom.dataZoom.map(z => ({ ...z, filterMode: 'none' })), ...inside('gameChart', ['x', 'y'])],
+            tooltip: HG.tooltip({ trigger: 'item', formatter: p => HG.tipHtml(data.players[p.value[2]].name, [{ color: p.color, name: p.seriesName, value: HG.fmt(p.value[1]), big: false }], { sub: moment(p.value[0] / 1000) }) }),
+            series: [
+                dots(who < 0 ? list : list.filter(g => g[1] !== who), HG.rgba(blue, who < 0 ? 0.6 : 0.22), big ? 9 : 7, T('Score', 'Score'), 2),
+                { type: 'line', name: T('Record', 'Record'), step: 'end', data: steps, showSymbol: true, symbol: 'circle', symbolSize: 6, z: 3, lineStyle: { color: '#3bb38c', width: 2 }, itemStyle: { color: '#3bb38c' } },
+                dots(mine, gold, big ? 12 : 10, T('Score', 'Score'), 4),
+            ],
+        });
+
+        // Spread: about twenty columns of a round width
+        const shown = who < 0 ? list : mine, highest = Math.max(1, ...shown.map(g => g[2]));
+        const width = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000].find(w => highest / w <= 20) || 2000;
+        const piles = Array(Math.floor(highest / width) + 1).fill(0);
+        shown.forEach(g => { piles[Math.floor(g[2] / width)] += 1; });
+        const range = i => `${HG.fmt(i * width)} – ${HG.fmt((i + 1) * width - 1)}`;
+        charts.spread = HG.draw('spreadChart', {
+            grid: HG.grid({ top: 16 }), xAxis: HG.categoryAxis(piles.map((_, i) => HG.fmt(i * width))), yAxis: HG.valueAxis({ minInterval: 1 }),
+            tooltip: HG.tooltip({ axisPointer: HG.barPointer, formatter: ps => HG.tipHtml(range(ps[0].dataIndex), [{ color: blue, name: T('parties', 'games'), value: HG.fmt(piles[ps[0].dataIndex]) }], { sub: percent(piles[ps[0].dataIndex] / Math.max(1, shown.length)) }) }),
+            series: [{ type: 'bar', data: piles, barMaxWidth: 40, itemStyle: { color: who < 0 ? blue : gold } }],
+        });
+
+        // The first game of each player, their second one…: as long as three players got there
+        const turns = [], seen = {};
+        list.forEach(g => { const n = seen[g[1]] = (seen[g[1]] || 0) + 1; (turns[n - 1] ??= []).push(g[2]); });
+        const wide = Math.max(turns.filter(t => t.length >= Math.min(3, Object.keys(seen).length)).length, mine.length);
+        const average = turns.slice(0, wide).map(t => (t.length >= Math.min(3, Object.keys(seen).length) ? Math.round(t.reduce((a, b) => a + b, 0) / t.length) : null));
+        charts.learn = HG.draw('learnChart', {
+            grid: HG.grid({ top: 16 }), xAxis: HG.categoryAxis(Array.from({ length: wide }, (_, i) => String(i + 1)), { boundaryGap: false }), yAxis: HG.valueAxis(),
+            tooltip: HG.tooltip({ formatter: ps => HG.tipHtml(T('Partie n° {n}', 'Game no. {n}', { n: ps[0].dataIndex + 1 }), HG.sortedRows(ps, v => HG.fmt(v)).map(r => ({ ...r, big: false })), { sub: T('{n} joueurs', '{n} players', { n: turns[ps[0].dataIndex].length }) }) }),
+            series: [
+                { type: 'line', name: T('Moyenne', 'Average'), data: average, showSymbol: average.length < 30, symbol: 'circle', symbolSize: 6, lineStyle: { color: blue, width: 2 }, itemStyle: { color: blue }, areaStyle: { color: HG.areaFill(blue, 0.3) } },
+                ...(who < 0 ? [] : [{ type: 'line', name: data.players[who].name, data: mine.map(g => g[2]), showSymbol: true, symbol: 'circle', symbolSize: 7, lineStyle: { color: gold, width: 2 }, itemStyle: { color: gold } }]),
+            ],
+        });
+
+        const of = p => p.games[kind];
+        table($('gameTable'), [
+            playerColumn,
+            { key: 'best', name: T('Record', 'Record'), get: p => of(p).best, show: v => HG.fmt(v) },
+            { key: 'mean', name: T('Score moyen', 'Average score'), get: p => of(p).sum / of(p).count, show: v => HG.fmt(v) },
+            { key: 'count', name: T('Parties', 'Games'), get: p => of(p).count, show: v => HG.fmt(v) },
+            { key: 'sum', name: T('Total', 'Total'), get: p => of(p).sum, show: v => HG.fmt(v) },
+            { key: 'last', name: T('Dernière partie', 'Last game'), get: p => of(p).last, show: moment },
+        ], data.players.filter(p => of(p).count), sorts.gameTable || 'best');
+    }
+
     /* ---------------------------------------------------------------- Tables: sorted by a click on a title */
     const face = p => `<span class="st-name"><img src="${HG.esc(p.avatar || NO_AVATAR)}" data-fallback="${NO_AVATAR}" alt="" loading="lazy"><span>${HG.esc(p.name)}</span></span>`;
     const playerColumn = { key: 'player', name: T('Joueur', 'Player'), text: true, get: p => p.name, html: face };
@@ -468,7 +618,7 @@
             const get = r => (column.low ? column.get(r) ?? Infinity : column.get(r));  // no place: after the others
             list.sort((a, b) => way * (column.text ? column.get(a).localeCompare(column.get(b), HG.locale) : (get(a) === get(b) ? 0 : get(a) < get(b) ? -1 : 1)));
         }
-        const rises = c => (c.low || c.text) !== !!back;
+        const rises = c => !!(c.low || c.text) !== !!back;
         node.innerHTML = `<thead><tr>${columns.map(c => `<th scope="col"${c === column ? ` aria-sort="${rises(c) ? 'ascending' : 'descending'}"` : ''}><button type="button" data-sort="${c.key}"${c.head ? ` data-tip="${HG.esc(c.name)}" aria-label="${HG.esc(c.name)}"` : ''}>${c.head || HG.esc(c.name)}</button></th>`).join('')}</tr></thead>`
             + `<tbody>${list.map(r => `<tr${r.id && r.id === CFG.me ? ' class="is-me"' : ''}>${columns.map(c => { const v = c.get(r); return `<td${c.heat ? ` style="--heat:${c.heat(v).toFixed(2)}"` : ''}>${c.html ? c.html(r) : HG.esc(c.show ? c.show(v, r) : short(v))}</td>`; }).join('')}</tr>`).join('')}</tbody>`;
         node.stTable = { columns, rows, list };
@@ -518,7 +668,7 @@
         save(`${name}.csv`, url);
         setTimeout(() => URL.revokeObjectURL(url), 5000);
     }
-    const exact = (c, r) => { const v = c.get(r); return v === Infinity ? '' : c.key === 'joined' || (c.key[0] === 'g' && v > 1e9) ? new Date(v * 1000).toISOString() : c.key === 'first' ? c.show(v, r) : v; };
+    const exact = (c, r) => { const v = c.get(r); return v === Infinity ? '' : c.key === 'joined' || c.key === 'last' || (c.key[0] === 'g' && v > 1e9) ? new Date(v * 1000).toISOString() : c.key === 'first' ? c.show(v, r) : v; };
     function saveTable(id) {
         const { columns, list } = $(id).stTable;
         saveCsv(`sablier-${id}`, [columns.map(c => c.name), ...list.map(r => columns.map(c => exact(c, r)))]);
@@ -532,9 +682,10 @@
     /* ---------------------------------------------------------------- Page */
     const RENDER = {
         curves: () => { drawPlayers(); return renderCurves(); }, compare: renderCompare, rhythm: renderRhythm, upgrades: renderUpgrades,
+        games: renderGames,
         tables: () => { renderColumns(); renderPlayers(); renderRace(); },
     };
-    const PART = { c: () => renderCurves(), b: renderCompare, s: renderCompare, h: renderRhythm, u: renderUpgrades, t: renderPlayers, m: renderRace };
+    const PART = { c: () => renderCurves(), b: renderCompare, s: renderCompare, h: renderRhythm, u: renderUpgrades, g: renderGames, t: renderPlayers, m: renderRace };
     function showSettings() {
         document.querySelectorAll('button[data-set]').forEach(b => {
             const on = state[b.dataset.set] === b.dataset.value;
@@ -552,6 +703,9 @@
     function set(key, value) {
         if (state[key] === value) return;
         state[key] = value;
+        // Each figure starts on the scale that suits it
+        if (key === 'c.metric' || key === 'c.mode') state['c.scale'] = HUGE.includes(state['c.metric']) ? 'log' : 'linear';
+        if (key === 'b.metric') state['b.scale'] = HUGE.includes(value) ? 'log' : 'linear';
         if (key === 'c.axis' || key === 'c.view') state['c.from'] = state['c.to'] = '';  // not the same time any more
         showSettings();
         PART[key[0]]();
@@ -564,7 +718,8 @@
             // A panel closes with a click beside it
             document.querySelectorAll('.st-panel:not([hidden])').forEach(panel => { if (!panel.parentElement.contains(e.target)) { panel.hidden = true; panel.previousElementSibling.setAttribute('aria-expanded', 'false'); } });
             if (!b) return;
-            if (b.dataset.set) set(b.dataset.set, b.dataset.value);
+            if (b.dataset.by) zoomBy(b.closest('[data-zoom]').dataset.zoom, Number(b.dataset.by));
+            else if (b.dataset.set) set(b.dataset.set, b.dataset.value);
             else if (b.dataset.tab) { open(b.dataset.tab); writeAddress(); }
             else if (b.getAttribute('aria-controls')?.endsWith('Panel')) { const panel = $(b.getAttribute('aria-controls')); panel.hidden = !panel.hidden; b.setAttribute('aria-expanded', String(!panel.hidden)); }
             else if (b.dataset.players) choose({ all: 'all', none: 'none', me: CFG.me && data.players.some(p => p.id === CFG.me) ? CFG.me : 'none' }[b.dataset.players] || `top${b.dataset.players}`);
@@ -584,6 +739,8 @@
                 writeAddress();
             }
         });
+        document.addEventListener('chart:big', () => RENDER[state.tab]());
+        document.addEventListener('dblclick', e => { const box = e.target.closest('.hg-chart-big-card .an-chart > .st-fill'); if (box) zoomBy(box.id, 0); });
         document.addEventListener('keydown', e => {
             if (e.key !== 'Escape') return;
             document.querySelectorAll('.st-panel:not([hidden])').forEach(panel => { panel.hidden = true; panel.previousElementSibling.setAttribute('aria-expanded', 'false'); panel.previousElementSibling.focus(); });
@@ -606,11 +763,25 @@
         // Nobody came after their own first snapshot
         data.players.forEach((p, i) => { p.joined = Math.min(p.joined, data.times[Math.max(0, data.score[i].findIndex(v => v != null))]); });
         data.players.forEach((p, i) => { p.bestHour = Math.max(0, ...made(data, data.clicks[i]).map(([, v]) => v || 0)); });
+        data.players.forEach((p, i) => {
+            p.games = Object.fromEntries(Object.entries(data.games).map(([kind, list]) => {
+                const mine = list.filter(g => g[1] === i), sum = mine.reduce((all, g) => all + g[2], 0);
+                return [kind, { count: mine.length, best: Math.max(0, ...mine.map(g => g[2])), sum, last: mine.at(-1)?.[0] }];
+            }));
+        });
+        drawFacts($('stFacts'), [
+            [HG.fmt(data.players.length), T('joueurs', 'players')], [short(data.total), T('flocons récoltés', 'snowflakes collected')],
+            [short(data.players.reduce((n, p) => n + p.clicks, 0)), T('clics', 'clicks')], [`${HG.fmt(Math.floor(data.players.reduce((n, p) => n + p.play, 0) / HOUR))} h`, T('de jeu', 'of play')],
+            [short(data.players.reduce((n, p) => n + p.bought, 0)), T('niveaux achetés', 'levels bought')], [HG.fmt(Object.values(data.games).reduce((n, list) => n + list.length, 0)), T('parties de mini-jeux', 'mini-games')],
+        ]);
+        // A picture that is gone (new avatar since): the usual one, also in the charts, which cannot do it alone
+        data.players.forEach(p => { if (!p.avatar) return; const img = new Image(); img.onerror = () => { p.avatar = null; clearTimeout(start.again); start.again = setTimeout(() => { if (state.tab === 'compare') renderCompare(); }, 300); }; img.src = p.avatar; });
         const fill = (id, pairs) => { $(id).innerHTML = pairs.map(([value, text]) => `<option value="${value}">${HG.esc(text)}</option>`).join(''); };
         const people = data.players.map(p => [p.id, `${number(p)} ${p.name}`]), figures = Object.entries(FINAL).filter(([, def]) => !def.table).map(([key, def]) => [key, def.name]);
         fill('st-c-metric', Object.entries(CURVES).map(([key, def]) => [key, def.name]));
-        ['st-b-metric', 'st-s-x', 'st-s-y', 'st-s-size'].forEach(id => fill(id, figures));
+        ['st-b-metric', 'st-s-x', 'st-s-y', 'st-s-size'].forEach(id => fill(id, id === 'st-b-metric' ? figures.filter(([key]) => key !== 'place') : figures));
         fill('st-h-metric', Object.entries(HEATS));
+        fill('st-g-who', [['all', T('Tout le monde', 'Everybody')], ...people]);
         fill('st-h-who', [['all', T('Tout le monde', 'Everybody')], ...people]);
         fill('st-u-who', people);
         readAddress();

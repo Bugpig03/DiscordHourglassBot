@@ -18,6 +18,9 @@
 
 {% macro game_score(kind, n) %}{% if kind == 'honey' %}{{ tr('{n} points', '{n} points', n=n | num) }}{% else %}{{ tr('{n} feux d’artifice', '{n} fireworks', n=n | num) }}{% endif %}{% endmacro %}
 
+{# "Top 3 %" among the players, only in the better half #}
+{% macro top(pct, i=3) %}{% if pct and pct <= 50 %}<p class="wr-in xs-top" style="--i:{{ i }}"><span class="wr-top">{{ tr('Top {n} %', 'Top {n}%', n=pct) }}</span></p>{% endif %}{% endmacro %}
+
 {# The mechanical elves (marked players) among themselves: a wink, after the real podium #}
 {% macro elves(list) %}
 <section class="wr-slide" data-tone="ice-green" data-seconds="10">
@@ -35,7 +38,6 @@
         {% endfor %}
     </ol>
     {% if list.count > list.top | length %}<p class="wr-in wr-small" style="--i:5">{{ tr('Et encore {n} de plus…', 'And {n} more…', n=list.count - list.top | length) }}</p>{% endif %}
-    <p class="wr-in wr-small" style="--i:6">{{ tr('Un classement pour rire : les vrais gagnants ont tout attrapé à la main.', 'A ranking for fun: the real winners caught everything by hand.') }}</p>
 </section>
 {% endmacro %}
 
@@ -61,10 +63,11 @@
     <p class="wr-in wr-kicker" style="--i:0">{{ pixel_icon('snowflake', 14) }} {% if you %}{{ tr('Tu as récolté', 'You collected') }}{% else %}{{ tr('Flocons récoltés', 'Snowflakes collected') }}{% endif %}</p>
     <p class="wr-in wr-big xs-flakes" style="--i:1"><b>{{ flakes(r.score, r.score_text) }}</b></p>
     <p class="wr-in wr-lead" style="--i:2">{{ tr('flocons', 'snowflakes') }}</p>
+    {{ top(r.tops.score, 3) }}
     <div class="wr-in xs-places" style="--i:4">
         {% if r.elf %}<div class="xs-place"><b>#{{ r.elf | num }}</b><span>{{ tr('des méchants lutins', 'of the naughty elves') }}</span></div>
         {% elif r.owner %}<div class="xs-place">{{ r.owner }}<span>{{ tr('Créateur du jeu, hors classement', 'Creator of the game, not ranked') }}</span></div>
-        {% else %}<div class="xs-place"><b>#{{ r.place | num }}</b><span>{{ tr('sur {n} joueurs', 'out of {n} players', n=r.players | num) }}</span></div>{% endif %}
+        {% else %}<div class="xs-place"><b>#{{ r.place | num }}{% if r.badges and '_top' in r.badges[0].id %}<i class="xs-place-badge" style="color:{{ r.badges[0].color }}">{{ r.badges[0].icon | safe }}</i>{% endif %}</b><span>{{ tr('sur {n} joueurs', 'out of {n} players', n=r.players | num) }}</span></div>{% endif %}
         {% set part = r.part * 100 %}
         <div class="xs-place"><b>{% if part < 0.01 %}&lt;&nbsp;{% endif %}<i data-count="{{ [part, 0.01] | max }}" data-dec="{{ 2 if part < 0.1 else 0 if (part | round(1)) == (part | round) else 1 }}">0</i>&nbsp;%</b><span>{{ tr('de l’objectif commun', 'of the shared goal') }}</span></div>
     </div>
@@ -75,10 +78,12 @@
     {% if r.clicks %}
     <p class="wr-in wr-kicker" style="--i:0">{{ pixel_icon('mitten', 14) }} {{ tr('Clics à la main', 'Clicks by hand') }}</p>
     <p class="wr-in wr-big" style="--i:1"><b data-count="{{ r.clicks }}">{{ r.clicks | num }}</b></p>
+    {{ top(r.tops.clicks, 2) }}
     {% endif %}
     {% if r.play >= 60 %}
     <p class="wr-in wr-kicker" style="--i:2">{{ pixel_icon('clock', 14) }} {{ tr('Temps de jeu', 'Play time') }}</p>
     <p class="wr-in wr-big is-second" style="--i:3"><b>{{ played(r.play) }}</b></p>
+    {{ top(r.tops.play, 4) }}
     {% endif %}
     {% if r.hour %}<p class="wr-in wr-lead" style="--i:4">{% if you %}{{ tr('Ton heure la plus folle', 'Your craziest hour') }}{% else %}{{ tr('L’heure la plus folle', 'The craziest hour') }}{% endif %}<br><b><time data-when="hour" datetime="{{ r.hour.at }}"></time></b><br>{{ tr('{n} clics', '{n} clicks', n=r.hour.clicks | num) }}</p>{% endif %}
 </section>
@@ -110,7 +115,7 @@
     <h2 class="wr-in wr-date" style="--i:2">{{ r.favorite.name }}</h2>
     <p class="wr-in wr-lead" style="--i:3">{{ tr('niveau {n}', 'level {n}', n=r.favorite.level) }}{% if r.favorite.share >= 0.01 %} · {{ tr('{n} % de la production', '{n}% of the production', n=(r.favorite.share * 100) | round | int) }}{% endif %}</p>
     <div class="wr-in xs-facts" style="--i:5">
-        <span><b>{{ r.bought | num }}</b>{{ tr('niveaux achetés', 'levels bought') }}</span>
+        <span><b>{{ r.bought | num }}</b>{{ tr('niveaux achetés', 'levels bought') }}{% if r.tops.bought and r.tops.bought <= 50 %}<i class="wr-top is-small">{{ tr('Top {n} %', 'Top {n}%', n=r.tops.bought) }}</i>{% endif %}</span>
         <span><b>{{ flakes(r.spent, r.spent_text) }}</b>{{ tr('flocons dépensés', 'snowflakes spent') }}</span>
     </div>
 </section>
@@ -127,6 +132,7 @@
             <div>
                 <small>{{ game_name(g.kind) }}</small>
                 <b>{{ game_score(g.kind, g.best) }}</b>
+                {% if g.top and g.top <= 50 %}<i class="wr-top is-small">{{ tr('Top {n} %', 'Top {n}%', n=g.top) }}</i>{% endif %}
                 <span>{% if g.place == 1 %}{{ tr('Meilleur score de tous !', 'Best score of all!') }}{% elif g.place %}{{ tr('{n}e meilleur score', 'Best score no. {n}', n=g.place) }}{% else %}{{ tr('Record personnel', 'Personal best') }}{% endif %} · <i>{% if g.games == 1 %}{{ tr('1 partie', '1 game') }}{% else %}{{ tr('{n} parties', '{n} games', n=g.games | num) }}{% endif %}</i></span>
                 {% if g.champion and g.place != 1 %}<span class="xs-game-champion">{{ pixel_icon('trophy', 12) }} {{ tr('Champion : {name}, {n}', 'Champion: {name}, {n}', name=g.champion.name, n=g.champion.best | num) }}</span>{% endif %}
             </div>
@@ -190,12 +196,15 @@
 </section>
 
 {% if res.top %}
-<section class="wr-slide" data-tone="ice-violet" data-seconds="13" data-podium="{{ res.top | length }}">
+{# The ten places that earn a badge, five at a time: from the tenth to the sixth, then the first five #}
+{% for group in [res.top[5:], res.top[:5]] if group %}
+<section class="wr-slide" data-tone="{{ 'ice-violet' if loop.last else 'ice-blue' }}" data-seconds="{{ 6 + (group | length * 1.4) | round | int }}" data-podium="{{ group | length }}"{% if not loop.last %} data-low{% endif %}>
     {{ snow(10) }}
-    <p class="wr-in wr-kicker" style="--i:0">{{ pixel_icon('trophy', 14) }} {{ tr('Le top {n}', 'The top {n}', n=res.top | length) }}</p>
+    <p class="wr-in wr-kicker" style="--i:0">{{ pixel_icon('trophy', 14) }} {{ tr('Le top {n}', 'The top {n}', n=group | length if loop.last else res.top | length) }}</p>
+    {% if not loop.last and group | length > 1 %}<h2 class="wr-in wr-date" style="--i:1">{{ tr('Places {a} à {b}', 'Places {a} to {b}', a=group[-1].place, b=group[0].place) }}</h2>{% endif %}
     <ol class="xs-podium">
-        {% for p in res.top %}
-        <li data-place="{{ p.place }}" style="--turn:{{ res.top | length - loop.index }}">
+        {% for p in group %}
+        <li data-place="{{ p.place }}" style="--turn:{{ group | length - loop.index }}">
             <span class="xs-podium-badge">{{ top_badge(p.place, 40) }}</span>
             {{ face(p) }}
             <span class="xs-podium-name"><b>{{ p.name }}</b><small>{{ flakes(p.score) }}</small></span>
@@ -203,6 +212,7 @@
         {% endfor %}
     </ol>
 </section>
+{% endfor %}
 
 {% set win = res.top[0] %}
 <section class="wr-slide" data-tone="ice-gold" data-seconds="9" data-winner>
@@ -251,7 +261,7 @@
             <div>
                 <small>{% if rec.key == 'play' %}{{ tr('Le plus d’heures de jeu', 'Most hours played') }}{% elif rec.key == 'clicks' %}{{ tr('Le plus de clics', 'Most clicks') }}{% elif rec.key == 'bought' %}{{ tr('Le plus d’améliorations', 'Most upgrades') }}{% elif rec.key == 'spent' %}{{ tr('Le plus de flocons dépensés', 'Most snowflakes spent') }}{% elif rec.key == 'messages' %}{{ tr('Le plus de messages dans la discussion', 'Most messages in the chat') }}{% else %}{{ tr('Le plus de clics en une heure', 'Most clicks in one hour') }}{% endif %}</small>
                 <b>{{ rec.name }}</b>
-                <span>{% if rec.key == 'play' %}{{ played(rec.value) }}{% elif rec.key == 'spent' %}{{ flakes(rec.value) }}{% elif rec.key == 'bought' %}{{ tr('{n} niveaux', '{n} levels', n=rec.value | num) }}{% elif rec.key == 'messages' %}{{ tr('{n} messages', '{n} messages', n=rec.value | num) }}{% else %}{{ tr('{n} clics', '{n} clicks', n=rec.value | num) }}{% endif %}{% if rec.at %}<small> · <time data-when="hour" datetime="{{ rec.at }}"></time></small>{% endif %}</span>
+                <span>{% if rec.key == 'play' %}{{ played(rec.value) }}{% elif rec.key == 'spent' %}{{ flakes(rec.value) }}{% elif rec.key == 'bought' %}{{ tr('{n} niveaux', '{n} levels', n=rec.value | num) }}{% elif rec.key == 'messages' %}{{ tr('1 message', '1 message') if rec.value == 1 else tr('{n} messages', '{n} messages', n=rec.value | num) }}{% else %}{{ tr('{n} clics', '{n} clicks', n=rec.value | num) }}{% endif %}{% if rec.at %}<small> · <time data-when="hour" datetime="{{ rec.at }}"></time></small>{% endif %}</span>
             </div>
         </li>
         {% endfor %}

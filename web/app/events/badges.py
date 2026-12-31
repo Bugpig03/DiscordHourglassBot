@@ -6,17 +6,20 @@ showcase, the cards and the customization page use them as they are.
 """
 
 import json
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
 from markupsafe import Markup
 
 from app.database import safe_rows
-from app.i18n import tr
+from app.i18n import day_month_year, tr
+from app.icons.pixel import pixel_svg
 from app.profile.gamification import TIERS
 
 TIER_OF = {t[0]: t for t in TIERS}
-# Participant: platinum (icy teal); top 1: mythic, 2-3: legend, 4-5: diamond, 6-10: platinum
+# Participant: platinum (icy teal); top 1: mythic, 2-3: legend, 4-6: diamond, 7-10: platinum
 RARITY = {"participant": ("platinum", 4), "top1": ("mythic", 7), "top2": ("legend", 6), "top3": ("legend", 6),
-          "top4": ("diamond", 5), "top5": ("diamond", 5), **{f"top{n}": ("platinum", 4) for n in range(6, 11)}, "together": ("legend", 6), "together2": ("mythic", 7), "together3": ("mythic", 7), "together4": ("mythic", 7), "elf": ("bronze", 1), "pact": ("silver", 2)}
+          "top4": ("diamond", 5), "top5": ("diamond", 5), "top6": ("diamond", 5), **{f"top{n}": ("platinum", 4) for n in range(7, 11)}, "together": ("legend", 6), "together2": ("mythic", 7), "together3": ("mythic", 7), "together4": ("mythic", 7), "elf": ("bronze", 1), "pact": ("silver", 2)}
 ORDER = [*(f"top{n}" for n in range(1, 11)), "together4", "together3", "together2", "together", "participant", "pact", "elf"]
 
 # 3 x 5 digits (10: 5 x 5) drawn in the middle of the snowflake of the top 10 badges
@@ -142,31 +145,54 @@ def _short(n: float, lang: str) -> str:
     return f"{int(n):,}".replace(",", "\u202f")
 
 
-def _keepsake(levels: dict, lang: str) -> str:
-    """What the member's village reached, written after the badge text (a keepsake of the event)."""
-    parts = []
-    if levels.get("comet"):
-        parts.append(tr("Comète niv. {n}", "Comet lvl {n}", lang, n=int(levels["comet"])))
-    if levels.get("sky_hourglass"):
-        parts.append(tr("Sablier céleste niv. {n}", "Celestial hourglass lvl {n}", lang, n=int(levels["sky_hourglass"])))
-    if levels.get("cosmic_hourglass"):
-        parts.append(tr("Sablier cosmique niv. {n}", "Cosmic hourglass lvl {n}", lang, n=int(levels["cosmic_hourglass"])))
-    if levels.get("winter_heart"):
-        parts.append(tr("Cœur de l’Hiver niv. {n}", "Heart of winter lvl {n}", lang, n=int(levels["winter_heart"])))
-    if levels.get("divine_elf"):
-        parts.append(tr("Lutin divin niv. {n}", "Divine elf lvl {n}", lang, n=int(levels["divine_elf"])))
-    if levels.get("divine_snowman"):
-        parts.append(tr("Bonhomme de neige divin niv. {n}", "Divine snowman lvl {n}", lang, n=int(levels["divine_snowman"])))
-    if levels.get("reindeer"):
-        parts.append(tr("Renne niv. {n}", "Reindeer lvl {n}", lang, n=int(levels["reindeer"])))
-    if levels.get("ice_queen"):
-        parts.append(tr("Reine des glaces niv. {n}", "Ice queen lvl {n}", lang, n=int(levels["ice_queen"])))
-    if levels.get("ice_king"):
-        parts.append(tr("Roi des glaces niv. {n}", "Ice king lvl {n}", lang, n=int(levels["ice_king"])))
-    return (" " + " · ".join(parts) + ".") if parts else ""
+VILLAGE = ("comet", "sky_hourglass", "cosmic_hourglass", "winter_heart", "divine_elf", "divine_snowman", "reindeer", "ice_queen", "ice_king")
 
 
-def _badge(event_key: str, badge: str, total: float | None, lang: str, levels: dict | None = None) -> dict:
+def _keepsake(levels: dict, lang: str) -> list[dict]:
+    """What the member's village reached (a keepsake of the event): its best upgrades and their levels."""
+    from app.events.christmas import BY_KEY
+    return [{"icon": str(pixel_svg(BY_KEY[key][5], 14)), "name": tr(BY_KEY[key][1], BY_KEY[key][2], lang), "level": tr("niv. {n}", "lvl {n}", lang, n=int(levels[key]))}
+            for key in VILLAGE if levels.get(key)]
+
+
+def _percent(share: float, lang: str) -> str:
+    """0.0346 -> "3,5" (two figures after the comma under 0.1 %)."""
+    n = share * 100
+    text = "< 0.01" if 0 < n < 0.01 else f"{n:.2f}" if n < 0.1 else f"{n:.1f}".removesuffix(".0")
+    return text.replace(".", ",") if lang == "fr" else text
+
+
+def _day(at: str, lang: str) -> str:
+    day = datetime.fromisoformat(at).replace(tzinfo=timezone.utc).astimezone(ZoneInfo("Europe/Paris"))
+    return day_month_year(day.day, day.month, day.year, lang)
+
+
+def _card(badge: str, facts: dict, flakes: str, levels: dict, lang: str) -> dict:
+    """The game of the member, for the tooltip of this badge (facts: christmas._keep_facts): lines (label, value), the
+    steps of the shared goal, the village."""
+    since = (tr("Début de partie", "Started", lang), _day(facts["since"], lang))
+    collected = (tr("Flocons récoltés", "Snowflakes collected", lang), flakes)
+    if badge.startswith("together"):
+        return {"rows": [(tr("Part du total de tous", "Share of everybody’s total", lang), f"{_percent(facts['share'], lang)} %" if lang == "fr" else f"{_percent(facts['share'], lang)}%")],
+                "steps": [{"icon": str(badge_icon(None, 26, step=n)), "name": tr("Palier {n}", "Step {n}", lang, n=n), "goal": _short(s["goal"], lang), "done": s["done"],
+                           "day": _day(s["at"], lang) if s["at"] else "" if s["done"] else tr("Pas atteint", "Not reached", lang)} for n, s in enumerate(facts["steps"], start=1)]}
+    where = tr("Créateur du jeu", "Creator of the game", lang) if not facts["place"] else \
+        f"#{facts['place']} {tr('des méchants lutins', 'of the naughty elves', lang)}" if badge == "elf" else f"#{facts['place']} / {facts['players']}"
+    place = (tr("Place", "Place", lang), where)
+    if not badge.startswith("top"):
+        return {"rows": [since, collected, place], "village": _keepsake(levels, lang) if badge == "participant" else []}
+    rows = [place, collected]
+    if facts.get("lead"):
+        rows.append((tr("Avance sur le 2e", "Lead over the 2nd", lang), f"+{_percent(facts['lead'], lang)}{' ' if lang == 'fr' else ''}%"))
+    if facts["clicks"]:
+        rows.append((tr("Clics à la main", "Clicks by hand", lang), _short(facts["clicks"], lang)))
+    if facts["play"] >= 60:
+        hours = int(facts["play"] // 3600)
+        rows.append((tr("Temps de jeu", "Play time", lang), tr("{n} h", "{n} h", lang, n=hours) if hours else tr("{n} min", "{n} min", lang, n=int(facts["play"] // 60))))
+    return {"rows": rows}
+
+
+def _badge(event_key: str, badge: str, total: float | None, lang: str, levels: dict | None = None, facts: dict | None = None) -> dict:
     rarity, tier = RARITY[badge]
     _key, label_fr, label_en, color = TIER_OF[rarity]
     place = int(badge[3:]) if badge.startswith("top") else None
@@ -204,10 +230,18 @@ def _badge(event_key: str, badge: str, total: float | None, lang: str, levels: d
         label = tr("Participant Neige {y}", "Participant Snow {y}", lang, y=year)
         description = tr("Le sablier enneigé : a participé à l’événement ({flakes} flocons).",
                          "The snowy hourglass: took part in the event ({flakes} snowflakes).", lang, flakes=flakes)
-    description += _keepsake(levels or {}, lang)
+    # A small card when the mouse is over the badge (templates/event_badges.html); the same in one text where there is no card
+    card = _card(badge, facts, flakes, levels or {}, lang) if facts and badge != "pact" else None
+    if card:
+        lines = [f"{k} : {v}" if lang == "fr" else f"{k}: {v}" for k, v in card["rows"]]
+        lines += [" · ".join(x for x in (step["name"], step["goal"], step["day"]) if x) for step in card.get("steps", [])]
+        description = "\n".join([description, *lines])
     return {
         "id": f"{event_key}_{badge}" if place or badge != "participant" else event_key,
         "name": tr("Le sablier enneigé", "The snowy hourglass", lang),
+        "card": card,
+        "group": {"key": event_key, "label": tr("Neige {y}", "Snow {y}", lang, y=year)},
+        "tier_name": tr(label_fr, label_en, lang),
         "description": description,
         "icon": str(badge_icon(place, step={"together2": 2, "together3": 3, "together4": 4}.get(badge, 1), cog=badge == "elf", pen=badge == "pact")),
         "pixel": "snowflake",
@@ -224,12 +258,20 @@ def _badge(event_key: str, badge: str, total: float | None, lang: str, levels: d
 
 def event_badges(user_id: int, lang: str = "fr") -> list[dict]:
     """The member's event badges, best first (top 10 places, then participation)."""
-    rows = safe_rows("SELECT b.event_key, b.badge, b.total, p.upgrades FROM event_badges b "
+    rows = safe_rows("SELECT b.event_key, b.badge, b.total, p.upgrades, b.facts FROM event_badges b "
                      "LEFT JOIN event_players p ON p.event_key = b.event_key AND p.user_id = b.user_id "
                      "WHERE b.user_id = %s", (int(user_id),))
     rows = [r for r in rows if r[1] in RARITY]
     rows.sort(key=lambda r: ORDER.index(r[1]))
-    return [_badge(r[0], r[1], r[2], lang, _levels(r[3])) for r in rows]
+    return [_badge(r[0], r[1], r[2], lang, _levels(r[3]), _levels(r[4])) for r in rows]
+
+
+def by_event(badges: list[dict]) -> list[dict]:
+    """The badges of the profile under the event they come from, the latest event first."""
+    groups = {}
+    for b in badges:
+        groups.setdefault(b["group"]["key"], {**b["group"], "name": b["name"], "badges": []})["badges"].append(b)
+    return sorted(groups.values(), key=lambda g: g["key"].rsplit("-", 1)[-1], reverse=True)
 
 
 def _levels(raw) -> dict:

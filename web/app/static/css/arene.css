@@ -1990,7 +1990,7 @@ html body .profile-hero-tabs .hg-sticky-tabs.is-stuck .graphs-tabs { background:
 html body .ar-loader { background: rgba(var(--hgl-surface, 11, 11, 19), 0.86); }
 
 /* tooltips follow */
-html body .hg-tooltip { background: var(--hgl-101018, #101018); }
+html body .hg-tooltip { background: var(--hgl-101018, #101018); white-space: pre-line; } /* several lines: event badges */
 
 /* panels coloured by hand (not through the theme's variables): brought to the new greys */
 html body .profile-hero.has-banner .big-pp { box-shadow: 0 0 0 5px var(--ar-panel), 0 10px 28px rgba(0, 0, 0, 0.55); }

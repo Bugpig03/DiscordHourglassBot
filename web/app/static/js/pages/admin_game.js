@@ -148,6 +148,7 @@
         ['average', T('Score moyen', 'Average score'), p => (p[kind].average === null ? '—' : HG.fmt(p[kind].average))],
         ['full', T('Bonus max', 'Best bonus'), p => HG.fmt(p[kind].full)],
         ['stopped', T('Arrêtées', 'Stopped'), p => HG.fmt(p[kind].stopped)],
+        ['free', T('Pour le record', 'For the record'), p => HG.fmt(p[kind].free)],
         ['last', T('Dernière partie', 'Last game'), p => `<span title="${HG.esc(moment(p[kind].last))}">${agoText(p[kind].last)}</span>`],
     ];
     function drawSmallGame(kind) {

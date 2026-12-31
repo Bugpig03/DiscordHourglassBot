@@ -28,6 +28,7 @@ os.environ["SESSION_COOKIE_SECURE"] = "false"
 os.environ["CARD_TOKEN"] = "tests-only-card-token"
 os.environ["EVENT_BELL_AT"] = "2099-01-01T00:00:00"  # the parcels of Santa too
 os.environ["EVENT_LIVELY_AT"] = "2099-01-01T00:00:00"  # the lively village too
+os.environ["EVENT_EVE_AT"] = "2099-01-01T00:00:00"  # the last day, the same
 os.environ["EVENT_PARTY_AT"] = "2099-01-01T00:00:00"  # the bonus of the New Year: only where a test asks for it
 for name in ("TOPGG_TOKEN", "TOPGG_WEBHOOK_SECRET", "DISCORD_TOKEN", "DISCORD_CLIENT_SECRET"):
     os.environ[name] = ""

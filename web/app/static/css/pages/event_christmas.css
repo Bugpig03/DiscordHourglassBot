@@ -1430,6 +1430,7 @@ html[data-theme="light"] .xm-item.is-halo .xm-item-name { color: #7a5600; }
 .xm-honey-over ul li img { max-width: 30px; max-height: 24px; object-fit: contain; image-rendering: pixelated; }
 .xm-honey-over .xm-honey-gain { color: #ffd23f; font-weight: 700; }
 .xm-honey-over .xm-honey-record { color: #8dffb0; font-weight: 700; }
+.xm-honey-over .xm-honey-free { padding: 7px 12px; background: rgba(255, 210, 63, 0.14); font-weight: 600; }
 .xm-honey-main { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 :is(.xm-honey-over, .xm-honey-main) > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .xm-honey-over button { min-width: 130px; min-height: 44px; padding: 0 20px; border: 0; clip-path: var(--slant); background: #ffd23f; color: #1b1b24; font: 700 1rem var(--ar-display); cursor: pointer; }

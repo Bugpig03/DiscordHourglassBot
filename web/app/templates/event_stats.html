@@ -8,9 +8,9 @@
 
 {# One setting as a row of buttons: data-set names the setting (event_stats.js) #}
 {% macro seg(key, label, options) %}
-<div class="granularity-toggle-group" role="group" aria-label="{{ label }}">
+<div class="st-set" data-setting="{{ key }}"><span>{{ label }}</span><div class="granularity-toggle-group" role="group" aria-label="{{ label }}">
     {% for value, text in options %}<button type="button" class="granularity-btn" data-set="{{ key }}" data-value="{{ value }}" aria-pressed="false">{{ text }}</button>{% endfor %}
-</div>
+</div></div>
 {% endmacro %}
 
 {# One setting as a list; its options may be filled by event_stats.js #}
@@ -18,6 +18,14 @@
 <label class="st-pick"><span>{{ label }}</span><select class="top-select" id="st-{{ key | replace('.', '-') }}" data-set="{{ key }}">
     {% for value, text in options %}<option value="{{ value }}">{{ text }}</option>{% endfor %}
 </select></label>
+{% endmacro %}
+
+{# In the big view of a chart: its zoom (event_stats.js) #}
+{% macro zoom(chart, list=False) %}
+<div class="st-zoom" data-zoom="{{ chart }}">
+    <span class="is-mouse">{% if list %}{{ tr('Molette : faire défiler · Ctrl + molette : zoomer · Double-clic : tout voir', 'Wheel: scroll · Ctrl + wheel: zoom · Double-click: see everything') }}{% else %}{{ tr('Molette : zoomer · Glisser : se déplacer · Double-clic : tout voir', 'Wheel: zoom · Drag: move · Double-click: see everything') }}{% endif %}</span><span class="is-touch">{{ tr('Pince pour zoomer, glisse pour te déplacer.', 'Pinch to zoom, drag to move.') }}</span>
+    <button type="button" class="st-act" data-by="0.6" aria-label="{{ tr('Zoomer', 'Zoom in') }}">+</button><button type="button" class="st-act" data-by="1.67" aria-label="{{ tr('Dézoomer', 'Zoom out') }}">−</button><button type="button" class="st-act" data-by="0">{{ tr('Tout voir', 'See everything') }}</button>
+</div>
 {% endmacro %}
 
 {% macro tab(key, icon, title, text) %}
@@ -37,6 +45,7 @@
             <a class="st-back" href="{{ url_for('event.christmas', preview=1 if preview else None) }}">‹ {{ tr('Le sablier enneigé', 'The snowy hourglass') }} {{ season }}</a>
             <h1 class="an-title">{{ tr('Statistiques détaillées', 'Detailed statistics') }}</h1>
             <p class="an-sub">{{ tr('Toute la partie, joueur par joueur. L’adresse de la page garde tes réglages : copie-la pour partager un graphique.', 'The whole game, player by player. The address of the page keeps your settings: copy it to share a chart.') }}</p>
+            <ul class="st-facts" id="stFacts"></ul>
         </div>
     </div>
     <nav class="profile-hero-tabs" aria-label="{{ tr('Sections des statistiques', 'Statistics sections') }}">
@@ -47,6 +56,7 @@
                 {{ tab('compare', 'users', tr('Comparer', 'Compare'), tr('Classements et nuage de points', 'Rankings and scatter plot')) }}
                 {{ tab('rhythm', 'clock', tr('Rythme', 'Pace'), tr('Les heures les plus actives', 'The busiest hours')) }}
                 {{ tab('upgrades', 'star', tr('Améliorations', 'Upgrades'), tr('Achats et niveaux', 'Purchases and levels')) }}
+                {{ tab('games', 'trophy', tr('Mini-jeux', 'Mini-games'), tr('Le miel et la luge', 'The honey and the sled')) }}
                 {{ tab('tables', 'grid', tr('Tableaux', 'Tables'), tr('Tous les chiffres, à trier', 'Every figure, to sort')) }}
             </div>
         </div>
@@ -87,6 +97,7 @@
             {{ seg('c.scale', tr('Échelle', 'Scale'), [('log', 'Log'), ('linear', tr('Linéaire', 'Linear'))]) }}
             {{ seg('c.axis', tr('Temps', 'Time'), [('date', tr('Date', 'Date')), ('since', tr('Depuis l’arrivée', 'Since they joined'))]) }}
         </div>
+        {{ zoom('curveChart') }}
         <div class="an-chart st-chart-xl">{{ loading() }}<div id="curveChart" class="st-fill"></div><p class="an-empty" id="curveEmpty" hidden>{{ tr('Choisis au moins un joueur.', 'Pick at least one player.') }}</p></div>
         <ul class="st-legend" id="curveLegend"></ul>
     </section>
@@ -103,6 +114,7 @@
                 {{ seg('b.scale', tr('Échelle', 'Scale'), [('linear', tr('Linéaire', 'Linear')), ('log', 'Log')]) }}
             </div>
         </div>
+        {{ zoom('barChart', list=True) }}
         <div class="an-chart" id="barBox"><div id="barChart" class="st-fill"></div></div>
     </section>
     <section class="gray-box small-border-radius an-card">
@@ -115,6 +127,7 @@
                 {{ seg('s.scale', tr('Échelle', 'Scale'), [('log', 'Log'), ('linear', tr('Linéaire', 'Linear'))]) }}
             </div>
         </div>
+        {{ zoom('scatterChart') }}
         <div class="an-chart an-chart-lg"><div id="scatterChart" class="st-fill"></div></div>
     </section>
 </div>
@@ -132,6 +145,7 @@
                 {{ pick('h.who', tr('Joueur', 'Player')) }}
             </div>
         </div>
+        {{ zoom('heatChart') }}
         <div class="an-chart an-chart-lg"><div id="heatChart" class="st-fill"></div></div>
     </section>
     <section class="gray-box small-border-radius an-card">
@@ -147,6 +161,7 @@
             <h2 class="an-card-title">{{ tr('Frise des achats', 'Timeline of the purchases') }} {{ tip(tr('Chaque point est un achat : plus il est gros, plus le joueur a pris de niveaux dans l’heure.', 'Each dot is a purchase: the bigger it is, the more levels the player bought within the hour.')) }}</h2>
             <div class="an-controls">{{ pick('u.who', tr('Joueur', 'Player')) }}</div>
         </div>
+        {{ zoom('buyChart') }}
         <div class="an-chart st-chart-xl"><div id="buyChart" class="st-fill"></div></div>
     </section>
     <section class="gray-box small-border-radius an-card">
@@ -169,6 +184,39 @@
             <div class="an-controls"><button type="button" class="st-act" data-csv="matrixTable">CSV</button></div>
         </div>
         <div class="st-scroll st-tall"><table class="st-table st-matrix" id="matrixTable"></table></div>
+    </section>
+</div>
+
+<!-- ============================ Mini-games ============================ -->
+<div id="st-games" class="graphs-tab-pane" role="tabpanel">
+    <section class="gray-box small-border-radius an-card">
+        <div class="an-card-head">
+            <h2 class="an-card-title">{{ tr('Toutes les parties', 'All the games') }} {{ tip(tr('Chaque point est une partie jouée jusqu’au bout. La ligne en escalier suit le record. Choisis un joueur pour voir ses parties en doré.', 'Each dot is a game played to the end. The stepped line follows the record. Pick a player to see their games in gold.')) }}</h2>
+            <div class="an-controls">
+                {{ seg('g.kind', tr('Jeu', 'Game'), [('honey', tr('La ruée vers le miel', 'The honey rush')), ('sled', tr('La luge du Nouvel An', 'The New Year sled'))]) }}
+                {{ pick('g.who', tr('Joueur', 'Player')) }}
+            </div>
+        </div>
+        <ul class="st-facts" id="gameFacts"></ul>
+        {{ zoom('gameChart') }}
+        <div class="an-chart an-chart-lg"><div id="gameChart" class="st-fill"></div><p class="an-empty" id="gameEmpty" hidden>{{ tr('Personne n’y a joué.', 'Nobody played it.') }}</p></div>
+    </section>
+    <div class="st-pair">
+        <section class="gray-box small-border-radius an-card">
+            <div class="an-card-head"><h2 class="an-card-title">{{ tr('Répartition des scores', 'Spread of the scores') }}</h2></div>
+            <div class="an-chart an-chart-md"><div id="spreadChart" class="st-fill"></div></div>
+        </section>
+        <section class="gray-box small-border-radius an-card">
+            <div class="an-card-head"><h2 class="an-card-title">{{ tr('Partie après partie', 'Game after game') }} {{ tip(tr('Le score moyen à la première partie, à la deuxième, et ainsi de suite : est-ce qu’on progresse ?', 'The average score in the first game, the second one, and so on: do players improve?')) }}</h2></div>
+            <div class="an-chart an-chart-md"><div id="learnChart" class="st-fill"></div></div>
+        </section>
+    </div>
+    <section class="gray-box small-border-radius an-card">
+        <div class="an-card-head">
+            <h2 class="an-card-title">{{ tr('Tous les joueurs', 'All the players') }}</h2>
+            <div class="an-controls"><button type="button" class="st-act" data-csv="gameTable">CSV</button></div>
+        </div>
+        <div class="st-scroll st-tall"><table class="st-table" id="gameTable"></table></div>
     </section>
 </div>
 

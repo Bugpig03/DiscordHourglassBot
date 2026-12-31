@@ -85,6 +85,7 @@ def mark(user_id: int, level: int) -> bool:
                 feast = max(row[6] or now, game.party_at())  # with the bonuses of the New Year and of the clean treasures
                 more = (game.PARTY_BONUS + game.SHINE_BONUS * game.shine_mean(played["shine"], feast, now)) * max(0.0, (now - feast).total_seconds())
                 more += game.BELL_BONUS * game.bells_mean(played["bells"], row[6] or now, now) * max(0.0, (now - (row[6] or now)).total_seconds())
+                more += game.EVE_BONUS * max(0.0, (now - max(row[6] or now, game.eve_at())).total_seconds())
                 missed = game.rates(played["upgrades"])[1] * (_thaw(row, now) + more)
                 played["total"] += float(row[3]) + missed
                 played["flakes"] += float(row[4]) + missed

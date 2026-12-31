@@ -67,11 +67,12 @@
 {% set peak_month = (w.months | map(attribute=0) | max) if w.months else 0 %}
 
 {# ============================================================ the story: one slide at a time, full screen #}
-<div class="wr-story" id="wrStory" role="dialog" aria-modal="true" aria-label="{{ tr('Wrapped {y}', 'Wrapped {y}', y=year) }}" hidden>
+<div class="wr-story" id="wrStory" data-music="wrapped" role="dialog" aria-modal="true" aria-label="{{ tr('Wrapped {y}', 'Wrapped {y}', y=year) }}" hidden>
     <div class="wr-frame">
         <div class="wr-bars" aria-hidden="true"></div>
         <div class="wr-top-actions">
             <span class="wr-tag">{{ pixel_icon('hourglass', 13) }} Wrapped {{ year }}</span>
+            <button type="button" class="wr-icon" data-wr-sound aria-pressed="true" aria-label="{{ tr('Son', 'Sound') }}"><span class="is-on">{{ pixel_icon('sound', 16) }}</span><span class="is-off">{{ pixel_icon('sound_off', 16) }}</span></button>
             <button type="button" class="wr-icon" data-wr-pause aria-label="{{ tr('Pause', 'Pause') }}"><i class="wr-pause-ico"></i></button>
             <button type="button" class="wr-icon" data-wr-close aria-label="{{ tr('Passer au récap', 'Skip to the recap') }}">{{ pixel_icon('close', 14) }}</button>
         </div>
@@ -323,6 +324,7 @@
 </section>
 {% endif %}
 
+<script src="{{ url_for('static', filename='js/story_sound.js', v=asset_version('js/story_sound.js')) }}" defer></script>
 <script src="{{ url_for('static', filename='js/story.js', v=asset_version('js/story.js')) }}" defer></script>
 <script src="{{ url_for('static', filename='js/pages/wrapped.js', v=asset_version('js/pages/wrapped.js')) }}" defer></script>
 {% endblock %}

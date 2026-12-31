@@ -288,6 +288,7 @@
             find('.xm-honey-time').textContent = T('{n} s', '{n} s', { n: Math.ceil(w.left) });
             find('.xm-honey-time').classList.toggle('is-late', w.left <= 5 && phase === 'play');
             find('.xm-honey-score').textContent = fmt.format(bigScore);
+            if (free) { freeBar(bigScore); return; }
             // The bonus so far, growing with each drop
             find('.xm-honey-goal i').style.width = share * 100 + '%';
             find('.xm-honey-goal em').textContent = T('{p} % par clic de l’ours', '{p}% per bear click', { p: percent.format(h.from + (h.to - h.from) * share) });
@@ -311,6 +312,29 @@
 
         // ---- The screens over the stage ----
         const button = (act, text, second) => `<button type="button" data-act="${act}" class="${second ? 'is-second' : ''}">${esc(text)}</button>`;
+        // The last day: as often as wanted, for the record only
+        let free = false;
+        const freeButton = h => (h.free ? button('free', T('Tenter le record', 'Go for the record'), true) : '');
+        const freeNote = h => (h.free ? `<p class="xm-honey-free">${esc(T('Dernier jour : tente le record autant de fois que tu veux ! Sans bonus pour le village.', 'Last day: go for the record as many times as you want! No bonus for the village.'))}</p>` : '');
+        const freeStop = () => T('Si tu arrêtes maintenant, cette partie ne compte pas.', 'If you stop now, this game does not count.');
+        const freeBar = score => {
+            const top = o.honey().best;
+            find('.xm-honey-goal i').style.width = (top ? Math.min(1, score / top) : 1) * 100 + '%';
+            find('.xm-honey-goal em').textContent = score > top ? T('Nouveau record !', 'New best!') : T('Ton record : {n}', 'Your best: {n}', { n: fmt.format(top) });
+            find('.xm-honey-goal').classList.toggle('is-done', score > top);
+        };
+        function freeOver(data) {
+            const won = data && data.free_won;
+            phase = 'done';
+            if (!won) { screen(`<p>${esc(T('Cette partie ne compte pas : elle a duré trop longtemps, ou l’événement est fini.', 'This game does not count: it took too long, or the event is over.'))}</p><div>${button('close', T('Fermer', 'Close'))}</div>`); return; }
+            if (won.record) o.honey().best = won.best;
+            (won.record ? [523, 659, 784, 1047] : [392]).forEach((f, i) => setTimeout(() => o.ping(f, 0.12), i * 110));
+            screen(withTop(`<h2>${esc(won.record ? T('Nouveau record !', 'New best!') : T('Partie terminée', 'Game over'))}</h2>
+                ${won.whole ? `<strong class="xm-honey-count">${fmt.format(won.score)}</strong>` : ''}
+                ${won.record ? '' : `<p>${esc(T('Ton record : {n}', 'Your best: {n}', { n: fmt.format(won.best) }))}</p>`}
+                <div>${button('free', T('Rejouer', 'Play again'))}${button('home', T('Retour', 'Back'), true)}</div>`));
+            askTop();
+        }
         const icon = name => { const c = bake(ART[name], 3, COLORS); return `<img src="${c.toDataURL()}" width="${c.width}" height="${c.height}" alt="">`; };
         // The best pots of everybody, beside the rules and the result (under them on a phone)
         let best = null;
@@ -340,23 +364,25 @@
                 <p class="xm-honey-gain">${esc(T('À gagner : pendant {t}, chaque clic de l’ours rapporte jusqu’à {p} % de ta production par seconde', 'To win: for {t}, each click of the bear makes up to {p}% of your production per second', { p: percent.format(h.to), t: o.duration(h.lasts) }))}</p>
                 ${h.emoji ? '' : `<p>${esc(T('Ta première partie débloque aussi l’émoji pot de miel de la discussion', 'Your first game also unlocks the honey pot emoji of the chat'))}</p>`}
                 ${o.running() ? `<p class="xm-honey-record">${esc(o.running())}</p>` : ''}
+                ${freeNote(h)}
                 ${h.best ? `<p>${esc(T('Ton record : {n}', 'Your best: {n}', { n: fmt.format(h.best) }))}</p>` : ''}
-                <div>${soon ? `<button type="button" disabled>${esc(T('Prochaine partie dans {t}', 'Next game in {t}', { t: o.duration(soon) }))}</button>` : button('play', T('Jouer', 'Play'))}${button('close', T('Fermer', 'Close'), true)}</div>`));
+                <div>${soon ? `<button type="button" disabled>${esc(T('Prochaine partie dans {t}', 'Next game in {t}', { t: o.duration(soon) }))}</button>` : button('play', T('Jouer', 'Play'))}${freeButton(h)}${button('close', T('Fermer', 'Close'), true)}</div>`));
             askTop();
         }
         const failed = again => screen(`<p>${esc(T('Pas de réponse du serveur.', 'No answer from the server.'))}</p><div>${button(again, T('Réessayer', 'Try again'))}${button('close', T('Fermer', 'Close'), true)}</div>`);
-        function begin() {
+        function begin(record = false) {
+            free = record;
             phase = 'ask';
             screen(`<p>…</p>`);
-            o.start().then(data => {
+            o.start(free).then(data => {
                 if (!data || data.error) { home(); return; }
                 tar = o.tar();
                 paint();
-                w = world(data.honey.play);
+                w = world(o.honey().play);
                 pops = []; keys = 0; shownBar = ''; bigScore = 0; shake = flash = squash = 0;
                 fit(); render(); bar();
                 count(2);
-            }).catch(() => failed('play'));
+            }).catch(() => failed(free ? 'free' : 'play'));
         }
         function count(n) {
             phase = 'count';
@@ -370,7 +396,7 @@
             if (phase !== 'play' && phase !== 'count') return;
             clearTimeout(count.t);
             phase = 'pause';
-            screen(`<h2>${esc(T('Pause', 'Paused'))}</h2><p>${esc(T('Si tu arrêtes maintenant, tu gardes seulement le plus petit bonus.', 'If you stop now, you only keep the smallest bonus.'))}</p>
+            screen(`<h2>${esc(T('Pause', 'Paused'))}</h2><p>${esc(free ? freeStop() : T('Si tu arrêtes maintenant, tu gardes seulement le plus petit bonus.', 'If you stop now, you only keep the smallest bonus.'))}</p>
                 <div>${button('resume', T('Continuer', 'Resume'))}${button('stop', T('Arrêter', 'Stop'), true)}</div>`);
         }
         let toSend = 0;
@@ -378,7 +404,8 @@
             phase = 'sent';
             toSend = score;
             screen('<p>…</p>');
-            o.end(score).then(data => {
+            (free ? o.endFree(score) : o.end(score)).then(data => {
+                if (free) { freeOver(data); return; }
                 const won = data && data.honey_won;
                 phase = 'done';
                 if (!won) { screen(`<p>${esc(T('Cette partie a duré trop longtemps : elle ne compte pas.', 'This game took too long: it does not count.'))}</p><div>${button('close', T('Fermer', 'Close'))}</div>`); return; }
@@ -396,6 +423,8 @@
         over.addEventListener('click', e => {
             const act = e.target.closest('[data-act]')?.dataset.act;
             if (act === 'play') begin();
+            if (act === 'free') begin(true);
+            if (act === 'home') home();
             if (act === 'close') box.close();
             if (act === 'resume') count(2);
             if (act === 'stop') finish(0);
@@ -428,7 +457,7 @@
         });
         document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
         window.addEventListener('blur', () => { keys = 0; });
-        window.addEventListener('pagehide', () => { if (['count', 'play', 'pause'].includes(phase)) { phase = 'done'; o.leave(); } });
+        window.addEventListener('pagehide', () => { if (['count', 'play', 'pause'].includes(phase)) { phase = 'done'; o.leave(free); } });
         window.addEventListener('resize', () => { if (box.open && w) { place(); fit(); render(); } });
         window.addEventListener('scroll', () => { if (box.open) box.style.top = Math.max(0, o.stage().getBoundingClientRect().top) + 'px'; }, { passive: true });
         // The page behind stays where it is

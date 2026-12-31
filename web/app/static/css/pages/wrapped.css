@@ -45,6 +45,8 @@ html.wr-open, html.wr-open body { overflow: hidden; }
 .wr-top-actions { position: absolute; top: 22px; left: 12px; right: 12px; z-index: 6; display: flex; align-items: center; gap: 6px; }
 .wr-tag { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; font: 700 0.72rem/1 var(--ar-display, sans-serif); letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.9; }
 .wr-icon { display: grid; place-items: center; width: 36px; height: 36px; border: 0; background: rgba(0, 0, 0, 0.18); color: #fff; cursor: pointer; }
+.wr-icon > span { display: grid; }
+.wr-icon[aria-pressed="true"] .is-off, .wr-icon[aria-pressed="false"] .is-on { display: none; }
 .wr-icon:hover { background: rgba(0, 0, 0, 0.32); }
 .wr-pause-ico { width: 10px; height: 12px; border-left: 3px solid #fff; border-right: 3px solid #fff; }
 .wr-story.is-paused .wr-pause-ico { width: 0; height: 0; border: 0; border-left: 11px solid #fff; border-top: 7px solid transparent; border-bottom: 7px solid transparent; }
