@@ -10227,14 +10227,6 @@
   "Aucune mesure pour le moment : elles arrivent avec les prochains clics des joueurs.",
   "No figure yet: they come with the next clicks of the players."
  ],
- "p3018": [
-  "Lutin mécanique {y}",
-  "Mechanical elf {y}"
- ],
- "p3019": [
-  "Le sablier enneigé : a laissé une machine attraper les cadeaux à sa place ({flakes} flocons).",
-  "The snowy hourglass: let a machine catch the gifts in their place ({flakes} snowflakes)."
- ],
  "p3022": [
   "Distribuer les badges",
   "Hand out the badges"
@@ -11895,10 +11887,6 @@
   "Pardonné {d} : plus de malus, podium et badges comme les autres.",
   "Forgiven {d}: no cut any more, podium and badges like the others."
  ],
- "p3523": [
-  "Pardonner {name} ? Retour chez les gentils lutins : plus de malus de production, droit au podium, et plus de badge de lutin repenti ni de lutin mécanique. Ce que le Père Noël a pris n’est pas rendu.",
-  "Forgive {name}? They become a nice elf again: no production cut, the podium is open, and no reformed or mechanical elf badge. What Santa took is not given back."
- ],
  "p3524": [
   "Annuler le pardon de {name} ? Le pacte reprend, avec son malus.",
   "Undo the forgiveness of {name}? The pact is back, with its cut."
@@ -12195,10 +12183,6 @@
   "Place n° {n} du classement final, sans compter le créateur du jeu ni les méchants lutins.",
   "Place #{n} of the final ranking, without the creator of the game and the naughty elves."
  ],
- "p3613": [
-  "Objectif commun, palier {n} atteint : chaque joueur à {m} flocons ou plus, sauf les méchants lutins.",
-  "Shared goal, step {n} reached: every player with {m} snowflakes or more, but the naughty elves."
- ],
  "p3614": [
   "Meilleur score à la ruée vers le miel, créateur du jeu et méchants lutins exclus.",
   "Best score at the honey rush, without the creator of the game and the naughty elves."
@@ -12206,18 +12190,6 @@
  "p3615": [
   "Meilleur score à la luge du Nouvel An, créateur du jeu et méchants lutins exclus.",
   "Best score at the New Year sled, without the creator of the game and the naughty elves."
- ],
- "p3616": [
-  "{m} flocons ou plus, sauf les méchants lutins.",
-  "{m} snowflakes or more, but the naughty elves."
- ],
- "p3617": [
-  "A signé le pacte du Père Noël et n’a pas été pardonné.",
-  "Signed the pact of Santa and was not forgiven."
- ],
- "p3618": [
-  "Méchant lutin, ou lutin repenti qui n’a pas été pardonné.",
-  "Naughty elf, or reformed elf who was not forgiven."
  ],
  "p3619": [
   "Neige 2026",
@@ -12374,5 +12346,37 @@
  "p3657": [
   "Distribuer {n} badges à {p} joueurs ? Ils les verront tout de suite sur leur profil.",
   "Hand out {n} badges to {p} players? They will see them on their profile at once."
+ ],
+ "p3658": [
+  "Objectif commun, palier {n} atteint : chaque joueur à {m} flocons ou plus.",
+  "Shared goal, step {n} reached: every player with {m} snowflakes or more."
+ ],
+ "p3659": [
+  "{m} flocons ou plus, sans jamais avoir été marqué méchant lutin.",
+  "{m} snowflakes or more, and never marked as a naughty elf."
+ ],
+ "p3660": [
+  "N’existe plus : remplacé par « Participant Mécanique ».",
+  "No longer exists: replaced by “Mechanical participant”."
+ ],
+ "p3661": [
+  "{m} flocons ou plus, et marqué méchant lutin un jour : toujours méchant, repenti ou pardonné. Remplace « Participant Neige ».",
+  "{m} snowflakes or more, and marked as a naughty elf one day: still naughty, reformed or forgiven. Replaces “Participant Snow”."
+ ],
+ "p3662": [
+  "Participant Mécanique {y}",
+  "Mechanical participant {y}"
+ ],
+ "p3663": [
+  "Le sablier enneigé : a participé à l’événement, avec l’aide d’une machine pour attraper les cadeaux ({flakes} flocons).",
+  "The snowy hourglass: took part in the event, with the help of a machine to catch the gifts ({flakes} snowflakes)."
+ ],
+ "p3664": [
+  "pardonné",
+  "forgiven"
+ ],
+ "p3665": [
+  "Pardonner {name} ? Retour chez les gentils lutins : plus de malus de production, et droit au podium. Le badge « Participant Mécanique » reste. Ce que le Père Noël a pris n’est pas rendu.",
+  "Forgive {name}? They become a nice elf again: no production cut, and the podium is open. The “Mechanical participant” badge stays. What Santa took is not given back."
  ]
 }

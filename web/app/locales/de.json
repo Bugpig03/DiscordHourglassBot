@@ -2060,8 +2060,6 @@
  "p2958": "Duo",
  "p2959": "Gefunden von",
  "p2960": "Alle",
- "p3018": "Mechanischer Wichtel {y}",
- "p3019": "Die verschneite Sanduhr: hat eine Maschine die Geschenke fangen lassen ({flakes} Schneeflocken).",
  "p3024": "Mechanischer Wichtel",
  "p3025": "Die ungezogenen Wichtel",
  "p3026": "Eine Maschine hat für sie die Geschenke gefangen… Der Weihnachtsmann hat alles gesehen!",
@@ -2429,5 +2427,7 @@
  "p3607": "Die verschneite Sanduhr: beste Punktzahl von allen beim Honigrausch ({n}).",
  "p3608": "Schlitten-Ass Schnee {y}",
  "p3609": "Die verschneite Sanduhr: beste Punktzahl von allen beim Neujahrsschlitten ({n}).",
- "p3611": "Dein Wrapped ist da!"
+ "p3611": "Dein Wrapped ist da!",
+ "p3662": "Mechanische Teilnahme {y}",
+ "p3663": "Die verschneite Sanduhr: hat am Event teilgenommen, mit Hilfe einer Maschine zum Fangen der Geschenke ({flakes} Schneeflocken)."
 }

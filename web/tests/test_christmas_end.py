@@ -229,7 +229,7 @@ class ChristmasEnd(unittest.TestCase):
                 self.assertEqual({r["id"] for r in res["records"]}, {str(MEMBER_ID)})
                 self.assertEqual((res["elves"]["count"], res["elves"]["top"][0]["id"], res["elves"]["top"][0]["place"]), (1, str(ADMIN_ID), 1))
                 mine = recap.mine(ADMIN_ID, "fr")
-                self.assertEqual((mine["elf"], [b["tier_label"] for b in mine["badges"]], mine["handed"]), (1, ["Lutin mécanique 2026"], False))
+                self.assertEqual((mine["elf"], [b["tier_label"] for b in mine["badges"]], mine["handed"]), (1, ["Participant Mécanique 2026"], False))
                 self.assertIsNone(recap.mine(MEMBER_ID, "fr")["elves"])
                 self.assertIn("méchants lutins", other.get("/sablier-enneige/results").get_data(as_text=True))
                 self.assertIn("méchants lutins", owner.get("/sablier-enneige/recap").get_data(as_text=True))
@@ -247,7 +247,7 @@ class ChristmasEnd(unittest.TestCase):
                 answer = owner.post("/admin/game/badges", data=form).get_json()
                 self.assertTrue(answer["ok"])
                 self.assertEqual(page(answer["badges"]), (True, 0, 0, {"top1": [(one, "have")], "participant": [(one, "have")], "elf": [(two, "have")]}))
-                self.assertEqual([b["tier_label"] for b in event_badges(ADMIN_ID, "fr")], ["Lutin mécanique 2026"])
+                self.assertEqual([b["tier_label"] for b in event_badges(ADMIN_ID, "fr")], ["Participant Mécanique 2026"])
                 self.assertEqual([b["tier_label"] for b in event_badges(MEMBER_ID, "fr")], ["Top 1 Neige 2026", "Participant Neige 2026"])
                 self.assertFalse(view()["stale"])
                 # A mistake: the mark taken back, the badges handed out again
@@ -1123,7 +1123,7 @@ class ChristmasEnd(unittest.TestCase):
             labels = {u: [b["tier_label"] for b in event_badges(u, "fr")] for u in ids}
             self.assertEqual(labels[1003], ["Top 1 Neige 2026", "Participant Neige 2026"])
             self.assertEqual(labels[ADMIN_ID], ["Participant Neige 2026"])
-            self.assertEqual(labels[MEMBER_ID], ["Top 4 Neige 2026", "Participant Neige 2026", "Lutin repenti 2026", "Lutin mécanique 2026"])
+            self.assertEqual(labels[MEMBER_ID], ["Top 4 Neige 2026", "Participant Mécanique 2026"])
             self.assertEqual(labels[9003], ["Top 5 Neige 2026", "Participant Neige 2026"])
             for u in (ADMIN_ID, MEMBER_ID):
                 self.assertEqual([b["tier_label"] for b in recap.mine(u, "fr")["badges"]], labels[u])
@@ -1195,7 +1195,7 @@ class ChristmasEnd(unittest.TestCase):
 
     def test_top_ten(self):
         """A badge for each of the first ten, none for the eleventh; the results show these ten. A marked
-        player who signed nothing has the mechanical elf, and no place."""
+        player who signed nothing has the mechanical badge, the one of the shared goal, and no place."""
         from app.database import db
         from app.events import recap
         from app.events.badges import event_badges
@@ -1211,7 +1211,7 @@ class ChristmasEnd(unittest.TestCase):
             self.assertEqual([(p["id"], p["place"]) for p in recap.results()["top"]], [(str(u), n) for n, u in enumerate(ids[1:11], start=1)])
             self.assertTrue(award())
             first = [event_badges(u, "fr")[0]["tier_label"] for u in ids]
-            self.assertEqual(first[0], "Lutin mécanique 2026")
+            self.assertEqual([b["tier_label"] for b in event_badges(ids[0], "fr")], ["Tous ensemble Neige 2026", "Participant Mécanique 2026"])
             self.assertEqual(first[1:11], [f"Top {n} Neige 2026" for n in range(1, 11)])
             self.assertNotIn("Top", " ".join(b["tier_label"] for b in event_badges(ids[11], "fr")))
             # The tooltip of each badge: the game of the member, a line each
@@ -1222,7 +1222,7 @@ class ChristmasEnd(unittest.TestCase):
             self.assertEqual(together[1:], ["Part du total de tous : 9 %", "Palier 1 · 100 billions", "Palier 2 · 10 billiards · Pas atteint"])
             self.assertTrue(participant[1].startswith("Début de partie : "))
             self.assertEqual(participant[2:4], ["Flocons récoltés : 10 billions", "Place : #1 / 12"])
-            self.assertEqual(event_badges(ids[0], "fr")[0]["description"].split("\n")[-1], "Place : #1 des méchants lutins")
+            self.assertEqual(event_badges(ids[0], "fr")[1]["description"].split("\n")[-1], "Place : #1 des méchants lutins")
             for u in ids[1:]:
                 self.assertEqual([b["tier_label"] for b in recap.mine(u, "fr")["badges"]], [b["tier_label"] for b in event_badges(u, "fr")])
 
@@ -1317,14 +1317,14 @@ class ChristmasEnd(unittest.TestCase):
         with self._event(-24, -1):
             self.assertTrue(award())
             labels = lambda: [b["tier_label"] for b in event_badges(ADMIN_ID, "fr")]  # noqa: E731
-            self.assertIn("Lutin repenti 2026", labels())
+            self.assertEqual(labels(), ["Participant Mécanique 2026"])
             self.assertNotIn(str(ADMIN_ID), [r["id"] for r in recap.results()["records"]])
             self.assertFalse(view()["stale"])
             self.assertTrue(forgive(ADMIN_ID))  # after the end too: the badges are to be worked out again
             self.assertTrue(view()["stale"])
             self.assertTrue(award(again=True))
             self.assertFalse(view()["stale"])
-            self.assertEqual(labels(), ["Top 1 Neige 2026", "Participant Neige 2026"])
+            self.assertEqual(labels(), ["Top 1 Neige 2026", "Participant Mécanique 2026"])
             self.assertEqual([b["tier_label"] for b in recap.mine(ADMIN_ID, "fr")["badges"]], labels())
             self.assertIn(str(ADMIN_ID), [r["id"] for r in recap.results()["records"]])
         # They start again: out for good

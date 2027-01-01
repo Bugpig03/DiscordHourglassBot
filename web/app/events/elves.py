@@ -208,8 +208,8 @@ def set_malus(user_id: int, malus: int) -> bool:
 
 
 def forgive(user_id: int, yes: bool = True) -> bool:
-    """Make a player who signed the pact a nice elf like the others: no production cut from now on, the podium, and neither
-    the badge of the pact nor the one of the mechanical elves. What Santa took stays taken. yes=False: back to the pact."""
+    """Make a player who signed the pact a nice elf like the others: no production cut from now on, the podium, and no
+    mark beside the name; the mechanical badge stays. What Santa took stays taken. yes=False: back to the pact."""
     with db.atomic():
         played = _open_game(user_id)  # what was made until now keeps the cut it was made with
         row = _row(user_id) if played else None

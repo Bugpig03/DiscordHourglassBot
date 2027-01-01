@@ -2060,8 +2060,6 @@
  "p2958": "Dúo",
  "p2959": "Encontrado por",
  "p2960": "Todos",
- "p3018": "Duende mecánico {y}",
- "p3019": "El reloj de arena nevado: dejó que una máquina atrapara los regalos en su lugar ({flakes} copos).",
  "p3024": "Duende mecánico",
  "p3025": "Los duendes traviesos",
  "p3026": "Una máquina atrapaba los regalos por ellos… ¡Papá Noel lo ha visto todo!",
@@ -2429,5 +2427,7 @@
  "p3607": "El reloj de arena nevado: mejor puntuación de todos en la carrera de la miel ({n}).",
  "p3608": "As del trineo Nieve {y}",
  "p3609": "El reloj de arena nevado: mejor puntuación de todos en el trineo de Año Nuevo ({n}).",
- "p3611": "¡Tu Wrapped está listo!"
+ "p3611": "¡Tu Wrapped está listo!",
+ "p3662": "Participante Mecánico {y}",
+ "p3663": "El reloj de arena nevado: participó en el evento, con la ayuda de una máquina para atrapar los regalos ({flakes} copos)."
 }

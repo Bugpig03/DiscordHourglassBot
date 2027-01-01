@@ -1743,11 +1743,16 @@ def _keep_facts(final: dict, together: float) -> None:
         if together < goal:
             break
     for user_id, score, place, own, elf, owner, players, since, clicks, play, after in rows:
-        facts = {"since": since.isoformat(), "place": None if owner else own if elf else place, "players": players, "clicks": clicks, "play": play,
+        facts = {"since": since.isoformat(), "place": None if owner else own if elf else place, "players": players, "clicks": clicks, "play": play, "elf": bool(elf),
                  "share": score / together if together else 0, "steps": steps}
         if place == 1 and after and not elf and not owner:
             facts["lead"] = score / after - 1
         db.execute_sql("UPDATE event_badges SET facts = %s WHERE event_key = %s AND user_id = %s", (json.dumps(facts), KEY, user_id))
+
+
+def caught() -> set[int]:
+    """Every player marked one day, whatever came next (pact signed, forgiven, still naughty): the mechanical badge instead of the participant one."""
+    return {int(r[0]) for r in safe_rows("SELECT user_id FROM event_marks WHERE event_key = %s", (KEY,))}
 
 
 def badge_plan() -> dict:
@@ -1757,13 +1762,12 @@ def badge_plan() -> dict:
     players = [{"id": int(r[0]), "score": float(r[1]), "place": int(r[2]), "own": int(r[3]), "elf": bool(r[4]), "pact": bool(r[5]), "owner": bool(r[6])}
                for r in db.execute_sql(_RANKED + "SELECT user_id, score, place, own, elf, pact, owner FROM ranked ORDER BY place", final).fetchall()]
     together = float(sum(p["score"] for p in players)) + taken()
-    step, rows = steps_reached(together), []
+    step, rows, mechanical = steps_reached(together), [], caught()
     in_ranking = [p for p in players if p["score"] >= PARTICIPANT_MIN]
     for p in in_ranking:
-        # Who cheated keeps the mechanical elf for good, with the pact (one badge more) or without it (instead of the participant one)
-        names = ["elf" if p["elf"] else "participant"] + (["pact"] + ["elf"] * (not p["elf"]) if p["pact"] else [])
-        # Shared goal reached by everyone together: a badge for every participant but the elves, a better one at each step, instead of the one before
-        if step and not p["elf"]:
+        names = ["elf" if p["id"] in mechanical else "participant"]
+        # Shared goal reached by everyone together: a badge for every participant, a better one at each step, instead of the one before
+        if step:
             names.append("together" + (str(step) if step > 1 else ""))
         rows += [(p["id"], name, None, p["score"]) for name in names]
     for place, p in enumerate([p for p in in_ranking if not p["elf"] and not p["owner"]][:TOP], start=1):

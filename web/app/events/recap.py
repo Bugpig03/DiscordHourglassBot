@@ -111,14 +111,14 @@ def _favorite(levels: dict) -> tuple[str, int, float] | None:
 
 
 def _badges(player: dict, together: float, lang: str) -> list[dict]:
-    """The badges these figures earn (same rules as christmas.award), the best one first."""
+    """The badges these figures earn (same rules as christmas.badge_plan), the best one first."""
     if player["score"] < game.PARTICIPANT_MIN:
         return []
     names = [f"top{player['place']}"] if not player["elf"] and not player["owner"] and game.on_podium(player["place"], player["pact"]) else []
     step = _steps(together)
-    if step and not player["elf"]:
+    if step:
         names.append("together" + (str(step) if step > 1 else ""))
-    names += ["elf" if player["elf"] else "participant"] + (["pact", "elf"] if player["pact"] else [])
+    names.append("elf" if player["id"] in game.caught() else "participant")
     best = {kind: ace for kind, ace in game.aces().items() if ace["user_id"] == player["id"]}
     return [_badge(game.KEY, name, best[name]["score"] if name in best else player["score"], lang, facts=best.get(name))
             for name in sorted([*names, *best], key=ORDER.index)]

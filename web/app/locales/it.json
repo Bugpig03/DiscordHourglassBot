@@ -2060,8 +2060,6 @@
  "p2958": "Duo",
  "p2959": "Trovato da",
  "p2960": "Tutti",
- "p3018": "Elfo meccanico {y}",
- "p3019": "La clessidra innevata: ha lasciato che una macchina prendesse i regali al suo posto ({flakes} fiocchi).",
  "p3024": "Elfo meccanico",
  "p3025": "Gli elfi birichini",
  "p3026": "Una macchina prendeva i regali al posto loro… Babbo Natale ha visto tutto!",
@@ -2429,5 +2427,7 @@
  "p3607": "La clessidra innevata: miglior punteggio di tutti alla corsa al miele ({n}).",
  "p3608": "Asso della slitta Neve {y}",
  "p3609": "La clessidra innevata: miglior punteggio di tutti alla slitta di Capodanno ({n}).",
- "p3611": "Il tuo Wrapped è pronto!"
+ "p3611": "Il tuo Wrapped è pronto!",
+ "p3662": "Partecipante Meccanico {y}",
+ "p3663": "La clessidra innevata: ha partecipato all’evento, con l’aiuto di una macchina per prendere i regali ({flakes} fiocchi)."
 }

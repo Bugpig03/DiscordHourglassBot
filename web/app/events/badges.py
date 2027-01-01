@@ -190,10 +190,10 @@ def _card(badge: str, facts: dict, flakes: str, levels: dict, lang: str) -> dict
                 "steps": [{"icon": str(badge_icon(None, 26, step=n)), "name": tr("Palier {n}", "Step {n}", lang, n=n), "goal": _short(s["goal"], lang), "done": s["done"],
                            "day": _day(s["at"], lang) if s["at"] else "" if s["done"] else tr("Pas atteint", "Not reached", lang)} for n, s in enumerate(facts["steps"], start=1)]}
     where = tr("Créateur du jeu", "Creator of the game", lang) if not facts["place"] else \
-        f"#{facts['place']} {tr('des méchants lutins', 'of the naughty elves', lang)}" if badge == "elf" else f"#{facts['place']} / {facts['players']}"
+        f"#{facts['place']} {tr('des méchants lutins', 'of the naughty elves', lang)}" if facts.get("elf") else f"#{facts['place']} / {facts['players']}"
     place = (tr("Place", "Place", lang), where)
     if not badge.startswith("top"):
-        return {"rows": [since, collected, place], "village": _keepsake(levels, lang) if badge == "participant" else []}
+        return {"rows": [since, collected, place], "village": _keepsake(levels, lang) if badge in ("participant", "elf") else []}
     rows = [place, collected]
     if facts.get("lead"):
         rows.append((tr("Avance sur le 2e", "Lead over the 2nd", lang), f"+{_percent(facts['lead'], lang)}{' ' if lang == 'fr' else ''}%"))
@@ -234,10 +234,10 @@ def _badge(event_key: str, badge: str, total: float | None, lang: str, levels: d
         label = tr("As de la luge Neige {y}", "Sled ace Snow {y}", lang, y=year)
         description = tr("Le sablier enneigé : meilleur score de tous à la luge du Nouvel An ({n}).", "The snowy hourglass: best score of all at the New Year sled ({n}).", lang, n=flakes)
     elif badge == "elf":
-        label = tr("Lutin mécanique {y}", "Mechanical elf {y}", lang, y=year)
-        description = tr("Le sablier enneigé : a laissé une machine attraper les cadeaux à sa place ({flakes} flocons).",
-                         "The snowy hourglass: let a machine catch the gifts in their place ({flakes} snowflakes).", lang, flakes=flakes)
-    elif badge == "pact":
+        label = tr("Participant Mécanique {y}", "Mechanical participant {y}", lang, y=year)
+        description = tr("Le sablier enneigé : a participé à l’événement, avec l’aide d’une machine pour attraper les cadeaux ({flakes} flocons).",
+                         "The snowy hourglass: took part in the event, with the help of a machine to catch the gifts ({flakes} snowflakes).", lang, flakes=flakes)
+    elif badge == "pact":  # no longer given: only until the badges are updated
         label = tr("Lutin repenti {y}", "Reformed elf {y}", lang, y=year)
         description = tr("Le sablier enneigé : a signé un pacte avec le Père Noël pour revenir chez les gentils lutins ({flakes} flocons).",
                          "The snowy hourglass: signed a pact with Santa to come back among the nice elves ({flakes} snowflakes).", lang, flakes=flakes)

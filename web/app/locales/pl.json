@@ -2060,8 +2060,6 @@
  "p2958": "Duet",
  "p2959": "Znaleziony przez",
  "p2960": "Wszyscy",
- "p3018": "Mechaniczny elf {y}",
- "p3019": "Zaśnieżona klepsydra: pozwolił maszynie łapać prezenty za siebie ({flakes} płatków).",
  "p3024": "Mechaniczny elf",
  "p3025": "Niegrzeczne elfy",
  "p3026": "Maszyna łapała za nich prezenty… Święty Mikołaj wszystko widział!",
@@ -2429,5 +2427,7 @@
  "p3607": "Zaśnieżona klepsydra: najlepszy wynik ze wszystkich w miodowej gorączce ({n}).",
  "p3608": "As sanek Śnieg {y}",
  "p3609": "Zaśnieżona klepsydra: najlepszy wynik ze wszystkich na noworocznych sankach ({n}).",
- "p3611": "Twój Wrapped jest gotowy!"
+ "p3611": "Twój Wrapped jest gotowy!",
+ "p3662": "Mechaniczny uczestnik {y}",
+ "p3663": "Zaśnieżona klepsydra: udział w wydarzeniu z pomocą maszyny łapiącej prezenty ({flakes} płatków)."
 }

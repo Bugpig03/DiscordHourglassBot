@@ -2060,8 +2060,6 @@
  "p2958": "İkili",
  "p2959": "Bulanlar",
  "p2960": "Herkes",
- "p3018": "Mekanik elf {y}",
- "p3019": "Karlı kum saati: hediyeleri onun yerine bir makine yakaladı ({flakes} kar tanesi).",
  "p3024": "Mekanik elf",
  "p3025": "Yaramaz elfler",
  "p3026": "Hediyeleri onların yerine bir makine yakalıyordu… Noel Baba her şeyi gördü!",
@@ -2429,5 +2427,7 @@
  "p3607": "Karlı kum saati: bal koşusunda herkesin en iyi skoru ({n}).",
  "p3608": "Kızak ası Kar {y}",
  "p3609": "Karlı kum saati: yılbaşı kızağında herkesin en iyi skoru ({n}).",
- "p3611": "Wrapped'ın hazır!"
+ "p3611": "Wrapped'ın hazır!",
+ "p3662": "Mekanik katılımcı {y}",
+ "p3663": "Karlı kum saati: etkinliğe, hediyeleri yakalayan bir makinenin yardımıyla katıldı ({flakes} kar tanesi)."
 }

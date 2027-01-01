@@ -47,7 +47,7 @@
             const p = people[id] || { id, name: id };
             return `<a class="adm-badge-chip${look(state)}" href="${profile(p)}" target="_blank" rel="noopener">${face(p)}<span>${HG.esc(p.name)}</span>${mark(state)}</a>`;
         }).join('')}</div></li>`).join('') || `<li>${T('Aucun joueur', 'No player')}</li>`;
-        const tag = p => (p.owner ? T('créateur du jeu', 'creator of the game') : p.elf ? T('méchant lutin', 'naughty elf') : p.pact ? T('lutin repenti', 'reformed elf') : '');
+        const tag = p => (p.owner ? T('créateur du jeu', 'creator of the game') : p.elf ? T('méchant lutin', 'naughty elf') : p.pact ? T('lutin repenti', 'reformed elf') : p.forgiven ? T('pardonné', 'forgiven') : '');
         $('badgePlayers').innerHTML = `<thead><tr><th class="is-name"><span>${T('Place', 'Place')}</span></th><th class="is-name"><span>${T('Joueur', 'Player')}</span></th><th><span>${T('Flocons', 'Snowflakes')}</span></th><th class="is-name"><span>${T('Badges', 'Badges')}</span></th></tr></thead><tbody>${data.players.map(p => `<tr>
             <td class="is-name">${p.place ? `#${HG.fmt(p.place)}` : '—'}</td>
             <td class="is-name"><a class="adm-user" href="${profile(p)}" target="_blank" rel="noopener">${face(p)}<span class="adm-cut">${HG.esc(p.name)}</span></a>${tag(p) ? `<small class="adm-badge-tag">${tag(p)}</small>` : ''}</td>
