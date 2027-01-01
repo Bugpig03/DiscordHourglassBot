@@ -1750,8 +1750,31 @@ def _keep_facts(final: dict, together: float) -> None:
         db.execute_sql("UPDATE event_badges SET facts = %s WHERE event_key = %s AND user_id = %s", (json.dumps(facts), KEY, user_id))
 
 
+def badge_plan() -> dict:
+    """Who earns which badge, without writing anything: award() hands out exactly this, and the admin page shows it. rows: (user_id, badge,
+    rank, total); players: everybody with a snowflake, in the order of the ranking; together: the total of all. Before the end: as if it ended now."""
+    final = _params(min(utc_now(), end()))
+    players = [{"id": int(r[0]), "score": float(r[1]), "place": int(r[2]), "own": int(r[3]), "elf": bool(r[4]), "pact": bool(r[5]), "owner": bool(r[6])}
+               for r in db.execute_sql(_RANKED + "SELECT user_id, score, place, own, elf, pact, owner FROM ranked ORDER BY place", final).fetchall()]
+    together = float(sum(p["score"] for p in players)) + taken()
+    step, rows = steps_reached(together), []
+    in_ranking = [p for p in players if p["score"] >= PARTICIPANT_MIN]
+    for p in in_ranking:
+        # Who cheated keeps the mechanical elf for good, with the pact (one badge more) or without it (instead of the participant one)
+        names = ["elf" if p["elf"] else "participant"] + (["pact"] + ["elf"] * (not p["elf"]) if p["pact"] else [])
+        # Shared goal reached by everyone together: a badge for every participant but the elves, a better one at each step, instead of the one before
+        if step and not p["elf"]:
+            names.append("together" + (str(step) if step > 1 else ""))
+        rows += [(p["id"], name, None, p["score"]) for name in names]
+    for place, p in enumerate([p for p in in_ranking if not p["elf"] and not p["owner"]][:TOP], start=1):
+        if on_podium(place, p["pact"]):
+            rows.append((p["id"], f"top{place}", place, p["score"]))
+    rows += [(ace["user_id"], kind, 1, ace["score"]) for kind, ace in aces().items()]
+    return {"rows": rows, "players": players, "together": together}
+
+
 def award(again: bool = False) -> bool:
-    """Hand out the badges once the event is over, when the admin of the game asks for it (admin page, "Automation"):
+    """Hand out the badges once the event is over, when the admin of the game asks for it (admin page, "Badges"):
     they check the marked players first. Safe to run again: nothing is given twice. again: work them out once more, after
     a change of the marks (the figures no longer move, so only the badges of the ranking may differ)."""
     if status() != "closed":
@@ -1762,34 +1785,15 @@ def award(again: bool = False) -> bool:
         if done and not again:
             return True
         db.execute_sql("DELETE FROM event_badges WHERE event_key = %s", (KEY,))
-        # Who cheated keeps the mechanical elf for good, with the pact (one badge more) or without it (instead of the participant one).
         # Final totals: what each village made until the end counts, even if the page was never opened again
-        final = _params(end(), least=PARTICIPANT_MIN, top=TOP)
-        db.execute_sql(_RANKED + "INSERT INTO event_badges (event_key, user_id, badge, total) "
-                       "SELECT %(k)s, user_id, CASE WHEN elf THEN 'elf' ELSE 'participant' END, score FROM ranked WHERE score >= %(least)s "
-                       "ON CONFLICT DO NOTHING", final)
-        db.execute_sql(_RANKED + "INSERT INTO event_badges (event_key, user_id, badge, total) "
-                       "SELECT %(k)s, user_id, badge, score FROM ranked, unnest(ARRAY['pact', 'elf']) AS badge WHERE score >= %(least)s AND pact ON CONFLICT DO NOTHING", final)
-        top = db.execute_sql(_RANKED + "SELECT user_id, score, pact FROM ranked WHERE score >= %(least)s AND NOT elf AND NOT owner "
-                             "ORDER BY place LIMIT %(top)s", final).fetchall()
-        for place, (user_id, total, pact) in enumerate(top, start=1):
-            if not on_podium(place, pact):
-                continue
-            db.execute_sql("INSERT INTO event_badges (event_key, user_id, badge, rank, total) VALUES (%s, %s, %s, %s, %s) "
-                           "ON CONFLICT DO NOTHING", (KEY, user_id, f"top{place}", place, total))
-        # Shared goal reached by everyone together: a badge for every participant but the elves, a better one at each step, instead of the one before
-        together = db.execute_sql(_RANKED + "SELECT COALESCE(SUM(score), 0) + " + _TAKEN + " FROM ranked", final).fetchone()[0] or 0
-        step = steps_reached(together)
-        if step:
-            badge = "together" + (str(step) if step > 1 else "")
-            db.execute_sql(_RANKED + "INSERT INTO event_badges (event_key, user_id, badge, total) "
-                           "SELECT %(k)s, user_id, %(badge)s, score FROM ranked WHERE score >= %(least)s AND NOT elf "
-                           "ON CONFLICT DO NOTHING", {**final, "badge": badge})
-        _keep_facts(final, float(together))
+        plan = badge_plan()
+        for row in plan["rows"]:
+            db.execute_sql("INSERT INTO event_badges (event_key, user_id, badge, rank, total) VALUES (%s, %s, %s, %s, %s)", (KEY, *row))
+        _keep_facts(_params(end()), plan["together"])
         for kind, ace in aces().items():
-            db.execute_sql("INSERT INTO event_badges (event_key, user_id, badge, rank, total, facts) VALUES (%s, %s, %s, 1, %s, %s)",
-                           (KEY, ace["user_id"], kind, ace["score"], json.dumps({"at": ace["at"], "lead": ace["lead"]})))
-    log.info("Christmas event badges handed out (top %d)", len(top))
+            db.execute_sql("UPDATE event_badges SET facts = %s WHERE event_key = %s AND user_id = %s AND badge = %s",
+                           (json.dumps({"at": ace["at"], "lead": ace["lead"]}), KEY, ace["user_id"], kind))
+    log.info("Christmas event badges handed out: %d", len(plan["rows"]))
     return True
 
 

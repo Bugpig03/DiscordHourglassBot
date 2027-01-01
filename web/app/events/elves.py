@@ -259,13 +259,9 @@ def handed() -> bool:
 
 
 def view() -> dict:
-    """What the admin page shows. stale: the marks changed since the badges were handed out."""
+    """What the admin page shows. stale: the badges handed out are no longer the ones earned (a mark changed since)."""
     marks, given = marked(), handed()
-    has = {name: {int(r[0]) for r in safe_rows("SELECT user_id FROM event_badges WHERE event_key = %s AND badge = %s", (game.KEY, name))} if given else set()
-           for name in ("participant", "elf", "pact", "honey", "sled")}
-    signed = {user_id for user_id, state in states().items() if state == "signed"}  # they get both badges, the pact and the elf
-    stale = given and bool(has["participant"] & marks or has["elf"] - marks - signed or has["pact"] - signed or (signed & has["participant"]) - has["pact"]
-                          or {k: {a["user_id"]} for k, a in game.aces().items()} != {k: has[k] for k in ("honey", "sled") if has[k]})
+    stale = given and {(int(r[0]), r[1]) for r in safe_rows("SELECT user_id, badge FROM event_badges WHERE event_key = %s", (game.KEY,))} != {row[:2] for row in game.badge_plan()["rows"]}
     details = {}
     for user_id, level, planned, seen, at, taken, broken, denied, opened, malus, forgiven in safe_rows(
             "SELECT user_id, level, planned, seen, signed_at, taken, broken_at, denied_at, read_at, malus, forgiven_at FROM event_marks WHERE event_key = %s", (game.KEY,)):

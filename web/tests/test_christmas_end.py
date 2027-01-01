@@ -235,13 +235,25 @@ class ChristmasEnd(unittest.TestCase):
                 self.assertIn("méchants lutins", owner.get("/sablier-enneige/recap").get_data(as_text=True))
                 self.assertNotIn("méchants lutins", other.get("/sablier-enneige/recap").get_data(as_text=True))
                 self.assertIn("is-elf", other.get("/sablier-enneige").get_data(as_text=True))
-                self.assertTrue(owner.post("/admin/game/badges", data=form).get_json()["ok"])
+                # The page of the badges: who would get what, then what was given, then what changed
+                self.assertNotEqual(other.get("/admin/game/badges").status_code, 200)
+
+                def page(answer=None):
+                    d = answer or owner.get("/admin/game/badges").get_json()
+                    return d["handed"], d["add"], d["remove"], {b["key"]: [(p["id"], p["state"]) for p in b["players"]] for b in d["badges"]}
+                one, two = str(MEMBER_ID), str(ADMIN_ID)
+                self.assertEqual(page(), (False, 3, 0, {"top1": [(one, "add")], "participant": [(one, "add")], "elf": [(two, "add")]}))
+                self.assertEqual(db.execute_sql("SELECT COUNT(*) FROM event_badges").fetchone()[0], 0)  # looking gives nothing
+                answer = owner.post("/admin/game/badges", data=form).get_json()
+                self.assertTrue(answer["ok"])
+                self.assertEqual(page(answer["badges"]), (True, 0, 0, {"top1": [(one, "have")], "participant": [(one, "have")], "elf": [(two, "have")]}))
                 self.assertEqual([b["tier_label"] for b in event_badges(ADMIN_ID, "fr")], ["Lutin mécanique 2026"])
                 self.assertEqual([b["tier_label"] for b in event_badges(MEMBER_ID, "fr")], ["Top 1 Neige 2026", "Participant Neige 2026"])
                 self.assertFalse(view()["stale"])
                 # A mistake: the mark taken back, the badges handed out again
                 self.assertTrue(mark(ADMIN_ID, 0))
                 self.assertEqual((marked(), view()["stale"]), (set(), True))
+                self.assertEqual(page(), (True, 3, 2, {"top1": [(two, "add"), (one, "remove")], "top2": [(one, "add")], "participant": [(two, "add"), (one, "have")], "elf": [(two, "remove")]}))
                 self.assertEqual(recap.results()["top"][0]["id"], str(ADMIN_ID))  # not the results kept before
                 self.assertTrue(award(again=True))
                 self.assertEqual([b["tier_label"] for b in event_badges(ADMIN_ID, "fr")], ["Top 1 Neige 2026", "Participant Neige 2026"])

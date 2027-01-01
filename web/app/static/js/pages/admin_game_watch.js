@@ -186,17 +186,11 @@
             r: big(p.rate), s: first && first.rate ? HG.fmt(p.rate / first.rate * 100) : '—', n: HG.fmt(p.bought), m: HG.fmt(average(x => x.bought)), d: p.duos.length, e: HG.fmt(average(x => x.duos.length), 1) });
     }
 
-    // The marked players, and the badges: handed out by hand once the event is over
+    // The marked players (their badges: admin_game_badges.js)
     function drawElves(error) {
         const e = data.elves, names = data.players.filter(markOf).map(p => `${p.name} (${STATES[markOf(p).state].toLowerCase()}${markOf(p).denied ? `, ${T('conteste', 'denies it')}` : ''}${markOf(p).again ? `, ${T('a recommencé ?', 'started again?')}` : ''})`);
         $('watchElves').textContent = names.length ? T('{n} marqués : {names}', '{n} marked: {names}', { n: names.length, names: names.join(', ') }) : T('Aucun joueur marqué.', 'No player marked.');
-        $('watchBadgesText').textContent = error || (!e.over ? T('Les badges se distribuent ici après la fin ({d}) : aucun ne part tout seul.', 'The badges are handed out here after the end ({d}): none goes out by itself.', { d: moment(e.end) })
-            : !e.handed ? T('L’événement est fini : vérifie la liste, puis distribue les badges.', 'The event is over: check the list, then hand out the badges.')
-                : e.stale ? T('Des badges ont changé depuis la distribution : relance-la pour les mettre à jour.', 'Some badges changed since they were handed out: do it again to update them.')
-                    : T('Badges distribués, à jour avec la liste.', 'Badges handed out, up to date with the list.'));
-        $('watchBadges').disabled = !e.over || (e.handed && !e.stale);
-        $('watchBadges').querySelector('span').textContent = e.handed ? T('Redistribuer les badges', 'Hand out the badges again') : T('Distribuer les badges', 'Hand out the badges');
-        $('watchPreview').href = '/sablier-enneige' + (e.over ? '' : '?preview=1');
+        $('watchError').textContent = error || '';
     }
     async function post(button, url, fields) {
         const body = new FormData();
@@ -263,10 +257,7 @@
             if (confirm(markOf(p).state === 'signed' ? T('Passer le malus de {name} de −{a} % à −{b} % ? Ça compte tout de suite.', 'Change the cut of {name} from −{a}% to −{b}%? It counts at once.', values)
                 : T('Passer le malus de {name} de −{a} % à −{b} % ? Il comptera avec un pacte signé.', 'Change the cut of {name} from −{a}% to −{b}%? It will count with a signed pact.', values))) post(button, '/admin/game/malus', { player: p.id, malus: input.value });
         });
-        $('watchBadges').addEventListener('click', e => {
-            const n = data.elves.marked.length;
-            if (confirm(T('Distribuer les badges à tous les joueurs ? Joueurs marqués : {n}.', 'Hand out the badges to every player? Marked players: {n}.', { n }))) post(e.currentTarget, '/admin/game/badges', {});
-        });
+        $('watchBadges').addEventListener('click', () => switchGraphTab('tab-badges'));
     });
     document.addEventListener('DOMContentLoaded', () => ['watchPlayers', 'watchSources', 'watchImpact', 'watchPacts', 'watchCost'].forEach(id => $(id).addEventListener('click', e => {
         const row = e.target.closest('[data-player]');

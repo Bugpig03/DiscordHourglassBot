@@ -109,16 +109,29 @@ def admin_game_malus():
     return jsonify({"ok": ok, "elves": elves.view()})
 
 
+@admin_bp.route("/admin/game/badges", methods=["GET"])
+@admin_required
+@game_admin_required
+def admin_game_badges_view():
+    """Who gets which badge, and who has it already."""
+    from app.admin.badges import compute_badges
+
+    response = jsonify(compute_badges(current_lang()))  # never cached: it follows the marks
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 @admin_bp.route("/admin/game/badges", methods=["POST"])
 @admin_required
 @game_admin_required
 def admin_game_badges():
     """Hand out the badges of the event once it is over, or work them out again after a change of the marks."""
-    from app.events import christmas, elves
+    from app.admin.badges import compute_badges
+    from app.events import christmas
 
     _admin_csrf()
     ok = christmas.settled() and christmas.award(again=True)
-    return jsonify({"ok": ok, "elves": elves.view()})
+    return jsonify({"ok": ok, "badges": compute_badges(current_lang())})
 
 
 @admin_bp.route("/admin/game/wiki", methods=["GET"])

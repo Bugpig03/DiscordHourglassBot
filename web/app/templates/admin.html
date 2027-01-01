@@ -46,9 +46,7 @@
             {{ nav('tab-manage', 'servers', tr('Gestion des serveurs', 'Server management'), 'navBadgeManage') }}
             {% if show_game %}
             <div class="adm-nav-group">{{tr('Événement', 'Event')}}</div>
-            {{ nav('tab-game', 'snowflake', tr('Jeu de Noël', 'Christmas game')) }}
-            {{ nav('tab-watch', 'eye', tr('Automatisation', 'Automation')) }}
-            {{ nav('tab-wiki', 'star', tr('Wiki du jeu', 'Game wiki')) }}
+            {{ nav('tab-game', 'snowflake', tr('Neige 2026', 'Snow 2026')) }}
             {% endif %}
             <div class="adm-nav-group">{{tr('Technique', 'Technical')}}</div>
             {{ nav('tab-bot', 'bot', 'Bot', 'navBadgeBot') }}
@@ -82,6 +80,14 @@
         </header>
 
         <main class="adm-content">
+        {% if show_game %}
+        {# The pages of the event, under its one line of the side menu (data-nav) #}
+        <nav class="adm-sub" id="admSub" data-nav="tab-game" aria-label="{{tr('Pages de Neige 2026', 'Pages of Snow 2026')}}" hidden>
+            {% for tab, icon, label in [('tab-game', 'snowflake', tr('Jeu de Noël', 'Christmas game')), ('tab-watch', 'eye', tr('Automatisation', 'Automation')), ('tab-wiki', 'star', tr('Wiki du jeu', 'Game wiki')), ('tab-badges', 'trophy', tr('Badges', 'Badges'))] %}
+            <button type="button" data-tab="{{ tab }}">{{ pixel_icon(icon, 14) }}<span>{{ label }}</span></button>
+            {% endfor %}
+        </nav>
+        {% endif %}
         <!-- ========================== Vue d'ensemble ========================== -->
         <section id="tab-overview" class="graphs-tab-pane active">
             <div class="adm-health" id="overviewHealth"></div>
@@ -406,7 +412,7 @@
             <p class="an-card-desc" id="watchMeta">{{tr('Chargement…', 'Loading…')}}</p>
             <div class="adm-stats" id="watchStats"></div>
             <section class="an-card">
-                {{ card(tr('Méchants lutins et badges', 'Naughty elves and badges'), tr('Marque un joueur depuis sa fiche : il passe tout de suite dans le classement des méchants lutins, ne gagne plus que du charbon, et son village est figé jusqu’à ce qu’il ait lu la lettre du Père Noël. S’il signe le pacte, il revient, sans podium.', 'Mark a player from their figures: they move to the naughty ranking at once, only get coal, and their village stands still until they read the letter from Santa. If they sign the pact they come back, off the podium.')) }}
+                {{ card(tr('Méchants lutins', 'Naughty elves'), tr('Marque un joueur depuis sa fiche : il passe tout de suite dans le classement des méchants lutins, ne gagne plus que du charbon, et son village est figé jusqu’à ce qu’il ait lu la lettre du Père Noël. S’il signe le pacte, il revient, sans podium.', 'Mark a player from their figures: they move to the naughty ranking at once, only get coal, and their village stands still until they read the letter from Santa. If they sign the pact they come back, off the podium.')) }}
                 <input type="hidden" id="watchCsrf" value="{{ csrf_token() }}">
                 <p id="watchElves"></p>
                 <div id="watchLetters" hidden>
@@ -424,11 +430,8 @@
                     <p class="an-card-desc">{{tr('Seulement ce qu’ils ont fait depuis la signature. « A retriché » : la page a vu un script ramasser ou acheter au moins 3 fois. Clique sur un joueur pour le détail et le bouton « Pacte rompu ».', 'Only what they did since they signed. “Cheated again”: the page saw a script catch or buy at least 3 times. Click a player for the details and the “Pact broken” button.')}}</p>
                     <div class="adm-grid-scroll"><table class="adm-grid" id="watchPacts"><thead></thead><tbody></tbody></table></div>
                 </div>
-                <p class="an-card-desc" id="watchBadgesText" role="status"></p>
-                <div class="adm-elf-actions">
-                    <button type="button" class="adm-btn adm-btn-primary" id="watchBadges" disabled>{{ pixel_icon('trophy', 16) }}<span>{{tr('Distribuer les badges', 'Hand out the badges')}}</span></button>
-                    <a class="adm-btn" id="watchPreview" href="{{ url_for('event.christmas', preview=1) }}" target="_blank" rel="noopener">{{tr('Voir les résultats', 'See the results')}}</a>
-                </div>
+                <p class="an-card-desc" id="watchError" role="status"></p>
+                <div class="adm-elf-actions"><button type="button" class="adm-btn" id="watchBadges">{{ pixel_icon('trophy', 16) }}<span>{{tr('Voir les badges', 'See the badges')}}</span></button></div>
             </section>
             <section class="an-card">
                 {{ card(tr('Joueurs', 'Players'), tr('Les plus suspects en premier. L’autoclic est autorisé : les clics ne comptent pas dans l’avis.', 'The most suspicious first. Auto-clickers are allowed: the clicks do not count in the verdict.')) }}
@@ -458,6 +461,30 @@
                 {{ card(tr('D’où viennent les flocons', 'Where the snowflakes come from'), tr('Récolte de chaque joueur par source, depuis le début des mesures.', 'What each player collected by source, since the figures began.')) }}
                 <ul class="adm-mix-legend" id="watchLegend"></ul>
                 <div class="adm-grid-scroll"><table class="adm-grid" id="watchSources"><thead></thead><tbody></tbody></table></div>
+            </section>
+        </section>
+
+        <section id="tab-badges" class="graphs-tab-pane" data-no-period>
+            <section class="an-card">
+                <div class="adm-badge-head">
+                    <div><h2 class="an-card-title">{{tr('Distribution', 'Distribution')}} <span class="adm-pill" id="badgeState"></span></h2>
+                        <p id="badgeText" role="status">{{tr('Chargement…', 'Loading…')}}</p></div>
+                    <div class="adm-elf-actions">
+                        <button type="button" class="adm-btn adm-btn-primary" id="badgeGive" disabled>{{ pixel_icon('trophy', 16) }}<span>{{tr('Distribuer les badges', 'Hand out the badges')}}</span></button>
+                        <a class="adm-btn" id="badgeResults" href="{{ url_for('event.christmas') }}" target="_blank" rel="noopener">{{tr('Voir les résultats', 'See the results')}}</a>
+                    </div>
+                </div>
+                <p class="an-card-desc">{{tr('Où vont les badges : sur le profil de chaque joueur, onglet « Badges », catégorie « Neige 2026 ». Les joueurs peuvent ensuite les mettre en vitrine.', 'Where the badges go: on the profile of each player, “Badges” tab, “Snow 2026” category. Players can then feature them.')}}</p>
+            </section>
+            <div class="adm-stats" id="badgeStats"></div>
+            {% set sides %}<div class="adm-seg" id="badgeView" role="group" aria-label="{{tr('Affichage', 'View')}}">
+                <button type="button" data-view="badge" class="active" aria-pressed="true">{{tr('Par badge', 'By badge')}}</button>
+                <button type="button" data-view="player" aria-pressed="false">{{tr('Par joueur', 'By player')}}</button>
+            </div>{% endset %}
+            <section class="an-card">
+                {{ card(tr('Qui reçoit quoi', 'Who gets what'), tr('Clique sur un joueur pour ouvrir ses badges sur son profil.', 'Click a player to open the badges of their profile.'), extra=sides) }}
+                <ul class="adm-badge-list" id="badgeByBadge"></ul>
+                <div id="badgeByPlayer" hidden><table class="adm-grid" id="badgePlayers"></table></div>
             </section>
         </section>
 
@@ -530,6 +557,7 @@
 <script src="{{ url_for('static', filename='js/pages/admin.js', v=asset_version('js/pages/admin.js')) }}" defer></script>
 {% if show_game %}<script src="{{ url_for('static', filename='js/pages/admin_game.js', v=asset_version('js/pages/admin_game.js')) }}" defer></script>
 <script src="{{ url_for('static', filename='js/pages/admin_game_watch.js', v=asset_version('js/pages/admin_game_watch.js')) }}" defer></script>
+<script src="{{ url_for('static', filename='js/pages/admin_game_badges.js', v=asset_version('js/pages/admin_game_badges.js')) }}" defer></script>
 <script src="{{ url_for('static', filename='js/pages/admin_game_wiki.js', v=asset_version('js/pages/admin_game_wiki.js')) }}" defer></script>{% endif %}
 <script src="{{ url_for('static', filename='js/pages/admin_patchnotes.js', v=asset_version('js/pages/admin_patchnotes.js')) }}" defer></script>
 <script src="{{ url_for('static', filename='js/pages/admin_news.js', v=asset_version('js/pages/admin_news.js')) }}" defer></script>

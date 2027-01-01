@@ -397,7 +397,7 @@
  ],
  "p0144": [
   "Affichage",
-  "Display"
+  "View"
  ],
  "p0145": [
   "Par période",
@@ -9801,7 +9801,7 @@
  ],
  "p2903": [
   "Par joueur",
-  "Per player"
+  "By player"
  ],
  "p2904": [
   "Empilé",
@@ -10235,10 +10235,6 @@
   "Le sablier enneigé : a laissé une machine attraper les cadeaux à sa place ({flakes} flocons).",
   "The snowy hourglass: let a machine catch the gifts in their place ({flakes} snowflakes)."
  ],
- "p3020": [
-  "Méchants lutins et badges",
-  "Naughty elves and badges"
- ],
  "p3022": [
   "Distribuer les badges",
   "Hand out the badges"
@@ -10283,29 +10279,9 @@
   "Aucun joueur marqué.",
   "No player marked."
  ],
- "p3036": [
-  "Les badges se distribuent ici après la fin ({d}) : aucun ne part tout seul.",
-  "The badges are handed out here after the end ({d}): none goes out by itself."
- ],
- "p3037": [
-  "L’événement est fini : vérifie la liste, puis distribue les badges.",
-  "The event is over: check the list, then hand out the badges."
- ],
- "p3039": [
-  "Badges distribués, à jour avec la liste.",
-  "Badges handed out, up to date with the list."
- ],
- "p3040": [
-  "Redistribuer les badges",
-  "Hand out the badges again"
- ],
  "p3041": [
   "L’action a échoué : recharge la page et réessaie.",
   "The action failed: reload the page and try again."
- ],
- "p3042": [
-  "Distribuer les badges à tous les joueurs ? Joueurs marqués : {n}.",
-  "Hand out the badges to every player? Marked players: {n}."
  ],
  "p3043": [
   "lutin",
@@ -12211,12 +12187,192 @@
   "Le sablier enneigé : meilleur score de tous à la luge du Nouvel An ({n}).",
   "The snowy hourglass: best score of all at the New Year sled ({n})."
  ],
- "p3610": [
-  "Des badges ont changé depuis la distribution : relance-la pour les mettre à jour.",
-  "Some badges changed since they were handed out: do it again to update them."
- ],
  "p3611": [
   "Ton Wrapped est prêt !",
   "Your Wrapped is ready!"
+ ],
+ "p3612": [
+  "Place n° {n} du classement final, sans compter le créateur du jeu ni les méchants lutins.",
+  "Place #{n} of the final ranking, without the creator of the game and the naughty elves."
+ ],
+ "p3613": [
+  "Objectif commun, palier {n} atteint : chaque joueur à {m} flocons ou plus, sauf les méchants lutins.",
+  "Shared goal, step {n} reached: every player with {m} snowflakes or more, but the naughty elves."
+ ],
+ "p3614": [
+  "Meilleur score à la ruée vers le miel, créateur du jeu et méchants lutins exclus.",
+  "Best score at the honey rush, without the creator of the game and the naughty elves."
+ ],
+ "p3615": [
+  "Meilleur score à la luge du Nouvel An, créateur du jeu et méchants lutins exclus.",
+  "Best score at the New Year sled, without the creator of the game and the naughty elves."
+ ],
+ "p3616": [
+  "{m} flocons ou plus, sauf les méchants lutins.",
+  "{m} snowflakes or more, but the naughty elves."
+ ],
+ "p3617": [
+  "A signé le pacte du Père Noël et n’a pas été pardonné.",
+  "Signed the pact of Santa and was not forgiven."
+ ],
+ "p3618": [
+  "Méchant lutin, ou lutin repenti qui n’a pas été pardonné.",
+  "Naughty elf, or reformed elf who was not forgiven."
+ ],
+ "p3619": [
+  "Neige 2026",
+  "Snow 2026"
+ ],
+ "p3620": [
+  "Pages de Neige 2026",
+  "Pages of Snow 2026"
+ ],
+ "p3621": [
+  "Voir les badges",
+  "See the badges"
+ ],
+ "p3622": [
+  "Distribution",
+  "Distribution"
+ ],
+ "p3623": [
+  "Où vont les badges : sur le profil de chaque joueur, onglet « Badges », catégorie « Neige 2026 ». Les joueurs peuvent ensuite les mettre en vitrine.",
+  "Where the badges go: on the profile of each player, “Badges” tab, “Snow 2026” category. Players can then feature them."
+ ],
+ "p3624": [
+  "Par badge",
+  "By badge"
+ ],
+ "p3625": [
+  "Qui reçoit quoi",
+  "Who gets what"
+ ],
+ "p3626": [
+  "Clique sur un joueur pour ouvrir ses badges sur son profil.",
+  "Click a player to open the badges of their profile."
+ ],
+ "p3627": [
+  "à donner",
+  "to give"
+ ],
+ "p3628": [
+  "à retirer",
+  "to take back"
+ ],
+ "p3629": [
+  "L’action a échoué",
+  "The action failed"
+ ],
+ "p3630": [
+  "Rien n’a été changé. Recharge la page et réessaie.",
+  "Nothing was changed. Reload the page and try again."
+ ],
+ "p3631": [
+  "L’événement n’est pas fini",
+  "The event is not over"
+ ],
+ "p3632": [
+  "Voici qui aurait quoi s’il s’arrêtait maintenant. Tu pourras distribuer après le {d}.",
+  "This is who would get what if it stopped now. You can hand them out after {d}."
+ ],
+ "p3633": [
+  "Pas encore distribués",
+  "Not handed out yet"
+ ],
+ "p3634": [
+  "Personne n’a ses badges pour le moment. Vérifie la liste ci-dessous, puis distribue.",
+  "Nobody has their badges yet. Check the list below, then hand them out."
+ ],
+ "p3635": [
+  "À mettre à jour",
+  "To be updated"
+ ],
+ "p3636": [
+  "Distribués le {d}, mais la liste a changé depuis : {a} à donner, {r} à retirer.",
+  "Handed out on {d}, but the list changed since: {a} to give, {r} to take back."
+ ],
+ "p3637": [
+  "Distribués",
+  "Handed out"
+ ],
+ "p3638": [
+  "Le {d}. Tout le monde a ses badges, il n’y a rien à faire.",
+  "On {d}. Everybody has their badges, nothing to do."
+ ],
+ "p3639": [
+  "Badges à jour",
+  "Badges up to date"
+ ],
+ "p3640": [
+  "Mettre à jour les badges",
+  "Update the badges"
+ ],
+ "p3641": [
+  "Joueurs récompensés",
+  "Players rewarded"
+ ],
+ "p3642": [
+  "{n} sans badge : moins de {m} flocons",
+  "{n} without a badge: under {m} snowflakes"
+ ],
+ "p3643": [
+  "Badges en tout",
+  "Badges in all"
+ ],
+ "p3644": [
+  "{n} badges différents",
+  "{n} different badges"
+ ],
+ "p3645": [
+  "Déjà sur les profils",
+  "Already on the profiles"
+ ],
+ "p3646": [
+  "distribués le {d}",
+  "handed out on {d}"
+ ],
+ "p3647": [
+  "rien n’est distribué",
+  "nothing handed out"
+ ],
+ "p3648": [
+  "Au prochain clic",
+  "At the next click"
+ ],
+ "p3649": [
+  "badges à donner ou à retirer",
+  "badges to give or take back"
+ ],
+ "p3650": [
+  "aucun changement",
+  "no change"
+ ],
+ "p3651": [
+  "Aucun joueur",
+  "No player"
+ ],
+ "p3652": [
+  "créateur du jeu",
+  "creator of the game"
+ ],
+ "p3653": [
+  "méchant lutin",
+  "naughty elf"
+ ],
+ "p3654": [
+  "lutin repenti",
+  "reformed elf"
+ ],
+ "p3655": [
+  "Aucun : moins de {m} flocons",
+  "None: under {m} snowflakes"
+ ],
+ "p3656": [
+  "Mettre à jour les badges ? {a} à donner, {r} à retirer.",
+  "Update the badges? {a} to give, {r} to take back."
+ ],
+ "p3657": [
+  "Distribuer {n} badges à {p} joueurs ? Ils les verront tout de suite sur leur profil.",
+  "Hand out {n} badges to {p} players? They will see them on their profile at once."
  ]
 }

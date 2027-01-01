@@ -16,16 +16,19 @@ function switchGraphTab(tabId) {
     tabId = OLD_TABS[tabId] || tabId;
     if (!document.getElementById(tabId)) tabId = 'tab-overview';
     currentTab = tabId;
-    document.querySelectorAll('.adm-nav-item[data-tab]').forEach(b => {
-        const on = b.dataset.tab === tabId;
+    // The event has one line in the side menu, and its own row of tabs on the page (#admSub)
+    const sub = document.getElementById('admSub'), inSub = sub && sub.querySelector(`[data-tab="${tabId}"]`), navTab = inSub ? sub.dataset.nav : tabId;
+    if (sub) sub.hidden = !inSub;
+    document.querySelectorAll('.adm-nav-item[data-tab], .adm-sub [data-tab]').forEach(b => {
+        const on = b.dataset.tab === (b.closest('.adm-sub') ? tabId : navTab);
         b.classList.toggle('active', on);
         if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
     document.querySelectorAll('.graphs-tab-pane').forEach(p => p.classList.toggle('active', p.id === tabId));
-    const item = document.querySelector(`.adm-nav-item[data-tab="${tabId}"] .adm-nav-label`);
+    const item = document.querySelector(`.adm-nav-item[data-tab="${navTab}"] .adm-nav-label`);
     if (item) {
         document.getElementById('admTitle').textContent = item.textContent;
-        document.title = `${item.textContent} · Admin · Hourglass`;
+        document.title = `${inSub ? `${inSub.textContent.trim()} · ` : ''}${item.textContent} · Admin · Hourglass`;
     }
     setDrawer(false);
     // Sections without figures over a period (news, patch notes, logs): the period buttons are hidden
@@ -35,6 +38,7 @@ function switchGraphTab(tabId) {
     if (window.HGGame) window.HGGame.show(tabId === 'tab-game');
     if (window.HGWiki) window.HGWiki.show(tabId === 'tab-wiki');
     if (window.HGWatch) window.HGWatch.show(tabId === 'tab-watch');
+    if (window.HGBadges) window.HGBadges.show(tabId === 'tab-badges');
     initTab(tabId);
     if (tabId === 'tab-logs') startLogs(); else stopLogs();
     requestAnimationFrame(() => Object.values(charts).forEach(c => { try { c.resize(); } catch (e) {} }));
@@ -890,11 +894,11 @@ function load(newDays, opts = {}) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('.adm-nav-item[data-tab]').forEach(btn => btn.addEventListener('click', () => switchGraphTab(btn.dataset.tab)));
+    document.querySelectorAll('.adm-nav-item[data-tab], .adm-sub [data-tab]').forEach(btn => btn.addEventListener('click', () => switchGraphTab(btn.dataset.tab)));
     document.querySelectorAll('#admPeriod [data-days]').forEach(btn => btn.addEventListener('click', () => {
         if (+btn.dataset.days !== days) load(+btn.dataset.days);
     }));
-    document.getElementById('admRefresh').addEventListener('click', () => { load(days); if (currentTab === 'tab-logs') fetchLogs(); if (currentTab === 'tab-game') window.HGGame.load(); if (currentTab === 'tab-wiki') window.HGWiki.load(); if (currentTab === 'tab-watch') window.HGWatch.load(); });
+    document.getElementById('admRefresh').addEventListener('click', () => { load(days); if (currentTab === 'tab-logs') fetchLogs(); if (currentTab === 'tab-game') window.HGGame.load(); if (currentTab === 'tab-wiki') window.HGWiki.load(); if (currentTab === 'tab-watch') window.HGWatch.load(); if (currentTab === 'tab-badges') window.HGBadges.load(); });
     bindLogs();
     document.getElementById('admMenu').addEventListener('click', () => setDrawer(!document.getElementById('admApp').classList.contains('side-open')));
     document.getElementById('admScrim').addEventListener('click', () => setDrawer(false));

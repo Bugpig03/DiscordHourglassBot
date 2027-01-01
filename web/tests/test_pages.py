@@ -193,7 +193,7 @@ class Pages(unittest.TestCase):
         with mock.patch.object(Config, "ADMIN_USER_IDS", frozenset({str(ADMIN_ID), str(MEMBER_ID)})):
             page = self.client.get("/admin")
             self.assertEqual(page.status_code, 200)
-            for trace in ("tab-game", "tab-wiki", "tab-watch", "admin_game", "Jeu de Noël", "Wiki du jeu", "Automatisation"):
+            for trace in ("tab-game", "tab-wiki", "tab-watch", "tab-badges", "Neige 2026", "admin_game", "Jeu de Noël", "Wiki du jeu", "Automatisation"):
                 self.assertNotIn(trace, page.get_data(as_text=True))
             self.assertEqual(self.client.get("/admin/game").status_code, 404)
             self.assertEqual(self.client.get("/admin/game/wiki").status_code, 404)

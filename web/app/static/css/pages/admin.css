@@ -771,3 +771,52 @@ a.an-rank-name:hover { color: var(--accent-hi); }
     .adm-pick .adm-select { flex: 1; min-width: 0; max-width: none; }
     .adm-pick-step { width: 40px; height: 40px; }
 }
+
+/* Pages of the event: a row of tabs at the top of the page */
+.adm-sub { display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid var(--line-2); overflow-x: auto; scrollbar-width: none; }
+.adm-sub[hidden] { display: none; }
+.adm-sub button { display: inline-flex; align-items: center; gap: 8px; flex: none; padding: 10px 14px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--soft); font: inherit; font-weight: 600; cursor: pointer; }
+.adm-sub button svg { color: var(--muted); }
+.adm-sub button:hover { color: var(--text); background: var(--hover); }
+.adm-sub button.active { border-bottom-color: var(--accent); color: var(--text); }
+.adm-sub button.active svg { color: var(--accent-hi); }
+/* Badges of the event: who gets what */
+.adm-badge-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 24px; margin-bottom: 10px; }
+.adm-badge-head > div:first-child { flex: 1 1 320px; }
+.adm-badge-head .adm-pill { margin-left: 6px; }
+.adm-badge-head p { margin: 8px 0 0; }
+.adm-badge-head .adm-elf-actions { margin-top: 0; }
+.adm-badge-head a.adm-btn { text-decoration: none; }
+#badgeView button { white-space: nowrap; }
+.adm-badge-list { margin: 0; padding: 0; list-style: none; }
+.adm-badge-list > li { display: grid; grid-template-columns: 34px minmax(200px, 320px) minmax(0, 1fr); align-items: start; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.adm-badge-list > li:first-child { border-top: 0; }
+.adm-badge-list b, .adm-badge-list small { display: block; }
+.adm-badge-list small { margin-top: 2px; color: var(--muted); font-size: 12px; line-height: 1.4; }
+.adm-badge-icon { display: inline-flex; }
+.adm-badge-icon svg { width: 34px; height: 34px; }
+.adm-badge-who { display: flex; flex-wrap: wrap; gap: 6px; }
+.adm-badge-count { flex-basis: 100%; color: var(--muted); font-size: 12px; }
+.adm-badge-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px 9px 4px 5px; border: 1px solid var(--line-2); background: var(--panel-2); color: var(--text); font-size: 12.5px; text-decoration: none; white-space: nowrap; }
+.adm-badge-chip img { width: 20px; height: 20px; border-radius: 50%; }
+.adm-badge-chip > span { overflow: hidden; text-overflow: ellipsis; }
+.adm-badge-chip .adm-badge-icon svg { width: 20px; height: 20px; }
+.adm-badge-chip em { font-size: 11px; font-style: normal; font-weight: 600; }
+a.adm-badge-chip:hover { background: var(--hover); border-color: var(--accent); }
+.adm-badge-chip.is-add { border-color: var(--ok); }
+.adm-badge-chip.is-add em { color: var(--ok); }
+.adm-badge-chip.is-remove { border-color: var(--warn); }
+.adm-badge-chip.is-remove > span { text-decoration: line-through; }
+.adm-badge-chip.is-remove em { color: var(--warn); }
+.adm-badge-tag { color: var(--muted); font-size: 12px; }
+#badgePlayers a.adm-user { text-decoration: none; }
+.adm-grid td.adm-badge-cell { text-align: left; white-space: normal; }
+@media (max-width: 760px) {
+    .adm-badge-list > li { grid-template-columns: 34px minmax(0, 1fr); }
+    .adm-badge-list .adm-badge-who { grid-column: 1 / -1; }
+    /* By player: each row becomes a small block */
+    #badgePlayers thead { display: none; }
+    #badgePlayers tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; border-top: 1px solid var(--line); padding: 6px 0; }
+    #badgePlayers td { border: 0; }
+    #badgePlayers .adm-badge-cell { grid-column: 1 / -1; }
+}
