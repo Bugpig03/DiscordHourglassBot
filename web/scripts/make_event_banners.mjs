@@ -1,4 +1,4 @@
-/* The three profile banners won at the snowy hourglass (1600 x 400), made with the drawings of the game itself: its village
+/* The three profile banners won at the snowy hourglass (3200 x 800: a page of 1600 x 400, twice as fine), made with the drawings of the game itself: its village
    (sprites and style sheet), its sled and its honey rush (their own painting code, with a scene set for a wide picture).
    On a profile only the middle band shows (y 100 to 300), darker towards its foot: the scene stays in it.
 
@@ -91,9 +91,9 @@ const FIX = `<style>*, *::before, *::after { animation: none !important; transit
     .xm-play > .xm-scene { position: absolute; inset: 0; width: 1600px; height: 400px; clip-path: none; contain: none; }
     dialog, .xm-honey-stage { display: block !important; position: absolute; inset: 0; margin: 0; padding: 0; border: 0; width: 1600px; height: 400px; max-width: none; max-height: none; clip-path: none !important; }
     .xm, .xm-play { position: static !important; margin: 0 !important; padding: 0 !important; }
-    dialog canvas { position: absolute; left: 0; top: 0; width: 1600px; height: 400px; }
+    dialog canvas { image-rendering: pixelated; position: absolute; left: 0; top: 0; width: 1600px; height: 400px; }
     .xm-honey-bar, .xm-honey-over, .xm-sled-mult, .xm-sled-note { display: none !important; }</style>`;
-const HGJS = '<script>let seed = 11; Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;\n        window.HG = { tr: fr => fr, esc: s => s, locale: "fr" };</script>';
+const HGJS = '<script>let seed = 11; Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;\n        window.devicePixelRatio = 1; window.HG = { tr: fr => fr, esc: s => s, locale: "fr" };</script>';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'banners-'));
@@ -107,7 +107,7 @@ try {
     ws.onmessage = m => { const d = JSON.parse(m.data); if (d.method === 'Runtime.exceptionThrown') console.log(d.params.exceptionDetails.exception?.description); waiting[d.id]?.(d.result); };
     const ask = (method, params = {}) => new Promise(r => { waiting[++n] = r; ws.send(JSON.stringify({ id: n, method, params })); });
     await ask('Page.enable'); await ask('Runtime.enable');
-    await ask('Emulation.setDeviceMetricsOverride', { width: 1600, height: 400, deviceScaleFactor: 1, mobile: false });
+    await ask('Emulation.setDeviceMetricsOverride', { width: 1600, height: 400, deviceScaleFactor: 2, mobile: false });
     for (const [name, body] of [['snow_village', village], ['snow_sled', sled], ['snow_honey', honey]]) {
         const file = path.join(home, name + '.html');
         fs.writeFileSync(file, `<!doctype html><html data-theme="dark"><meta charset="utf-8">${CSS}${FIX}<body>${HGJS}${body}</body></html>`);

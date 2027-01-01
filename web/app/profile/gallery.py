@@ -101,7 +101,7 @@ def owned_banners(user_id: int) -> set[str]:
 def banner_url(key: str | None, thumb: bool = False) -> str | None:
     if key not in BANNERS:
         return None
-    return url_for("static", filename=f"images/profile/banners/{key}{'_thumb' if thumb else ''}.webp")
+    return url_for("static", filename=f"images/profile/banners/{key}{'_thumb' if thumb else ''}.webp", v=2)  # v: one more when the pictures change, browsers keep them a week
 
 
 def gallery(owned: set[str], lang: str) -> list[dict]:

@@ -15,7 +15,8 @@ from PIL import Image
 from make_profile_gallery import gradient, hex_rgb, to_image
 
 OUT = Path("app/static/images/profile/banners")
-W, H = 1600, 400
+W, H = 3200, 800
+K = 2  # the shapes are drawn for a picture of 1600 x 400, twice as fine: sharp on dense screens
 
 
 # ---------------------------------------------------------------- ten plain banners
@@ -64,33 +65,33 @@ def plain_graphite(rng):
 
 
 def plain_stripes(rng):
-    xx, yy = np.meshgrid(np.arange(W), np.arange(H))
+    xx, yy = np.meshgrid(np.arange(W) / K, np.arange(H) / K)
     img = _sweep("#1d1b45", "#3d2f86")
-    band = ((xx + yy) // 46) % 4
+    band = ((xx + yy) // 46 % 4).astype(int)
     return img * np.choose(band, [1.0, 1.16, 1.0, 1.34])[..., None]
 
 
 def plain_dots(rng):
-    xx, yy = np.meshgrid(np.arange(W, dtype=np.float32), np.arange(H, dtype=np.float32))
+    xx, yy = np.meshgrid(np.arange(W, dtype=np.float32) / K, np.arange(H, dtype=np.float32) / K)
     img = _sweep("#0d2b33", "#14505a")
     gx, gy = (xx + (yy // 40 % 2) * 20) % 40 - 20, yy % 40 - 20
-    r = 2.5 + 9 * (xx / W)
-    return img + (hex_rgb("#4fd6c4") - img) * (np.clip(r - np.hypot(gx, gy) + 0.5, 0, 1) * 0.55)[..., None]
+    r = 2.5 + 9 * (xx * K / W)
+    return img + (hex_rgb("#4fd6c4") - img) * (np.clip((r - np.hypot(gx, gy)) * K + 0.5, 0, 1) * 0.55)[..., None]
 
 
 def plain_waves(rng):
     x = np.linspace(0, 1, W, dtype=np.float32)
-    yy = np.arange(H, dtype=np.float32)[:, None]
+    yy = np.arange(H, dtype=np.float32)[:, None] / K
     img = gradient(H, W, [(0, "#0c1a3c"), (1, "#15306b")])
     for k, color in enumerate(["#1c3f88", "#2553a8", "#3069c6", "#4683e0", "#6ba0f2"]):
-        line = H * (0.3 + 0.13 * k) + 30 * np.sin(x * (7 + k) + k * 1.7) + 12 * np.sin(x * 17 + k)
-        a = np.clip(yy - line[None, :] + 0.5, 0, 1)
+        line = H / K * (0.3 + 0.13 * k) + 30 * np.sin(x * (7 + k) + k * 1.7) + 12 * np.sin(x * 17 + k)
+        a = np.clip((yy - line[None, :]) * K + 0.5, 0, 1)
         img = img + (hex_rgb(color) - img) * a[..., None]
     return img
 
 
 def plain_pixels(rng):
-    n = 40
+    n = 40 * K
     grid = rng.random((H // n, W // n)).astype(np.float32)
     side = np.linspace(0, 1, W // n, dtype=np.float32)[None, :]
     t = np.clip(side * 1.15 - 0.15 + (grid - 0.5) * 0.55, 0, 1)
@@ -98,7 +99,7 @@ def plain_pixels(rng):
 
 
 def plain_grid(rng):
-    xx, yy = np.meshgrid(np.arange(W), np.arange(H))
+    xx, yy = np.meshgrid(np.arange(W) / K, np.arange(H) / K)
     img = _light(_sweep("#101118", "#1a1320"), "#ff8a3d", 0.8, 0.5, 1.1, 0.5)
     line = ((xx % 40) < 2) | ((yy % 40) < 2)
     return np.where(line[..., None], img * 1.35 + 9, img)
@@ -108,23 +109,23 @@ FREE = [plain_indigo, plain_sunset, plain_lagoon, plain_rose, plain_graphite, pl
 WON = ["snow_village", "snow_sled", "snow_honey"]
 
 
-def save(img, name, quality):
-    img.save(OUT / f"{name}.webp", "WEBP", quality=quality, method=6)
-    img.resize((400, 100), Image.LANCZOS).save(OUT / f"{name}_thumb.webp", "WEBP", quality=84)
+def save(img, name, **how):
+    img.save(OUT / f"{name}.webp", "WEBP", method=6, **how)
+    img.resize((640, 160), Image.LANCZOS).save(OUT / f"{name}_thumb.webp", "WEBP", quality=90)
     print("banner", name)
 
 
 def main():
     if len(sys.argv) > 1:  # the folder of make_event_banners.mjs
         for name in WON:
-            save(Image.open(Path(sys.argv[1]) / f"{name}.png").convert("RGB"), name, 92)
+            save(Image.open(Path(sys.argv[1]) / f"{name}.png").convert("RGB"), name, lossless=True)
         return
     for i, draw in enumerate(FREE):
         rng = np.random.default_rng(2027 + i)
         arr = draw(rng)
         if draw in FREE[:5]:  # a little grain: no visible steps in the gradients
             arr = arr + (rng.random((H, W, 1)) - 0.5) * 5
-        save(to_image(arr), draw.__name__, 90)
+        save(to_image(arr), draw.__name__, **({"lossless": True} if draw in (plain_waves, plain_pixels) else {"quality": 92}))
 
 
 if __name__ == "__main__":
