@@ -1,5 +1,18 @@
 # Hourglass - WEB APP - CHANGELOG
 
+## Version 3.99.1 - La Fin du Sablier enneigé et le Wrapped 2026 - 01/01/2027
+Merci à tous d'avoir joué ! Regroupe toutes les nouveautés des versions 3.94.1 à 3.99.1.
+- **Ajout** : Le sablier enneigé est terminé. Retrouve sur sa page le résumé de ta partie en story, les résultats et les statistiques détaillées (courbes, comparaisons, mini-jeux). La discussion reste ouverte jusqu'au 7 janvier.
+- **Ajout** : l'objectif commun est atteint jusqu'à sa quatrième étape : tous les participants reçoivent le badge « Tous ensemble IV ».
+- **Ajout** : les badges de l'événement arrivent sur les profils : participation, top 10, et « As du miel » et « As de la luge » pour le meilleur score de chaque mini-jeu. Passe la souris dessus pour revoir ta partie.
+- **Ajout** : le Wrapped 2026 est ouvert, avec ta place parmi les membres (« top x % »), ta partie de Noël, et de la musique.
+- **Ajout** : un badge Wrapped 2026 sur le profil de chaque membre actif en 2026. Un clic dessus ouvre son Wrapped.
+- **Ajout** : pour le dernier jour du jeu, le bonus du Nouvel An est passé à +54 %, avec un bouton « Tenter le record » dans les mini-jeux et une dernière lettre du Père Noël.
+- **Modification** : l'onglet Badges du profil est plus clair : une carte par badge avec ce qu'il manque pour le palier suivant, les 7 paliers au clic, et une ligne par événement.
+- **Modification** : l'onglet Badges indique le nombre de paliers atteints.
+- **Modification** : dans le jeu, le bonus Village animé se voit seulement dans le détail de la production d'un joueur.
+- **Correctif** : la page du Wrapped 2026 s'affiche aussi pour les visiteurs non connectés.
+
 ## Version 3.94.0 - Le Village animé - 30/12/2026
 Regroupe toutes les nouveautés des versions 3.90.0 à 3.94.0 du Sablier enneigé, le jeu de Noël.
 - **Ajout** : Village animé, +25 % sur toute la production de ton village tant que tu joues, puis pendant 12 h après ta dernière visite. Reviens pour repartir à 12 h.

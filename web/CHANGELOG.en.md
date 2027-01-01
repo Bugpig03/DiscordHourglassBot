@@ -3,6 +3,19 @@
 English version of the changelog, posted with the French one in the patch notes of the official Discord server.
 Older versions only exist in French (CHANGELOG.md).
 
+## Version 3.99.1 - The End of The Snowy Hourglass and Wrapped 2026 - 01/01/2027
+Thank you all for playing! Everything new from version 3.94.1 to 3.99.1.
+- **Added**: The Snowy Hourglass is over. Its page now has the story of your game, the results and detailed statistics (curves, comparisons, mini-games). The chat stays open until January 7.
+- **Added**: the shared goal was reached up to its fourth step: everyone who took part gets the "All together IV" badge.
+- **Added**: the event badges are coming to the profiles: participation, top 10, plus "Honey ace" and "Sled ace" for the best score in each mini-game. Hover one to look back at your game.
+- **Added**: Wrapped 2026 is open, with where you stand among the members ("top x%"), your Christmas game, and music.
+- **Added**: a Wrapped 2026 badge on the profile of every member active in 2026. Click it to open their Wrapped.
+- **Added**: for the last day of the game, the New Year bonus went up to +54%, with a "Go for the record" button in the mini-games and a last letter from Santa.
+- **Changed**: the Badges tab of the profile is clearer: one card per badge with what is left before the next tier, its 7 tiers on click, and one line per event.
+- **Changed**: the Badges tab shows how many tiers were reached.
+- **Changed**: in the game, the Lively village bonus only shows in a player's production details.
+- **Fixed**: the Wrapped 2026 page also opens for visitors who are not signed in.
+
 ## Version 3.94.0 - The Lively Village - 30/12/2026
 Everything new in The Snowy Hourglass, the Christmas game, from version 3.90.0 to 3.94.0.
 - **Added**: Lively village, +25% on everything your village makes while you play, then for 12 h after your last visit. Come back to start the 12 h again.
