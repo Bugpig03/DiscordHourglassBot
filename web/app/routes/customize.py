@@ -12,7 +12,7 @@ from app.profile.records import (
     RECORD_CATALOG,
     auto_record_order,
 )
-from app.profile.gallery import BANNER_THEMES, BANNERS, banner_url, gallery
+from app.profile.gallery import BANNER_GROUPS, gallery, owned_banners
 from app.pages.profile import load_profile_extras, load_user_charts_data, load_user_profile_stats
 from app.profile.settings import (
     BACKGROUND_COLORS,
@@ -53,7 +53,7 @@ def customize_profile():
             abort(400)
         if not member:
             return redirect(url_for("customize.customize_profile"))
-        values = _validated_form(settings, servers, badges)
+        values = _validated_form(settings, servers, badges, owned_banners(user_id))
         saved = save_profile_settings(user_id, values)
         return redirect(url_for("customize.customize_profile", saved=1 if saved else 0))
 
@@ -67,9 +67,9 @@ def customize_profile():
     label = (lambda fr, en: tr(fr, en, lang))
     palette = [{"key": k, "hex": h, "label": label(fr, en)} for k, h, fr, en in PALETTE]
     background_colors = [{"key": k, "hex": h, "label": label(fr, en)} for k, h, fr, en in BACKGROUND_COLORS]
-    banner_gallery = gallery(BANNERS, banner_url, lang)
-    banner_themes = [{"key": k, "label": label(fr, en), "count": sum(1 for b in banner_gallery if b["theme"] == k)}
-                     for k, (fr, en) in BANNER_THEMES.items()]
+    banner_gallery = gallery(owned_banners(user_id), lang)
+    banner_groups = [{"key": k, "label": tr(fr, en, lang, y=k[-4:]), "count": n} for k, (fr, en) in BANNER_GROUPS.items()
+                     if (n := sum(1 for b in banner_gallery if b["group"] == k))]
     # Highest tiers first: the badges worth showing off fill the empty slots and lead the picker
     unlocked_badges = sorted((b for b in badges if b["unlocked"]), key=lambda b: b["tier"], reverse=True)
     unlocked_ids = {b["id"] for b in unlocked_badges}
@@ -93,7 +93,7 @@ def customize_profile():
         current_background=current_background,
         discord_accent=discord_accent_hex(settings),
         banner_gallery=banner_gallery,
-        banner_themes=banner_themes,
+        banner_groups=banner_groups,
         background_colors=background_colors,
         servers=servers,
         favorite_server=favorite_server,
@@ -113,7 +113,7 @@ def customize_profile():
     )
 
 
-def _validated_form(settings: dict, servers: list[dict], badges: list[dict]) -> dict:
+def _validated_form(settings: dict, servers: list[dict], badges: list[dict], banners: set[str]) -> dict:
     """Keep only values the form is allowed to send; anything unexpected falls back to the current choice."""
     accent = request.form.get("accent_color", "")
     if accent not in PALETTE_HEX and not (accent == DISCORD_ACCENT and discord_accent_hex(settings)):
@@ -122,8 +122,8 @@ def _validated_form(settings: dict, servers: list[dict], badges: list[dict]) -> 
     # The gallery starts with a "None" tile (empty value): a known picture means "image", anything else "none".
     # Pages opened before v3.27.0 still send banner_mode (none + a picture means "none").
     banner_image = request.form.get("banner_image") or None
-    if banner_image not in BANNERS:
-        banner_image = None
+    if banner_image not in banners:  # not owned (locked in the picker): the current one stays
+        banner_image = settings["banner_image"] if banner_image and settings["banner_mode"] == "image" else None
     banner_mode = "image" if banner_image and request.form.get("banner_mode") != "none" else "none"
     background_color = request.form.get("background_color") or None
     if background_color not in BACKGROUND_HEX:

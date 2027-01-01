@@ -232,9 +232,9 @@
                 <h2 class="cz-block-title" id="bannerDialogTitle">{{ tr('Choisir une bannière', 'Choose a banner') }}</h2>
                 <button type="button" class="cz-dialog-close" data-dialog-cancel aria-label="{{ tr('Fermer', 'Close') }}">{{ pixel_icon('close', 14) }}</button>
             </div>
-            <div class="cz-themes" role="group" aria-label="{{ tr('Thèmes', 'Themes') }}">
+            <div class="cz-themes" role="group" aria-label="{{ tr('Bannières', 'Banners') }}">
                 <button type="button" class="cz-theme is-active" data-theme="" aria-pressed="true">{{ tr('Toutes', 'All') }} <span>{{ banner_gallery | length }}</span></button>
-                {% for t in banner_themes %}
+                {% for t in banner_groups %}
                 <button type="button" class="cz-theme" data-theme="{{ t.key }}" aria-pressed="false">{{ t.label }} <span>{{ t.count }}</span></button>
                 {% endfor %}
             </div>
@@ -245,9 +245,10 @@
                     <span class="cz-gallery-name">{{tr('Aucune', 'None')}}</span>
                 </label>
                 {% for item in banner_gallery %}
-                <label class="cz-gallery-item" data-theme="{{ item.theme }}">
-                    <input type="radio" name="banner_image" value="{{ item.key }}" data-full="{{ item.url }}" data-label="{{ item.label }}" {% if theme.banner_mode == 'image' and theme.banner_image == item.key %}checked{% endif %}>
+                <label class="cz-gallery-item{% if item.locked %} is-locked{% endif %}" data-theme="{{ item.group }}"{% if item.locked %} data-tip="{{ item.tip }}"{% endif %}>
+                    <input type="radio" name="banner_image" value="{{ item.key }}" {% if item.locked %}disabled{% endif %} data-full="{{ item.url }}" data-label="{{ item.label }}" {% if theme.banner_mode == 'image' and theme.banner_image == item.key %}checked{% endif %}>
                     <img src="{{ item.thumb }}" alt="" loading="lazy">
+                    {% if item.locked %}<span class="cz-gallery-lock">{{ pixel_icon('lock', 18) }}</span>{% endif %}
                     <span class="cz-gallery-name">{{ item.label }}</span>
                 </label>
                 {% endfor %}

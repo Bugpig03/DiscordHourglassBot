@@ -64,6 +64,8 @@
 
     function show(el) {
         const tip = ensureTooltip();
+        const host = el.closest('dialog[open]') || document.body;  // an open window covers the rest of the page
+        if (tip.parentNode !== host) host.appendChild(tip);
         clearTimeout(hideTimer);
         const card = el.querySelector(':scope > template[data-tip-card]');  // a small card instead of the text (event badges)
         tip.classList.toggle('is-card', !!card);

@@ -6831,10 +6831,6 @@
   "Choisir une bannière",
   "Choose a banner"
  ],
- "p2001": [
-  "Thèmes",
-  "Themes"
- ],
  "p2002": [
   "Toutes",
   "All"
@@ -6855,26 +6851,6 @@
   "Un visiteur",
   "A visitor"
  ],
- "p2007": [
-  "Nature",
-  "Nature"
- ],
- "p2008": [
-  "Espace",
-  "Space"
- ],
- "p2009": [
-  "Rétro et jeux",
-  "Retro and games"
- ],
- "p2010": [
-  "Japon et animé",
-  "Japan and anime"
- ],
- "p2011": [
-  "Tech et abstrait",
-  "Tech and abstract"
- ],
  "p2012": [
   "Village enneigé",
   "Snowy village"
@@ -6890,10 +6866,6 @@
  "p2015": [
   "Hiver pixel",
   "Pixel winter"
- ],
- "p2016": [
-  "Hiver",
-  "Winter"
  ],
  "p2023": [
   "Le sablier enneigé",
@@ -12290,5 +12262,49 @@
  "p3687": [
   "Salons préférés",
   "Favorite channels"
+ ],
+ "p3688": [
+  "Bannières",
+  "Banners"
+ ],
+ "p3689": [
+  "Coucher de soleil",
+  "Sunset"
+ ],
+ "p3690": [
+  "Lagon",
+  "Lagoon"
+ ],
+ "p3691": [
+  "Graphite",
+  "Graphite"
+ ],
+ "p3692": [
+  "Rayures",
+  "Stripes"
+ ],
+ "p3693": [
+  "Points",
+  "Dots"
+ ],
+ "p3694": [
+  "Vagues",
+  "Waves"
+ ],
+ "p3695": [
+  "Pixels",
+  "Pixels"
+ ],
+ "p3696": [
+  "Quadrillage",
+  "Grid"
+ ],
+ "p3698": [
+  "Gratuites",
+  "Free"
+ ],
+ "p3700": [
+  "Le village de Noël",
+  "The Christmas village"
  ]
 }

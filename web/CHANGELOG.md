@@ -1,5 +1,10 @@
 # Hourglass - WEB APP - CHANGELOG
 
+## Version 3.102.0 - Des bannières à gagner - 02/01/2027
+- **Ajout** : trois bannières exclusives pour tous ceux qui ont le badge « Participant Neige 2026 » : Le village de Noël, La luge du Nouvel An et La ruée vers le miel.
+- **Ajout** : dix nouvelles bannières gratuites pour tout le monde.
+- **Modification** : les bannières deviennent rares : les prochaines se gagneront dans les événements. Les anciennes ne sont plus disponibles : si tu en avais une, choisis-en une nouvelle sur la page « Personnaliser mon profil ».
+
 ## Version 3.101.0 - Un profil plus clair - 01/01/2027
 - **Modification** : le haut du profil va à l'essentiel : prestige, place en temps vocal, heures et messages.
 - **Ajout** : un onglet « Aperçu » avec la vitrine, le calendrier d'activité et les compagnons de vocal.

@@ -3,6 +3,11 @@
 English version of the changelog, posted with the French one in the patch notes of the official Discord server.
 Older versions only exist in French (CHANGELOG.md).
 
+## Version 3.102.0 - Banners to Win - 02/01/2027
+- **Added**: three exclusive banners for everyone with the "Participant Snow 2026" badge: The Christmas village, The New Year sled and The honey rush.
+- **Added**: ten new free banners for everybody.
+- **Changed**: banners become rare: the next ones will be won in events. The former ones are no longer available: if you had one, pick a new one on the "Customize my profile" page.
+
 ## Version 3.101.0 - A Clearer Profile - 01/01/2027
 - **Changed**: the top of the profile sticks to the essentials: prestige, voice time rank, hours and messages.
 - **Added**: an "Overview" tab with the showcase, the activity calendar and the voice companions.

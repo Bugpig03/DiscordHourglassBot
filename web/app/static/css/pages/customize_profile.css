@@ -538,7 +538,18 @@
     overflow: hidden;
     text-overflow: ellipsis;
 }
-.cz-gallery-item:hover { background: var(--hgl-252833, #252833); }
+.cz-gallery-item.is-locked { cursor: default; }
+.cz-gallery-item.is-locked img { filter: grayscale(0.7) brightness(0.45); }
+.cz-gallery-lock {
+    position: absolute;
+    inset: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 4 / 1;
+    color: #fff;
+}
+.cz-gallery-item:not(.is-locked):hover { background: var(--hgl-252833, #252833); }
 .cz-gallery-item:has(input:checked) { box-shadow: inset 0 0 0 3px var(--ar-accent); }
 .cz-gallery-item:has(input:checked) .cz-gallery-name { color: var(--ar-accent-hi); }
 .cz-gallery-item:has(input:focus-visible) { outline: 2px solid var(--ar-accent-hi); outline-offset: -4px; }

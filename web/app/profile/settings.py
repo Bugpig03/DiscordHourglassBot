@@ -54,7 +54,7 @@ DISCORD_ACCENT = "discord"  # the accent color of the member's Discord profile
 # actually picked a gallery picture: older modes ("auto" = Discord banner until v3.16, "gradient" until
 # v3.15) and "image" rows without a picture are read as "none".
 BANNER_MODES = ("image", "none")
-DEFAULT_BANNER_IMAGE = "aurora"  # picture pre-selected in the gallery when the member opens it
+DEFAULT_BANNER_IMAGE = "plain_indigo"  # picture pre-selected in the gallery when the member opens it
 
 # Solid page backgrounds (key, hex, label fr, label en): dark shades so the cards and text stay readable
 BACKGROUND_COLORS = [
