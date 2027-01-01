@@ -587,18 +587,6 @@
   "Modifier",
   "Change"
  ],
- "p0208": [
-  "Évolution et répartition",
-  "Trends and breakdown"
- ],
- "p0209": [
-  "Ses serveurs et classements",
-  "Servers and rankings"
- ],
- "p0210": [
-  "Débloqués et à venir",
-  "Unlocked and upcoming"
- ],
  "p0211": [
   "Série actuelle",
   "Current streak"
@@ -631,10 +619,6 @@
   "Calendrier d’activité",
   "Activity Calendar"
  ],
- "p0220": [
-  "Nuances basées sur le temps vocal et les messages envoyés.",
-  "Activity intensity based on voice time and message counts."
- ],
  "p0221": [
   "Annuel (12 mois)",
   "Annual (12 mos)"
@@ -655,37 +639,13 @@
   "vocal",
   "voice"
  ],
- "p0227": [
-  "Compagnons Vocaux Fréquents",
-  "Frequent Voice Companions"
- ],
- "p0228": [
-  "Membres avec qui {name} passe le plus de temps en vocal dans les mêmes salons.",
-  "Users who spent the most simultaneous voice time with {name}."
- ],
- "p0229": [
-  "Les salons vocaux sont enregistrés depuis cette date : le temps passé ensemble avant n’est pas connu.",
-  "Voice channels are recorded since this date: time spent together before is unknown."
- ],
  "p0231": [
   "sessions",
   "sessions"
  ],
- "p0232": [
-  "Aucun compagnon vocal identifié pour le moment. Rejoignez des salons vocaux avec d'autres membres !",
-  "No voice companions recorded yet. Join voice channels with other members!"
- ],
- "p0233": [
-  "Où {name} passe son temps en vocal",
-  "Where {name} spends voice time"
- ],
  "p0234": [
   "Serveurs",
   "Servers"
- ],
- "p0235": [
-  "Salons",
-  "Channels"
  ],
  "p0236": [
   "Pas encore de temps en vocal enregistré.",
@@ -1199,14 +1159,6 @@
   "Aucun serveur trouvé pour « {q} »",
   "No server found for \"{q}\""
  ],
- "p0385": [
-  "Heures en vocal par serveur (top 10).",
-  "Voice hours per server (top 10)."
- ],
- "p0386": [
-  "Salons vocaux favoris, tous serveurs confondus.",
-  "Favorite voice channels, all servers combined."
- ],
  "p0387": [
   "Aucun utilisateur trouvé pour « {q} »",
   "No user found for \"{q}\""
@@ -1265,7 +1217,7 @@
  ],
  "p0409": [
   "Serveurs fréquentés",
-  "Frequent Servers"
+  "Servers joined"
  ],
  "p0410": [
   "Fidélité",
@@ -2271,10 +2223,6 @@
   "{n} badges, 7 paliers chacun. Un palier atteint reste acquis : le classement et l’activité retiennent ta meilleure place et ton meilleur mois.",
   "{n} badges, 7 tiers each. A tier once reached stays: the ranking and activity badges keep your best spot and your best month."
  ],
- "p0690": [
-  "A voté pour Hourglass sur top.gg dans les 12 dernières heures",
-  "Voted for Hourglass on top.gg in the last 12 hours"
- ],
  "p0691": [
   "Votes pour Hourglass sur top.gg",
   "Votes for Hourglass on top.gg"
@@ -2282,10 +2230,6 @@
  "p0692": [
   "A voté",
   "Voted"
- ],
- "p0693": [
-  "Voter pour Hourglass sur top.gg (toutes les 12 h)",
-  "Vote for Hourglass on top.gg (every 12 h)"
  ],
  "p0694": [
   "Voter",
@@ -2390,10 +2334,6 @@
  "p0721": [
   "Voter sur top.gg ↗",
   "Vote on top.gg ↗"
- ],
- "p0722": [
-  "Dont {n} XP de votes sur top.gg",
-  "Including {n} XP from top.gg votes"
  ],
  "p0723": [
   "{n} membres",
@@ -2922,10 +2862,6 @@
  "p0874": [
   "Sections du profil",
   "Profile sections"
- ],
- "p0875": [
-  "Vitrine, séries, calendrier",
-  "Showcase, streaks, calendar"
  ],
  "p0876": [
   "Sections du serveur",
@@ -6775,33 +6711,9 @@
   "Membre depuis le",
   "Member since"
  ],
- "p1955": [
-  "Prochain prestige à {target} XP",
-  "Next prestige at {target} XP"
- ],
  "p1956": [
   "Visible uniquement par vous",
   "Visible only by you"
- ],
- "p1957": [
-  "Journal des sessions confidentiel",
-  "Confidential Session Log"
- ],
- "p1958": [
-  "Ces données détaillées d'activité sont privées. Connectez-vous avec votre compte Discord pour consulter votre propre historique de sessions.",
-  "Detailed voice activity is private. Log in with your Discord account to view your own session history."
- ],
- "p1959": [
-  "Données de sessions protégées",
-  "Protected Session Data"
- ],
- "p1960": [
-  "Par respect pour la vie privée de ce membre, le détail précis de ses sessions vocales n'est visible que par lui-même.",
-  "To respect this member's privacy, detailed voice session logs are only visible to them."
- ],
- "p1961": [
-  "Classés par temps passé en vocal",
-  "Ranked by time spent in voice"
  ],
  "p1962": [
   "Rejoint le",
@@ -12366,5 +12278,17 @@
  "p3684": [
   "Tout est enregistré",
   "Everything is saved"
+ ],
+ "p3685": [
+  "en temps vocal",
+  "by voice time"
+ ],
+ "p3686": [
+  "Compagnons de vocal",
+  "Voice companions"
+ ],
+ "p3687": [
+  "Salons préférés",
+  "Favorite channels"
  ]
 }

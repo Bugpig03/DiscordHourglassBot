@@ -803,3 +803,60 @@ html body .profile-themed .profile-record-value { font-size: 1.3rem; }
     .profile-fact b { display: block; }
 }
 .profile-fact[data-tip], .hours-fixed[data-tip], .podium-value[data-tip] { cursor: help; }
+
+/* One colour for the figures of a profile: the member's (the others are kept for badge tiers) */
+html body .profile-themed :is(.profile-fact b, .profile-streak-line b, .profile-record[class*=" t-"] .profile-record-value) { color: var(--accent); }
+.profile-hero-id { display: inline-grid; place-items: center; margin-left: 10px; padding: 4px; border: 0; background: none; color: var(--ar-muted, #9a9daa); cursor: pointer; vertical-align: middle; opacity: 0; transition: opacity 0.15s; }
+.profile-hero:hover .profile-hero-id, .profile-hero-id:is(:focus-visible, .is-copied) { opacity: 1; }
+@media (hover: none) { .profile-hero-id { opacity: 0.6; } }
+.profile-level-body { cursor: help; }
+
+/* Overview: who the member talks with */
+.profile-buddies { padding: 22px 24px; margin-bottom: 25px; }
+.profile-buddies-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.profile-buddy { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 10px 12px; background: var(--ar-panel-2); color: inherit; text-decoration: none; }
+.profile-buddy:hover { background: rgba(var(--accent-rgb), 0.14); }
+.profile-buddy img { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+.profile-buddy span { display: grid; min-width: 0; }
+.profile-buddy b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--hgl-strong, #fff); }
+.profile-buddy small { color: var(--ar-muted, #9a9daa); font-size: 0.82rem; }
+@media (max-width: 700px) {
+    .profile-buddies { padding: 18px; }
+    .profile-buddies-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+}
+
+/* Servers of a profile: neutral tags, the time in the member's colour */
+html body .profile-themed #tab-servers a :is(.user-level-tag, .messages-fixed, .profile-server-rank) { background: rgba(var(--hgl-ink, 255, 255, 255), 0.06) !important; color: var(--hgl-a3a6b0, #a3a6b0) !important; border-color: transparent !important; }
+
+@media (max-width: 600px) {
+    /* phone: the actions two by two, the three figures on one line */
+    .profile-themed .profile-hero-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; grid-column: 1 / -1; }
+    html body .profile-themed .profile-hero-actions > a { justify-content: center; padding-inline: 8px; font-size: 0.78rem; }
+    .profile-themed .profile-facts { grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 10px; }
+    .profile-themed .profile-fact { font-size: 0.82rem; }
+    .profile-themed .profile-hero-meta { flex-wrap: nowrap; gap: 4px 7px; font-size: 0.84rem; }
+}
+
+/* Header buttons: flat, same size, the member's colour on hover */
+html body .profile-themed .profile-hero-actions > a {
+    display: inline-flex; align-items: center; justify-content: center; gap: 9px; height: 40px; padding: 0 18px; box-sizing: border-box;
+    --face: rgba(var(--hgl-ink, 255, 255, 255), 0.07); --face-hover: rgba(var(--accent-rgb), 0.26);
+    border: 0; box-shadow: none; filter: none; color: var(--hgl-strong, #fff); font-size: 0.84rem; line-height: 1;
+}
+html body .profile-themed .profile-hero-actions > a svg { color: var(--accent); }
+@media (max-width: 600px) { html body .profile-themed .profile-hero-actions > a { padding: 0 8px; gap: 7px; font-size: 0.76rem; } }
+
+/* Calendar: the squares grow to fill the card, 13 px at least (it scrolls sideways on a phone) */
+.profile-themed .heatmap-calendar-wrap { container-type: inline-size; }
+.profile-themed .heatmap-annual-layout { --cell: max(13px, calc((100cqw - 36px) / var(--weeks) - 3.5px)); }
+.profile-themed .heatmap-annual-layout :is(.heatmap-grid-annual, .heatmap-weekday-labels) { grid-template-rows: repeat(7, var(--cell)); }
+.profile-themed .heatmap-grid-annual { grid-auto-columns: var(--cell); }
+.profile-themed .heatmap-grid-annual .heatmap-cell { width: var(--cell); height: var(--cell); }
+.profile-themed .heatmap-weekday-labels { min-width: 26px; line-height: var(--cell); }
+
+/* Light theme: figures dark enough to read, and a calendar that goes from pale (quiet) to strong (busy) */
+html[data-theme="light"] body .profile-themed :is(.profile-fact b, .profile-streak-line b, .profile-record[class*=" t-"] .profile-record-value, .profile-hero-title, .user-level-pct, .profile-vitrine-edit) { color: color-mix(in srgb, var(--accent) 62%, #14151e); }
+html[data-theme="light"] .profile-themed.accent-custom .heatmap-level-1 { background: color-mix(in srgb, var(--accent) 28%, #e9eaf0); }
+html[data-theme="light"] .profile-themed.accent-custom .heatmap-level-2 { background: color-mix(in srgb, var(--accent) 60%, #e9eaf0); }
+html[data-theme="light"] .profile-themed.accent-custom .heatmap-level-3 { background: color-mix(in srgb, var(--accent) 88%, #14151e); }
+html[data-theme="light"] .profile-themed.accent-custom .heatmap-level-4 { background: color-mix(in srgb, var(--accent) 62%, #14151e); }

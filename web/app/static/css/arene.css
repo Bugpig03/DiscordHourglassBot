@@ -1334,14 +1334,13 @@ html body {
 }
 
 /* ---------- 5. podium rows: the top 3 of every ranking in gold, silver and bronze */
-html body div.gray-box.link:has(.rank-badge.rank-1) { background: linear-gradient(90deg, rgba(245, 197, 66, 0.2), var(--ar-panel) 55%); box-shadow: inset 3px 0 0 var(--ar-gold); }
-html body div.gray-box.link:has(.rank-badge.rank-2) { background: linear-gradient(90deg, rgba(201, 206, 214, 0.15), var(--ar-panel) 55%); box-shadow: inset 3px 0 0 var(--ar-silver); }
-html body div.gray-box.link:has(.rank-badge.rank-3) { background: linear-gradient(90deg, rgba(208, 138, 79, 0.17), var(--ar-panel) 55%); box-shadow: inset 3px 0 0 var(--ar-bronze); }
-html body div.gray-box.link:has(.rank-badge.rank-1):hover { background: linear-gradient(90deg, rgba(245, 197, 66, 0.26), var(--ar-panel-2) 55%); }
-html body div.gray-box.link:has(.rank-badge.rank-2):hover { background: linear-gradient(90deg, rgba(201, 206, 214, 0.2), var(--ar-panel-2) 55%); }
-html body div.gray-box.link:has(.rank-badge.rank-3):hover { background: linear-gradient(90deg, rgba(208, 138, 79, 0.22), var(--ar-panel-2) 55%); }
+html body div.gray-box.link:has(.rank-badge.rank-1) { box-shadow: inset 4px 0 0 var(--ar-gold); }
+html body div.gray-box.link:has(.rank-badge.rank-2) { box-shadow: inset 4px 0 0 var(--ar-silver); }
+html body div.gray-box.link:has(.rank-badge.rank-3) { box-shadow: inset 4px 0 0 var(--ar-bronze); }
 html body div.gray-box.link :is(.rank-badge.rank-1, .rank-badge.rank-2, .rank-badge.rank-3) { font-size: 1.3rem; }
 html body div.gray-box.link:has(.rank-badge.rank-1) :is(.small-pp, .big-pp) { box-shadow: 0 0 0 2px var(--ar-gold); }
+html body div.gray-box.link:has(.rank-badge.rank-2) :is(.small-pp, .big-pp) { box-shadow: 0 0 0 2px var(--ar-silver); }
+html body div.gray-box.link:has(.rank-badge.rank-3) :is(.small-pp, .big-pp) { box-shadow: 0 0 0 2px var(--ar-bronze); }
 @media (prefers-reduced-motion: no-preference) {
   html body div.gray-box.link:has(.rank-badge.rank-1) { position: relative; overflow: hidden; }
   html body div.gray-box.link:has(.rank-badge.rank-1)::after {

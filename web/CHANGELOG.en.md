@@ -3,6 +3,15 @@
 English version of the changelog, posted with the French one in the patch notes of the official Discord server.
 Older versions only exist in French (CHANGELOG.md).
 
+## Version 3.101.0 - A Clearer Profile - 01/01/2027
+- **Changed**: the top of the profile sticks to the essentials: prestige, voice time rank, hours and messages.
+- **Added**: an "Overview" tab with the showcase, the activity calendar and the voice companions.
+- **Changed**: the graphs, the favorite channels and the session log are gathered in the "Activity" tab.
+- **Changed**: nothing is shown twice anymore, and figures take the color of the profile.
+- **Changed**: on phones, the profile is much shorter.
+- **Changed**: in the rankings, the top 3 loses its gradient background and gets a gold, silver or bronze ring around the avatar.
+- **Fixed**: in the light theme, the activity calendar now goes from palest to darkest.
+
 ## Version 3.100.0 - Simpler Profile Customization - 01/01/2027
 - **Changed**: the "Customize my profile" page is redone with three tabs: Appearance, Showcase and Visibility.
 - **Changed**: in the showcase, click a badge or a record to replace it.

@@ -11,7 +11,7 @@ from app.i18n import current_lang, tr
 from app.profile.records import featured_badges, pinned_records
 from app.profile.settings import get_profile_settings, resolve_layout, resolve_profile_theme
 from app.stats.totals import get_activity_sum_last_X_days, get_total_message_by_user_id
-from app.topgg_votes import VOTE_URL, user_votes, vote_totals
+from app.topgg_votes import user_votes, vote_totals
 from app.pages.profile import load_profile_extras, load_user_charts_data, load_user_profile_stats
 
 user_profile_bp = Blueprint("user_profile", __name__)
@@ -180,6 +180,16 @@ def profile(username: str):
         None,
     )
 
+    layout = resolve_layout(settings, is_owner=charts["can_view_sessions"])
+
+    # Nothing twice on the overview: the favorite server and the voice companions are shown there next to the records
+    records = dict(extras["records"])
+    public = [s for s in stats["user_servers_stats"] if not s.get("locked")]
+    if favorite_server and public and public[0]["server_id"] == favorite_server["server_id"]:
+        records.pop("top_server", None)
+    if extras["voice_companions"] and layout["visible"]["companions"] and not layout["private_view"]:
+        records.pop("top_companion", None)
+
     return render_template(
         "user_profile.html",
         stats=stats,
@@ -189,7 +199,7 @@ def profile(username: str):
         heatmap_monthly=extras["heatmap_monthly"],
         voice_companions=extras["voice_companions"],
         companions_since=extras["companions_since"],
-        records=pinned_records(extras["records"], settings["pinned_records"]),
+        records=pinned_records(records, settings["pinned_records"]),
         showcase=featured_badges(badges + gamification["events"], settings["featured_badges"]),
         can_view_presence=can_view_presence,
         has_homonyms=(homonyms_count > 0),
@@ -197,7 +207,6 @@ def profile(username: str):
         theme=resolve_profile_theme(user_id, settings),
         favorite_server=favorite_server,
         is_owner=charts["can_view_sessions"],
-        layout=resolve_layout(settings, is_owner=charts["can_view_sessions"]),
+        layout=layout,
         votes=user_votes(user_id),
-        vote_url=VOTE_URL,
     )

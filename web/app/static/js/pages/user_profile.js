@@ -56,20 +56,19 @@ document.addEventListener('DOMContentLoaded', function() {
         }, { colors: { hours: ACCENT, messages: '#3fd1a0' }, period: PAGE_CFG.charts_default_granularity });
     }
 
-    // Voice time split by server or by channel
+    // Voice time split by channel
     const splitCard = document.getElementById('userSplitCard');
     if (splitCard) {
-        const servers = readJson('userServersPieData') || { labels: [], hours: [] };
         const channels = readJson('userFavoriteChannelsData') || { labels: [], hours: [] };
         HG.splitCard(splitCard, {
-            servers: { labels: servers.labels, values: servers.hours, metric: 'hours', desc:HG.tr('Heures en vocal par serveur (top 10).', 'Voice hours per server (top 10).')},
-            channels: { labels: channels.labels, values: channels.hours, metric: 'hours', desc:HG.tr('Salons vocaux favoris, tous serveurs confondus.', 'Favorite voice channels, all servers combined.')},
-        }, 'servers');
+            channels: { labels: channels.labels, values: channels.hours, metric: 'hours', desc: ''},
+        }, 'channels');
     }
 
     // Check URL Hash
-    const validTabs = ['tab-activity', 'tab-charts', 'tab-servers', 'tab-badges'];
-    const currentHash = window.location.hash ? window.location.hash.replace('#', '') : '';
+    const validTabs = ['tab-overview', 'tab-activity', 'tab-servers', 'tab-badges'];
+    let currentHash = window.location.hash ? window.location.hash.replace('#', '') : '';
+    if (currentHash === 'tab-charts') currentHash = 'tab-activity'; // old links: the graphs moved there
     // A tab hidden by the member is not rendered: ignore a stale #hash pointing to it
     if (validTabs.includes(currentHash) && document.getElementById(currentHash)) {
         switchUserProfileTab(currentHash);

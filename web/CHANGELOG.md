@@ -1,5 +1,14 @@
 # Hourglass - WEB APP - CHANGELOG
 
+## Version 3.101.0 - Un profil plus clair - 01/01/2027
+- **Modification** : le haut du profil va à l'essentiel : prestige, place en temps vocal, heures et messages.
+- **Ajout** : un onglet « Aperçu » avec la vitrine, le calendrier d'activité et les compagnons de vocal.
+- **Modification** : les graphiques, les salons préférés et le journal des sessions sont réunis dans l'onglet « Activité ».
+- **Modification** : plus d'infos en double, et les chiffres prennent la couleur du profil.
+- **Modification** : sur téléphone, le profil est bien plus court.
+- **Modification** : dans les classements, le top 3 perd son fond dégradé et gagne un contour or, argent ou bronze autour de l'avatar.
+- **Correctif** : en thème clair, le calendrier d'activité va bien du plus pâle au plus foncé.
+
 ## Version 3.100.0 - La personnalisation du profil plus simple - 01/01/2027
 - **Modification** : la page « Personnaliser mon profil » est refaite avec trois onglets : Apparence, Vitrine et Visibilité.
 - **Modification** : dans la vitrine, clique sur un badge ou un record pour le remplacer.
