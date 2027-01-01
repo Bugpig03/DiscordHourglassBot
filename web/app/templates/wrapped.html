@@ -14,21 +14,25 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/wrapped.css', v=asset_version('css/pages/wrapped.css')) }}">
 {% if event %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/event_end.css', v=asset_version('css/pages/event_end.css')) }}">{% import "event_slides.html" as event_slides with context %}{% endif %}
 
-{% if not open %}
-{# ============================================================ countdown: nothing shown before the opening #}
+{% if not open or not member %}
+{# ============================================================ before the opening: a countdown; then, for a visitor who is not signed in: sign in, or type a name #}
 <section class="wr-wait">
     <div class="wr-wait-box">
         <p class="wr-kicker">Hourglass Wrapped</p>
         <h1 class="wr-wait-year">{{ year }}</h1>
         {% if member %}<p class="wr-wait-who"><img src="{{ member.avatar or url_for('static', filename='images/base_avatar_big.png') }}" alt="" data-fallback="{{ url_for('static', filename='images/base_avatar_big.png') }}"> {{ tr('L’année de {name} arrive bientôt.', '{name}’s year is coming soon.', name=who) }}</p>{% endif %}
-        <p class="wr-wait-when">{{ tr('Disponible le 1er janvier {y} à 10 h 00', 'Out on January 1, {y} at 10:00 am', y=year + 1) }} <small>({{ tr('heure de Paris', 'Paris time') }})</small></p>
+        {% if open %}<p class="wr-wait-when">{{ tr('Ton Wrapped est prêt !', 'Your Wrapped is ready!') }}</p>
+        {% else %}<p class="wr-wait-when">{{ tr('Disponible le 1er janvier {y} à 10 h 00', 'Out on January 1, {y} at 10:00 am', y=year + 1) }} <small>({{ tr('heure de Paris', 'Paris time') }})</small></p>
+        {% endif %}
         <p class="wr-wait-period">{{ tr('Tes stats du 1er janvier au 31 décembre {y}', 'Your stats from January 1 to December 31, {y}', y=year) }}</p>
+        {% if not open %}
         <div class="wr-count" data-opens="{{ opens_at.isoformat() }}" aria-live="polite">
             <div><b data-cd="d">–</b><span>{{ tr('jours', 'days') }}</span></div>
             <div><b data-cd="h">–</b><span>{{ tr('heures', 'hours') }}</span></div>
             <div><b data-cd="m">–</b><span>{{ tr('minutes', 'minutes') }}</span></div>
             <div><b data-cd="s">–</b><span>{{ tr('secondes', 'seconds') }}</span></div>
         </div>
+        {% endif %}
         <p class="wr-wait-note">{{ tr('Ton temps en vocal, tes messages, ton meilleur jour, tes serveurs et tes amis de l’année, en quelques écrans à partager.', 'Your voice time, messages, best day, servers and friends of the year, in a few screens to share.') }}</p>
         {% if not member %}
         {# Signing in comes first; a name typed below works too (the Wrapped is public) #}

@@ -19,8 +19,8 @@ from app.profile.gamification import TIERS
 TIER_OF = {t[0]: t for t in TIERS}
 # Participant: platinum (icy teal); top 1: mythic, 2-3: legend, 4-6: diamond, 7-10: platinum
 RARITY = {"participant": ("platinum", 4), "top1": ("mythic", 7), "top2": ("legend", 6), "top3": ("legend", 6),
-          "top4": ("diamond", 5), "top5": ("diamond", 5), "top6": ("diamond", 5), **{f"top{n}": ("platinum", 4) for n in range(7, 11)}, "together": ("legend", 6), "together2": ("mythic", 7), "together3": ("mythic", 7), "together4": ("mythic", 7), "elf": ("bronze", 1), "pact": ("silver", 2)}
-ORDER = [*(f"top{n}" for n in range(1, 11)), "together4", "together3", "together2", "together", "participant", "pact", "elf"]
+          "top4": ("diamond", 5), "top5": ("diamond", 5), "top6": ("diamond", 5), **{f"top{n}": ("platinum", 4) for n in range(7, 11)}, "together": ("legend", 6), "together2": ("mythic", 7), "together3": ("mythic", 7), "together4": ("mythic", 7), "honey": ("mythic", 7), "sled": ("mythic", 7), "elf": ("bronze", 1), "pact": ("silver", 2)}
+ORDER = [*(f"top{n}" for n in range(1, 11)), "honey", "sled", "together4", "together3", "together2", "together", "participant", "pact", "elf"]
 
 # 3 x 5 digits (10: 5 x 5) drawn in the middle of the snowflake of the top 10 badges
 DIGITS = {
@@ -44,6 +44,9 @@ CROWN = [".......", "#..#..#", "##.#.##", "#######", "#######", ".......", "####
 GLASS = ["#######", ".#...#.", "..#.#..", "...#...", "..#.#..", ".#...#.", "#######"]
 SAND = "M5 4h3v1h-3zM6 5h1v1h-1zM6 7h1v1h-1zM5 8h3v1h-3z"
 # 7 x 7 cogwheel: the mechanical elves
+# 7 x 7 pot of honey and sled with its gift (colors: _GAME): the best player of each small game
+ACES = {"honey": [".WWWWW.", ".YYYYY.", "bYbYYbb", "bbbYbbb", "bLLLLLb", "bbbbbbb", ".BBBBB."],
+        "sled": ["..GYG..", "..YYY..", "..GYG..", "R.GYG..", "RRRRRRR", ".b...b.", "YYYYYYY"]}
 PEN = [".....##", "....###", "...###.", "..###..", ".###...", "###....", "##....."]
 COG = [".#.#.#.", "#######", ".#...#.", "##...##", ".#...#.", "#######", ".#.#.#."]
 
@@ -107,9 +110,9 @@ def snowman(size: int = 20) -> Markup:
     return _pixels(SNOWMAN, _SNOW, size)
 
 
-def badge_icon(place: int | None = None, size: int = 24, step: int = 1, cog: bool = False, pen: bool = False) -> Markup:
+def badge_icon(place: int | None = None, size: int = 24, step: int = 1, cog: bool = False, pen: bool = False, ace: str | None = None) -> Markup:
     """The snowflake of the event badges, with the place (1 to 10) in its middle for the top 10, or a golden
-    star, crown or hourglass (second, third and fourth step of the shared goal), or a cogwheel, or a quill (the pact)."""
+    star, crown or hourglass (second, third and fourth step of the shared goal), or a cogwheel, or a quill (the pact), or the pot or sled of a small game (ace)."""
     cells = set(FLAKE)
     extra = ""
     if place in DIGITS:
@@ -124,6 +127,9 @@ def badge_icon(place: int | None = None, size: int = 24, step: int = 1, cog: boo
     if cog or pen:
         cells -= {(x, y) for x in range(3, 10) for y in range(3, 10)}
         extra = f'<path d="{"".join(f"M{3 + c} {3 + r}h1v1h-1z" for r, row in enumerate(COG if cog else PEN) for c, ch in enumerate(row) if ch == "#")}" fill="#dfe5ee"/>'
+    if ace:
+        cells -= {(x, y) for x in range(3, 10) for y in range(3, 10)}
+        extra = '<path d="M3 3h7v7h-7z" fill="#0b0b13" fill-opacity="0.85"/>' + "".join(f'<path d="M{3 + c} {3 + r}h1v1h-1z" fill="{_GAME[ch]}"/>' for r, row in enumerate(ACES[ace]) for c, ch in enumerate(row) if ch != ".")
     flake = "".join(f"M{x} {y}h1v1h-1z" for x, y in sorted(cells))
     return Markup(f'<svg width="{size}" height="{size}" aria-hidden="true" viewBox="0 0 13 13" fill="currentColor" '
                   f'shape-rendering="crispEdges"><path d="{flake}"/>{extra}</svg>')
@@ -170,6 +176,13 @@ def _day(at: str, lang: str) -> str:
 def _card(badge: str, facts: dict, flakes: str, levels: dict, lang: str) -> dict:
     """The game of the member, for the tooltip of this badge (facts: christmas._keep_facts): lines (label, value), the
     steps of the shared goal, the village."""
+    if badge in ACES:
+        rows = [(tr("Meilleur score", "Best score", lang), flakes)]
+        if facts["at"]:
+            rows.append((tr("Record réalisé", "Record set", lang), _day(facts["at"], lang)))
+        if facts["lead"]:
+            rows.append((tr("Avance sur le 2e", "Lead over the 2nd", lang), f"+{_short(facts['lead'], lang)}"))
+        return {"rows": rows}
     since = (tr("Début de partie", "Started", lang), _day(facts["since"], lang))
     collected = (tr("Flocons récoltés", "Snowflakes collected", lang), flakes)
     if badge.startswith("together"):
@@ -214,6 +227,12 @@ def _badge(event_key: str, badge: str, total: float | None, lang: str, levels: d
         label = tr("Tous ensemble IV Neige {y}", "All together IV Snow {y}", lang, y=year)
         description = tr("Le sablier enneigé : les quatre étapes de l’objectif commun atteintes par tous les joueurs ({flakes} flocons récoltés).",
                          "The snowy hourglass: all four steps of the shared goal reached by all the players ({flakes} snowflakes collected).", lang, flakes=flakes)
+    elif badge == "honey":
+        label = tr("As du miel Neige {y}", "Honey ace Snow {y}", lang, y=year)
+        description = tr("Le sablier enneigé : meilleur score de tous à la ruée vers le miel ({n}).", "The snowy hourglass: best score of all at the honey rush ({n}).", lang, n=flakes)
+    elif badge == "sled":
+        label = tr("As de la luge Neige {y}", "Sled ace Snow {y}", lang, y=year)
+        description = tr("Le sablier enneigé : meilleur score de tous à la luge du Nouvel An ({n}).", "The snowy hourglass: best score of all at the New Year sled ({n}).", lang, n=flakes)
     elif badge == "elf":
         label = tr("Lutin mécanique {y}", "Mechanical elf {y}", lang, y=year)
         description = tr("Le sablier enneigé : a laissé une machine attraper les cadeaux à sa place ({flakes} flocons).",
@@ -243,7 +262,7 @@ def _badge(event_key: str, badge: str, total: float | None, lang: str, levels: d
         "group": {"key": event_key, "label": tr("Neige {y}", "Snow {y}", lang, y=year)},
         "tier_name": tr(label_fr, label_en, lang),
         "description": description,
-        "icon": str(badge_icon(place, step={"together2": 2, "together3": 3, "together4": 4}.get(badge, 1), cog=badge == "elf", pen=badge == "pact")),
+        "icon": str(badge_icon(place, step={"together2": 2, "together3": 3, "together4": 4}.get(badge, 1), cog=badge == "elf", pen=badge == "pact", ace=badge if badge in ACES else None)),
         "pixel": "snowflake",
         "tier": tier,
         "tier_key": rarity,
@@ -257,7 +276,7 @@ def _badge(event_key: str, badge: str, total: float | None, lang: str, levels: d
 
 
 def event_badges(user_id: int, lang: str = "fr") -> list[dict]:
-    """The member's event badges, best first (top 10 places, then participation)."""
+    """The member's event badges, best first (top 10 places, small games, then participation)."""
     rows = safe_rows("SELECT b.event_key, b.badge, b.total, p.upgrades, b.facts FROM event_badges b "
                      "LEFT JOIN event_players p ON p.event_key = b.event_key AND p.user_id = b.user_id "
                      "WHERE b.user_id = %s", (int(user_id),))

@@ -10291,10 +10291,6 @@
   "L’événement est fini : vérifie la liste, puis distribue les badges.",
   "The event is over: check the list, then hand out the badges."
  ],
- "p3038": [
-  "La liste a changé depuis la distribution : relance-la pour mettre les badges à jour.",
-  "The list changed since the badges were handed out: do it again to update them."
- ],
  "p3039": [
   "Badges distribués, à jour avec la liste.",
   "Badges handed out, up to date with the list."
@@ -12190,5 +12186,37 @@
  "p3603": [
   "Lettre de fin d’année",
   "New Year’s Eve letter"
+ ],
+ "p3604": [
+  "Meilleur score",
+  "Best score"
+ ],
+ "p3605": [
+  "Record réalisé",
+  "Record set"
+ ],
+ "p3606": [
+  "As du miel Neige {y}",
+  "Honey ace Snow {y}"
+ ],
+ "p3607": [
+  "Le sablier enneigé : meilleur score de tous à la ruée vers le miel ({n}).",
+  "The snowy hourglass: best score of all at the honey rush ({n})."
+ ],
+ "p3608": [
+  "As de la luge Neige {y}",
+  "Sled ace Snow {y}"
+ ],
+ "p3609": [
+  "Le sablier enneigé : meilleur score de tous à la luge du Nouvel An ({n}).",
+  "The snowy hourglass: best score of all at the New Year sled ({n})."
+ ],
+ "p3610": [
+  "Des badges ont changé depuis la distribution : relance-la pour les mettre à jour.",
+  "Some badges changed since they were handed out: do it again to update them."
+ ],
+ "p3611": [
+  "Ton Wrapped est prêt !",
+  "Your Wrapped is ready!"
  ]
 }

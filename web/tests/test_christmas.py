@@ -232,7 +232,8 @@ class Christmas(unittest.TestCase):
         per_second = game.rates(duo)[1]
 
         def made(now, gap, levels=duo):
-            game.state(MEMBER_ID)
+            with mock.patch.object(game, "utc_now", lambda: now):  # during the event, whatever today is
+                game.state(MEMBER_ID)
             db.execute_sql("UPDATE event_players SET flakes = 0, upgrades = %s, last_tick = %s, boost_until = NULL WHERE user_id = %s",
                            (json.dumps(levels), now - timedelta(seconds=gap), MEMBER_ID))
             with db.atomic():
@@ -399,7 +400,8 @@ class Christmas(unittest.TestCase):
         dates = mock.patch.dict(os.environ, {"EVENT_SABLIER_START": game.START.isoformat(), "EVENT_SABLIER_END": game.END.isoformat()})
         dates.start()
         self.addCleanup(dates.stop)
-        game.state(MEMBER_ID)
+        with at(game.TREE_START - timedelta(seconds=1)):
+            game.state(MEMBER_ID)
         db.execute_sql("UPDATE event_players SET upgrades = %s, last_tick = %s WHERE user_id = %s", (json.dumps(levels), game.TREE_START, MEMBER_ID))
         with at(game.TREE_START - timedelta(seconds=1)):
             self.assertIsNone(game.state(MEMBER_ID)["tree"])

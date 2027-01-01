@@ -6,7 +6,7 @@ Members only (Discord login), from 21 to 31 December 2026 (Paris time). The serv
   clicks included (an auto-clicker gains almost nothing: the bear already does the same for everyone);
 - prices and effects are computed here; the page only shows a prediction between two syncs.
 The ranking is the total collected during the event (spending never costs places); ties go to who got there first.
-When the event is over, award() hands out the badges (event_badges) when the admin of the game asks for it: 100 snowflakes or more, then the top 10.
+When the event is over, award() hands out the badges (event_badges) when the admin of the game asks for it: 100 snowflakes or more, then the top 10 and the best player of each small game.
 """
 
 import json
@@ -1326,6 +1326,24 @@ def _best_scores(kind: str, user_id: int | None) -> list[dict]:
              **({"owner": True} if owner else {}), **({"me": True} if uid == user_id else {})} for uid, name, avatar, best, owner, place in rows]
 
 
+def aces() -> dict[str, dict]:
+    """The best player of each small game, who earns its badge: same order as its Top 10 (_best_scores), the admin of the game left
+    out like in the ranking. {kind: {user_id, score, at: when it was made, lead: points over the next player, None when alone}}."""
+    out = {}
+    for kind in ("honey", "sled"):
+        rows = safe_rows(
+            f"SELECT p.user_id, p.{kind}_best, (SELECT MIN(h.at) FROM event_{kind} h WHERE h.event_key = p.event_key AND h.user_id = p.user_id "
+            f"AND h.score >= p.{kind}_best) AS since FROM event_players p LEFT JOIN event_marks m ON m.event_key = p.event_key AND m.user_id = p.user_id "
+            f"WHERE p.event_key = %(k)s AND p.{kind}_best > 0 AND p.total >= %(least)s AND p.user_id <> %(owner)s "
+            f"AND (m.level IS NULL OR (m.signed_at IS NOT NULL AND m.broken_at IS NULL)) ORDER BY p.{kind}_best DESC, since NULLS LAST, p.user_id LIMIT 2",
+            _params(least=PARTICIPANT_MIN))
+        if rows:
+            user_id, score, since = rows[0]
+            out[kind] = {"user_id": int(user_id), "score": int(score), "at": since.isoformat() if since else None,
+                         "lead": int(score - rows[1][1]) if len(rows) > 1 else None}
+    return out
+
+
 def golden(user_id: int, told: dict | None = None) -> tuple[dict, str | None]:
     """Catch the golden snowflake: everything x3 (x5 with the magic forest) for a minute. (game, None) or (game, error: closed / early)."""
     now = utc_now()
@@ -1768,6 +1786,9 @@ def award(again: bool = False) -> bool:
                            "SELECT %(k)s, user_id, %(badge)s, score FROM ranked WHERE score >= %(least)s AND NOT elf "
                            "ON CONFLICT DO NOTHING", {**final, "badge": badge})
         _keep_facts(final, float(together))
+        for kind, ace in aces().items():
+            db.execute_sql("INSERT INTO event_badges (event_key, user_id, badge, rank, total, facts) VALUES (%s, %s, %s, 1, %s, %s)",
+                           (KEY, ace["user_id"], kind, ace["score"], json.dumps({"at": ace["at"], "lead": ace["lead"]})))
     log.info("Christmas event badges handed out (top %d)", len(top))
     return True
 

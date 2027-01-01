@@ -192,7 +192,7 @@
         $('watchElves').textContent = names.length ? T('{n} marqués : {names}', '{n} marked: {names}', { n: names.length, names: names.join(', ') }) : T('Aucun joueur marqué.', 'No player marked.');
         $('watchBadgesText').textContent = error || (!e.over ? T('Les badges se distribuent ici après la fin ({d}) : aucun ne part tout seul.', 'The badges are handed out here after the end ({d}): none goes out by itself.', { d: moment(e.end) })
             : !e.handed ? T('L’événement est fini : vérifie la liste, puis distribue les badges.', 'The event is over: check the list, then hand out the badges.')
-                : e.stale ? T('La liste a changé depuis la distribution : relance-la pour mettre les badges à jour.', 'The list changed since the badges were handed out: do it again to update them.')
+                : e.stale ? T('Des badges ont changé depuis la distribution : relance-la pour les mettre à jour.', 'Some badges changed since they were handed out: do it again to update them.')
                     : T('Badges distribués, à jour avec la liste.', 'Badges handed out, up to date with the list.'));
         $('watchBadges').disabled = !e.over || (e.handed && !e.stale);
         $('watchBadges').querySelector('span').textContent = e.handed ? T('Redistribuer les badges', 'Hand out the badges again') : T('Distribuer les badges', 'Hand out the badges');

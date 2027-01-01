@@ -1214,6 +1214,38 @@ class ChristmasEnd(unittest.TestCase):
             for u in ids[1:]:
                 self.assertEqual([b["tier_label"] for b in recap.mine(u, "fr")["badges"]], [b["tier_label"] for b in event_badges(u, "fr")])
 
+    def test_aces(self):
+        """The best player of each small game has its badge: not the admin of the game, nor a naughty elf; a tie goes to the first one."""
+        from app.database import db
+        from app.events import recap
+        from app.events.badges import event_badges
+        from app.events.christmas import KEY, award, state
+        from app.events.elves import mark, view
+
+        owner, naughty, first, late = ids = [9201, 9202, 9203, 9204]
+        for user_id, honey, sled in zip(ids, (900, 800, 500, 500), (50, 0, 20, 70)):
+            state(user_id)
+            db.execute_sql("UPDATE event_players SET total = 1e6, honey_best = %s, sled_best = %s WHERE user_id = %s", (honey, sled, user_id))
+        for user_id, day in ((late, 30), (first, 29)):
+            db.execute_sql("INSERT INTO event_honey (event_key, user_id, at, score, whole) VALUES (%s, %s, %s, 500, TRUE)", (KEY, user_id, f"2026-12-{day} 12:00"))
+        mark(naughty, 1)
+        self.owner = owner
+        with self._event(-24, -1):
+            self.assertTrue(award())
+            labels = {u: [b["tier_label"] for b in event_badges(u, "fr")] for u in ids}
+            self.assertEqual([u for u in ids if "As du miel Neige 2026" in labels[u]], [first])
+            self.assertEqual([u for u in ids if "As de la luge Neige 2026" in labels[u]], [late])
+            self.assertEqual(next(b for b in event_badges(late, "fr") if b["id"].endswith("sled"))["card"]["rows"], [("Meilleur score", "70"), ("Avance sur le 2e", "+50")])
+            self.assertEqual(next(b for b in event_badges(first, "fr") if b["id"].endswith("honey"))["card"]["rows"][1], ("Record réalisé", "29 Déc 2026"))
+            for u in ids:
+                self.assertEqual([b["tier_label"] for b in recap.mine(u, "fr")["badges"]], labels[u])
+            # Handed out before these badges existed: the admin page offers to do it again
+            self.assertFalse(view()["stale"])
+            db.execute_sql("DELETE FROM event_badges WHERE badge IN ('honey', 'sled')")
+            self.assertTrue(view()["stale"])
+            self.assertTrue(award(again=True))
+            self.assertFalse(view()["stale"])
+
     def test_podium_too_small(self):
         """Fewer than three players may be on it: nobody else gets its badges."""
         from app.events.badges import event_badges

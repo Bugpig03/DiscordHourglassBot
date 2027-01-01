@@ -54,6 +54,19 @@ class Pages(unittest.TestCase):
     def setUp(self):
         self.client = self.app.test_client()
 
+    def test_wrapped_visitor(self):
+        """A visitor who is not signed in can sign in or type a name, before the opening (countdown) and after it."""
+        for is_open in (False, True):
+            with mock.patch("app.tools.wrapped.is_open", return_value=is_open):
+                for url in ("/wrapped/2026", "/wrapped/2026?q=nobody-has-this-name"):
+                    with self.subTest(url=url, is_open=is_open):
+                        r = self.client.get(url)
+                        page = r.get_data(as_text=True)
+                        self.assertEqual(r.status_code, 200)
+                        self.assertIn("wr-login", page)
+                        self.assertIn('name="q"', page)
+                        self.assertEqual("wr-count" in page, not is_open)
+
     def test_public_pages(self):
         for url in PUBLIC_PAGES:
             with self.subTest(url=url):

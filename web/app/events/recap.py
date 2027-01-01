@@ -14,7 +14,7 @@ from app.database import safe_rows, utc_now
 from app.events import chat
 from app.events import christmas as game
 from app.events import elves
-from app.events.badges import _badge, _short, small_game, snowman
+from app.events.badges import ORDER, _badge, _short, small_game, snowman
 from app.tools.wrapped import _top_percent
 
 KEEP_SECONDS = 600     # the results are worked out again after this long (names and avatars may change)
@@ -118,7 +118,10 @@ def _badges(player: dict, together: float, lang: str) -> list[dict]:
     step = _steps(together)
     if step and not player["elf"]:
         names.append("together" + (str(step) if step > 1 else ""))
-    return [_badge(game.KEY, name, player["score"], lang) for name in names + ["elf" if player["elf"] else "participant"] + (["pact", "elf"] if player["pact"] else [])]
+    names += ["elf" if player["elf"] else "participant"] + (["pact", "elf"] if player["pact"] else [])
+    best = {kind: ace for kind, ace in game.aces().items() if ace["user_id"] == player["id"]}
+    return [_badge(game.KEY, name, best[name]["score"] if name in best else player["score"], lang, facts=best.get(name))
+            for name in sorted([*names, *best], key=ORDER.index)]
 
 
 def _card(p: dict) -> dict:
