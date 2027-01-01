@@ -25,8 +25,8 @@
     tabs.forEach(t => t.addEventListener('click', () => showPanel(t.dataset.panel)));
     let initial = 'appearance';
     try {
-        // Panels before v3.58.0: "highlights" and "privacy" are now both in "showcase"
-        const saved = { highlights: 'showcase', privacy: 'showcase' }[sessionStorage.getItem('hgCustomizePanel')] || sessionStorage.getItem('hgCustomizePanel');
+        // The link "Edit my showcase" of the profile asks for its tab (#showcase); otherwise the last one used
+        const saved = location.hash.slice(1) || sessionStorage.getItem('hgCustomizePanel');
         if (saved && panels.some(p => p.dataset.panel === saved)) initial = saved;
     } catch (e) {}
     showPanel(initial);
@@ -133,85 +133,147 @@
         }
     }
 
-    // ---- Showcase slots (badges, records): explicit choices in order, the empty slots filled automatically ----
+    // ---- Showcase slots (badges, records) ----
+    // A click on a slot opens the list, a click in the list fills that slot and closes it. Slots can also be dragged
+    // onto each other, and things of the list onto a slot. Something already shown elsewhere trades places.
+    // Nothing chosen = automatic: the best ones, as on the profile.
+    function draggable(box, el, onDrop) {
+        let start = null, ghost = null, over = null, timer = 0;
+        const at = e => {
+            const hit = document.elementFromPoint(e.clientX, e.clientY);
+            const slot = hit && hit.closest('.cz-slot');
+            return slot && box.contains(slot) && slot !== el ? slot : null;
+        };
+        const follow = e => { ghost.style.translate = (e.clientX - start.dx) + 'px ' + (e.clientY - start.dy) + 'px'; };
+        function lift(e) {
+            const r = el.getBoundingClientRect();
+            start.dx = start.x - r.left;
+            start.dy = start.y - r.top;
+            ghost = el.cloneNode(true);
+            ghost.classList.add('cz-ghost');
+            ghost.style.width = r.width + 'px';
+            ghost.style.height = r.height + 'px';
+            document.body.appendChild(ghost);
+            el.classList.add('is-dragged');
+            box.classList.add('is-dragging');
+            follow(e);
+        }
+        function end() {
+            clearTimeout(timer);
+            document.removeEventListener('pointermove', move);
+            document.removeEventListener('pointerup', up);
+            document.removeEventListener('pointercancel', end);
+            if (ghost) ghost.remove();
+            if (over) over.classList.remove('is-over');
+            el.classList.remove('is-dragged');
+            box.classList.remove('is-dragging');
+            start = ghost = over = null;
+        }
+        function move(e) {
+            if (e.pointerId !== start.id) return;
+            if (!ghost) {
+                if (Math.hypot(e.clientX - start.x, e.clientY - start.y) < 7) return;
+                if (e.pointerType === 'touch') { end(); return; }  // moved before the long press: the page scrolls
+                lift(e);
+            }
+            follow(e);
+            const slot = at(e);
+            if (slot === over) return;
+            if (over) over.classList.remove('is-over');
+            if (slot) slot.classList.add('is-over');
+            over = slot;
+        }
+        function up(e) {
+            if (e.pointerId !== start.id) return;
+            const dragged = !!ghost, target = over;
+            end();
+            if (!dragged) return;
+            // The click that follows a drag is not a choice
+            const stop = c => { c.stopPropagation(); c.preventDefault(); };
+            document.addEventListener('click', stop, { capture: true, once: true });
+            setTimeout(() => document.removeEventListener('click', stop, true), 0);
+            if (target) onDrop([...target.parentNode.children].indexOf(target));
+        }
+        el.addEventListener('pointerdown', e => {
+            if (e.button || start) return;
+            start = { id: e.pointerId, x: e.clientX, y: e.clientY };
+            if (e.pointerType === 'touch') timer = setTimeout(() => lift({ clientX: start.x, clientY: start.y }), 280);
+            document.addEventListener('pointermove', move);
+            document.addEventListener('pointerup', up);
+            document.addEventListener('pointercancel', end);
+        });
+        el.addEventListener('touchmove', e => { if (ghost) e.preventDefault(); }, { passive: false });
+        el.addEventListener('contextmenu', e => { if (ghost) e.preventDefault(); });
+    }
     function slotPicker(box, previewGrid) {
-        if (!box || !box.querySelector('[data-slots]')) return null;
+        if (!box) return null;
         const max = parseInt(box.dataset.max, 10);
         const slots = box.querySelector('[data-slots]');
         const inputs = box.querySelector('[data-inputs]');
+        const auto = box.querySelector('[data-auto]');
         const picker = box.querySelector('[data-picker]');
         const options = $$('.cz-option', box);
         const byId = new Map(options.map(o => [o.dataset.id, o]));
-        // Auto order: the options are listed best first (badges), or data-order says it (records)
-        const autoOrder = box.dataset.order ? box.dataset.order.split(',').filter(id => byId.has(id)) : [...byId.keys()];
-        const saved = () => $$('input', inputs).map(i => i.value);
-        let chosen = saved();
-        const initialChoice = chosen.slice();
+        const autoOrder = box.dataset.order.split(',').filter(id => byId.has(id));
+        const initialChoice = $$('input', inputs).map(i => i.value);
+        let chosen = initialChoice.slice();
+        let active = -1;  // the slot being changed (-1: the list is closed)
 
         const item = id => byId.get(id).querySelector('template[data-item]').content.cloneNode(true);
         const shown = () => chosen.concat(autoOrder.filter(id => !chosen.includes(id))).slice(0, max);
 
-        function button(cls, label, text, onClick) {
-            const b = document.createElement('button');
-            b.type = 'button';
-            b.className = cls;
-            b.setAttribute('aria-label', label);
-            b.textContent = text;
-            b.addEventListener('click', onClick);
-            return b;
-        }
-        function move(i, step) {
-            const j = i + step;
-            if (j < 0 || j >= chosen.length) return;
-            [chosen[i], chosen[j]] = [chosen[j], chosen[i]];
-            update();
-        }
         function render() {
             const show = shown();
             slots.replaceChildren(...show.map((id, i) => {
-                const slot = document.createElement('div');
-                const auto = i >= chosen.length;
-                slot.className = 'cz-slot' + (auto ? ' is-auto' : '');
-                slot.appendChild(item(id));
-                const tools = document.createElement('div');
-                tools.className = 'cz-slot-tools';
-                if (auto) {
-                    const tag = document.createElement('span');
-                    tag.className = 'cz-slot-auto';
-                    tag.textContent = box.dataset.auto;
-                    tools.append(tag, button('cz-slot-choose', box.dataset.choose, '+ ' + box.dataset.choose, openPicker));
-                } else {
-                    tools.append(
-                        button('cz-slot-btn', box.dataset.left, '\u2039', () => move(i, -1)),
-                        button('cz-slot-btn', box.dataset.right, '\u203a', () => move(i, 1)),
-                        button('cz-slot-btn cz-slot-remove', box.dataset.remove, '\u00d7', () => { chosen.splice(i, 1); update(); }));
-                }
-                slot.appendChild(tools);
+                const slot = document.createElement('button');
+                slot.type = 'button';
+                slot.className = 'cz-slot' + (i === active ? ' is-active' : '');
+                slot.setAttribute('aria-expanded', i === active ? 'true' : 'false');
+                slot.setAttribute('aria-label', box.dataset.slot.replace('{n}', i + 1) + ' : ' + byId.get(id).dataset.name);
+                slot.append(item(id), Object.assign(document.createElement('span'), { className: 'cz-slot-num', textContent: i + 1 }));
+                slot.addEventListener('click', () => open(active === i ? -1 : i, i));
+                draggable(box, slot, to => { if (active >= 0) active = to; put(id, to); });
                 return slot;
             }));
             options.forEach(o => {
-                const on = chosen.includes(o.dataset.id);
-                o.setAttribute('aria-pressed', on ? 'true' : 'false');
-                o.disabled = !on && chosen.length >= max;
+                const place = show.indexOf(o.dataset.id);
+                o.setAttribute('aria-pressed', place >= 0 ? 'true' : 'false');
+                o.querySelector('[data-place]').textContent = place >= 0 ? place + 1 : '';
             });
-            box.querySelector('[data-counter]').textContent = chosen.length + ' / ' + max;
+            picker.hidden = active < 0;
+            auto.setAttribute('aria-pressed', chosen.length ? 'false' : 'true');
             inputs.replaceChildren(...chosen.map(id => Object.assign(document.createElement('input'), { type: 'hidden', name: box.dataset.name, value: id })));
             previewGrid.replaceChildren(...show.map(item));
         }
-        function update() { render(); refreshDirty(); }
-        function openPicker() {
-            picker.hidden = false;
-            picker.scrollIntoView({ block: 'nearest' });
+        function open(i, focus) {
+            active = i;
+            render();
+            slots.children[focus].focus({ preventScroll: true });
         }
-        options.forEach(o => o.addEventListener('click', () => {
-            const k = chosen.indexOf(o.dataset.id);
-            if (k >= 0) chosen.splice(k, 1);
-            else if (chosen.length < max) chosen.push(o.dataset.id);
-            update();
-        }));
-        box.querySelector('[data-picker-done]').addEventListener('click', () => { picker.hidden = true; });
+        function put(id, to) {
+            const list = shown();
+            const at = list.indexOf(id);
+            if (at !== to) {
+                if (at >= 0) [list[at], list[to]] = [list[to], list[at]];
+                else list[to] = id;
+                chosen = list;
+            }
+            render();
+            refreshDirty();
+        }
+        options.forEach(o => {
+            o.addEventListener('click', () => {
+                const to = active;
+                active = -1;
+                put(o.dataset.id, to);
+                slots.children[to].focus({ preventScroll: true });
+            });
+            draggable(box, o, to => { active = to; put(o.dataset.id, to); });
+        });
+        box.addEventListener('keydown', e => { if (e.key === 'Escape' && active >= 0) open(-1, active); });
+        auto.addEventListener('click', () => { chosen = []; active = -1; render(); refreshDirty(); });
         render();
-        return { reset() { chosen = initialChoice.slice(); picker.hidden = true; render(); } };
+        return { reset() { chosen = initialChoice.slice(); active = -1; render(); } };
     }
     const badgeSlots = slotPicker(document.getElementById('badgePicker'), document.getElementById('previewShowcase'));
     const recordSlots = slotPicker(document.getElementById('recordPicker'), document.getElementById('previewRecords'));
@@ -233,7 +295,6 @@
     function applyVisibility() {
         const priv = privateBox.checked;
         others.classList.toggle('is-disabled', priv);
-        $$('.cz-slots-block').forEach(b => b.classList.toggle('is-private', priv));
         ['badges', 'records'].forEach(part => {
             const key = part === 'badges' ? 'showcase' : 'records';
             const box = $(`input[name="layout_visible"][value="${key}"]`);
@@ -250,12 +311,16 @@
 
     // ---- Unsaved changes ----
     const dirtyHint = document.getElementById('dirtyHint');
+    const savedHint = document.getElementById('savedHint');
+    const saveButton = document.getElementById('saveButton');
     const cancel = document.getElementById('cancelChanges');
     const snapshot = () => new URLSearchParams(new FormData(form)).toString();
     const initialState = snapshot();
     function refreshDirty() {
         dirtyHint.hidden = snapshot() === initialState;
         cancel.hidden = dirtyHint.hidden;
+        savedHint.hidden = !dirtyHint.hidden;
+        saveButton.disabled = dirtyHint.hidden;
         applyVisibility();
     }
     let submitting = false;
@@ -302,4 +367,5 @@
     });
 
     applyAll();
+    refreshDirty();
 })();

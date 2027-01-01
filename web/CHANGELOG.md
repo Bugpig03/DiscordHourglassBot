@@ -1,5 +1,13 @@
 # Hourglass - WEB APP - CHANGELOG
 
+## Version 3.100.0 - La personnalisation du profil plus simple - 01/01/2027
+- **Modification** : la page « Personnaliser mon profil » est refaite avec trois onglets : Apparence, Vitrine et Visibilité.
+- **Modification** : dans la vitrine, clique sur un badge ou un record pour le remplacer.
+- **Ajout** : glisse-les pour changer leur ordre, à la souris ou au doigt.
+- **Ajout** : un bouton « Automatique » pour toujours montrer tes meilleurs badges ou records.
+- **Modification** : l'onglet Visibilité regroupe tout ce que tu montres ou caches aux visiteurs.
+- **Correctif** : les badges Wrapped et Neige 2026 choisis dans la vitrine restent bien affichés sur le profil.
+
 ## Version 3.99.2 - La nouvelle image du Wrapped - 01/01/2027
 - **Modification** : l'image à télécharger du Wrapped reprend les couleurs et toutes les infos du résumé de fin, avec en plus les heures de chaque mois. C'est aussi l'aperçu affiché quand tu partages ton lien.
 - **Correctif** : le badge Wrapped 2026 du profil affiche le même nombre de jours actifs que le Wrapped.

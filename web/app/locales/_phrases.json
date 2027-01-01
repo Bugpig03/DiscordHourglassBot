@@ -263,10 +263,6 @@
   "Personnaliser mon profil",
   "Customize my profile"
  ],
- "p0093": [
-  "Les changements apparaissent dans l’aperçu, puis sur ta page une fois enregistrés.",
-  "Changes show in the preview, then on your page once saved."
- ],
  "p0094": [
   "Voir mon profil",
   "View my profile"
@@ -1858,10 +1854,6 @@
  "p0567": [
   "Afficher",
   "Show"
- ],
- "p0572": [
-  "Couleur derrière toute ta page.",
-  "Color behind your whole page."
  ],
  "p0573": [
   "Annuler",
@@ -3794,10 +3786,6 @@
  "p1118": [
   "Prestige",
   "Prestige"
- ],
- "p1119": [
-  "Prestige, onglets, calendrier et graphiques.",
-  "Prestige, tabs, calendar and charts."
  ],
  "p1120": [
   "Les visiteurs ne voient que ton en-tête, ton prestige et tes totaux. Tu restes visible dans les classements, Versus et les fiches serveur.",
@@ -6137,7 +6125,7 @@
  ],
  "p1788": [
   "Terminé",
-  "Done"
+  "Ended"
  ],
  "p1789": [
   "Épinglé",
@@ -6915,14 +6903,6 @@
   "Sélectionnez deux adversaires valides pour lancer la comparaison.",
   "Select two valid opponents to start the comparison."
  ],
- "p1988": [
-  "Visible par tous",
-  "Visible to everyone"
- ],
- "p1989": [
-  "Image en haut de ton profil",
-  "Picture at the top of your profile"
- ],
  "p1990": [
   "Pas de bannière",
   "No banner"
@@ -6934,34 +6914,6 @@
  "p1992": [
   "Retirer la bannière",
   "Remove the banner"
- ],
- "p1993": [
-  "Ta vitrine apparaît sous ton en-tête. Les emplacements vides se remplissent tout seuls avec tes meilleurs éléments, marqués « auto ».",
-  "Your showcase appears under your header. Empty slots fill themselves with your best items, tagged “auto”."
- ],
- "p1994": [
-  "Affiché avec ton rang et ton temps vocal",
-  "Shown with your rank and voice time"
- ],
- "p1995": [
-  "Déplacer à gauche",
-  "Move left"
- ],
- "p1996": [
-  "Déplacer à droite",
-  "Move right"
- ],
- "p1997": [
-  "auto",
-  "auto"
- ],
- "p1998": [
-  "Clique pour ajouter ou retirer",
-  "Click to add or remove"
- ],
- "p1999": [
-  "Autres blocs visibles par les visiteurs",
-  "Other blocks visible to visitors"
  ],
  "p2000": [
   "Choisir une bannière",
@@ -12390,5 +12342,29 @@
  "p3676": [
   "Série : {n} j",
   "Streak: {n} d"
+ ],
+ "p3677": [
+  "Emplacement {n}",
+  "Slot {n}"
+ ],
+ "p3678": [
+  "Toujours tes meilleurs, mis à jour tout seuls",
+  "Always your best ones, updated on their own"
+ ],
+ "p3679": [
+  "Automatique",
+  "Automatic"
+ ],
+ "p3680": [
+  "Visibilité",
+  "Visibility"
+ ],
+ "p3683": [
+  "Ce que voient les visiteurs",
+  "What visitors see"
+ ],
+ "p3684": [
+  "Tout est enregistré",
+  "Everything is saved"
  ]
 }

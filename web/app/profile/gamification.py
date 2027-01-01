@@ -1,5 +1,6 @@
 """Gamification system for Hourglass Web: XP, Levels, and Real-time Badges computed purely in memory."""
 
+import re
 from datetime import datetime, timezone
 from typing import Any
 
@@ -316,13 +317,15 @@ BADGE_IDS = [d[0] for d in BADGE_DEFS]
 _OLD_PREFIXES = (("voice_", "voice"), ("msg_", "messages"), ("level_", "level"), ("rank_", "rank"), ("social_", "servers"),
                  ("loyalty_", "loyalty"), ("activity_", "activity"))
 _OLD_HYBRID = {"versatile", "hybrid_master", "all_rounder"}
+# Event badges (app/events/badges.py) carry a year: wrapped-2026, sablier-enneige-2026, sablier-enneige-2026_top3
+_EVENT_ID = re.compile(r"[a-z][a-z-]*-\d{4}(_[a-z0-9]+)?")
 
 
 def normalize_badge_ids(ids: list[str]) -> list[str]:
     """Current badge ids of a saved list (former tier ids mapped to their family), duplicates removed."""
     out = []
     for badge_id in ids or []:
-        if badge_id in BADGE_IDS:
+        if badge_id in BADGE_IDS or _EVENT_ID.fullmatch(badge_id):
             key = badge_id
         elif badge_id in _OLD_HYBRID:
             key = "hybrid"

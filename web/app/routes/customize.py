@@ -73,6 +73,10 @@ def customize_profile():
     # Highest tiers first: the badges worth showing off fill the empty slots and lead the picker
     unlocked_badges = sorted((b for b in badges if b["unlocked"]), key=lambda b: b["tier"], reverse=True)
     unlocked_ids = {b["id"] for b in unlocked_badges}
+    badge_groups = [(title, group) for title, group in (
+        (label("Général", "General"), [b for b in unlocked_badges if not b.get("event")]),
+        (label("Événements", "Events"), [b for b in badges if b.get("event")]),
+    ) if group]
     # Names shown next to each setting ("current choice")
     current_accent = next((c["label"] for c in palette if c["key"] == theme["accent_key"]), label("Couleur Discord", "Discord color"))
     current_banner = (next((b["label"] for b in banner_gallery if b["key"] == theme["banner_image"]), "")
@@ -95,6 +99,7 @@ def customize_profile():
         favorite_server=favorite_server,
         xp=xp,
         badges=unlocked_badges,
+        badge_groups=badge_groups,
         # Explicit choices only: the empty slots are filled on the page (and on the profile) with the best ones
         chosen_badges=[i for i in settings["featured_badges"] if i in unlocked_ids][:MAX_FEATURED_BADGES],
         records=records,

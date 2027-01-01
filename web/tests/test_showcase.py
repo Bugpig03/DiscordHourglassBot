@@ -30,6 +30,14 @@ class Showcase(unittest.TestCase):
         self.assertEqual(keys(["active_days"]), ["active_days", "longest_session", "best_month_voice", "best_day"])
         self.assertEqual(keys(["top_companion", "peak_hour"]), ["peak_hour", "longest_session", "best_month_voice", "best_day"])
 
+    def test_event_badges_stay_chosen(self):
+        """A Wrapped or event badge picked on the customize page is still there when the choice is read."""
+        from app.profile.gamification import normalize_badge_ids
+
+        chosen = ["wrapped-2026", "sablier-enneige-2026", "sablier-enneige-2026_top3"]
+        self.assertEqual(normalize_badge_ids(chosen), chosen)
+        self.assertEqual(normalize_badge_ids(["voice_100h", "unknown", "wrapped-x", "wrapped-2026"]), ["voice", "wrapped-2026"])
+
 
 if __name__ == "__main__":
     unittest.main()

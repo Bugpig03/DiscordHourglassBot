@@ -3,6 +3,14 @@
 English version of the changelog, posted with the French one in the patch notes of the official Discord server.
 Older versions only exist in French (CHANGELOG.md).
 
+## Version 3.100.0 - Simpler Profile Customization - 01/01/2027
+- **Changed**: the "Customize my profile" page is redone with three tabs: Appearance, Showcase and Visibility.
+- **Changed**: in the showcase, click a badge or a record to replace it.
+- **Added**: drag them to change their order, with the mouse or a finger.
+- **Added**: an "Automatic" button to always show your best badges or records.
+- **Changed**: the Visibility tab gathers everything you show to or hide from visitors.
+- **Fixed**: the Wrapped and Snow 2026 badges picked for the showcase now stay on the profile.
+
 ## Version 3.99.2 - The New Wrapped Image - 01/01/2027
 - **Changed**: the Wrapped image to download has the colors and all the details of the final recap, plus the hours of each month. It is also the preview shown when you share your link.
 - **Fixed**: the Wrapped 2026 badge on the profile shows the same number of active days as the Wrapped.
