@@ -1207,7 +1207,6 @@
  "p1653": "Sistema",
  "p1654": "Top {n} %",
  "p1655": "Dias ativos",
- "p1656": "Melhor sequência",
  "p1657": "Servidor favorito",
  "p1658": "Melhor amigo",
  "p1659": "Melhor dia",
@@ -2432,5 +2431,6 @@
  "p3672": "1 dia",
  "p3673": "Faltam {x}",
  "p3674": "Todos os níveis alcançados",
- "p3675": "Ver quem tem"
+ "p3675": "Ver quem tem",
+ "p3676": "Sequência: {n} d"
 }

@@ -1207,7 +1207,6 @@
  "p1653": "Sistem",
  "p1654": "İlk %{n}",
  "p1655": "Aktif günler",
- "p1656": "En iyi seri",
  "p1657": "Favori sunucu",
  "p1658": "En iyi arkadaş",
  "p1659": "En iyi gün",
@@ -2432,5 +2431,6 @@
  "p3672": "1 gün",
  "p3673": "{x} kaldı",
  "p3674": "Tüm kademelere ulaşıldı",
- "p3675": "Sahiplerini gör"
+ "p3675": "Sahiplerini gör",
+ "p3676": "Seri: {n} g"
 }

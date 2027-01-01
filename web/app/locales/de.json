@@ -1207,7 +1207,6 @@
  "p1653": "System",
  "p1654": "Top {n} %",
  "p1655": "Aktive Tage",
- "p1656": "Beste Serie",
  "p1657": "Lieblingsserver",
  "p1658": "Bester Freund",
  "p1659": "Bester Tag",
@@ -2432,5 +2431,6 @@
  "p3672": "1 Tag",
  "p3673": "Noch {x}",
  "p3674": "Alle Stufen erreicht",
- "p3675": "Inhaber ansehen"
+ "p3675": "Inhaber ansehen",
+ "p3676": "Serie: {n} T"
 }

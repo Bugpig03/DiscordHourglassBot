@@ -6,6 +6,7 @@ import os
 import unittest
 from datetime import timedelta
 from unittest import mock
+from xml.etree import ElementTree
 
 from tests.support import ADMIN_ID, MEMBER_ID, UNKNOWN_ID, get_app, login
 
@@ -1448,6 +1449,28 @@ class ChristmasEnd(unittest.TestCase):
                 self.assertEqual(_event_recap(MEMBER_ID, 2026, "fr")[0]["place"], 2)
                 self.assertIsNone(_event_recap(UNKNOWN_ID, 2026, "fr")[0])
                 self.assertIsNone(_event_recap(MEMBER_ID, 2025, "fr")[0])
+
+    def test_wrapped_card(self):
+        """The image of the Wrapped: every tile of the recap, and no hole for who has next to nothing."""
+        from app.cards import builders
+        from app.tools import wrapped as wr
+
+        bare = {"year": 2026, "voice": 0, "messages": 3, "active_days": 1, "days_in_year": 365, "streak": 1, "style": "chill", "top_voice": None,
+                "top_messages": None, "top_days": None, "servers": [], "friends": [], "best_day": None, "best_month": None, "months": [[0, 0]] * 12,
+                "month_names": ["m"] * 12, "hour": None, "weekday": None, "longest": None, "prestige": None, "exact_label": None}
+        full = {**bare, "voice": 7200, "streak": 4, "hour": 22, "weekday": 5, "prestige": [1, 3], "longest": {"seconds": 5400, "label": "5 mai"},
+                "servers": [{"name": "A & <B>", "avatar": None, "private": False}], "friends": [{"name": "bob", "avatar": None, "seconds": 3600}],
+                "best_day": {"label": "4 mai", "voice": 3600, "messages": 2}, "months": [[3600, 1]] * 12, "best_month": {"month": 5, "label": "mai"}}
+        event = {"score_text": "12 k", "elf": None, "owner": None, "place": 4, "players": 9, "badges": []}
+        styles = wr.personalities("fr")
+        with self.app.test_request_context("/"):
+            small = builders.wrapped_card(bare, {"name": "bob", "avatar": None}, "fr", styles)
+            whole = builders.wrapped_card(full, {"name": "bob", "avatar": None}, "fr", styles, event)
+        ElementTree.fromstring(small)
+        ElementTree.fromstring(whole)
+        for label in ("SERVEUR PRÉFÉRÉ", "MEILLEUR AMI", "LES RECORDS", "LE SABLIER ENNEIGÉ", "#4 sur 9 joueurs", "HEURES EN VOCAL PAR MOIS"):
+            self.assertIn(label, whole)
+            self.assertNotIn(label, small)
 
 
 if __name__ == "__main__":

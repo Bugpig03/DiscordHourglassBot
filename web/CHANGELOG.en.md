@@ -3,6 +3,10 @@
 English version of the changelog, posted with the French one in the patch notes of the official Discord server.
 Older versions only exist in French (CHANGELOG.md).
 
+## Version 3.99.2 - The New Wrapped Image - 01/01/2027
+- **Changed**: the Wrapped image to download has the colors and all the details of the final recap, plus the hours of each month. It is also the preview shown when you share your link.
+- **Fixed**: the Wrapped 2026 badge on the profile shows the same number of active days as the Wrapped.
+
 ## Version 3.99.1 - The End of The Snowy Hourglass and Wrapped 2026 - 01/01/2027
 Thank you all for playing! Everything new from version 3.94.1 to 3.99.1.
 - **Added**: The Snowy Hourglass is over. Its page now has the story of your game, the results and detailed statistics (curves, comparisons, mini-games). The chat stays open until January 7.

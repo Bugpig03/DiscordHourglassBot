@@ -5675,10 +5675,6 @@
   "Jours actifs",
   "Active days"
  ],
- "p1656": [
-  "Série record",
-  "Best streak"
- ],
  "p1657": [
   "Serveur préféré",
   "Favorite server"
@@ -12390,5 +12386,9 @@
  "p3675": [
   "Voir les détenteurs",
   "See the holders"
+ ],
+ "p3676": [
+  "Série : {n} j",
+  "Streak: {n} d"
  ]
 }

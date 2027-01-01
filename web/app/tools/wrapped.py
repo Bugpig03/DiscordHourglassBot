@@ -378,8 +378,11 @@ def figures(user_id: int, year: int) -> dict | None:
         if not rows:   # stored at the first visit of a Wrapped
             return None
         pop = _stored[year] = {int(k): tuple(v) for k, v in json.loads(rows[0][0]).items()}
-    voice, messages, days = pop.get(int(user_id), (0, 0, 0))
+    voice, messages, _days = pop.get(int(user_id), (0, 0, 0))
     if voice < ACTIVE_MIN_SECONDS and not messages:
         return None
     rows = safe_rows("SELECT data FROM wrapped_results WHERE year = %s AND user_id = %s", (year, int(user_id)))
-    return {"voice": voice, "messages": messages, "days": days, "style": personality(json.loads(rows[0][0])) if rows else None}
+    if rows:
+        w = json.loads(rows[0][0])
+        return {"voice": w["voice"], "messages": w["messages"], "days": w["active_days"], "style": personality(w)}
+    return {"voice": voice, "messages": messages, "days": None, "style": None}   # the days of the population are counted more roughly

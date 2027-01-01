@@ -36,11 +36,12 @@ def _resolve(identifier: str) -> int | None:
     return resolve_user_id(identifier)
 
 
-def view(w: dict, viewer_id: int | None) -> dict:
+def view(w: dict, viewer_id: int | None, lang: str | None = None) -> dict:
     """Names, avatars and privacy applied to a stored Wrapped (servers, channels and friends are kept as ids)."""
     from app.servers.management import hidden_servers
     from app.tools.timeline import hidden_user_ids
 
+    lang = lang or current_lang()
     hidden_srv = hidden_servers()
     hidden_users = hidden_user_ids()
 
@@ -48,7 +49,7 @@ def view(w: dict, viewer_id: int | None) -> dict:
         sid = int(sid)
         s = Servers.get_or_none(Servers.server_id == sid)
         if sid in hidden_srv:
-            return {"id": None, "name": tr("Serveur privé", "Private server", current_lang()), "avatar": None, "private": True}
+            return {"id": None, "name": tr("Serveur privé", "Private server", lang), "avatar": None, "private": True}
         return {"id": str(sid), "name": (s.servername if s else None) or f"#{sid}", "avatar": s.avatar if s else None, "private": False}
 
     def channel(pair):
@@ -79,7 +80,6 @@ def view(w: dict, viewer_id: int | None) -> dict:
     from datetime import date as _date
 
     from app.formatting import format_date_localized, get_month_abbr
-    lang = current_lang()
     label = lambda iso: format_date_localized(datetime.combine(_date.fromisoformat(iso), datetime.min.time()), lang)
     best_day = dict(w["best_day"], label=label(w["best_day"]["date"])) if w.get("best_day") else None
     if longest:
@@ -156,7 +156,7 @@ def member(year: int, identifier: str):
     return render_template("wrapped.html", year=year, member=member_info, open=True, w=w, is_owner=is_owner, preview=preview, event=event, **extra,
                            styles=wr.personalities(lang), opens_at=wr.OPEN_AT[year],
                            share_url=url_for("wrapped.member", year=year, identifier=target.username or user_id, _external=True),
-                           og_image=url_for("wrapped.og", year=year, user_id=user_id, lang=lang, _external=True,
+                           og_image=url_for("wrapped.og", year=year, user_id=user_id, lang=lang, v=2, _external=True,  # v: a new drawing, so that no cache keeps the former one
                                             **({"preview": "1"} if preview else {})))
 
 
@@ -178,4 +178,4 @@ def og(year: int, user_id: int):
     target = Users.get_or_none(Users.user_id == user_id)
     member_info = {"name": target.username or f"#{user_id}", "avatar": target.avatar}
     return og_png(("wrapped", year, user_id, lang),
-                   lambda: builders.wrapped_card(view(wr.get(user_id, year), None), member_info, lang, styles))
+                   lambda: builders.wrapped_card(view(wr.get(user_id, year), None, lang), member_info, lang, styles, _event_recap(user_id, year, lang)[0]))

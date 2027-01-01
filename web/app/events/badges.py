@@ -298,8 +298,9 @@ def wrapped_badges(user_id: int, lang: str = "fr") -> list[dict]:
             continue
         style = wr.personalities(lang)[f["style"]] if f["style"] else None
         rows = [(tr("En vocal", "In voice", lang), f"{format_number(round(f['voice'] / 3600), 0, lang)} h"),
-                (tr("Messages", "Messages", lang), format_number(f["messages"], 0, lang)),
-                (tr("Jours actifs", "Active days", lang), str(f["days"]))]
+                (tr("Messages", "Messages", lang), format_number(f["messages"], 0, lang))]
+        if f["days"] is not None:
+            rows.append((tr("Jours actifs", "Active days", lang), str(f["days"])))
         if style:
             rows.insert(0, (tr("Style de l’année", "Style of the year", lang), style[0]))
         description = tr("Le résumé de l’année {y}", "The summary of the year {y}", lang, y=year)

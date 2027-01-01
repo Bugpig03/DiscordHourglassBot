@@ -1,5 +1,9 @@
 # Hourglass - WEB APP - CHANGELOG
 
+## Version 3.99.2 - La nouvelle image du Wrapped - 01/01/2027
+- **Modification** : l'image à télécharger du Wrapped reprend les couleurs et toutes les infos du résumé de fin, avec en plus les heures de chaque mois. C'est aussi l'aperçu affiché quand tu partages ton lien.
+- **Correctif** : le badge Wrapped 2026 du profil affiche le même nombre de jours actifs que le Wrapped.
+
 ## Version 3.99.1 - La Fin du Sablier enneigé et le Wrapped 2026 - 01/01/2027
 Merci à tous d'avoir joué ! Regroupe toutes les nouveautés des versions 3.94.1 à 3.99.1.
 - **Ajout** : Le sablier enneigé est terminé. Retrouve sur sa page le résumé de ta partie en story, les résultats et les statistiques détaillées (courbes, comparaisons, mini-jeux). La discussion reste ouverte jusqu'au 7 janvier.

@@ -1207,7 +1207,6 @@
  "p1653": "Systemowy",
  "p1654": "Top {n}%",
  "p1655": "Aktywne dni",
- "p1656": "Najlepsza seria",
  "p1657": "Ulubiony serwer",
  "p1658": "Najlepszy przyjaciel",
  "p1659": "Najlepszy dzień",
@@ -2432,5 +2431,6 @@
  "p3672": "1 dzień",
  "p3673": "Jeszcze {x}",
  "p3674": "Wszystkie progi osiągnięte",
- "p3675": "Zobacz posiadaczy"
+ "p3675": "Zobacz posiadaczy",
+ "p3676": "Seria: {n} d"
 }
