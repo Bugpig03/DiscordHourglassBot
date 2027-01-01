@@ -18,6 +18,7 @@ from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from app.database import db, safe_rows
+from app.i18n import tr
 from app.stats.progression import LEGACY_IMPORT_AT
 
 TZ_NAME = "Europe/Paris"
@@ -345,3 +346,40 @@ def personality(w: dict) -> str:
     if not candidates:
         return "chill"
     return max(candidates, key=lambda c: c[1])[0]
+
+
+def personalities(lang: str) -> dict:
+    """Title, line and icon of each style of the year (personality)."""
+    return {
+        "night": (tr("Noctambule", "Night Owl", lang), tr("Le plus actif bien après 22 h, quand les autres dorment.", "Most active well after 10 pm, while the others sleep.", lang), "moon"),
+        "early": (tr("Lève-tôt", "Early Bird", lang), tr("Déjà en ligne au petit matin.", "Already online early in the morning.", lang), "sunrise"),
+        "marathon": (tr("Marathonien", "Marathoner", lang), tr("Des sessions vocales qui n’en finissent plus.", "Voice sessions that never end.", lang), "clock"),
+        "talker": (tr("Bavard", "Chatterbox", lang), tr("Les messages avant tout : le clavier chauffe.", "Messages first: the keyboard is on fire.", lang), "chat"),
+        "loyal": (tr("Pilier", "Pillar", lang), tr("Présent presque tous les jours de l’année.", "There almost every day of the year.", lang), "calendar_check"),
+        "weekend": (tr("Guerrier du week-end", "Weekend Warrior", lang), tr("Le samedi et le dimanche, c’est sacré.", "Saturdays and Sundays are sacred.", lang), "flame"),
+        "explorer": (tr("Explorateur", "Explorer", lang), tr("Actif sur de nombreux serveurs.", "Active on many servers.", lang), "compass"),
+        "voice": (tr("Accro au vocal", "Voice Addict", lang), tr("Des centaines d’heures passées en vocal.", "Hundreds of hours spent in voice.", lang), "headphones"),
+        "chill": (tr("Tranquille", "Easygoing", lang), tr("Une année à son rythme, sans se presser.", "A year at their own pace, no rush.", lang), "star"),
+    }
+
+
+# ------------------------------------------------------------------------------------------------ badge of the profile
+_stored: dict[int, dict[int, tuple]] = {}   # the stored population never changes: read once
+
+
+def figures(user_id: int, year: int) -> dict | None:
+    """What the Wrapped badge of a profile says (events/badges.py), without computing anything: the member's year in the
+    stored population, and their style once their Wrapped was opened. None before the opening, or without activity."""
+    if not is_open(year):
+        return None
+    pop = _stored.get(year)
+    if pop is None:
+        rows = safe_rows("SELECT data FROM wrapped_population WHERE year = %s", (year,))
+        if not rows:   # stored at the first visit of a Wrapped
+            return None
+        pop = _stored[year] = {int(k): tuple(v) for k, v in json.loads(rows[0][0]).items()}
+    voice, messages, days = pop.get(int(user_id), (0, 0, 0))
+    if voice < ACTIVE_MIN_SECONDS and not messages:
+        return None
+    rows = safe_rows("SELECT data FROM wrapped_results WHERE year = %s AND user_id = %s", (year, int(user_id)))
+    return {"voice": voice, "messages": messages, "days": days, "style": personality(json.loads(rows[0][0])) if rows else None}

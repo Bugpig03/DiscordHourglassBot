@@ -97,27 +97,17 @@ function toggleHeatmapView(mode) {
     }
 }
 
-// Badges tab filter: all / unlocked / to unlock (hides tiers, then families left empty)
+// Badges tab: a card opens its 7 tiers under its row, one at a time
 (function () {
-    const buttons = document.querySelectorAll('[data-badge-filter]');
-    if (!buttons.length) return;
-    buttons.forEach(btn => btn.addEventListener('click', () => {
-        const mode = btn.dataset.badgeFilter;
-        buttons.forEach(b => b.classList.toggle('active', b === btn));
-        let visibleFamilies = 0;
-        document.querySelectorAll('.bd-family').forEach(fam => {
-            let visible = 0;
-            fam.querySelectorAll('.bd-tier').forEach(tier => {
-                const unlocked = tier.dataset.state === 'unlocked';
-                const show = mode === 'all' || (mode === 'unlocked' ? unlocked : !unlocked);
-                tier.hidden = !show;
-                if (show) visible++;
-            });
-            fam.hidden = visible === 0;
-            if (visible) visibleFamilies++;
+    const cards = document.querySelectorAll('button.bd-card');
+    cards.forEach(card => card.addEventListener('click', () => {
+        const open = card.getAttribute('aria-expanded') !== 'true';
+        cards.forEach(c => {
+            const on = open && c === card;
+            c.setAttribute('aria-expanded', String(on));
+            document.getElementById(c.getAttribute('aria-controls')).hidden = !on;
         });
-        const empty = document.getElementById('badgesEmpty');
-        if (empty) empty.hidden = visibleFamilies > 0;
+        if (open) document.getElementById(card.getAttribute('aria-controls')).scrollIntoView({ block: 'nearest' });
     }));
 })();
 

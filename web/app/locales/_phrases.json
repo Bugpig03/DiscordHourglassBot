@@ -79,10 +79,6 @@
   "Verrouillé",
   "Locked"
  ],
- "p0021": [
-  "{badge} · {tier} : {goal}",
-  "{badge} · {tier}: {goal}"
- ],
  "p0022": [
   "jour",
   "day"
@@ -703,21 +699,9 @@
   "paliers atteints",
   "tiers reached"
  ],
- "p0238": [
-  "Filtrer les badges",
-  "Filter badges"
- ],
  "p0239": [
   "Tous",
   "All"
- ],
- "p0240": [
-  "Débloqués",
-  "Unlocked"
- ],
- "p0241": [
-  "À débloquer",
-  "To unlock"
  ],
  "p0242": [
   "Débloqué",
@@ -726,10 +710,6 @@
  "p0243": [
   "En cours",
   "In progress"
- ],
- "p0244": [
-  "Aucun badge dans ce filtre.",
-  "No badge in this filter."
  ],
  "p0247": [
   "Total cumulé",
@@ -1686,10 +1666,6 @@
  "p0515": [
   "Records",
   "Records"
- ],
- "p0516": [
-  "badges",
-  "badges"
  ],
  "p0517": [
   "Menu",
@@ -6854,10 +6830,6 @@
  "p1964": [
   "Cet utilisateur n'est actif sur aucun serveur pour l'instant.",
   "This user has no recorded activity on any server yet."
- ],
- "p1965": [
-  "Succès & Badges Débloqués",
-  "Achievements & Badges"
  ],
  "p1966": [
   "Hourglass - Mode Versus (Duel Joueurs & Serveurs)",
@@ -12378,5 +12350,45 @@
  "p3665": [
   "Pardonner {name} ? Retour chez les gentils lutins : plus de malus de production, et droit au podium. Le badge « Participant Mécanique » reste. Ce que le Père Noël a pris n’est pas rendu.",
   "Forgive {name}? They become a nice elf again: no production cut, and the podium is open. The “Mechanical participant” badge stays. What Santa took is not given back."
+ ],
+ "p3666": [
+  "Style de l’année",
+  "Style of the year"
+ ],
+ "p3667": [
+  "Pas encore classé",
+  "Not ranked yet"
+ ],
+ "p3668": [
+  "1 place",
+  "1 spot"
+ ],
+ "p3669": [
+  "{n} places",
+  "{n} spots"
+ ],
+ "p3670": [
+  "1 niveau",
+  "1 level"
+ ],
+ "p3671": [
+  "1 serveur",
+  "1 server"
+ ],
+ "p3672": [
+  "1 jour",
+  "1 day"
+ ],
+ "p3673": [
+  "Encore {x}",
+  "{x} to go"
+ ],
+ "p3674": [
+  "Tous les paliers atteints",
+  "All tiers reached"
+ ],
+ "p3675": [
+  "Voir les détenteurs",
+  "See the holders"
  ]
 }

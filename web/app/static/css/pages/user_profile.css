@@ -202,14 +202,6 @@
     cursor: help;
 }
 
-/* Badges tab: event badges (category "Events", app/events/badges.py), kept for good */
-.bd-events { margin-top: 16px; padding: 18px 20px; }
-.bd-event { margin-top: 14px; padding: 14px 16px 16px; background: rgba(var(--accent-rgb), 0.05); border-left: 3px solid #6fb6ff; }
-.bd-event-name { display: flex; align-items: baseline; gap: 10px; margin: 0; font-size: 1rem; }
-.bd-event-name small { color: var(--muted, #9a9cab); font-size: 0.8rem; font-weight: 500; }
-.bd-events-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.bd-events-list .profile-showcase-item { text-decoration: none; }
-
 /* The card over an event badge (templates/event_badges.html). --badge: its color */
 html body .hg-tooltip.is-card { width: 290px; padding: 0; border: 0; white-space: normal; box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55); }
 .ev-tip { border: 1px solid color-mix(in srgb, var(--badge) 45%, transparent); font-weight: 500; }

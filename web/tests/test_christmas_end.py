@@ -69,6 +69,40 @@ class ChristmasEnd(unittest.TestCase):
         from app.database import db
         return db.execute_sql("SELECT * FROM event_players ORDER BY user_id").fetchall()
 
+    def test_wrapped_badge(self):
+        """One badge per open year, for who was active: it leads to the Wrapped, and names the style once it was opened."""
+        from app.database import db
+        from app.events.badges import event_badges
+        from app.tools import wrapped as wr
+
+        def clean():
+            wr._stored.clear()
+            db.execute_sql("DELETE FROM wrapped_population")
+            db.execute_sql("DELETE FROM wrapped_results")
+        clean()
+        self.addCleanup(clean)
+        with mock.patch.object(wr, "is_open", lambda *a: True):
+            self.assertEqual(event_badges(MEMBER_ID, "fr"), [])   # nothing stored: nothing computed
+            db.execute_sql("INSERT INTO wrapped_population (year, data) VALUES (2026, %s)", (json.dumps({str(MEMBER_ID): [7200, 1500, 12], str(ADMIN_ID): [0, 0, 0]}),))
+            badge, = event_badges(MEMBER_ID, "fr")
+            self.assertEqual((badge["id"], badge["tier_label"], badge["url"]), ("wrapped-2026", "Wrapped 2026", f"/wrapped/2026/{MEMBER_ID}"))
+            self.assertEqual(badge["short"]["label"], "Platine")
+            self.assertEqual(event_badges(ADMIN_ID, "fr"), [])    # no activity that year
+            page = self.app.test_client().get(f"/profile/{MEMBER_ID}").get_data(as_text=True)
+            self.assertIn(f'class="bd-card rarity-platinum" href="/wrapped/2026/{MEMBER_ID}"', page)
+            self.assertEqual(page.count('<button type="button" class="bd-card '), 10)
+            self.app.test_client().get(f"/wrapped/2026/{MEMBER_ID}")
+            self.assertNotEqual(event_badges(MEMBER_ID, "fr")[0]["short"]["label"], "Platine")
+        with mock.patch.object(wr, "is_open", lambda *a: False):
+            self.assertEqual(event_badges(MEMBER_ID, "fr"), [])
+
+    def test_badge_left(self):
+        from app.profile.gamification import _left_text
+        for kind, value, goal, text in (("rank", (4, 10), 3, "Encore 1 place"), ("rank", (None, 0), 100, "Pas encore classé"), ("servers", 9, 12, "Encore 3 serveurs"),
+                                        ("days", 29, 30, "Encore 1 jour"), ("hours30", 124.3, 200, "Encore 75,7 h"), ("hours", 9.99, 10, "Encore 0,1 h"),
+                                        ("hybrid", (600, 9999), (1000, 10000), "Encore 400 h + 1 messages"), ("level", 0, 5, "Encore 5 niveaux")):
+            self.assertEqual(_left_text(kind, value, goal, "fr").replace("\u202f", " "), text)
+
     def test_statistics(self):
         """Detailed statistics: nothing before the end (they name the secrets), then the whole game for everybody, without
         the figures kept for the dashboard."""

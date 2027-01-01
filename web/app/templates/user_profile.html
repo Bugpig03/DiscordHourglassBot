@@ -157,7 +157,7 @@
             <button class="graphs-tab-btn" data-tab="tab-badges" data-call="switchUserProfileTab" data-arg="tab-badges">
                 <svg width="15" height="15" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="trophy"><path d="M0 0h9v1h-9zM0 1h1v1h-1zM2 1h5v1h-5zM8 1h1v1h-1zM0 2h1v1h-1zM2 2h5v1h-5zM8 2h1v1h-1zM1 3h7v1h-7zM2 4h5v1h-5zM3 5h3v1h-3zM4 6h1v1h-1zM3 7h3v1h-3zM1 8h7v1h-7z"/></svg>
                 <span class="tab-text"><span class="tab-title">{{ tr('Badges', 'Badges') }}</span><small class="tab-desc">{{tr('Débloqués et à venir', 'Unlocked and upcoming')}}</small></span>
-                <span class="tab-badge">{{ gamification.unlocked_count }}/{{ gamification.total_badges }}</span>
+                <span class="tab-badge">{{ gamification.overview.tiers_done }}/{{ gamification.overview.tiers_total }}</span>
             </button>
             {% endif %}
         </div>
@@ -661,87 +661,73 @@
 <div id="tab-badges" class="graphs-tab-pane">
     {% if layout.hidden.tab_badges %}<div class="layout-pane-tag">{{ hidden_tag('tab_badges') }}</div>{% endif %}
     {% set ov = gamification.overview %}
-    <!-- Summary: overall progress and per-rarity counts -->
-    <section class="gray-box small-border-radius bd-summary">
-        <div class="bd-summary-main">
-            <div>
-                <h2 class="bd-summary-title">{{ tr('Succès & Badges Débloqués', 'Achievements & Badges') }}</h2>
-                <div class="bd-summary-count"><strong>{{ ov.tiers_done }}</strong> / {{ ov.tiers_total }} {{tr('paliers atteints', 'tiers reached')}} · {{ ov.unlocked }} / {{ ov.total }} {{ tr('badges', 'badges') }} · {{ ov.percent }} %</div>
+    <!-- General: one card per badge, its current tier and what is left; its 7 tiers open under the row (js) -->
+    <section class="gray-box small-border-radius bd-section" aria-labelledby="bdGeneralTitle">
+        <header class="bd-head">
+            <span class="bd-head-icon">{{ pixel_icon('award', 18) }}</span>
+            <h3 class="bd-head-name" id="bdGeneralTitle">{{ tr('Général', 'General') }}</h3>
+            <span class="bd-head-count"><strong>{{ ov.tiers_done }}</strong> / {{ ov.tiers_total }} {{ tr('paliers atteints', 'tiers reached') }}</span>
+            <span class="bd-bar bd-head-bar"><i style="width: {{ ov.percent }}%;"></i></span>
+        </header>
+        <div class="bd-cards">
+            {% for b in ov.badges %}
+            <button type="button" class="bd-card rarity-{{ b.rarity }}" aria-expanded="false" aria-controls="bdDetail-{{ b.id }}">
+                <span class="bd-card-top">
+                    <span class="bd-icon">{{ b.icon | safe }}</span>
+                    <span class="bd-card-id"><b class="bd-card-name">{{ b.name }}</b><span class="bd-tier-label">{{ b.tier_label }}</span></span>
+                </span>
+                <span class="bd-pips" aria-hidden="true">{% for t in b.tiers %}<i class="rarity-{{ t.key }}{% if t.state == 'unlocked' %} is-on{% endif %}"></i>{% endfor %}</span>
+                <span class="bd-card-foot">
+                    <span class="bd-card-now"><span>{{ b.current }}</span>{% if b.next_label %}<span>{{ b.progress_percent | round | int }} %</span>{% endif %}</span>
+                    {% if b.next_label %}<span class="bd-bar rarity-{{ b.tiers[b.tier].key }}"><i style="width: {{ b.progress_percent }}%;"></i></span>{% endif %}
+                    <span class="bd-card-left">{{ b.left }}</span>
+                </span>
+            </button>
+            <div class="bd-detail" id="bdDetail-{{ b.id }}" hidden>
+                <p class="bd-detail-head"><span><b>{{ b.name }}</b> · {{ b.what }}{% if b.record %}. {{ b.record }}{% endif %}</span>
+                    <a href="{{ url_for('badges.badge_page', badge_id=b.id) }}">{{ tr('Voir les détenteurs', 'See the holders') }}</a></p>
+                <ol class="bd-steps">
+                    {% for t in b.tiers %}
+                    <li class="bd-step is-{{ t.state }} rarity-{{ t.key if t.state == 'unlocked' else 'locked' }}">
+                        <a class="bd-step-link" href="{{ url_for('badges.badge_page', badge_id=b.id, tier=loop.index if loop.index > 1 else None) }}" aria-label="{{ tr('{badge} · {tier} : voir les détenteurs', '{badge} · {tier}: see the holders', badge=b.name, tier=t.label) }}"></a>
+                        <span class="bd-icon">{% if t.state == 'locked' %}{{ pixel_icon('lock', 18) }}{% else %}{{ b.icon | safe }}{% endif %}</span>
+                        <b>{{ t.label }}</b><span class="bd-step-goal">{{ t.threshold }}</span>
+                        <span class="sr-only">{{ tr('Débloqué', 'Unlocked') if t.state == 'unlocked' else tr('En cours', 'In progress') if t.state == 'next' else tr('Verrouillé', 'Locked') }}</span>
+                    </li>
+                    {% endfor %}
+                </ol>
             </div>
-            <div class="granularity-toggle-group bd-filter" role="group" aria-label="{{tr('Filtrer les badges', 'Filter badges')}}">
-                <button type="button" class="granularity-btn active" data-badge-filter="all">{{tr('Tous', 'All')}}</button>
-                <button type="button" class="granularity-btn" data-badge-filter="unlocked">{{tr('Débloqués', 'Unlocked')}}</button>
-                <button type="button" class="granularity-btn" data-badge-filter="locked">{{tr('À débloquer', 'To unlock')}}</button>
-            </div>
-        </div>
-        <div class="user-xp-bar-bg bd-summary-bar"><div class="user-xp-bar-fill" style="width: {{ ov.percent }}%;"></div></div>
-        <div class="bd-rarities">
-            {% for r in ov.rarity %}
-            <span class="bd-rarity rarity-{{ r.rarity }}"><i></i>{{ r.label }} <strong>{{ r.unlocked }}/{{ r.total }}</strong></span>
             {% endfor %}
         </div>
     </section>
-
-    <!-- One ladder per family: unlocked tiers, the tier being worked on, then the locked ones -->
-    <div class="bd-families">
-        {% for fam in ov.families %}
-        <section class="gray-box small-border-radius bd-family {% if fam.complete %}is-complete{% endif %}" data-unlocked="{{ fam.unlocked }}" data-total="{{ fam.total }}">
-            <header class="bd-family-head">
-                <span class="bd-family-icon">{{ fam.icon | safe }}</span>
-                {# The badge page: who holds each tier and since when #}
-                <h3 class="bd-family-name"><a class="bd-family-link" href="{{ url_for('badges.badge_page', badge_id=fam.key) }}">{{ fam.label }}</a></h3>
-                <span class="bd-family-count">{{ fam.unlocked }}/{{ fam.total }}</span>
-                <span class="bd-family-tier rarity-{{ fam.tier_key }}">{{ fam.tier_label }}</span>
-            </header>
-            <ol class="bd-track">
-                {% for tier in fam.tiers %}
-                <li class="bd-tier is-{{ tier.state }} rarity-{{ tier.rarity }}" data-state="{{ tier.state }}" data-tip="{{ tier.description }}">
-                    <a class="bd-tier-link" href="{{ url_for('badges.badge_page', badge_id=fam.key, tier=loop.index if loop.index > 1 else None) }}" aria-label="{{ tr('{badge} · {tier} : voir les détenteurs', '{badge} · {tier}: see the holders', badge=fam.label, tier=tier.name) }}"></a>
-                    <span class="bd-tier-icon">
-                        {{ tier.icon | safe }}
-                        {% if tier.state == 'unlocked' %}<span class="bd-tier-check" aria-hidden="true"><svg width="10" height="10" aria-hidden="true" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" data-px="check"><path d="M8 1h1v1h-1zM7 2h2v1h-2zM6 3h2v1h-2zM0 4h1v1h-1zM5 4h2v1h-2zM0 5h2v1h-2zM4 5h2v1h-2zM1 6h4v1h-4zM2 7h2v1h-2z"/></svg></span>{% endif %}
-                    </span>
-                    <span class="bd-tier-name">{{ tier.name }}</span>
-                    <span class="bd-tier-threshold">{{ tier.threshold }}</span>
-                    {% if tier.state == 'next' %}
-                    <span class="bd-tier-progress"><i style="width: {{ tier.progress_percent }}%;"></i></span>
-                    <span class="bd-tier-progress-text">{{ tier.progress_text }}</span>
-                    {% endif %}
-                    <span class="sr-only">{{ tr('Débloqué', 'Unlocked') if tier.state == 'unlocked' else tr('En cours', 'In progress') if tier.state == 'next' else tr('Verrouillé', 'Locked') }}</span>
-                </li>
-                {% endfor %}
-            </ol>
-        </section>
-        {% endfor %}
-    </div>
     {% if gamification.events %}
-    <!-- Events: badges handed out at the end of an event (Christmas 2026…), never given again -->
-    <section class="gray-box small-border-radius bd-events" aria-labelledby="bdEventsTitle">
-        <header class="bd-family-head">
-            <span class="bd-family-icon">{{ pixel_icon('snowflake', 18) }}</span>
-            <h3 class="bd-family-name" id="bdEventsTitle">{{ tr('Événements', 'Events') }}</h3>
-            <span class="bd-family-count">{{ gamification.events | length }}</span>
+    <!-- Events: same cards, under the event they come from (the Wrapped of each year, Christmas 2026…) -->
+    <section class="gray-box small-border-radius bd-section" aria-labelledby="bdEventsTitle">
+        <header class="bd-head">
+            <span class="bd-head-icon">{{ pixel_icon('snowflake', 18) }}</span>
+            <h3 class="bd-head-name" id="bdEventsTitle">{{ tr('Événements', 'Events') }}</h3>
+            <span class="bd-head-count">{{ gamification.events | length }}</span>
         </header>
-        {% for group in gamification.event_groups %}
-        <div class="bd-event" role="group" aria-label="{{ group.label }}">
-            <h4 class="bd-event-name">{{ group.label }}<small>{{ group.name }}</small></h4>
-            <div class="bd-events-list">
-                {% for b in group.badges %}
-                <a class="profile-showcase-item rarity-{{ b.rarity }}" href="{{ b.url }}" data-tip="{{ b.description }}">
-                    <span class="profile-showcase-icon">{{ b.icon | safe }}</span>
-                    <span class="profile-showcase-text">
-                        <span class="profile-showcase-name">{{ b.tier_label }}</span>
-                        <span class="profile-showcase-rarity">{{ b.tier_name }}</span>
-                    </span>
-                    {{ tip_card(b) }}
-                </a>
-                {% endfor %}
+        <div class="bd-events">
+            {% for group in gamification.event_groups %}
+            <div class="bd-event" role="group" aria-label="{{ group.label }}">
+                <h4 class="bd-event-name">{{ group.label }}</h4>
+                <div class="bd-event-list">
+                    {% for b in group.badges %}
+                    <a class="bd-card rarity-{{ b.rarity }}" href="{{ b.url }}" data-tip="{{ b.description }}">
+                        <span class="bd-card-top">
+                            <span class="bd-icon">{{ b.icon | safe }}</span>
+                            <span class="bd-card-id"><b class="bd-card-name">{{ b.short.name }}</b><span class="bd-tier-label">{{ b.short.label }}</span></span>
+                        </span>
+                        {{ tip_card(b) }}
+                    </a>
+                    {% endfor %}
+                </div>
             </div>
+            {% endfor %}
         </div>
-        {% endfor %}
     </section>
     {% endif %}
-    <p class="bd-empty" id="badgesEmpty" hidden>{{tr('Aucun badge dans ce filtre.', 'No badge in this filter.')}}</p>
 </div>
 {% endif %}
 

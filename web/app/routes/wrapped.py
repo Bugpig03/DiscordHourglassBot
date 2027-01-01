@@ -36,21 +36,6 @@ def _resolve(identifier: str) -> int | None:
     return resolve_user_id(identifier)
 
 
-def personalities(lang: str) -> dict:
-    """Title, line and icon of each style of the year (wrapped.personality)."""
-    return {
-        "night": (tr("Noctambule", "Night Owl", lang), tr("Le plus actif bien après 22 h, quand les autres dorment.", "Most active well after 10 pm, while the others sleep.", lang), "moon"),
-        "early": (tr("Lève-tôt", "Early Bird", lang), tr("Déjà en ligne au petit matin.", "Already online early in the morning.", lang), "sunrise"),
-        "marathon": (tr("Marathonien", "Marathoner", lang), tr("Des sessions vocales qui n’en finissent plus.", "Voice sessions that never end.", lang), "clock"),
-        "talker": (tr("Bavard", "Chatterbox", lang), tr("Les messages avant tout : le clavier chauffe.", "Messages first: the keyboard is on fire.", lang), "chat"),
-        "loyal": (tr("Pilier", "Pillar", lang), tr("Présent presque tous les jours de l’année.", "There almost every day of the year.", lang), "calendar_check"),
-        "weekend": (tr("Guerrier du week-end", "Weekend Warrior", lang), tr("Le samedi et le dimanche, c’est sacré.", "Saturdays and Sundays are sacred.", lang), "flame"),
-        "explorer": (tr("Explorateur", "Explorer", lang), tr("Actif sur de nombreux serveurs.", "Active on many servers.", lang), "compass"),
-        "voice": (tr("Accro au vocal", "Voice Addict", lang), tr("Des centaines d’heures passées en vocal.", "Hundreds of hours spent in voice.", lang), "headphones"),
-        "chill": (tr("Tranquille", "Easygoing", lang), tr("Une année à son rythme, sans se presser.", "A year at their own pace, no rush.", lang), "star"),
-    }
-
-
 def view(w: dict, viewer_id: int | None) -> dict:
     """Names, avatars and privacy applied to a stored Wrapped (servers, channels and friends are kept as ids)."""
     from app.servers.management import hidden_servers
@@ -169,7 +154,7 @@ def member(year: int, identifier: str):
     lang = current_lang()
     event, extra = _event_recap(user_id, year, lang)
     return render_template("wrapped.html", year=year, member=member_info, open=True, w=w, is_owner=is_owner, preview=preview, event=event, **extra,
-                           styles=personalities(lang), opens_at=wr.OPEN_AT[year],
+                           styles=wr.personalities(lang), opens_at=wr.OPEN_AT[year],
                            share_url=url_for("wrapped.member", year=year, identifier=target.username or user_id, _external=True),
                            og_image=url_for("wrapped.og", year=year, user_id=user_id, lang=lang, _external=True,
                                             **({"preview": "1"} if preview else {})))
@@ -189,7 +174,7 @@ def og(year: int, user_id: int):
     if not Users.get_or_none(Users.user_id == user_id):
         abort(404)
     lang = request_lang()
-    styles = personalities(lang)
+    styles = wr.personalities(lang)
     target = Users.get_or_none(Users.user_id == user_id)
     member_info = {"name": target.username or f"#{user_id}", "avatar": target.avatar}
     return og_png(("wrapped", year, user_id, lang),

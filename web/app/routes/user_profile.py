@@ -148,7 +148,7 @@ def profile(username: str):
         "badges": badges,
         "unlocked_count": unlocked_count,
         "total_badges": len(badges),
-        "overview": build_badge_overview(badges, lang=lang),
+        "overview": build_badge_overview(badges),
         # Event badges (Christmas 2026…): their own category, and they can be pinned in the showcase
         "events": events,
         "event_groups": by_event(events),

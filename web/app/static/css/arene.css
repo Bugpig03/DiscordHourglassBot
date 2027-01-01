@@ -675,8 +675,7 @@ html body .user-level-tag {
 
 html body .an-rank-bar,
 html body .user-xp-bar-bg,
-html body .bd-summary-bar,
-html body .bd-track {
+html body .bd-bar {
   border-radius: 0;
 }
 html body .user-xp-bar-fill { border-radius: 0; }
@@ -714,9 +713,6 @@ html body .profile-backdrop { border-radius: 0; }
 html body .profile-hero { clip-path: var(--cut-m); }
 html body .profile-showcase-item,
 html body .profile-record,
-html body .bd-family,
-html body .bd-tier,
-html body .bd-summary,
 html body .cz-gallery-item,
 html body .profile-private-notice,
 html body .chart-empty-state,
@@ -1028,16 +1024,11 @@ html body .profile-themed .home-stats-icon {
 html body .profile-themed .hours-fixed { color: var(--ar-accent-hi); }
 
 /* --------------------------------------------------------------- badges: square icon frames */
-html body .bd-tier-icon,
-html body .bd-family-icon,
-html body .bd-rarity,
-html body .bd-summary,
 html body .profile-showcase-icon {
   border-radius: 0;
 }
-html body .bd-family-icon,
+html body .bd-icon,
 html body .profile-showcase-icon { clip-path: var(--cut-s); }
-html body .bd-tier-check { border-radius: 0; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); box-shadow: none; }
 
 /* Ranking rows on phones: compact rank column, the movement under the rank, more room for the name */
 @media (max-width: 600px) {
@@ -1398,50 +1389,33 @@ html body .rarity-legend { --rarity: 176, 124, 255; }
 html body .rarity-mythic { --rarity: 255, 138, 216; --holo: linear-gradient(100deg, #ff7bd5, #ffd36e, #5ff0b0, #6fb6ff, #b07cff, #ff7bd5); }
 html body .rarity-locked { --rarity: 114, 118, 125; }
 
-html body .bd-family-tier {
-  margin-left: auto;
-  padding: 2px 10px;
-  clip-path: var(--slant);
-  font-family: var(--ar-display);
-  font-weight: 700;
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: rgb(var(--rarity));
-  background: rgba(var(--rarity), 0.16);
-}
-
 /* Legend: solid violet, glowing frame */
-html body .bd-family-tier.rarity-legend { background: #b07cff; color: #0b0b13; }
-html body .profile-showcase-item.rarity-legend,
-html body .bd-family:has(.bd-family-tier.rarity-legend) {
+html body .profile-showcase-item.rarity-legend {
   box-shadow: 0 0 16px rgba(176, 124, 255, 0.25), inset 0 0 0 1px rgba(176, 124, 255, 0.55);
 }
 
 /* Mythic: holographic name, frame and icon */
-html body .bd-family-tier.rarity-mythic { background: var(--holo); background-size: 300% 100%; color: #0b0b13; }
 html body .rarity-mythic .profile-showcase-rarity,
-html body .bd-tier.rarity-mythic.is-unlocked .bd-tier-name {
+html body .bd-card.rarity-mythic .bd-tier-label {
   background: var(--holo);
   background-size: 300% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
-html body .profile-showcase-item.rarity-mythic,
-html body .bd-family:has(.bd-family-tier.rarity-mythic) {
+html body .profile-showcase-item.rarity-mythic {
   border-color: transparent;
   box-shadow: 0 0 18px rgba(var(--hgl-ink, 255, 255, 255), 0.12), inset 0 0 0 1px rgba(var(--hgl-ink, 255, 255, 255), 0.35);
 }
 html body .profile-showcase-item.rarity-mythic .profile-showcase-icon,
-html body .bd-tier.rarity-mythic.is-unlocked .bd-tier-icon {
+html body .rarity-mythic .bd-icon {
   background: var(--holo);
   background-size: 300% 100%;
   color: #0b0b13;
   border-color: transparent;
 }
 @media (prefers-reduced-motion: no-preference) {
-  html body :is(.bd-family-tier.rarity-mythic, .rarity-mythic .profile-showcase-rarity, .bd-tier.rarity-mythic.is-unlocked .bd-tier-name, .profile-showcase-item.rarity-mythic .profile-showcase-icon, .bd-tier.rarity-mythic.is-unlocked .bd-tier-icon) {
+  html body :is(.rarity-mythic .profile-showcase-rarity, .bd-card.rarity-mythic .bd-tier-label, .profile-showcase-item.rarity-mythic .profile-showcase-icon, .rarity-mythic .bd-icon) {
     animation: ar-holo 4s linear infinite;
   }
 }
@@ -1644,8 +1618,6 @@ html body .legal-lang-note {
   html:lang(ru) body .app-nav-link .nav-icon { display: none; }
 }
 /* Badge family header: long names (German, Russian…) push the tier tag to a second line instead of out of the card */
-html body .bd-family-head { flex-wrap: wrap; row-gap: 6px; }
-html body .bd-family-name { min-width: 0; overflow-wrap: anywhere; }
 /* Straight corners (Arène): boxes that still kept a radius from the page stylesheets. A cut box with a radius
    showed rounded corners on its two uncut sides (home podium cards). */
 html body :is(.dashboard-podium-card, .pager-pages, .punch-cell, .page-search-clear, .legal-num, .legal-step-item, .adm-stat, .adm-notice, .adm-search, .adm-tile, .cz-notice, .cz-tabs, .cz-tab, .cz-savebar, .btn-customize-save, .cz-panel-intro, .cz-gallery-item, .cz-preview-frame) {

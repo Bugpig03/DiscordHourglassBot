@@ -12,8 +12,8 @@ from zoneinfo import ZoneInfo
 from markupsafe import Markup
 
 from app.database import safe_rows
-from app.i18n import day_month_year, tr
-from app.icons.pixel import pixel_svg
+from app.i18n import day_month_year, format_number, tr
+from app.icons.pixel import BITMAPS, pixel_svg
 from app.profile.gamification import TIERS
 
 TIER_OF = {t[0]: t for t in TIERS}
@@ -255,11 +255,14 @@ def _badge(event_key: str, badge: str, total: float | None, lang: str, levels: d
         lines = [f"{k} : {v}" if lang == "fr" else f"{k}: {v}" for k, v in card["rows"]]
         lines += [" · ".join(x for x in (step["name"], step["goal"], step["day"]) if x) for step in card.get("steps", [])]
         description = "\n".join([description, *lines])
+    group = tr("Neige {y}", "Snow {y}", lang, y=year)
     return {
         "id": f"{event_key}_{badge}" if place or badge != "participant" else event_key,
         "name": tr("Le sablier enneigé", "The snowy hourglass", lang),
         "card": card,
-        "group": {"key": event_key, "label": tr("Neige {y}", "Snow {y}", lang, y=year)},
+        # On the cards of the Badges tab, under the title of their event: its name is not said again
+        "short": {"name": label.replace(group, "").replace(year, "").strip(), "label": tr(label_fr, label_en, lang)},
+        "group": {"key": event_key, "label": group},
         "tier_name": tr(label_fr, label_en, lang),
         "description": description,
         "icon": str(badge_icon(place, step={"together2": 2, "together3": 3, "together4": 4}.get(badge, 1), cog=badge == "elf", pen=badge == "pact", ace=badge if badge in ACES else None)),
@@ -275,22 +278,69 @@ def _badge(event_key: str, badge: str, total: float | None, lang: str, levels: d
     }
 
 
+def wrapped_icon(style_icon: str | None = None, size: int = 24) -> Markup:
+    """The Wrapped badge: a page of the story, with the icon of the style of the year in its middle (a spark until the Wrapped was opened)."""
+    cells = {(x, y) for x in range(13) for y in range(13) if (x in (0, 12)) != (y in (0, 12))}
+    cells |= {(x + 2, y + 2) for y, row in enumerate(BITMAPS[style_icon or "sparkle"]) for x, c in enumerate(row) if c == "#"}
+    path = "".join(f"M{x} {y}h1v1h-1z" for x, y in sorted(cells))
+    return Markup(f'<svg width="{size}" height="{size}" aria-hidden="true" viewBox="0 0 13 13" fill="currentColor" shape-rendering="crispEdges"><path d="{path}"/></svg>')
+
+
+def wrapped_badges(user_id: int, lang: str = "fr") -> list[dict]:
+    """One badge per year whose Wrapped is open, for who was active that year: it leads to the member's Wrapped."""
+    from app.tools import wrapped as wr
+    rarity, tier = "platinum", 4
+    _key, tier_fr, tier_en, color = TIER_OF[rarity]
+    out = []
+    for year in sorted(wr.OPEN_AT, reverse=True):
+        f = wr.figures(user_id, year)
+        if not f:
+            continue
+        style = wr.personalities(lang)[f["style"]] if f["style"] else None
+        rows = [(tr("En vocal", "In voice", lang), f"{format_number(round(f['voice'] / 3600), 0, lang)} h"),
+                (tr("Messages", "Messages", lang), format_number(f["messages"], 0, lang)),
+                (tr("Jours actifs", "Active days", lang), str(f["days"]))]
+        if style:
+            rows.insert(0, (tr("Style de l’année", "Style of the year", lang), style[0]))
+        description = tr("Le résumé de l’année {y}", "The summary of the year {y}", lang, y=year)
+        out.append({
+            "id": f"wrapped-{year}",
+            "name": "Hourglass Wrapped",
+            "card": {"rows": rows},
+            "short": {"name": f"Wrapped {year}", "label": style[0] if style else tr(tier_fr, tier_en, lang)},
+            "group": {"key": "wrapped", "label": "Wrapped"},
+            "tier_name": tr(tier_fr, tier_en, lang),
+            "description": "\n".join([description, *(f"{k} : {v}" if lang == "fr" else f"{k}: {v}" for k, v in rows)]),
+            "icon": str(wrapped_icon(style[2] if style else None)),
+            "pixel": style[2] if style else "sparkle",
+            "tier": tier,
+            "tier_key": rarity,
+            "tier_label": f"Wrapped {year}",
+            "color": color,
+            "rarity": rarity,
+            "unlocked": True,
+            "event": True,
+            "url": f"/wrapped/{year}/{int(user_id)}",  # app/routes/wrapped.py (also used outside a request: bot cards)
+        })
+    return out
+
+
 def event_badges(user_id: int, lang: str = "fr") -> list[dict]:
-    """The member's event badges, best first (top 10 places, small games, then participation)."""
+    """The member's event badges, best first (top 10 places, small games, then participation), then their Wrapped."""
     rows = safe_rows("SELECT b.event_key, b.badge, b.total, p.upgrades, b.facts FROM event_badges b "
                      "LEFT JOIN event_players p ON p.event_key = b.event_key AND p.user_id = b.user_id "
                      "WHERE b.user_id = %s", (int(user_id),))
     rows = [r for r in rows if r[1] in RARITY]
     rows.sort(key=lambda r: ORDER.index(r[1]))
-    return [_badge(r[0], r[1], r[2], lang, _levels(r[3]), _levels(r[4])) for r in rows]
+    return [_badge(r[0], r[1], r[2], lang, _levels(r[3]), _levels(r[4])) for r in rows] + wrapped_badges(user_id, lang)
 
 
 def by_event(badges: list[dict]) -> list[dict]:
-    """The badges of the profile under the event they come from, the latest event first."""
+    """The badges of the profile under the event they come from: the Wrapped of each year, then the latest event first."""
     groups = {}
     for b in badges:
-        groups.setdefault(b["group"]["key"], {**b["group"], "name": b["name"], "badges": []})["badges"].append(b)
-    return sorted(groups.values(), key=lambda g: g["key"].rsplit("-", 1)[-1], reverse=True)
+        groups.setdefault(b["group"]["key"], {**b["group"], "badges": []})["badges"].append(b)
+    return sorted(groups.values(), key=lambda g: (g["key"] == "wrapped", g["key"].rsplit("-", 1)[-1]), reverse=True)
 
 
 def _levels(raw) -> dict:

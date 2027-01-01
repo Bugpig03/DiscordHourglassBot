@@ -394,12 +394,43 @@ def _current_text(kind: str, value, lang: str) -> str:
     if kind == "rank":
         return f"#{value[0]}" if isinstance(value[0], int) else tr("non classé", "unranked", lang)
     if kind == "servers":
-        return tr("{n} serveurs", "{n} servers", lang, n=value)
+        return tr("1 serveur", "1 server", lang) if value == 1 else tr("{n} serveurs", "{n} servers", lang, n=value)
     if kind == "days":
-        return tr("{n} jours", "{n} days", lang, n=_fmt_number(value or 0, lang))
+        return tr("1 jour", "1 day", lang) if value == 1 else tr("{n} jours", "{n} days", lang, n=_fmt_number(value or 0, lang))
     if kind == "votes":
-        return tr("{n} vote(s)", "{n} vote(s)", lang, n=_fmt_number(value or 0, lang))
+        return tr("1 vote", "1 vote", lang) if value == 1 else tr("{n} votes", "{n} votes", lang, n=_fmt_number(value or 0, lang))
     return tr("{h} h + {m} messages", "{h} h + {m} messages", lang, h=_fmt_number(round(value[0], 1), lang), m=_fmt_number(value[1], lang))
+
+
+def _left_text(kind: str, value, threshold, lang: str) -> str:
+    """What is missing for the next tier: 'Encore 3 serveurs', 'Encore 660 h'."""
+    if kind == "rank":
+        if not isinstance(value[0], int):
+            return tr("Pas encore classé", "Not ranked yet", lang)
+        n = value[0] - threshold
+        left = tr("1 place", "1 spot", lang) if n == 1 else tr("{n} places", "{n} spots", lang, n=_fmt_number(n, lang))
+    elif kind == "hybrid":
+        hours, messages = max(0, threshold[0] - value[0]), max(0, threshold[1] - value[1])
+        left = " + ".join(filter(None, [hours and _hours_left(hours, lang), messages and tr("{n} messages", "{n} messages", lang, n=_fmt_number(messages, lang))]))
+    else:
+        n = threshold - (value or 0)
+        if kind in ("hours", "hours30"):
+            left = _hours_left(n, lang)
+        elif kind == "messages":
+            left = tr("{n} messages", "{n} messages", lang, n=_fmt_number(n, lang))
+        elif kind == "level":
+            left = tr("1 niveau", "1 level", lang) if n == 1 else tr("{n} niveaux", "{n} levels", lang, n=n)
+        elif kind == "servers":
+            left = tr("1 serveur", "1 server", lang) if n == 1 else tr("{n} serveurs", "{n} servers", lang, n=n)
+        elif kind == "votes":
+            left = tr("1 vote", "1 vote", lang) if n == 1 else tr("{n} votes", "{n} votes", lang, n=_fmt_number(n, lang))
+        else:
+            left = tr("1 jour", "1 day", lang) if n == 1 else tr("{n} jours", "{n} days", lang, n=_fmt_number(n, lang))
+    return tr("Encore {x}", "{x} to go", lang, x=left)
+
+
+def _hours_left(hours: float, lang: str) -> str:
+    return f"{_fmt_number(max(0.1, round(hours, 1)), lang)} h"
 
 
 def _family_badge(definition: tuple, value, lang: str) -> dict[str, Any]:
@@ -448,50 +479,18 @@ def _family_badge(definition: tuple, value, lang: str) -> dict[str, Any]:
         "current": current,
         "next_label": nxt["label"] if nxt else None,
         "next_threshold": nxt["threshold"] if nxt else None,
+        "left": _left_text(kind, value, thresholds[tier], lang) if nxt else tr("Tous les paliers atteints", "All tiers reached", lang),
         "progress_percent": 100.0 if not nxt else nxt["progress_percent"],
         "tiers": tiers,
     }
 
 
-def build_badge_overview(badges: list[dict], lang: str = "fr") -> dict:
-    """Badges tab: one ladder of 7 tiers per badge, a summary and how many badges reached each tier."""
-    families = []
-    for b in badges:
-        tiers = [{
-            **t,
-            "name": t["label"],
-            "rarity": t["key"],
-            "icon": b["icon"],
-            # Ranking and Activity: the stored record and its date show when hovering any tier of the ladder
-            "description": tr("{badge} · {tier} : {goal}", "{badge} · {tier}: {goal}", lang, badge=b["name"], tier=t["label"], goal=t["threshold"])
-                           + (f". {b['record']}" if b.get("record") else ""),
-            "progress_text": b["current"] if t["state"] == "next" else "",
-        } for t in b["tiers"]]
-        families.append({
-            "key": b["id"],
-            "label": b["name"],
-            "what": b["what"],
-            "tiers": tiers,
-            "unlocked": b["tier"],
-            "total": b["tier_count"],
-            "complete": b["tier"] == b["tier_count"],
-            "icon": b["icon"],
-            "tier_key": b["tier_key"],
-            "tier_label": b["tier_label"],
-        })
+def build_badge_overview(badges: list[dict]) -> dict:
+    """Badges tab: one card per badge (its tiers show when it is opened) and the total of the tiers reached."""
     done = sum(b["tier"] for b in badges)
     total = sum(b["tier_count"] for b in badges)
-    rarity = [{
-        "rarity": t_key,
-        "label": tr(t_fr, t_en, lang),
-        "unlocked": sum(1 for b in badges if b["tier"] > i),
-        "total": len(badges),
-    } for i, (t_key, t_fr, t_en, _) in enumerate(TIERS)]
     return {
-        "families": families,
-        "rarity": rarity,
-        "unlocked": sum(1 for b in badges if b["unlocked"]),
-        "total": len(badges),
+        "badges": badges,
         "tiers_done": done,
         "tiers_total": total,
         "percent": round(done / total * 100) if total else 0,
