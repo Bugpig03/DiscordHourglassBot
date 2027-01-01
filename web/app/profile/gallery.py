@@ -84,7 +84,7 @@ EVENT_BANNERS = {key: "sablier-enneige-2026" for key in ("snow_village", "snow_s
 # Filters of the picker (key: (label fr, label en)): an event goes by the name of its badges
 BANNER_GROUPS = {
     "sablier-enneige-2026": ("Neige {y}", "Snow {y}"),
-    "free": ("Gratuites", "Free"),
+    "free": ("Classiques", "Classic"),
 }
 
 
