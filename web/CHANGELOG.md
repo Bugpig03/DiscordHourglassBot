@@ -1,5 +1,10 @@
 # Hourglass - WEB APP - CHANGELOG
 
+## Version 3.102.3 - Des graphiques plus justes - 02/01/2027
+- **Correctif** : dans les graphiques, les heures d'une session vocale de plusieurs jours sont réparties sur chaque jour et chaque mois, au lieu d'être toutes comptées le même jour.
+- **Correctif** : les bannières sont deux fois plus fines : elles ne sont plus floues sur les grands écrans et les téléphones.
+- **Modification** : dans le choix des bannières, la catégorie « Gratuites » s'appelle maintenant « Classiques ».
+
 ## Version 3.102.0 - Des bannières à gagner - 02/01/2027
 - **Ajout** : trois bannières exclusives pour tous ceux qui ont le badge « Participant Neige 2026 » : Le village de Noël, La luge du Nouvel An et La ruée vers le miel.
 - **Ajout** : dix nouvelles bannières gratuites pour tout le monde.

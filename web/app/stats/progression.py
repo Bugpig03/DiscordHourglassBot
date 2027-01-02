@@ -112,7 +112,7 @@ def get_first_of_month_hours_sum(server_id: int | None = None, user_id: int | No
             "month": row.month_start.strftime("%Y-%m-%d"),
             "total_hours": round(running_seconds / 3600.0, 1)
         })
-        running_seconds += int(row.month_seconds or 0)
+        running_seconds += row.month_seconds
 
     today_str = datetime.now().strftime("%Y-%m-%d")
     cur_month_str = datetime.now().strftime("%Y-%m-01")
@@ -256,25 +256,8 @@ def get_daily_hours_progression(server_id: int | None = None, user_id: int | Non
     today = user_now.date() if user_now else datetime.now().date()
     cutoff = today - timedelta(days=days - 1)
 
-    tz_date = SQL(f"DATE(joined_at AT TIME ZONE 'UTC' AT TIME ZONE '{clean_tz}')")
-
-    query = (
-        VoiceSessions
-        .select(
-            tz_date.alias("day_date"),
-            fn.SUM(VoiceSessions.duration_seconds).alias("day_seconds")
-        )
-        .where(VoiceSessions.joined_at >= cutoff)
-    )
-    if server_id:
-        query = query.where(VoiceSessions.server_id == int(server_id))
-    if user_id:
-        query = query.where(VoiceSessions.user_id == int(user_id))
-
-    query = query.group_by(tz_date)
-    daily_map = {row.day_date.strftime("%Y-%m-%d"): int(row.day_seconds or 0) for row in query}
-
-    today_str = today.strftime("%Y-%m-%d")
+    daily_map = {day.strftime("%Y-%m-%d"): seconds
+                 for day, seconds in voice_seconds_by_period("day", clean_tz, cutoff, server_id, user_id).items()}
 
     curr_query = Stats.select(fn.SUM(Stats.seconds))
     if server_id:
@@ -291,9 +274,7 @@ def get_daily_hours_progression(server_id: int | None = None, user_id: int | Non
             active_q = active_q.where(VoiceSessions.user_id == int(user_id))
         if server_id is not None:
             active_q = active_q.where(VoiceSessions.server_id == int(server_id))
-        active_secs = int(active_q.scalar() or 0)
-        current_total += active_secs
-        daily_map[today_str] = daily_map.get(today_str, 0) + active_secs
+        current_total += int(active_q.scalar() or 0)
     except Exception:
         pass
 
@@ -370,38 +351,8 @@ def get_daily_hours_diff(server_id: int | None = None, user_id: int | None = Non
     today = user_now.date() if user_now else datetime.now().date()
     cutoff = today - timedelta(days=days - 1)
 
-    tz_date = SQL(f"DATE(joined_at AT TIME ZONE 'UTC' AT TIME ZONE '{clean_tz}')")
-
-    query = (
-        VoiceSessions
-        .select(
-            tz_date.alias("day_date"),
-            fn.SUM(VoiceSessions.duration_seconds).alias("day_seconds")
-        )
-        .where(VoiceSessions.joined_at >= cutoff)
-    )
-    if server_id:
-        query = query.where(VoiceSessions.server_id == int(server_id))
-    if user_id:
-        query = query.where(VoiceSessions.user_id == int(user_id))
-    query = query.group_by(tz_date)
-
-    daily_map = {row.day_date.strftime("%Y-%m-%d"): round((row.day_seconds or 0) / 3600.0, 1) for row in query}
-
-    today_str = today.strftime("%Y-%m-%d")
-    try:
-        active_q = VoiceSessions.select(
-            fn.COALESCE(fn.SUM(SQL("GREATEST(0, EXTRACT(EPOCH FROM (NOW() - joined_at))::INT)")), 0)
-        ).where(VoiceSessions.left_at.is_null(True))
-        if user_id is not None:
-            active_q = active_q.where(VoiceSessions.user_id == int(user_id))
-        if server_id is not None:
-            active_q = active_q.where(VoiceSessions.server_id == int(server_id))
-        active_secs = int(active_q.scalar() or 0)
-        if active_secs > 0:
-            daily_map[today_str] = round(daily_map.get(today_str, 0.0) + (active_secs / 3600.0), 1)
-    except Exception:
-        pass
+    daily_map = {day.strftime("%Y-%m-%d"): round(seconds / 3600.0, 1)
+                 for day, seconds in voice_seconds_by_period("day", clean_tz, cutoff, server_id, user_id).items()}
 
     result = []
     for i in range(days - 1, -1, -1):
@@ -489,19 +440,54 @@ def _memo_month_totals(key: tuple, compute):
     return rows
 
 
+def voice_seconds_by_period(unit: str, tz: str = "UTC", since=None, server_id: int | None = None, user_id: int | None = None) -> dict:
+    """Voice seconds of every "day" or "month" {first date of the period: seconds}, running sessions included.
+
+    A session that goes over midnight (or the end of a month) is shared between the periods it really covers: some
+    members stay connected for days. Archives (is_legacy) keep their starting date: their duration is not their span.
+    tz comes from sql_timezone; since is the first date returned.
+    """
+    from app.database import db
+    if unit not in ("day", "month"):
+        raise ValueError(unit)
+    where, params = "TRUE", []
+    if server_id:
+        where += " AND server_id = %s"
+        params.append(int(server_id))
+    if user_id:
+        where += " AND user_id = %s"
+        params.append(int(user_id))
+    if since:
+        where += " AND (left_at IS NULL OR left_at >= %s::date - 1 OR joined_at >= %s::date - 1)"
+        params += [since, since]
+    sql = f"""
+        WITH sessions AS (
+            SELECT joined_at AT TIME ZONE 'UTC' AT TIME ZONE '{tz}' AS s_start,
+                   COALESCE(left_at AT TIME ZONE 'UTC', NOW()) AT TIME ZONE '{tz}' AS s_end,
+                   CASE WHEN left_at IS NULL THEN GREATEST(0, EXTRACT(EPOCH FROM (NOW() - joined_at AT TIME ZONE 'UTC')))
+                        ELSE COALESCE(duration_seconds, 0) END AS secs,
+                   COALESCE(is_legacy, FALSE) AS whole
+            FROM voice_sessions WHERE {where}
+        ), parts AS (
+            SELECT date_trunc('{unit}', s_start) AS period, secs FROM sessions
+            WHERE whole OR s_end <= s_start OR date_trunc('{unit}', s_start) = date_trunc('{unit}', s_end)
+            UNION ALL
+            SELECT g, secs * EXTRACT(EPOCH FROM (LEAST(s_end, g + INTERVAL '1 {unit}') - GREATEST(s_start, g)))
+                      / EXTRACT(EPOCH FROM (s_end - s_start))
+            FROM sessions
+            CROSS JOIN LATERAL generate_series(date_trunc('{unit}', s_start), date_trunc('{unit}', s_end), INTERVAL '1 {unit}') AS g
+            WHERE NOT whole AND s_end > s_start AND date_trunc('{unit}', s_start) <> date_trunc('{unit}', s_end)
+        )
+        SELECT period::date, SUM(secs) FROM parts GROUP BY 1 ORDER BY 1
+    """
+    return {day: float(seconds or 0) for day, seconds in db.execute_sql(sql, params).fetchall() if not since or day >= since}
+
+
 def _voice_seconds_by_month(server_id: int | None = None, user_id: int | None = None) -> list:
-    """Voice seconds per calendar month; rows expose month_start, total_seconds and month_seconds."""
+    """Voice seconds per calendar month, running sessions included; rows expose month_start and month_seconds."""
     def compute():
-        month = fn.DATE_TRUNC("month", VoiceSessions.joined_at)
-        query = VoiceSessions.select(month.alias("month_start"), fn.SUM(VoiceSessions.duration_seconds).alias("seconds"))
-        if server_id:
-            query = query.where(VoiceSessions.server_id == server_id)
-        if user_id:
-            query = query.where(VoiceSessions.user_id == user_id)
-        return [
-            SimpleNamespace(month_start=r["month_start"], total_seconds=r["seconds"], month_seconds=r["seconds"])
-            for r in query.group_by(month).order_by(month).dicts()
-        ]
+        return [SimpleNamespace(month_start=month, month_seconds=seconds)
+                for month, seconds in voice_seconds_by_period("month", server_id=server_id, user_id=user_id).items()]
     return _memo_month_totals(("voice", server_id, user_id), compute)
 
 
@@ -612,44 +598,17 @@ def estimated_months(rows: list[dict]) -> int:
 
 
 def get_monthly_hours_diff(server_id: int | None = None, user_id: int | None = None) -> list[dict]:
-    """Calculate the incremental hours spent each month directly from VoiceSessions."""
+    """Hours spent each month, sessions in progress included."""
     query = _voice_seconds_by_month(server_id, user_id)
 
     result = [
         {
             "month": row.month_start.strftime("%Y-%m-%d"),
-            "hours_this_month": (row.total_seconds or 0) / 3600.0
+            "hours_this_month": row.month_seconds / 3600.0
         }
         for row in query
     ]
     result = _with_legacy_spread(result, "hours_this_month", "voice", server_id, user_id, 3600.0, 1)
-
-    # Add active sessions for current month
-    today_month_str = datetime.now().strftime("%Y-%m-01")
-    try:
-        active_q = VoiceSessions.select(
-            fn.COALESCE(fn.SUM(SQL("GREATEST(0, EXTRACT(EPOCH FROM (NOW() - joined_at))::INT)")), 0)
-        ).where(VoiceSessions.left_at.is_null(True))
-        if user_id is not None:
-            active_q = active_q.where(VoiceSessions.user_id == user_id)
-        if server_id is not None:
-            active_q = active_q.where(VoiceSessions.server_id == server_id)
-        active_secs = int(active_q.scalar() or 0)
-        if active_secs > 0:
-            found = False
-            for r in result:
-                if r["month"] == today_month_str:
-                    r["hours_this_month"] = round(r["hours_this_month"] + (active_secs / 3600.0), 1)
-                    found = True
-                    break
-            if not found:
-                result.append({
-                    "month": today_month_str,
-                    "hours_this_month": round(active_secs / 3600.0, 1)
-                })
-    except Exception:
-        pass
-
     return sorted(result, key=lambda x: x["month"])
 
 

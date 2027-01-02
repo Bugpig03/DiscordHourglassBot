@@ -2,26 +2,18 @@
 
 from datetime import datetime, timedelta
 
-from peewee import JOIN, SQL, fn
+from peewee import JOIN, fn
 
-from app.database import MessageEvents, Stats, Users, VoiceSessions
+from app.database import MessageEvents, Stats, Users
 from app.i18n import tr
+from app.stats.progression import voice_seconds_by_period
 
 
 def get_daily_activity_last_30_days() -> list[dict]:
-    """Calculate day-by-day incremental voice hours and messages over the last 30 days directly from VoiceSessions and MessageEvents."""
+    """Calculate day-by-day incremental voice hours and messages over the last 30 days, sessions in progress included."""
     today = datetime.now().date()
     cutoff = today - timedelta(days=29)
 
-    v_q = (
-        VoiceSessions
-        .select(
-            fn.DATE(VoiceSessions.joined_at).alias("day_date"),
-            fn.SUM(VoiceSessions.duration_seconds).alias("day_seconds")
-        )
-        .where(VoiceSessions.joined_at >= cutoff)
-        .group_by(fn.DATE(VoiceSessions.joined_at))
-    )
     m_q = (
         MessageEvents
         .select(
@@ -32,20 +24,8 @@ def get_daily_activity_last_30_days() -> list[dict]:
         .group_by(fn.DATE(MessageEvents.created_at))
     )
 
-    hours_map = {row.day_date.strftime("%Y-%m-%d"): round((row.day_seconds or 0) / 3600.0, 1) for row in v_q}
+    hours_map = {day.strftime("%Y-%m-%d"): round(seconds / 3600.0, 1) for day, seconds in voice_seconds_by_period("day", since=cutoff).items()}
     msgs_map = {row.day_date.strftime("%Y-%m-%d"): int(row.day_messages or 0) for row in m_q}
-
-    today_str = today.strftime("%Y-%m-%d")
-    try:
-        active_secs = int(
-            VoiceSessions.select(
-                fn.COALESCE(fn.SUM(SQL("GREATEST(0, EXTRACT(EPOCH FROM (NOW() - joined_at))::INT)")), 0)
-            ).where(VoiceSessions.left_at.is_null(True)).scalar() or 0
-        )
-        if active_secs > 0:
-            hours_map[today_str] = round(hours_map.get(today_str, 0.0) + (active_secs / 3600.0), 1)
-    except Exception:
-        pass
 
     result = []
     for i in range(29, -1, -1):

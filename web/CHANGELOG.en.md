@@ -3,6 +3,11 @@
 English version of the changelog, posted with the French one in the patch notes of the official Discord server.
 Older versions only exist in French (CHANGELOG.md).
 
+## Version 3.102.3 - More Accurate Charts - 02/01/2027
+- **Fixed**: in the charts, the hours of a voice session lasting several days are shared between each day and month, instead of all being counted on the same day.
+- **Fixed**: banners are twice as fine: no longer blurry on large screens and phones.
+- **Changed**: in the banner picker, the "Free" category is now called "Classic".
+
 ## Version 3.102.0 - Banners to Win - 02/01/2027
 - **Added**: three exclusive banners for everyone with the "Participant Snow 2026" badge: The Christmas village, The New Year sled and The honey rush.
 - **Added**: ten new free banners for everybody.

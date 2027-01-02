@@ -10,6 +10,7 @@ Run from web/:  python -m unittest discover -s tests -t .
 
 import os
 import sys
+import tempfile
 
 
 WEB = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -26,6 +27,7 @@ os.environ["GAME_ADMIN_USER_ID"] = "1001"
 os.environ["SECRET_KEY"] = "tests-only-secret"
 os.environ["SESSION_COOKIE_SECURE"] = "false"
 os.environ["CARD_TOKEN"] = "tests-only-card-token"
+os.environ["GRAPHS_CACHE_DIR"] = os.path.join(tempfile.gettempdir(), "hourglass-graphs-test")  # never the figures of the local website
 os.environ["EVENT_BELL_AT"] = "2099-01-01T00:00:00"  # the parcels of Santa too
 os.environ["EVENT_LIVELY_AT"] = "2099-01-01T00:00:00"  # the lively village too
 os.environ["EVENT_EVE_AT"] = "2099-01-01T00:00:00"  # the last day, the same
