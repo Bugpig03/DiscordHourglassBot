@@ -3,6 +3,9 @@
 English version of the changelog, posted with the French one in the patch notes of the official Discord server.
 Older versions only exist in French (CHANGELOG.md).
 
+## Version 3.104.1 - Snow 2026 Banners - 02/01/2027
+- **Changed**: the three "Snow 2026" banners are unlocked for everyone who took part in the event, whichever participation badge they have.
+
 ## Version 3.104.0 - Voice to the Second - 02/01/2027
 - **Changed**: in Analytics, the "Members in voice" chart has a point at every arrival and departure, instead of a snapshot every 15 minutes. The last 30 days are already detailed.
 - **Changed**: its scale and its peak follow the period shown when zooming.

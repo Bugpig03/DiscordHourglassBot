@@ -78,7 +78,7 @@ FORMER_BANNERS = {
 # Free for everybody
 FREE_BANNERS = ("plain_indigo", "plain_sunset", "plain_lagoon", "plain_rose", "plain_graphite",
                 "plain_stripes", "plain_dots", "plain_waves", "plain_pixels", "plain_grid")
-# Won in an event, with its "Participant" badge: banner -> event_key of event_badges
+# Won in an event, with its "Participant" badge or its "Mechanical participant" one (elf): banner -> event_key of event_badges
 EVENT_BANNERS = {key: "sablier-enneige-2026" for key in ("snow_village", "snow_sled", "snow_honey")}
 
 # Filters of the picker (key: (label fr, label en)): an event goes by the name of its badges
@@ -94,7 +94,7 @@ def banner_group(key: str) -> str:
 
 def owned_banners(user_id: int) -> set[str]:
     """What the member may put on their profile: the free ones and those of the events they played."""
-    events = {r[0] for r in safe_rows("SELECT event_key FROM event_badges WHERE user_id = %s AND badge = 'participant'", (int(user_id),))}
+    events = {r[0] for r in safe_rows("SELECT event_key FROM event_badges WHERE user_id = %s AND badge IN ('participant', 'elf')", (int(user_id),))}
     return {*FREE_BANNERS, *(k for k, event in EVENT_BANNERS.items() if event in events)}
 
 

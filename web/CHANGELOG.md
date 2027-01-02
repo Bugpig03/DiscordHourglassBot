@@ -1,5 +1,8 @@
 # Hourglass - WEB APP - CHANGELOG
 
+## Version 3.104.1 - Bannières Neige 2026 - 02/01/2027
+- **Modification** : les trois bannières « Neige 2026 » sont débloquées pour tous ceux qui ont participé à l'événement, quel que soit leur badge de participation.
+
 ## Version 3.104.0 - Le vocal à la seconde près - 02/01/2027
 - **Modification** : dans les Analyses, le graphique « Membres en vocal » a un point à chaque connexion et déconnexion, au lieu d'un relevé toutes les 15 minutes. Les 30 derniers jours sont déjà détaillés.
 - **Modification** : son échelle et son pic suivent la période affichée quand on zoome.

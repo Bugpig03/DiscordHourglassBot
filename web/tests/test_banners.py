@@ -30,10 +30,13 @@ class Banners(unittest.TestCase):
         from app.profile.gallery import EVENT_BANNERS, FREE_BANNERS, owned_banners
         self.assertEqual(owned_banners(USER), set(FREE_BANNERS))
         self.assertEqual(len(FREE_BANNERS), 10)
-        self._badge("elf")  # with the help of a machine: another badge, no banner
+        self._badge("honey")  # a badge of the event that is not for having taken part
         self.assertEqual(owned_banners(USER), set(FREE_BANNERS))
-        self._badge("participant")
-        self.assertEqual(owned_banners(USER), {*FREE_BANNERS, *EVENT_BANNERS})
+        for badge in ("participant", "elf"):  # one or the other: the mechanical elves have their own
+            with self.subTest(badge):
+                self._clean()
+                self._badge(badge)
+                self.assertEqual(owned_banners(USER), {*FREE_BANNERS, *EVENT_BANNERS})
 
     def test_picker(self):
         from app.profile.gallery import EVENT_BANNERS, FREE_BANNERS, gallery
