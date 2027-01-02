@@ -11,7 +11,15 @@ html.hg-chart-big-open, html.hg-chart-big-open body { overflow: hidden; }
 html body .hg-chart-big { position: fixed; inset: 0; z-index: 9500; display: grid; place-items: center; padding: 20px; background: rgba(5, 5, 10, 0.82); animation: hg-chart-big-in 0.15s ease; }
 @keyframes hg-chart-big-in { from { opacity: 0; } }
 html body .hg-chart-big-sheet { display: flex; flex-direction: column; width: min(1500px, 100%); max-height: 100%; overflow: auto; }
-html body .hg-chart-big-bar { display: flex; justify-content: flex-end; margin-bottom: 10px; }
+html body .hg-chart-big-bar { display: flex; align-items: center; justify-content: flex-end; margin-bottom: 10px; }
+html body .hg-chart-zoom { display: flex; gap: 6px; margin-right: auto; }
+html body .hg-chart-zoom[hidden] { display: none; }
+html body .hg-chart-zoom button { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 36px; padding: 0 14px; border: 0; background: linear-gradient(rgba(var(--hgl-ink, 255, 255, 255), 0.1) 0 0), var(--ar-panel, #14151e); color: var(--hgl-strong, #fff); font: 700 0.84rem/1 var(--ar-display, inherit); cursor: pointer; }
+html body .hg-chart-zoom button[aria-label] { padding: 0; font-size: 1.1rem; }
+html body .hg-chart-zoom button:hover { background: linear-gradient(rgba(var(--hgl-ink, 255, 255, 255), 0.2) 0 0), var(--ar-panel, #14151e); }
+html body .hg-chart-zoom button:focus-visible { outline: 2px solid var(--hgl-a5acff, #a5acff); outline-offset: 1px; }
+html body .hg-chart-big-card .hg-chart-roam { cursor: grab; }
+html body .hg-chart-big-card .hg-chart-roam:active { cursor: grabbing; }
 html body .hg-chart-big-close { display: inline-flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; color: var(--ar-muted, #a3a6b0); font: 700 0.78rem/1 var(--ar-display, inherit); letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; transition: color 0.15s ease; }
 html body .hg-chart-big-close kbd { padding: 4px 7px; background: rgba(var(--hgl-ink, 255, 255, 255), 0.08); color: inherit; font: 600 0.7rem/1 var(--ar-display, inherit); letter-spacing: 0.06em; }
 html body .hg-chart-big-close:hover { color: var(--hgl-strong, #fff); }

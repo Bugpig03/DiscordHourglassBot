@@ -2,7 +2,7 @@
 
    One look everywhere: the Arène tooltip (values sorted, colored chips, total, notes on unfinished periods),
    a dashed aiming line that follows the pointer, the hovered series in front and the others faded, a zoom
-   slider under long time series (and Ctrl + wheel to zoom, drag to move once zoomed), and charts that resize
+   slider under long time series, the wheel and a drag to zoom and move in the bigger view, and charts that resize
    with their box (tabs shown later, phone rotation). */
 (function () {
     const HG = (window.HG = window.HG || {});
@@ -185,6 +185,7 @@
     function closeBig() {
         if (!big) return;
         const { overlay, card, placeholder, sized, back } = big;
+        zoomables(card).forEach(chart => roam(chart, false));
         big = null;
         sized.forEach(([node, style]) => node.setAttribute('style', style));
         card.classList.remove('hg-chart-big-card');
@@ -219,7 +220,10 @@
         const overlay = document.createElement('div');
         overlay.className = 'hg-chart-big';
         overlay.innerHTML = `<div class="hg-chart-big-sheet" role="dialog" aria-modal="true">
-            <div class="hg-chart-big-bar"><button type="button" class="hg-chart-big-close"><span>${esc(T('Fermer', 'Close'))}</span><kbd>Esc</kbd></button></div></div>`;
+            <div class="hg-chart-big-bar"><div class="hg-chart-zoom" hidden>
+                <button type="button" data-by="0.6" aria-label="${esc(T('Zoomer', 'Zoom in'))}">+</button>
+                <button type="button" data-by="1.67" aria-label="${esc(T('Dézoomer', 'Zoom out'))}">−</button>
+                <button type="button" data-by="0">${esc(T('Tout voir', 'See everything'))}</button></div><button type="button" class="hg-chart-big-close"><span>${esc(T('Fermer', 'Close'))}</span><kbd>Esc</kbd></button></div></div>`;
         const sheet = overlay.querySelector('.hg-chart-big-sheet');
         const title = card.querySelector('h2, h3, .hg-card-title');
         if (title) sheet.setAttribute('aria-label', title.textContent.trim().replace(/\s*\?\s*$/, ''));
@@ -245,12 +249,73 @@
             el.style.maxHeight = 'none';
         });
         big = { overlay, card, placeholder, sized, back };
+        zoomables(card).forEach(chart => roam(chart, true));
+        showZoomBar();
         resizeCharts(card);
         card.dispatchEvent(new CustomEvent('chart:big', { bubbles: true, detail: true }));  // a page may draw it with more detail
-        // Anywhere outside the box closes it, as the button does
-        overlay.addEventListener('click', e => { if (!e.target.closest('.hg-chart-big-card') || e.target.closest('.hg-chart-big-close')) closeBig(); });
+        // Anywhere outside the box closes it, as the button does; not a drag on the chart that ends outside
+        let inCard = false;
+        overlay.addEventListener('pointerdown', e => { inCard = !!e.target.closest('.hg-chart-big-card'); });
+        overlay.addEventListener('dblclick', e => {
+            const el = e.target.closest('.hg-chart-roam');
+            if (el) HG.zoomBy(echarts.getInstanceByDom(el), 0);
+        });
+        overlay.addEventListener('click', e => {
+            const zoom = e.target.closest('.hg-chart-zoom');
+            if (zoom) {
+                const by = e.target.closest('[data-by]');
+                if (by) zoomables(card).forEach(chart => HG.zoomBy(chart, Number(by.dataset.by)));
+                return;
+            }
+            if (inCard && !e.target.closest('.hg-chart-big-card')) { inCard = false; return; }
+            if (!e.target.closest('.hg-chart-big-card') || e.target.closest('.hg-chart-big-close')) closeBig();
+        });
         document.addEventListener('keydown', onBigKey);
         overlay.querySelector('.hg-chart-big-close').focus({ preventScroll: true });
+    };
+
+    /* Zoom of the bigger view: the wheel (or two fingers), a drag to move, the buttons above, a double click to see
+       everything again. For charts that go along a date or a long list; nothing in the normal view, where the wheel
+       scrolls the page. A page with its own zoom (data-zoom="chart id", or an "inside" one) keeps it. */
+    const ROAM = 'hg-roam', ROAM_MIN = 25; // fewer points than that are all readable at once
+    const one = v => (Array.isArray(v) ? v[0] : v);
+    const inBig = el => !!(big && big.card.contains(el));
+    const zoomables = card => Array.from(card.querySelectorAll('.hg-chart-roam')).map(el => echarts.getInstanceByDom(el)).filter(Boolean);
+
+    function withRoam(option, el) {
+        const x = one(option.xAxis), y = one(option.yAxis), own = option.dataZoom || [];
+        const count = !x ? 0 : x.type === 'category' ? (x.data || []).length
+            : x.type === 'time' ? Math.max(0, ...(option.series || []).map(s => (s && s.data ? s.data.length : 0))) : 0;
+        const on = count >= ROAM_MIN && y && y.type !== 'category' && !own.some(z => z.type === 'inside')
+            && !(el.id && document.querySelector(`[data-zoom="${el.id}"]`));
+        el.classList.toggle('hg-chart-roam', !!on);
+        if (!on) return option;
+        const slider = own[0] || {};
+        return Object.assign({}, option, { dataZoom: own.concat({
+            type: 'inside', id: ROAM, xAxisIndex: 0, filterMode: slider.filterMode || 'filter', disabled: !inBig(el),
+            zoomOnMouseWheel: true, moveOnMouseMove: true, moveOnMouseWheel: false,
+            minValueSpan: slider.minValueSpan, minSpan: slider.minValueSpan ? undefined : Math.min(100, 600 / count),
+        }) });
+    }
+    function roam(chart, on) {
+        const slider = (chart.getOption().dataZoom || []).some(z => z.type === 'slider');
+        if (!on && !slider) HG.zoomBy(chart, 0); // no slider to come back with: the whole chart again
+        chart.setOption({ animationDurationUpdate: on || slider ? 0 : 300, dataZoom: [{ type: 'inside', id: ROAM, disabled: !on }] });
+    }
+    function showZoomBar() {
+        if (big) big.overlay.querySelector('.hg-chart-zoom').hidden = !zoomables(big.card).length;
+    }
+    // Closer (by < 1), further (by > 1) or everything (0), around the middle of what is shown
+    HG.zoomBy = function (chart, by) {
+        const done = new Set();
+        ((chart && chart.getOption().dataZoom) || []).forEach((z, i) => {
+            const axis = (z.yAxisIndex != null && z.xAxisIndex == null) || z.orient === 'vertical' ? 'y' : 'x';
+            if (done.has(axis)) return; // the slider and the wheel of one axis move together
+            done.add(axis);
+            const middle = (z.start + z.end) / 2, half = by ? Math.min(50, (z.end - z.start) / 2 * by) : 50;
+            const start = Math.max(0, Math.min(100 - half * 2, middle - half));
+            chart.dispatchAction({ type: 'dataZoom', dataZoomIndex: i, start, end: Math.min(100, start + half * 2) });
+        });
     };
 
     function expandable(chart, el) {
@@ -364,15 +429,17 @@
     HG.draw = function (target, option) {
         const chart = target && typeof target.setOption === 'function' ? target : HG.chart(target);
         if (!chart) return null;
-        option = HG.tint(areneShapes(option));
+        const sliding = option.dataZoom && option.dataZoom.length;
+        option = HG.tint(areneShapes(withRoam(option, chart.getDom())));
         chart.setOption(Object.assign({
             animationDuration: 500,
             animationEasing: 'cubicOut',
             // A chart with a zoom slider redraws at every move of the handles: animating each redraw made the curves
             // lag behind the slider and jump around (the first drawing keeps its animation)
-            animationDurationUpdate: option.dataZoom && option.dataZoom.length ? 0 : 300,
+            animationDurationUpdate: sliding || inBig(chart.getDom()) ? 0 : 300,
             textStyle: { fontFamily: bodyFont(), color: C.muted },
         }, option), true);
+        showZoomBar();
         return chart;
     };
 
@@ -463,8 +530,8 @@
     };
 
     /* Zoom for long series: a slider under the chart showing the whole curve; its handles pick the period and
-       dragging its middle moves it. No zoom on the chart itself: it took the mouse wheel (the page stopped
-       scrolling over the chart) and, on phones, the finger. Returns { dataZoom, bottom } (room left for the slider). */
+       dragging its middle moves it. No zoom on the chart itself, except in the bigger view (withRoam): it took the
+       mouse wheel (the page stopped scrolling over the chart) and, on phones, the finger. Returns { dataZoom, bottom } (room left for the slider). */
     HG.zoom = function (count, opts = {}) {
         if (count < (opts.min || 40)) return { dataZoom: [], bottom: 8 };
         const fmt = opts.label || (v => (typeof v === 'number' ? new Date(v).toLocaleString(HG.locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : v));

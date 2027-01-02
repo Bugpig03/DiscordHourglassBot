@@ -48,6 +48,13 @@ class VoicePeriods(unittest.TestCase):
         self.assertLessEqual(max(days.values()), 86400)
         self.assertLessEqual(max(d["hours_this_day"] for d in get_daily_hours_diff(user_id=USER)), 24)
 
+    def test_timeline_shares_a_session_too(self):
+        from app.tools.timeline import _monthly
+        self.add(datetime(2026, 3, 31, 22), datetime(2026, 4, 1, 3))
+        months = _monthly("voice", 2001, [USER])
+        self.assertEqual({month: who[USER] for month, who in months.items()}, {date(2026, 3, 1): 7200, date(2026, 4, 1): 10800})
+        self.assertEqual(_monthly("messages", None, [USER]), {})
+
     def test_archives_keep_their_date(self):
         self.add(datetime(2024, 3, 1), datetime(2024, 4, 1), legacy=True, seconds=500)
         self.add(datetime(2024, 10, 5, 22), datetime(2024, 10, 5, 22), seconds=900)

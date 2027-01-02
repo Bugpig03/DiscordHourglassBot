@@ -1,5 +1,9 @@
 # Hourglass - WEB APP - CHANGELOG
 
+## Version 3.103.0 - Zoom sur les graphiques - 02/01/2027
+- **Ajout** : dans la vue agrandie d'un graphique, la molette zoome, glisser déplace et un double-clic affiche tout. Sur l'accueil, les Analyses, les profils, les serveurs, la comparaison et la Timeline.
+- **Correctif** : dans la Timeline aussi, une session vocale à cheval sur deux mois est répartie entre les deux, et les sessions en cours sont comptées.
+
 ## Version 3.102.3 - Des graphiques plus justes - 02/01/2027
 - **Correctif** : dans les graphiques, les heures d'une session vocale de plusieurs jours sont réparties sur chaque jour et chaque mois, au lieu d'être toutes comptées le même jour.
 - **Correctif** : les bannières sont deux fois plus fines : elles ne sont plus floues sur les grands écrans et les téléphones.

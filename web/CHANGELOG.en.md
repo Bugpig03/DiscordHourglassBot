@@ -3,6 +3,10 @@
 English version of the changelog, posted with the French one in the patch notes of the official Discord server.
 Older versions only exist in French (CHANGELOG.md).
 
+## Version 3.103.0 - Zoom on Charts - 02/01/2027
+- **Added**: in the enlarged view of a chart, the wheel zooms, dragging moves it and a double-click shows everything. On the home page, Analytics, profiles, servers, the comparison and the Timeline.
+- **Fixed**: in the Timeline too, a voice session spanning two months is shared between both, and sessions in progress are counted.
+
 ## Version 3.102.3 - More Accurate Charts - 02/01/2027
 - **Fixed**: in the charts, the hours of a voice session lasting several days are shared between each day and month, instead of all being counted on the same day.
 - **Fixed**: banners are twice as fine: no longer blurry on large screens and phones.

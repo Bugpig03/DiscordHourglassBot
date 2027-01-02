@@ -5,7 +5,7 @@ Running totals of voice hours or messages, month by month, for:
 - members picked by hand (up to 20).
 
 Bots and members whose profile is private never appear, whichever way they were chosen.
-Measured activity counts in the month it happened. The totals imported from the old bot (one row per member,
+Measured activity counts in the month it happened (a voice session over the end of a month is shared). The totals imported from the old bot (one row per member,
 dated October 2024) are spread evenly from the member's first day on the server to that date, as on the charts.
 """
 
@@ -16,7 +16,7 @@ from datetime import date
 
 from app.cache import cache
 from app.database import db
-from app.stats.progression import LEGACY_IMPORT_AT
+from app.stats.progression import LEGACY_IMPORT_AT, voice_seconds_by_member_month
 from app.stats.totals import get_bot_user_ids
 from app.i18n import month_year
 
@@ -140,23 +140,21 @@ def _monthly(metric: str, server_id: int | None, ids: list[int]) -> dict[date, d
     per_month: dict[date, dict[int, float]] = defaultdict(lambda: defaultdict(float))
     head = (int(server_id),) if server_id else ()
     if metric == "voice":
-        scope = "server_id = %s AND " if server_id else ""
-        measured = ("SELECT user_id, date_trunc('month', joined_at)::date, SUM(duration_seconds) FROM voice_sessions "
-                    f"WHERE {scope}user_id = ANY(%s) AND NOT (joined_at = %s AND left_at = joined_at) GROUP BY 1, 2")
+        measured = voice_seconds_by_member_month(ids, server_id)
         imported = ("SELECT v.user_id, v.duration_seconds, s.date_creation FROM voice_sessions v LEFT JOIN stats s "
                     "ON s.user_id = v.user_id AND s.server_id = v.server_id WHERE "
                     + ("v.server_id = %s AND " if server_id else "")
                     + "v.user_id = ANY(%s) AND v.joined_at = %s AND v.left_at = v.joined_at AND v.duration_seconds > 0")
     else:
         scope = "server_id = %s AND " if server_id else ""
-        measured = ("SELECT user_id, date_trunc('month', created_at)::date, SUM(count) FROM message_events "
-                    f"WHERE {scope}user_id = ANY(%s) AND created_at <> %s GROUP BY 1, 2")
+        measured = db.execute_sql("SELECT user_id, date_trunc('month', created_at)::date, SUM(count) FROM message_events "
+                                  f"WHERE {scope}user_id = ANY(%s) AND created_at <> %s GROUP BY 1, 2", head + (ids, LEGACY_IMPORT_AT)).fetchall()
         imported = ("SELECT m.user_id, m.count, s.date_creation FROM message_events m LEFT JOIN stats s "
                     "ON s.user_id = m.user_id AND s.server_id = m.server_id WHERE "
                     + ("m.server_id = %s AND " if server_id else "")
                     + "m.user_id = ANY(%s) AND m.created_at = %s AND m.count > 0")
 
-    for uid, month, amount in db.execute_sql(measured, head + (ids, LEGACY_IMPORT_AT)).fetchall():
+    for uid, month, amount in measured:
         per_month[month][int(uid)] += float(amount or 0)
 
     import_month = LEGACY_IMPORT_AT.date().replace(day=1)

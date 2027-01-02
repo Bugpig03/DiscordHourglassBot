@@ -340,18 +340,7 @@
     const clip = (text, n) => (text.length > n ? text.slice(0, n - 1) + '…' : text);
     // Both directions at once, or one of them; nothing in the normal view, where the wheel scrolls the page
     const inside = (id, axes, extra = {}) => (!isBig(id) ? [] : axes.map(axis => ({ type: 'inside', [`${axis}AxisIndex`]: 0, filterMode: 'none', zoomOnMouseWheel: true, moveOnMouseMove: true, moveOnMouseWheel: false, ...extra })));
-    function zoomBy(id, by) {
-        const chart = echarts.getInstanceByDom($(id));
-        const parts = chart?.getOption().dataZoom || [], done = new Set();
-        parts.forEach((z, i) => {
-            const axis = z.yAxisIndex != null && z.xAxisIndex == null ? 'y' : z.orient === 'vertical' ? 'y' : 'x';
-            if (done.has(axis)) return;  // the slider and the wheel of one axis move together
-            done.add(axis);
-            const middle = (z.start + z.end) / 2, half = by ? Math.min(50, (z.end - z.start) / 2 * by) : 50;
-            const start = Math.max(0, Math.min(100 - half * 2, middle - half));
-            chart.dispatchAction({ type: 'dataZoom', dataZoomIndex: i, start, end: Math.min(100, start + half * 2) });
-        });
-    }
+    const zoomBy = (id, by) => HG.zoomBy(echarts.getInstanceByDom($(id)), by);
 
     function drawLegend(list, view) {
         $('curveLegend').innerHTML = view === 'sum' ? '' : list.map(i => `<li><button type="button" data-off="${data.players[i].id}" title="${HG.esc(T('Retirer', 'Remove'))}">`

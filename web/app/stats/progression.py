@@ -440,16 +440,42 @@ def _memo_month_totals(key: tuple, compute):
     return rows
 
 
-def voice_seconds_by_period(unit: str, tz: str = "UTC", since=None, server_id: int | None = None, user_id: int | None = None) -> dict:
-    """Voice seconds of every "day" or "month" {first date of the period: seconds}, running sessions included.
+def _voice_parts_sql(unit: str, tz: str, where: str) -> str:
+    """WITH ... parts(user_id, period, secs): the voice seconds of every session, cut by "day" or "month".
 
     A session that goes over midnight (or the end of a month) is shared between the periods it really covers: some
     members stay connected for days. Archives (is_legacy) keep their starting date: their duration is not their span.
+    Running sessions are included.
+    """
+    if unit not in ("day", "month"):
+        raise ValueError(unit)
+    return f"""
+        WITH sessions AS (
+            SELECT user_id, joined_at AT TIME ZONE 'UTC' AT TIME ZONE '{tz}' AS s_start,
+                   COALESCE(left_at AT TIME ZONE 'UTC', NOW()) AT TIME ZONE '{tz}' AS s_end,
+                   CASE WHEN left_at IS NULL THEN GREATEST(0, EXTRACT(EPOCH FROM (NOW() - joined_at AT TIME ZONE 'UTC')))
+                        ELSE COALESCE(duration_seconds, 0) END AS secs,
+                   COALESCE(is_legacy, FALSE) AS whole
+            FROM voice_sessions WHERE {where}
+        ), parts AS (
+            SELECT user_id, date_trunc('{unit}', s_start)::date AS period, secs FROM sessions
+            WHERE whole OR s_end <= s_start OR date_trunc('{unit}', s_start) = date_trunc('{unit}', s_end)
+            UNION ALL
+            SELECT user_id, g::date, secs * EXTRACT(EPOCH FROM (LEAST(s_end, g + INTERVAL '1 {unit}') - GREATEST(s_start, g)))
+                      / EXTRACT(EPOCH FROM (s_end - s_start))
+            FROM sessions
+            CROSS JOIN LATERAL generate_series(date_trunc('{unit}', s_start), date_trunc('{unit}', s_end), INTERVAL '1 {unit}') AS g
+            WHERE NOT whole AND s_end > s_start AND date_trunc('{unit}', s_start) <> date_trunc('{unit}', s_end)
+        )
+    """
+
+
+def voice_seconds_by_period(unit: str, tz: str = "UTC", since=None, server_id: int | None = None, user_id: int | None = None) -> dict:
+    """Voice seconds of every "day" or "month" {first date of the period: seconds} (see _voice_parts_sql).
+
     tz comes from sql_timezone; since is the first date returned.
     """
     from app.database import db
-    if unit not in ("day", "month"):
-        raise ValueError(unit)
     where, params = "TRUE", []
     if server_id:
         where += " AND server_id = %s"
@@ -460,27 +486,18 @@ def voice_seconds_by_period(unit: str, tz: str = "UTC", since=None, server_id: i
     if since:
         where += " AND (left_at IS NULL OR left_at >= %s::date - 1 OR joined_at >= %s::date - 1)"
         params += [since, since]
-    sql = f"""
-        WITH sessions AS (
-            SELECT joined_at AT TIME ZONE 'UTC' AT TIME ZONE '{tz}' AS s_start,
-                   COALESCE(left_at AT TIME ZONE 'UTC', NOW()) AT TIME ZONE '{tz}' AS s_end,
-                   CASE WHEN left_at IS NULL THEN GREATEST(0, EXTRACT(EPOCH FROM (NOW() - joined_at AT TIME ZONE 'UTC')))
-                        ELSE COALESCE(duration_seconds, 0) END AS secs,
-                   COALESCE(is_legacy, FALSE) AS whole
-            FROM voice_sessions WHERE {where}
-        ), parts AS (
-            SELECT date_trunc('{unit}', s_start) AS period, secs FROM sessions
-            WHERE whole OR s_end <= s_start OR date_trunc('{unit}', s_start) = date_trunc('{unit}', s_end)
-            UNION ALL
-            SELECT g, secs * EXTRACT(EPOCH FROM (LEAST(s_end, g + INTERVAL '1 {unit}') - GREATEST(s_start, g)))
-                      / EXTRACT(EPOCH FROM (s_end - s_start))
-            FROM sessions
-            CROSS JOIN LATERAL generate_series(date_trunc('{unit}', s_start), date_trunc('{unit}', s_end), INTERVAL '1 {unit}') AS g
-            WHERE NOT whole AND s_end > s_start AND date_trunc('{unit}', s_start) <> date_trunc('{unit}', s_end)
-        )
-        SELECT period::date, SUM(secs) FROM parts GROUP BY 1 ORDER BY 1
-    """
+    sql = _voice_parts_sql(unit, tz, where) + "SELECT period, SUM(secs) FROM parts GROUP BY 1 ORDER BY 1"
     return {day: float(seconds or 0) for day, seconds in db.execute_sql(sql, params).fetchall() if not since or day >= since}
+
+
+def voice_seconds_by_member_month(user_ids: list[int], server_id: int | None = None) -> list[tuple]:
+    """(user_id, first day of the month, voice seconds) of some members, without the totals imported from the old bot."""
+    from app.database import db
+    where, params = "user_id = ANY(%s) AND NOT (joined_at = %s AND left_at IS NOT DISTINCT FROM joined_at)", [user_ids, LEGACY_IMPORT_AT]
+    if server_id:
+        where += " AND server_id = %s"
+        params.append(int(server_id))
+    return db.execute_sql(_voice_parts_sql("month", "UTC", where) + "SELECT user_id, period, SUM(secs) FROM parts GROUP BY 1, 2", params).fetchall()
 
 
 def _voice_seconds_by_month(server_id: int | None = None, user_id: int | None = None) -> list:
