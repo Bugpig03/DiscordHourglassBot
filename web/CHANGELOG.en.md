@@ -3,6 +3,10 @@
 English version of the changelog, posted with the French one in the patch notes of the official Discord server.
 Older versions only exist in French (CHANGELOG.md).
 
+## Version 3.104.2 - Voice Record Fixed - 02/01/2027
+- **Fixed**: the record of members in voice at the same time counts each person only once. It may therefore go down a little.
+- **Fixed**: on the bot's cards, the name of an event badge no longer runs out of its box.
+
 ## Version 3.104.1 - Snow 2026 Banners - 02/01/2027
 - **Changed**: the three "Snow 2026" banners are unlocked for everyone who took part in the event, whichever participation badge they have.
 

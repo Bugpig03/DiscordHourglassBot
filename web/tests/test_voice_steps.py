@@ -38,6 +38,15 @@ class VoiceSteps(unittest.TestCase):
         self.assertEqual(history["voice"][-1], before + 1)  # still in voice
         self.assertGreaterEqual(min(history["steps"]), 0)
 
+    def test_record_counts_each_person_once(self):
+        from app.database import db
+        from app.stats.presence import get_voice_record
+        self.addCleanup(db.execute_sql, "DELETE FROM voice_sessions WHERE user_id BETWEEN 7710 AND 7719")
+        for user in [*range(7710, 7716), 7710, 7711]:  # two of them have a second session open at the same time
+            db.execute_sql("INSERT INTO voice_sessions (user_id, server_id, joined_at, left_at, duration_seconds) "
+                           "VALUES (%s, 2001, '2026-03-01 10:00', '2026-03-01 11:00', 3600)", (user,))
+        self.assertEqual(get_voice_record()["count"], 6)
+
 
 if __name__ == "__main__":
     unittest.main()

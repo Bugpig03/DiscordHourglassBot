@@ -127,7 +127,8 @@ def _member_card(user_id: int, server_id: int | None, lang: str, public: bool = 
             body += d.pixel(badge.get("pixel") or PIXEL_FOR.get(BADGE_ICONS.get(badge.get("id")), "star"), x + 34, badges_y + 34, 36, paint)
             title_txt, tsize = d.fit_text(badge.get("name", ""), bw - 124, 29, 700, 21)
             body += d.text(x + 104, badges_y + 48, title_txt, tsize, 700, d.TEXT)
-            body += d.text(x + 104, badges_y + 82, (badge.get("tier_label") or "").upper(), 21, 700, paint, spacing=2)
+            tier, tier_size = d.fit_text((badge.get("tier_label") or "").upper(), bw - 120, 21, 700, 15, spacing=2)
+            body += d.text(x + 104, badges_y + 82, tier, tier_size, 700, paint, spacing=2)
 
     body += _footer(h, accent)
     return d.document(W, h, body, accent, theme["bg"])

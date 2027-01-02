@@ -216,67 +216,58 @@ def voice_steps(sessions: list[tuple], start: float, end: float) -> tuple[list[i
     return times, counts
 
 
-def get_voice_history(hours: int = 24 * 30) -> dict:
-    """Members in voice over the last `hours`, a point at every arrival and departure, from the voice sessions.
+def _voice_sessions(hours: int | None = None) -> list[tuple]:
+    """(user_id, joined, left) in seconds of the sessions of the last `hours` (all of them without it), oldest first.
 
-    {"start": local time of the first point, "steps": seconds between each point and the one before, "voice": counts}
     A session still open counts until now while the bot keeps its heartbeat (every 30 s), and only until its last
     heartbeat once that is more than 5 min old (bot offline, session left open). Archive sessions are left out.
     """
     from app.database import db
-    sql = """
+    recent = "AND (v.left_at IS NULL OR v.left_at >= b.now_at - %s * INTERVAL '1 hour')" if hours else ""
+    sql = f"""
         WITH bounds AS (SELECT NOW() AT TIME ZONE 'UTC' AS now_at),
         s AS (
             SELECT v.user_id, v.joined_at,
                    COALESCE(v.left_at, CASE WHEN v.last_heartbeat < b.now_at - INTERVAL '5 minutes'
                                             THEN v.last_heartbeat ELSE b.now_at + INTERVAL '1 minute' END) AS end_at
             FROM voice_sessions v, bounds b
-            WHERE NOT COALESCE(v.is_legacy, FALSE) AND v.joined_at <= b.now_at
-              AND (v.left_at IS NULL OR v.left_at >= b.now_at - %s * INTERVAL '1 hour')
+            WHERE NOT COALESCE(v.is_legacy, FALSE) AND v.joined_at <= b.now_at {recent}
         )
         SELECT user_id, EXTRACT(EPOCH FROM joined_at)::float8, EXTRACT(EPOCH FROM end_at)::float8 FROM s
+        WHERE end_at IS NOT NULL ORDER BY joined_at
+    """
+    try:
+        return db.execute_sql(sql, [hours] if hours else []).fetchall()
+    except Exception:
+        db.rollback()
+        return []
+
+
+def get_voice_history(hours: int = 24 * 30) -> dict:
+    """Members in voice over the last `hours`, a point at every arrival and departure, from the voice sessions.
+
+    {"start": local time of the first point, "steps": seconds between each point and the one before, "voice": counts}
     """
     end = datetime.now(ZoneInfo("UTC")).timestamp()
     start = int(end) - hours * 3600
-    try:
-        rows = db.execute_sql(sql, [hours]).fetchall()
-    except Exception:
-        db.rollback()
-        rows = []
-    times, counts = voice_steps(rows, start, end)
+    times, counts = voice_steps(_voice_sessions(hours), start, end)
     local = datetime.fromtimestamp(start, ZoneInfo(sql_timezone(get_user_timezone())))
     return {"start": local.strftime("%Y-%m-%dT%H:%M:%S"), "voice": counts, "has_data": any(counts),
             "steps": [0] + [b - a for a, b in zip(times, times[1:], strict=False)]}
 
 
 def get_voice_record() -> dict | None:
-    """Most members in voice at the same moment since the bot logs sessions precisely (archive sessions left out).
-
-    A sweep over every join (+1) and leave (-1), leaves first at the same instant. A session still open ends now,
-    or at its last heartbeat when the bot went offline without closing it.
-    """
-    from app.database import db
-    clean_tz = sql_timezone(get_user_timezone())
-    sql = f"""
-        WITH ev AS (
-            SELECT joined_at AS t, 1 AS d FROM voice_sessions WHERE NOT COALESCE(is_legacy, FALSE)
-            UNION ALL
-            SELECT COALESCE(left_at, CASE WHEN last_heartbeat < NOW()::timestamp - INTERVAL '5 minutes'
-                                          THEN last_heartbeat ELSE NOW()::timestamp END), -1
-            FROM voice_sessions WHERE NOT COALESCE(is_legacy, FALSE)
-        )
-        SELECT n, t AT TIME ZONE 'UTC' AT TIME ZONE '{clean_tz}'
-        FROM (SELECT t, SUM(d) OVER (ORDER BY t, d ROWS UNBOUNDED PRECEDING) AS n FROM ev WHERE t IS NOT NULL) r
-        ORDER BY n DESC, t LIMIT 1
-    """
-    try:
-        row = db.execute_sql(sql).fetchone()
-    except Exception:
-        db.rollback()
+    """Most members in voice at the same moment since the bot logs sessions precisely, counted as on the curve
+    (each person once, even with two sessions open)."""
+    sessions = _voice_sessions()
+    if not sessions:
         return None
-    if not row or not row[0]:
+    times, counts = voice_steps(sessions, int(sessions[0][1]), datetime.now(ZoneInfo("UTC")).timestamp())
+    best = max(counts)
+    if not best:
         return None
-    return {"count": int(row[0]), "at": row[1].strftime("%Y-%m-%dT%H:%M")}
+    at = datetime.fromtimestamp(times[counts.index(best)], ZoneInfo(sql_timezone(get_user_timezone())))
+    return {"count": best, "at": at.strftime("%Y-%m-%dT%H:%M")}
 
 
 def _unique_presence_window() -> tuple[datetime | None, datetime | None]:

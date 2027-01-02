@@ -6,16 +6,16 @@ Tout ce qu'il faut pour remplir la page d'édition du bot : **top.gg → ton pro
 
 C'est le texte affiché dans les résultats de recherche : il compte beaucoup pour être trouvé.
 
-**Anglais (recommandé, 127 caractères)**
+**Anglais (recommandé, 126 caractères)**
 
 ```
-Voice & message leaderboards for your server: stat cards, XP levels, 70 badge tiers, streaks and a web dashboard. 12 languages.
+Voice & message stats: leaderboards, stat cards, levels, 70 badge tiers, auto roles, reports and a full website. 12 languages.
 ```
 
-**Français (122 caractères)**
+**Français (123 caractères)**
 
 ```
-Classements vocal et messages pour ton serveur : cartes de stats, niveaux XP, badges, séries et dashboard web. 12 langues.
+Stats vocal et messages : classements, cartes, niveaux, 70 paliers de badges, rôles auto, rapports et site web. 12 langues.
 ```
 
 ## 2. Long description
@@ -69,7 +69,7 @@ English, French, Spanish, Portuguese, Italian, German, Polish, Turkish, Russian,
 top.gg n'a pas de bouton « ajouter une image » dans la description : une image s'insère avec un **lien vers une image hébergée en ligne**. Dans la description longue, c'est déjà fait :
 
 ```html
-<img src="https://hourglassbot.net/static/promo/banner.png" width="100%">
+<img src="https://hourglassbot.net/static/promo/banner.png?v=2" width="100%">
 ```
 
 Les images sont hébergées sur ton propre site, dans `web/app/static/promo/` :
@@ -77,13 +77,14 @@ Les images sont hébergées sur ton propre site, dans `web/app/static/promo/` :
 | Fichier | Contenu |
 |---|---|
 | `banner.png` | Bannière Hourglass (titre, slogan, points forts) |
-| `features.png` | Les 4 points forts : vocal, classements, cartes, XP et badges |
-| `card-stats.png` | Une vraie carte `/stats` (ton profil, en anglais) |
+| `features.png` | Les 8 points forts : vocal, classements, cartes, badges, annonces de niveau, rapports, rôles, site |
+| `card-stats.png` | Une vraie carte `/allstats` (ton profil, en anglais) |
+| `card-levelup.png` | Une carte de montée de niveau |
 | `card-help.png` | La carte d'aide (non utilisée dans la description, en réserve) |
 
 **Important** : elles ne seront visibles qu'une fois le site redéployé avec ce dossier. Avant de coller la description sur top.gg, vérifie que `https://hourglassbot.net/static/promo/banner.png` s'ouvre dans ton navigateur.
 
-Pour changer une image : remplace le fichier, redéploie, et garde le même nom (top.gg peut garder l'ancienne en cache quelques heures).
+Pour les refaire : `python scripts/make_promo.py` depuis `web/`. Redéploie, puis augmente le `?v=2` des adresses dans les deux descriptions, car top.gg garde une copie des images déjà vues.
 
 ## 8. Pour attirer plus de monde
 

@@ -1,5 +1,9 @@
 # Hourglass - WEB APP - CHANGELOG
 
+## Version 3.104.2 - Record de vocal corrigé - 02/01/2027
+- **Correctif** : le record de membres en vocal en même temps compte chaque personne une seule fois. Il peut donc baisser un peu.
+- **Correctif** : sur les cartes du bot, le nom d'un badge d'événement ne dépasse plus de sa case.
+
 ## Version 3.104.1 - Bannières Neige 2026 - 02/01/2027
 - **Modification** : les trois bannières « Neige 2026 » sont débloquées pour tous ceux qui ont participé à l'événement, quel que soit leur badge de participation.
 
