@@ -2767,10 +2767,6 @@
   "Membres en vocal",
   "Members in voice"
  ],
- "p0843": [
-  "Nombre de membres en vocal vus par le bot sur tous les serveurs, toutes les 15 minutes.",
-  "Number of members in voice seen by the bot across all servers, every 15 minutes."
- ],
  "p0844": [
   "Personne en vocal sur cette période.",
   "Nobody in voice over this period."
@@ -12306,5 +12302,9 @@
  "p3701": [
   "Classiques",
   "Classic"
+ ],
+ "p3702": [
+  "Nombre de membres en vocal vus par le bot sur tous les serveurs, à chaque arrivée et chaque départ.",
+  "Number of members in voice seen by the bot across all servers, at every arrival and departure."
  ]
 }

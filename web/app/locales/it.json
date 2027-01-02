@@ -510,7 +510,6 @@
  "p0834": "Entrambi insieme: ore in vocale e messaggi, ogni livello chiede le due soglie.",
  "p0835": "I voti per Hourglass su top.gg, uno ogni 12 ore (un voto del weekend conta una volta).",
  "p0842": "Membri in vocale",
- "p0843": "Numero di membri in vocale visti dal bot su tutti i server, ogni 15 minuti.",
  "p0844": "Nessuno in vocale in questo periodo.",
  "p0845": "Il maggior numero di membri in vocale contemporaneamente dall'inizio del monitoraggio",
  "p0846": "Record assoluto",
@@ -2411,5 +2410,6 @@
  "p3695": "Pixel",
  "p3696": "Griglia",
  "p3700": "Il villaggio di Natale",
- "p3701": "Classici"
+ "p3701": "Classici",
+ "p3702": "Numero di membri in vocale visti dal bot su tutti i server, a ogni entrata e uscita."
 }

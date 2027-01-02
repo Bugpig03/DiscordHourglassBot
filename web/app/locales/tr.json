@@ -510,7 +510,6 @@
  "p0834": "İkisi birden: sesli kanalda saat ve mesaj, her seviye iki eşiği de ister.",
  "p0835": "top.gg'de Hourglass'a verilen oylar, 12 saatte bir (hafta sonu oyu bir kez sayılır).",
  "p0842": "Sesli kanaldaki üyeler",
- "p0843": "Botun tüm sunucularda gördüğü sesli kanaldaki üye sayısı, 15 dakikada bir.",
  "p0844": "Bu dönemde sesli kanalda kimse yok.",
  "p0845": "Takip başladığından beri aynı anda sesli kanaldaki en fazla üye",
  "p0846": "Tüm zamanların rekoru",
@@ -2411,5 +2410,6 @@
  "p3695": "Pikseller",
  "p3696": "Izgara",
  "p3700": "Noel köyü",
- "p3701": "Klasik"
+ "p3701": "Klasik",
+ "p3702": "Botun tüm sunucularda gördüğü sesli kanaldaki üye sayısı, her giriş ve çıkışta."
 }

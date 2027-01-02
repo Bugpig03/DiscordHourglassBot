@@ -510,7 +510,6 @@
  "p0834": "Las dos cosas a la vez: horas en voz y mensajes, cada nivel pide ambos umbrales.",
  "p0835": "Los votos por Hourglass en top.gg, uno cada 12 horas (un voto de fin de semana cuenta una vez).",
  "p0842": "Miembros en voz",
- "p0843": "Número de miembros en canales de voz vistos por el bot en todos los servidores, cada 15 minutos.",
  "p0844": "Nadie en voz durante este periodo.",
  "p0845": "Máximo de miembros en voz al mismo tiempo desde el inicio del seguimiento",
  "p0846": "Récord absoluto",
@@ -2411,5 +2410,6 @@
  "p3695": "Píxeles",
  "p3696": "Cuadrícula",
  "p3700": "El pueblo de Navidad",
- "p3701": "Clásicos"
+ "p3701": "Clásicos",
+ "p3702": "Número de miembros en canales de voz vistos por el bot en todos los servidores, en cada entrada y salida."
 }

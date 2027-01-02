@@ -1,5 +1,9 @@
 # Hourglass - WEB APP - CHANGELOG
 
+## Version 3.104.0 - Le vocal à la seconde près - 02/01/2027
+- **Modification** : dans les Analyses, le graphique « Membres en vocal » a un point à chaque connexion et déconnexion, au lieu d'un relevé toutes les 15 minutes. Les 30 derniers jours sont déjà détaillés.
+- **Modification** : son échelle et son pic suivent la période affichée quand on zoome.
+
 ## Version 3.103.0 - Zoom sur les graphiques - 02/01/2027
 - **Ajout** : dans la vue agrandie d'un graphique, la molette zoome, glisser déplace et un double-clic affiche tout. Sur l'accueil, les Analyses, les profils, les serveurs, la comparaison et la Timeline.
 - **Correctif** : dans la Timeline aussi, une session vocale à cheval sur deux mois est répartie entre les deux, et les sessions en cours sont comptées.

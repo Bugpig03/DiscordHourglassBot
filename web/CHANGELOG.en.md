@@ -3,6 +3,10 @@
 English version of the changelog, posted with the French one in the patch notes of the official Discord server.
 Older versions only exist in French (CHANGELOG.md).
 
+## Version 3.104.0 - Voice to the Second - 02/01/2027
+- **Changed**: in Analytics, the "Members in voice" chart has a point at every arrival and departure, instead of a snapshot every 15 minutes. The last 30 days are already detailed.
+- **Changed**: its scale and its peak follow the period shown when zooming.
+
 ## Version 3.103.0 - Zoom on Charts - 02/01/2027
 - **Added**: in the enlarged view of a chart, the wheel zooms, dragging moves it and a double-click shows everything. On the home page, Analytics, profiles, servers, the comparison and the Timeline.
 - **Fixed**: in the Timeline too, a voice session spanning two months is shared between both, and sessions in progress are counted.

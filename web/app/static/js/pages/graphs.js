@@ -345,15 +345,50 @@ function bindPresenceControls() {
 
 let voiceLiveRange = '7d';
 
-// Members in voice every 15 min (rebuilt from the voice sessions), over 48 h, 7 or 30 days
+// Members in voice at every arrival and departure (from the voice sessions), over 48 h, 7 or 30 days:
+// [[time, number], ...], with what was true when the period starts
+const VOICE_HOURS = { '48h': 48, '7d': 168, '30d': 720 };
+let voiceAll = null;
+function voicePoints() {
+    const h = apiData.voice_live && apiData.voice_live.history;
+    if (!h || !h.has_data) return [];
+    if (!voiceAll || voiceAll.from !== h) {
+        let t = new Date(h.start).getTime();
+        voiceAll = { from: h, points: h.steps.map((s, i) => [t += s * 1000, h.voice[i]]), start: new Date(h.start).getTime() };
+    }
+    const { points, start } = voiceAll;
+    const from = start + (VOICE_HOURS['30d'] - VOICE_HOURS[voiceLiveRange]) * 3600 * 1000;
+    const first = points.findIndex(p => p[0] > from);
+    if (first === 0) return points;
+    if (first < 0) return [[from, points[points.length - 1][1]]];
+    return [[from, points[first - 1][1]], ...points.slice(first)];
+}
+// The end of the curve: right now, with the live number once it is known
+const withNow = points => (points.length ? [...points, liveNow ? [liveNow.t, liveNow.v] : [Math.max(Date.now(), points[points.length - 1][0]), points[points.length - 1][1]]] : points);
+
+// The scale and the gold pin follow the part that is shown
+function voiceScale(points, low = -Infinity, high = Infinity) {
+    let min = Infinity, top = null;
+    points.forEach(([t, v], i) => {
+        const until = points[i + 1] ? points[i + 1][0] : t;
+        if (t > high || until < low) return;
+        min = Math.min(min, v);
+        if (!top || v > top[1]) top = [Math.max(t, low), v];
+    });
+    if (!top) return null;
+    const interval = [1, 2, 5, 10, 20, 50].find(s => (top[1] - min + 2) / s <= 7) || 100;
+    return { top, axis: { interval, min: Math.max(0, Math.floor((min - 1) / interval) * interval), max: Math.ceil((top[1] + 1) / interval) * interval } };
+}
+const voicePin = top => [{ name: T('Pic', 'Peak'), coord: top, value: top[1] }];
+
 function renderVoiceLive() {
-    const p = apiData.voice_live && apiData.voice_live[voiceLiveRange];
+    const points = voicePoints();
     const badge = document.getElementById('badgeVoiceLive');
-    const empty = !p || !p.has_data;
+    const empty = !points.length;
     document.getElementById('voiceLiveEmpty').hidden = !empty;
     document.getElementById('voiceLiveChart').hidden = empty;
     const label = rangeLabel(voiceLiveRange);
-    badge.textContent = `${T('Pic', 'Peak')} ${label} : ${empty ? '--' : HG.fmt(Math.max(...p.voice))}`;
+    badge.textContent = `${T('Pic', 'Peak')} ${label} : ${empty ? '--' : HG.fmt(voiceScale(points).top[1])}`;
     const rec = apiData.voice_live && apiData.voice_live.record;
     const recBadge = document.getElementById('badgeVoiceRecord');
     recBadge.hidden = !rec;
@@ -365,23 +400,27 @@ function renderVoiceLive() {
         if (charts.voiceLive) charts.voiceLive.clear();
         return;
     }
-    const zoom = HG.zoom(p.voice.length, { min: 60, minSpan: p.times ? 3 * 3600 * 1000 : 12 });
+    const data = withNow(points), scale = voiceScale(data);
+    const zoom = HG.zoom(data.length, { min: 2, minSpan: 10 * 60 * 1000 });
+    // Every point is kept when zoomed: the line goes on to both edges
+    zoom.dataZoom.forEach(z => { z.filterMode = 'none'; });
     charts.voiceLive = HG.draw('voiceLiveChart', {
         grid: HG.grid({ top: 30, bottom: zoom.bottom }),
         tooltip: HG.tooltip({
             formatter: ps => {
-                const i = ps[0].dataIndex;
-                // The live point comes after the 15-minute snapshots
-                if (i >= p.labels.length) return HG.tipHtml(T('Maintenant', 'Right now'), [{ color: '#b1a8f5', name: T('en vocal', 'in voice'), value: HG.fmt(liveNow ? liveNow.v : 0) }]);
-                return HG.tipHtml(p.labels[i], [{ color: '#8b80ea', name: T('en vocal', 'in voice'), value: HG.fmt(p.voice[i]) }]);
+                const [time, n] = ps[0].value;
+                const when = liveNow && time >= liveNow.t ? T('Maintenant', 'Right now')
+                    : new Date(time).toLocaleString(HG.locale, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                return HG.tipHtml(when, [{ color: '#8b80ea', name: T('en vocal', 'in voice'), value: HG.fmt(n) }]);
             },
         }),
-        xAxis: timeX(p),
-        yAxis: HG.valueAxis({ minInterval: 1, min: HG.fitMin }),
+        xAxis: HG.timeAxis(),
+        yAxis: HG.valueAxis({ ...scale.axis }),
         dataZoom: zoom.dataZoom,
         series: [{
-            id: 'voice', name: T('En vocal', 'In voice'), type: 'line', data: timePoints(p, p.voice),
-            showSymbol: false, smooth: 0.3, sampling: 'lttb', symbolSize: 7,
+            id: 'voice', name: T('En vocal', 'In voice'), type: 'line', data,
+            // Flat until somebody comes or leaves; where the points are closer than the pixels, the highest and lowest stay
+            step: 'end', showSymbol: false, sampling: 'minmax', symbolSize: 7,
             lineStyle: { width: 2, color: '#8b80ea' }, itemStyle: { color: '#8b80ea' },
             areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
                 { offset: 0, color: 'rgba(177, 168, 245, 0.45)' }, { offset: 1, color: 'rgba(61, 53, 145, 0.04)' },
@@ -390,7 +429,7 @@ function renderVoiceLive() {
             markPoint: {
                 symbol: 'pin', symbolSize: 40, itemStyle: { color: '#fbbf3c' },
                 label: { color: '#15161a', fontWeight: 700, fontSize: 11 },
-                data: [{ type: 'max', name: T('Pic', 'Peak') }],
+                data: voicePin(scale.top),
             },
         }, {
             // Right now: a pulsing dot at the end of the curve, moved every minute
@@ -400,8 +439,21 @@ function renderVoiceLive() {
             tooltip: { show: false },
         }],
     });
+    if (!charts.voiceLive.hgVoice) {
+        charts.voiceLive.hgVoice = true;
+        let asked = 0;
+        charts.voiceLive.on('datazoom', () => { cancelAnimationFrame(asked); asked = requestAnimationFrame(fitVoice); });
+    }
     paintLive();
     startLive();
+}
+
+function fitVoice() {
+    const z = charts.voiceLive.getOption().dataZoom[0], points = withNow(voicePoints());
+    if (!z || !points.length) return;
+    const whole = z.start <= 0.01 && z.end >= 99.99;
+    const scale = whole ? voiceScale(points) : voiceScale(points, z.startValue, z.endValue);
+    if (scale) charts.voiceLive.setOption({ yAxis: scale.axis, series: [{ id: 'voice', markPoint: { data: voicePin(scale.top) } }] });
 }
 
 // ---------------------------------------------------------------------------
@@ -411,7 +463,7 @@ let liveNow = null;
 let liveTimer = null;
 
 function paintLive() {
-    const p = apiData && apiData.voice_live && apiData.voice_live[voiceLiveRange];
+    const points = apiData ? voicePoints() : [];
     let badge = document.getElementById('badgeVoiceNow');
     if (!badge) {
         badge = document.createElement('span');
@@ -423,9 +475,10 @@ function paintLive() {
     if (!liveNow) return;
     badge.hidden = false;
     badge.innerHTML = `<i aria-hidden="true"></i>${HG.esc(T('{n} en vocal maintenant', '{n} in voice right now', { n: HG.fmt(liveNow.v) }))}`;
-    if (!charts.voiceLive || !p || !p.times || !p.has_data) return;
+    if (!charts.voiceLive || !points.length) return;
     const point = [liveNow.t, liveNow.v];
-    charts.voiceLive.setOption({ series: [{ id: 'voice', data: timePoints(p, p.voice).concat([point]) }, { id: 'live', data: [point] }] });
+    charts.voiceLive.setOption({ series: [{ id: 'voice', data: withNow(points) }, { id: 'live', data: [point] }] });
+    fitVoice();
 }
 
 function liveTick() {

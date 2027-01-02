@@ -17,7 +17,7 @@ from app.formatting import get_user_timezone, sql_timezone
 from app.i18n import day_month, day_month_year, month_year, tr
 from app.stats.activity import get_hourly_activity_distribution, get_hourly_punchcard_data
 from app.stats.community import get_daily_activity_last_30_days, get_monthly_new_users_growth
-from app.stats.presence import get_presence_history_48h, get_voice_history, get_voice_record, slice_voice_history
+from app.stats.presence import get_presence_history_48h, get_voice_history, get_voice_record
 from app.stats.progression import get_daily_hours_progression, get_daily_messages_progression, get_first_of_month_hours_sum, get_first_of_month_messages_sum, get_monthly_hours_diff, get_monthly_messages_diff, get_partial_period, shared_month_totals
 
 
@@ -511,7 +511,7 @@ def compute_graphs_data(lang: str = "fr") -> dict:
         # Presence over 48 h, 7 and 30 days (the bot keeps 30 days of snapshots)
         "presence": {"48h": get_presence_history_48h(lang=lang), "7d": get_presence_history_48h(lang=lang, hours=24 * 7), "30d": get_presence_history_48h(lang=lang, hours=24 * 30)},
         # Members in voice every 15 min, rebuilt from the voice sessions (one query for 30 days, 7 days and 48 h sliced from it)
-        "voice_live": _voice_live(lang),
+        "voice_live": _voice_live(),
         # New members and new servers per month (Communauté tab)
         "growth": growth,
         # What moved lately (the all-time race lives on the Timeline page): the biggest rises in voice
@@ -523,11 +523,5 @@ def compute_graphs_data(lang: str = "fr") -> dict:
     }
 
 
-def _voice_live(lang: str) -> dict:
-    month = get_voice_history(lang=lang, hours=24 * 30)
-    return {
-        "48h": slice_voice_history(month, 48 * 4 + 1),
-        "7d": slice_voice_history(month, 7 * 24 * 4 + 1),
-        "30d": month,
-        "record": get_voice_record(),
-    }
+def _voice_live() -> dict:
+    return {"history": get_voice_history(), "record": get_voice_record()}

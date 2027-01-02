@@ -187,53 +187,66 @@ def get_presence_history_48h(server_id: int | str | None = None, lang: str = "fr
     }
 
 
-def get_voice_history(lang: str = "fr", hours: int = 24 * 7) -> dict:
-    """Members in voice seen by the bot, every 15 min over the last `hours`, rebuilt from the voice sessions.
+def voice_steps(sessions: list[tuple], start: float, end: float) -> tuple[list[int], list[int]]:
+    """Members in voice between two moments: (times, counts), a point each time the number changes.
 
-    A point counts the people whose session covers that moment (each once, even if the bot logged two sessions).
+    sessions: (user_id, joined, left) in seconds. Somebody with two sessions at once counts once; a change of channel
+    (leaves and joins at the same second) is not a change. The first point is the start of the period.
+    """
+    moves: dict[int, list[tuple[int, int]]] = {}
+    for user, joined, left in sessions:
+        joined, left = int(max(joined, start)), int(left)
+        if left <= joined:
+            continue
+        moves.setdefault(joined, []).append((user, 1))
+        if left <= end:
+            moves.setdefault(left, []).append((user, -1))
+    here: dict[int, int] = {}
+    times, counts = [int(start)], [0]
+    for at in sorted(moves):
+        for user, move in moves[at]:
+            here[user] = here.get(user, 0) + move
+            if not here[user]:
+                del here[user]
+        if at == times[0]:
+            counts[0] = len(here)
+        elif len(here) != counts[-1]:
+            times.append(at)
+            counts.append(len(here))
+    return times, counts
+
+
+def get_voice_history(hours: int = 24 * 30) -> dict:
+    """Members in voice over the last `hours`, a point at every arrival and departure, from the voice sessions.
+
+    {"start": local time of the first point, "steps": seconds between each point and the one before, "voice": counts}
     A session still open counts until now while the bot keeps its heartbeat (every 30 s), and only until its last
     heartbeat once that is more than 5 min old (bot offline, session left open). Archive sessions are left out.
     """
     from app.database import db
-    clean_tz = sql_timezone(get_user_timezone())
-    sql = f"""
-        WITH bounds AS (
-            SELECT NOW()::timestamp AS now_at,
-                   date_trunc('hour', NOW()::timestamp)
-                     + floor(extract(minute FROM NOW()::timestamp) / 15) * INTERVAL '15 minutes' AS last_at
-        ),
-        pts AS (
-            SELECT generate_series(last_at - %s * INTERVAL '1 hour', last_at, INTERVAL '15 minutes') AS t FROM bounds
-        ),
+    sql = """
+        WITH bounds AS (SELECT NOW() AT TIME ZONE 'UTC' AS now_at),
         s AS (
             SELECT v.user_id, v.joined_at,
                    COALESCE(v.left_at, CASE WHEN v.last_heartbeat < b.now_at - INTERVAL '5 minutes'
-                                            THEN v.last_heartbeat ELSE b.now_at END) AS end_at
+                                            THEN v.last_heartbeat ELSE b.now_at + INTERVAL '1 minute' END) AS end_at
             FROM voice_sessions v, bounds b
-            WHERE NOT COALESCE(v.is_legacy, FALSE)
-              AND v.joined_at <= b.now_at
-              AND (v.left_at IS NULL OR v.left_at >= b.last_at - %s * INTERVAL '1 hour')
+            WHERE NOT COALESCE(v.is_legacy, FALSE) AND v.joined_at <= b.now_at
+              AND (v.left_at IS NULL OR v.left_at >= b.now_at - %s * INTERVAL '1 hour')
         )
-        SELECT p.t AT TIME ZONE 'UTC' AT TIME ZONE '{clean_tz}', COUNT(DISTINCT s.user_id)
-        FROM pts p LEFT JOIN s ON s.joined_at <= p.t AND s.end_at > p.t
-        GROUP BY p.t ORDER BY p.t
+        SELECT user_id, EXTRACT(EPOCH FROM joined_at)::float8, EXTRACT(EPOCH FROM end_at)::float8 FROM s
     """
+    end = datetime.now(ZoneInfo("UTC")).timestamp()
+    start = int(end) - hours * 3600
     try:
-        rows = db.execute_sql(sql, [hours, hours]).fetchall()
+        rows = db.execute_sql(sql, [hours]).fetchall()
     except Exception:
         db.rollback()
         rows = []
-
-    def label(dt: datetime) -> str:
-        if lang == "fr":
-            return dt.strftime("%d/%m %Hh%M")
-        if lang == "en":
-            return dt.strftime("%b %d %I:%M%p")
-        return f"{day_month(dt.day, dt.month, lang)} {dt.hour}:{dt.minute:02d}"
-
-    counts = [int(r[1] or 0) for r in rows]
-    return {"labels": [label(r[0]) for r in rows], "times": [r[0].strftime("%Y-%m-%dT%H:%M") for r in rows],
-            "voice": counts, "has_data": any(counts)}
+    times, counts = voice_steps(rows, start, end)
+    local = datetime.fromtimestamp(start, ZoneInfo(sql_timezone(get_user_timezone())))
+    return {"start": local.strftime("%Y-%m-%dT%H:%M:%S"), "voice": counts, "has_data": any(counts),
+            "steps": [0] + [b - a for a, b in zip(times, times[1:], strict=False)]}
 
 
 def get_voice_record() -> dict | None:
@@ -264,12 +277,6 @@ def get_voice_record() -> dict | None:
     if not row or not row[0]:
         return None
     return {"count": int(row[0]), "at": row[1].strftime("%Y-%m-%dT%H:%M")}
-
-
-def slice_voice_history(data: dict, points: int) -> dict:
-    """The last `points` points of a get_voice_history() result (48 h = 193 points of 15 min)."""
-    voice = data["voice"][-points:]
-    return {"labels": data["labels"][-points:], "times": data["times"][-points:], "voice": voice, "has_data": any(voice)}
 
 
 def _unique_presence_window() -> tuple[datetime | None, datetime | None]:
